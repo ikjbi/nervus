@@ -1506,6 +1506,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#finding-where-something-happens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding where something happens
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#undo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Undo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#cursors-and-statistics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5714,6 +5736,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#finding-where-something-happens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding where something happens
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#undo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Undo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#cursors-and-statistics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5853,7 +5897,8 @@ open a log with <strong>Tools → Open Vehicle Log…</strong>.</p>
 runs to show them. <em>Load…</em> reads a saved result (<code>.nervres</code>), an MDF4 measurement (<code>.mf4</code>) or a
 <a href="../obd/#logs-from-scanner-apps-and-can-loggers">vehicle log</a> (CSV, <code>.asc</code>, <code>.blf</code>, <code>.trc</code>, <code>.log</code>). Two files
 with the same name get the labels <code>drive.csv</code> and <code>drive.csv (2)</code>. <em>Save run…</em> writes the last ticked run as
-<code>.nervres</code> (a baseline for test cases); <em>Export…</em> writes it as CSV, MATLAB <code>.mat</code> or MDF4.</p>
+<code>.nervres</code> (a baseline for test cases); <em>Export…</em> writes it as CSV, MATLAB <code>.mat</code> or MDF4. You can also drop
+logs, results and projects on the window.</p>
 <p>The <strong>Signals</strong> list shows the signals of the ticked runs. Tick a signal to plot it.</p>
 <ul>
 <li><strong>Search</strong>: type in <em>Search signals…</em> (⌘F / Ctrl+F) to show only the signals whose name or unit contains
@@ -5862,7 +5907,8 @@ with the same name get the labels <code>drive.csv</code> and <code>drive.csv (2)
   with <em>motor</em> in its name.</li>
 <li><strong>Right-click</strong> a signal to move it to another plot, hide it, rename it, change its style, or draw the active
   plot against it (an x-y plot).</li>
-<li>The tooltip of a signal shows its unit, and its name in the file if you renamed it.</li>
+<li>A plotted signal has a square of its colour next to it. The tooltip of a signal shows its unit, and its name
+  in the file if you renamed it.</li>
 </ul>
 <p>A log shows what was logged, and nothing else. Scanner apps read the values one after the other, and some only
 now and then: a value is drawn where it was logged, and a gap is left where it was not (before its first and
@@ -5969,13 +6015,22 @@ each plot shows the range of its signals in it (unless you gave it a fixed range
 <p>Drag a line or the edges of a zone to move it; one shown in every plot moves in every plot. Double-click it to
 change it. <strong>Settings…</strong> lists the lines, zones and notes of the active plot (and those of every plot) in a
 table, to edit their positions, texts and looks, or remove them.</p>
+<h2 id="finding-where-something-happens">Finding where something happens<a class="headerlink" href="#finding-where-something-happens" title="Permanent link">&para;</a></h2>
+<p><strong>Find…</strong> lists the stretches of time in which a condition holds, in a run: <code>{Vehicle speed} &gt; 50</code>,
+<code>{Coolant} &lt; 70</code>, or both, <code>({Vehicle speed} &gt; 50) * ({Engine RPM} &lt; 2000)</code> (<code>*</code> is <em>and</em>, <code>+</code> is <em>or</em>), at
+least a given duration long. Double-click one to zoom to it; <em>Highlight all as zones</em> marks them all in every
+plot. The conditions are written like <a href="#computed-signals">computed signals</a>.</p>
+<h2 id="undo">Undo<a class="headerlink" href="#undo" title="Permanent link">&para;</a></h2>
+<p><strong>↶</strong> and <strong>↷</strong> (⌘Z and ⇧⌘Z, Ctrl+Z and Ctrl+Y) undo and redo changes to the plots, lines, zones, notes,
+names, styles and computed signals (not zooming: use <strong>Fit</strong>).</p>
 <h2 id="cursors-and-statistics">Cursors and statistics<a class="headerlink" href="#cursors-and-statistics" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Cursor</strong> shows a vertical cursor (A). Drag it: under the plots, Nervus lists the value of every plotted
   signal at that time, with its unit.</li>
 <li><strong>Cursor B</strong> adds a second cursor: Δt between them, and the difference of every signal.</li>
 <li><strong>Statistics</strong> shows a table of every plotted signal: its value at A and at B, B − A, and its minimum,
-  maximum, mean and standard deviation between the cursors (or, without them, in the time you see).</li>
+  maximum, mean and standard deviation between the cursors (or, without them, in the time you see). Right-click
+  it ▸ <em>Copy</em> (or ⌘C / Ctrl+C) to paste it into a spreadsheet.</li>
 </ul>
 <h2 id="plot-settings">Plot settings<a class="headerlink" href="#plot-settings" title="Permanent link">&para;</a></h2>
 <p><strong>Settings…</strong> (or right-click a plot ▸ <em>Plot settings…</em>) sets the active plot's title, its y-axis label and
