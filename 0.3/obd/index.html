@@ -711,10 +711,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#setup" class="md-nav__link">
+  <a href="#connecting-the-adapter" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Setup
+        Connecting the adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-from-the-command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading from the command line
       
     </span>
   </a>
@@ -965,6 +976,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../data-inspector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Inspector: plots and logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../verification/" class="md-nav__link">
         
   
@@ -1003,10 +1042,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_17" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_18" >
         
           
-          <label class="md-nav__link" for="__nav_4_17" id="__nav_4_17_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_18" id="__nav_4_18_label" tabindex="0">
             
   
   
@@ -1024,8 +1063,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_17_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_17">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_18_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_18">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1518,6 +1557,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../app-help/data_inspector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Inspector: plots and logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../app-help/verification/" class="md-nav__link">
         
   
@@ -1556,10 +1623,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_17_19" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_18_20" >
         
           
-          <label class="md-nav__link" for="__nav_4_17_19" id="__nav_4_17_19_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_18_20" id="__nav_4_18_20_label" tabindex="0">
             
   
   
@@ -1577,8 +1644,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_17_19_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_17_19">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_18_20_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_18_20">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5557,10 +5624,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#setup" class="md-nav__link">
+  <a href="#connecting-the-adapter" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Setup
+        Connecting the adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-from-the-command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading from the command line
       
     </span>
   </a>
@@ -5677,9 +5755,9 @@
 
 <h1 id="obd-ii-read-live-data-from-a-car">OBD-II: read live data from a car<a class="headerlink" href="#obd-ii-read-live-data-from-a-car" title="Permanent link">&para;</a></h1>
 <p>Every petrol car since 2001 (EU) / 1996 (US), and every diesel since 2004, has an <strong>OBD-II</strong> diagnostic port,
-usually under the dashboard near the steering column. With an <strong>ELM327</strong> adapter (USB or Bluetooth) Nervus can
-read the standard live values that SAE J1979 defines as <em>mode 01 PIDs</em>: engine speed, vehicle speed,
-temperatures, air flow, throttle position, fuel trims and more.</p>
+usually under the dashboard near the steering column. With an <strong>ELM327</strong> adapter (USB, Bluetooth, Bluetooth LE or
+WiFi) Nervus can read the standard live values that SAE J1979 defines as <em>mode 01 PIDs</em>: engine speed, vehicle
+speed, temperatures, air flow, throttle position, fuel trims and more.</p>
 <p>Use it to:</p>
 <ul>
 <li>record a real drive and compare it with your model in the <strong>Data Inspector</strong>, or open a log you made with
@@ -5692,8 +5770,57 @@ temperatures, air flow, throttle position, fuel trims and more.</p>
 <p class="admonition-title">Read-only</p>
 <p>Nervus only sends standard <em>read</em> requests (modes 01, 02, 03, 07, 09 and 0A). It never clears codes, writes to, or reprograms the car's ECUs.</p>
 </div>
-<h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>obd<span class="w">          </span><span class="c1"># installs pyserial</span>
+<h2 id="connecting-the-adapter">Connecting the adapter<a class="headerlink" href="#connecting-the-adapter" title="Permanent link">&para;</a></h2>
+<p>ELM327 adapters reach the computer in one of four ways. The adapter's box or app store page says which:</p>
+<table>
+<thead>
+<tr>
+<th>Adapter</th>
+<th>How it connects</th>
+<th>In Nervus</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>USB</strong></td>
+<td>a cable; it appears as a serial port</td>
+<td><em>ELM327: USB or Bluetooth (serial port)</em>, or <code>--port /dev/cu.usbserial-1110</code></td>
+</tr>
+<tr>
+<td><strong>Bluetooth</strong> (classic, "SPP"; usually sold for Android and Windows)</td>
+<td>pair it in the system's Bluetooth settings (PIN often <code>1234</code> or <code>0000</code>); it then appears as a serial port</td>
+<td>the same: <code>--port /dev/cu.OBDII</code> (macOS), <code>COM5</code> (Windows), <code>/dev/rfcomm0</code> (Linux)</td>
+</tr>
+<tr>
+<td><strong>Bluetooth LE</strong> (Low Energy; adapters made for iPhones, such as the vLinker MC+ for iOS, OBDLink CX, Veepeak BLE+)</td>
+<td>no pairing and no serial port: Nervus finds it by a scan</td>
+<td><em>ELM327: Bluetooth LE</em>, <strong>Scan</strong>, choose it; or <code>--ble vLinker</code></td>
+</tr>
+<tr>
+<td><strong>WiFi</strong></td>
+<td>the adapter is a small WiFi network: join it, then connect to its address</td>
+<td><em>ELM327: WiFi</em>, address <code>192.168.0.10:35000</code> (the usual one); or <code>--wifi</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bluetooth or Bluetooth LE?</strong> Both are Bluetooth radio, but they speak differently. Classic Bluetooth
+imitates a serial cable; Bluetooth LE (used by iPhones, which do not allow classic serial Bluetooth) sends small
+packets to named "characteristics". If the adapter works with an iPhone app, it is most likely Bluetooth LE.
+A <em>Scan</em> finds only Bluetooth LE adapters; a classic one does not show up there but in the serial port list
+after pairing.</p>
+<p><img alt="Tools → Record from OBD-II with a Bluetooth LE adapter found by a scan" src="../images/obd-connect.png" /></p>
+<p>Before connecting: plug the adapter in, switch the ignition on, and <strong>close the phone app</strong> (or switch off the
+phone's Bluetooth): an adapter talks to one device at a time. On macOS, the first scan asks whether Nervus (or
+the Terminal, when Nervus runs from it) may use Bluetooth; allow it in <em>System Settings ▸ Privacy &amp; Security ▸
+Bluetooth</em>. While the computer is on an adapter's WiFi network it usually has no internet.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>scan<span class="w">                                 </span><span class="c1"># Bluetooth LE devices, OBD adapters first (*)</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>supported<span class="w"> </span>--ble<span class="w"> </span>vLinker<span class="w">              </span><span class="c1"># by part of its name, or by the address</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>record<span class="w"> </span>--wifi<span class="w"> </span><span class="m">192</span>.168.0.10:35000<span class="w"> </span>--pids<span class="w"> </span>rpm,speed<span class="w"> </span>--duration<span class="w"> </span><span class="m">60</span>
+</code></pre></div>
+<p>The standalone Nervus applications include everything needed. From a source checkout, install it with
+<code>uv sync --extra obd</code> (pyserial for serial ports, bleak for Bluetooth LE).</p>
+<h2 id="reading-from-the-command-line">Reading from the command line<a class="headerlink" href="#reading-from-the-command-line" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>obd<span class="w">          </span><span class="c1"># installs pyserial and bleak</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>pids<span class="w">                                 </span><span class="c1"># PIDs Nervus can decode</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>supported<span class="w"> </span>--port<span class="w"> </span>/dev/tty.usbserial-1110
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>record<span class="w"> </span>--port<span class="w"> </span>/dev/tty.usbserial-1110<span class="w"> </span><span class="se">\</span>
@@ -5705,7 +5832,8 @@ Turn the ignition on (or start the engine) before connecting.</p>
 <code>--out drive.csv</code>.</p>
 <h2 id="recording-in-the-editor">Recording in the editor<a class="headerlink" href="#recording-in-the-editor" title="Permanent link">&para;</a></h2>
 <p><strong>Tools → Record from OBD-II…</strong> does the same as <code>record</code> with live plots. Choose the source: an <strong>ELM327</strong>
-adapter (its serial port), a <strong>CAN interface</strong> (python-can: SocketCAN, PEAK, Kvaser, Vector, ...) or a
+adapter (by its serial port, by a Bluetooth LE scan, or by its WiFi address, see
+<a href="#connecting-the-adapter">above</a>), a <strong>CAN interface</strong> (python-can: SocketCAN, PEAK, Kvaser, Vector, ...) or a
 <strong>simulated ECU</strong> (a model with an OBD Responder running in Nervus, see below). Press <strong>Connect</strong>: PIDs that
 the car does not report are greyed out. Tick the PIDs, set a duration (or record until <strong>Stop</strong>) and an
 interval, and press <strong>Record</strong>. Each PID gets its own plot while it records. Afterwards, <strong>Save…</strong> writes a
@@ -5730,8 +5858,13 @@ Data Inspector, next to your simulations. Nervus reads:</p>
 </tr>
 <tr>
 <td>CSV, one row per sample</td>
-<td>Car Scanner</td>
+<td>Car Scanner (CSV #1, vertical: the best of its exports)</td>
 <td><code>"SECONDS";"PID";"VALUE";"UNITS"</code></td>
+</tr>
+<tr>
+<td>CSV, one column per value</td>
+<td>Car Scanner (CSV #2 and #3, horizontal)</td>
+<td><code>time,"Motor RPM (rpm)","Kylvätsketemperatur (℃)"</code></td>
 </tr>
 <tr>
 <td>CAN log with a DBC file</td>
@@ -5749,8 +5882,8 @@ Data Inspector, next to your simulations. Nervus reads:</p>
 (<code>,</code>, <code>;</code> or tab), a decimal comma, and the unit in the column name (<code>Engine RPM(rpm)</code> or <code>Fuel rate [l/h]</code>
 becomes the value <em>Engine RPM</em> in rpm). The time column is the first one called <em>time</em>, <em>seconds</em>,
 <em>timestamp</em> and the like, in seconds (milliseconds if its name or unit says <em>ms</em>), or as dates and clock times,
-counted from the first line. Empty cells and <code>-</code> (a value that was not read that time) are filled in from the
-samples around them; text columns are left out.</p>
+counted from the first line (Car Scanner's time of day in seconds too). Empty cells and <code>-</code> (a value that was
+not read that time) are filled in from the samples around them; text columns are left out.</p>
 <p>For a CAN log, Nervus asks for a <strong>DBC file</strong> and decodes every signal of every message in it. A truck's
 J1939 messages are matched by their parameter group, whichever controller sent them, so one J1939 DBC file
 fits any truck. Cancel the DBC question to decode only the OBD-II answers in the log, with the PIDs Nervus
@@ -5858,6 +5991,9 @@ connect any OBD program to the serial port it prints (a pseudo-terminal, on macO
 <span class="c1">#   ECU 'ecu': ELM327 on /dev/ttys007</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>dtc<span class="w"> </span>--port<span class="w"> </span>/dev/ttys007<span class="w">        </span><span class="c1"># in another terminal</span>
 </code></pre></div>
+<p>With <code>--tcp 35000</code> the simulated ECU also answers like a <strong>WiFi adapter</strong> on that port (on Windows too), so the
+WiFi path can be tried without a car: <code>uv run python -m nervus.obd dtc --wifi 127.0.0.1:35000</code>, or <em>ELM327:
+WiFi</em> with the address <code>127.0.0.1:35000</code> in the editor.</p>
 <h2 id="obd-over-can-without-an-elm327">OBD over CAN, without an ELM327<a class="headerlink" href="#obd-over-can-without-an-elm327" title="Permanent link">&para;</a></h2>
 <p>Cars since about 2008 use CAN for OBD-II (ISO 15765-4: 11-bit identifiers, 500 kbit/s). A request goes to the
 functional address 0x7DF and the engine ECU answers from 0x7E8. Answers longer than 7 bytes (the VIN, many
