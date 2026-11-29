@@ -7,11 +7,12 @@
     obd = read_log("candump.log")                # a CAN log of OBD-II requests and answers
 
 **CSV files.** Scanner apps write either one column per value (*wide*: Torque, OBD Fusion, OBDLink, FORScan,
-ScanMaster, Nervus's own export) or one row per sample (*long*: Car Scanner's ``SECONDS;PID;VALUE;UNITS``).
-Both are recognised from the header. The separator (``,`` ``;`` or tab), a decimal comma, lines before the
-header, units in the header (``Engine RPM(rpm)``, ``Speed [km/h]``), empty or ``-`` cells and repeated headers
-are handled. The time column is the first one called time, seconds, timestamp and the like (``ms`` in its name
-or unit means milliseconds), else the first column; date and clock times (``18-Nov-2020 14:32:01.123``) count
+ScanMaster, Nervus's own export) or one row per sample (*long*: Car Scanner's ``SECONDS;PID;VALUE;UNITS``,
+whose time of day in seconds counts from the first sample). Both are recognised from the header. The separator
+(``,`` ``;`` or tab), a decimal comma, lines before the header, units in the header (``Engine RPM(rpm)``,
+``Speed [km/h]``, ``Coolant (℃)`` as °C), empty or ``-`` cells and repeated headers are handled. The time column
+is the first one called time, seconds, timestamp and the like (``ms`` in its name or unit means milliseconds),
+else the first column; date and clock times (``18-Nov-2020 14:32:01.123``) count
 from the first sample.
 
 **CAN logs** (``.asc``, ``.blf``, ``.trc``, candump ``.log``, python-can ``.csv``; read with python-can). With a
@@ -51,6 +52,7 @@ _UNITS = {
     "rpm", "s", "ms", "us", "min", "h", "v", "mv", "a", "ma", "w", "kw", "hp", "ps", "nm", "lb-ft", "kpa", "pa",
     "hpa", "mbar", "bar", "psi", "inhg", "c", "degc", "f", "degf", "k", "deg", "%", "km", "m", "mi", "ft", "l",
     "ml", "gal", "g", "kg", "lb", "ohm", "hz", "khz", "lambda", "ratio", "afr", "mpg", "-", "1",
+    "sek", "nok", "dkk", "eur", "usd", "gbp", "chf", "kr",  # fuel cost
 }  # fmt: skip
 _DATE_FORMATS = (
     "%d-%b-%Y %H:%M:%S.%f", "%d-%b-%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S",
@@ -145,10 +147,11 @@ def _long(names: list[tuple[str, str]], lower: list[str], body: list[list[str]])
         name = _clean(r[ncol].strip())
         if not name or not np.isfinite(v) or not np.isfinite(t):
             continue
-        ts, vs, _unit = samples.setdefault(name, ([], [], r[ucol].strip() if ucol is not None else ""))
+        ts, vs, _unit = samples.setdefault(name, ([], [], _unit_name(r[ucol]) if ucol is not None else ""))
         ts.append(float(t))
         vs.append(v)
-    return {n: (np.array(ts), np.array(vs), u) for n, (ts, vs, u) in samples.items()}
+    t0 = min((ts[0] for ts, _vs, _u in samples.values()), default=0.0)  # Car Scanner: seconds since midnight
+    return {n: (np.array(ts) - t0, np.array(vs), u) for n, (ts, vs, u) in samples.items()}
 
 
 def _rows(text: str) -> list[list[str]]:
@@ -201,15 +204,20 @@ def _split_unit(header: str) -> tuple[str, str]:
     """``'Engine RPM(rpm)'`` -> ('Engine RPM', 'rpm'); ``'Speed (OBD)'`` stays one name (OBD is no unit)."""
     h = header.strip().strip('"')
     m = re.fullmatch(r"(.*?)\s*[(\[]([^()\[\]]*)[)\]]", h)
-    if m and m.group(1) and _is_unit(m.group(2)):
-        return m.group(1).strip(), m.group(2).strip()
+    if m and m.group(1) and (_is_unit(m.group(2)) or not m.group(2).strip()):  # '()': a value without a unit
+        return m.group(1).strip(), _unit_name(m.group(2))
     return h, ""
 
 
 def _is_unit(text: str) -> bool:
     u = text.strip()
     return bool(u) and (u.lower().replace("°", "").replace("º", "") in _UNITS or "/" in u or "%" in u
-                        or "°" in u or "º" in u)  # fmt: skip
+                        or any(c in u for c in "°º℃℉$€£"))  # fmt: skip
+
+
+def _unit_name(text: str) -> str:
+    """A unit as Nervus shows it: ``℃`` and ``℉`` (one character) become °C and °F."""
+    return text.strip().replace("℃", "°C").replace("℉", "°F")
 
 
 def _clean(name: str) -> str:
@@ -342,7 +350,8 @@ def _decode_dbc(frames: list[tuple[float, int, bool, bytes]], dbc: str | Path) -
             vs.append(unpack(s, payload))
     if not samples:
         raise NervusError("no frame in the log matches a message of the DBC file")
-    return {n: (np.array(ts), np.array(vs), u) for n, (ts, vs, u) in samples.items()}
+    t0 = min((ts[0] for ts, _vs, _u in samples.values()), default=0.0)  # Car Scanner: seconds since midnight
+    return {n: (np.array(ts) - t0, np.array(vs), u) for n, (ts, vs, u) in samples.items()}
 
 
 def _decode_obd(frames: list[tuple[float, int, bool, bytes]]) -> Channels:
@@ -366,4 +375,5 @@ def _decode_obd(frames: list[tuple[float, int, bool, bytes]]) -> Channels:
         vs.append(pid.decode(body))
     if not samples:
         raise NervusError("no OBD-II answers in the CAN log; give a DBC file to decode its other messages")
-    return {n: (np.array(ts), np.array(vs), u) for n, (ts, vs, u) in samples.items()}
+    t0 = min((ts[0] for ts, _vs, _u in samples.values()), default=0.0)  # Car Scanner: seconds since midnight
+    return {n: (np.array(ts) - t0, np.array(vs), u) for n, (ts, vs, u) in samples.items()}

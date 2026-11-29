@@ -61,10 +61,33 @@ def test_torque_wide_csv(tmp_path: Path) -> None:
 def test_car_scanner_long_csv(tmp_path: Path) -> None:
     rec = read_log(write(tmp_path, "carscanner.csv", CAR_SCANNER))
     assert set(rec.names()) == {"Engine RPM", "Vehicle speed"}
-    assert np.allclose(rec.t, [10.0, 10.4, 10.8])  # the value with the most samples
+    assert np.allclose(rec.t, [0.0, 0.4, 0.8])  # the value with the most samples, from the first sample
     assert np.allclose(rec["Vehicle speed"], [0.0, 1.0, 2.0])
     assert rec.unit("Engine RPM") == "rpm"
     assert len(read_log(write(tmp_path, "c.csv", CAR_SCANNER), raster=0.1).t) == 9
+
+
+CAR_SCANNER_WIDE = """\
+time,"Motor RPM (rpm)","Kylvätsketemperatur (℃)","Bredbandslambdasond 1 Ekvivalenskvot ()",\
+"Pris för använt bränsle (SEK )","Hastighet (GPS) (km/h)",Latitude,Longtitude,
+17:04:47.832,,,,,0.4,59.3,17.9,
+17:04:48.100,800,63,1.02,0.01,,,,
+17:04:48.300,820,,,,,,,
+17:04:48.500,840,64,1.01,0.02,0.6,59.3,17.9,
+"""
+
+
+def test_car_scanner_wide_csv(tmp_path: Path) -> None:
+    """Car Scanner's horizontal export (Swedish names): units in brackets, '()' for none, a value per PID read."""
+    p = write(tmp_path, "carscanner_wide.csv", CAR_SCANNER_WIDE)
+    chans = log_channels(p)
+    assert chans["Kylvätsketemperatur"] == "°C" and chans["Bredbandslambdasond 1 Ekvivalenskvot"] == ""
+    assert chans["Pris för använt bränsle"] == "SEK" and chans["Hastighet (GPS)"] == "km/h"
+    rec = read_log(p)
+    assert np.allclose(rec.t, [0.268, 0.468, 0.668])  # RPM's samples, from the first line
+    assert np.allclose(rec["Kylvätsketemperatur"], [63, 63.5, 64])
+    long = write(tmp_path, "long.csv", '"SECONDS";"PID";"VALUE";"UNITS"\n"61487.5";"Kylvätsketemperatur";"63";"℃"\n')
+    assert log_channels(long) == {"Kylvätsketemperatur": "°C"} and read_log(long).t[0] == 0.0
 
 
 def test_preamble_semicolons_decimal_comma_and_milliseconds(tmp_path: Path) -> None:

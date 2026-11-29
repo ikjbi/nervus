@@ -20,6 +20,9 @@ All notable changes to this project are documented here. The format follows
   enters the chart). The chart editor shows the scope of a transition.
 
 ### Fixed
+- Car Scanner logs (tested with a real drive): the vertical CSV export counts from its first sample instead of the
+  time of day, and in the horizontal exports `(℃)`, `()` and currencies such as `(SEK )` are read as units, so
+  all three CSV exports give the same names, units and times. Car Scanner's own `.brc` format is not read.
 - A transition guard with a division (`x / 2 > 1`) was cut at its `/` as if the rest were the action.
 - The MATLAB script for the Stateflow samples gives the chart outputs a value before they are read, and keeps the
   `.slx` next to the `.mdl`.

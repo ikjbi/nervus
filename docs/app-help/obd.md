@@ -49,7 +49,8 @@ Data Inspector, next to your simulations. Nervus reads:
 | Log | From | How it looks |
 |---|---|---|
 | CSV, one column per value | Torque, OBD Fusion, OBDLink, FORScan, ScanMaster, Nervus's own export, most loggers | `Device Time,Engine RPM(rpm),Speed (OBD)(km/h)` |
-| CSV, one row per sample | Car Scanner | `"SECONDS";"PID";"VALUE";"UNITS"` |
+| CSV, one row per sample | Car Scanner (CSV #1, vertical: the best of its exports) | `"SECONDS";"PID";"VALUE";"UNITS"` |
+| CSV, one column per value | Car Scanner (CSV #2 and #3, horizontal) | `time,"Motor RPM (rpm)","Kylvätsketemperatur (℃)"` |
 | CAN log with a DBC file | CAN loggers, CANalyzer, PCAN-View, SavvyCAN, candump; trucks (J1939) | `.asc`, `.blf`, `.trc`, `.log` |
 | CAN log without a DBC file | a CAN log of a scan tool talking to the car | the OBD-II answers (0x7E8 to 0x7EF) |
 
@@ -57,8 +58,8 @@ For CSV files, Nervus finds the header (lines above it, such as the vehicle name
 (`,`, `;` or tab), a decimal comma, and the unit in the column name (`Engine RPM(rpm)` or `Fuel rate [l/h]`
 becomes the value *Engine RPM* in rpm). The time column is the first one called *time*, *seconds*,
 *timestamp* and the like, in seconds (milliseconds if its name or unit says *ms*), or as dates and clock times,
-counted from the first line. Empty cells and `-` (a value that was not read that time) are filled in from the
-samples around them; text columns are left out.
+counted from the first line (Car Scanner's time of day in seconds too). Empty cells and `-` (a value that was
+not read that time) are filled in from the samples around them; text columns are left out.
 
 For a CAN log, Nervus asks for a **DBC file** and decodes every signal of every message in it. A truck's
 J1939 messages are matched by their parameter group, whichever controller sent them, so one J1939 DBC file
