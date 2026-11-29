@@ -1,9 +1,9 @@
 # OBD-II: read live data from a car
 
 Every petrol car since 2001 (EU) / 1996 (US), and every diesel since 2004, has an **OBD-II** diagnostic port,
-usually under the dashboard near the steering column. With an **ELM327** adapter (USB or Bluetooth) Nervus can
-read the standard live values that SAE J1979 defines as *mode 01 PIDs*: engine speed, vehicle speed,
-temperatures, air flow, throttle position, fuel trims and more.
+usually under the dashboard near the steering column. With an **ELM327** adapter (USB, Bluetooth, Bluetooth LE or
+WiFi) Nervus can read the standard live values that SAE J1979 defines as *mode 01 PIDs*: engine speed, vehicle
+speed, temperatures, air flow, throttle position, fuel trims and more.
 
 Use it to:
 
@@ -16,10 +16,43 @@ Use it to:
 **Read-only:**
 Nervus only sends standard *read* requests (modes 01, 02, 03, 07, 09 and 0A). It never clears codes, writes to, or reprograms the car's ECUs.
 
-## Setup
+## Connecting the adapter
+
+ELM327 adapters reach the computer in one of four ways. The adapter's box or app store page says which:
+
+| Adapter | How it connects | In Nervus |
+|---|---|---|
+| **USB** | a cable; it appears as a serial port | *ELM327: USB or Bluetooth (serial port)*, or `--port /dev/cu.usbserial-1110` |
+| **Bluetooth** (classic, "SPP"; usually sold for Android and Windows) | pair it in the system's Bluetooth settings (PIN often `1234` or `0000`); it then appears as a serial port | the same: `--port /dev/cu.OBDII` (macOS), `COM5` (Windows), `/dev/rfcomm0` (Linux) |
+| **Bluetooth LE** (Low Energy; adapters made for iPhones, such as the vLinker MC+ for iOS, OBDLink CX, Veepeak BLE+) | no pairing and no serial port: Nervus finds it by a scan | *ELM327: Bluetooth LE*, **Scan**, choose it; or `--ble vLinker` |
+| **WiFi** | the adapter is a small WiFi network: join it, then connect to its address | *ELM327: WiFi*, address `192.168.0.10:35000` (the usual one); or `--wifi` |
+
+**Bluetooth or Bluetooth LE?** Both are Bluetooth radio, but they speak differently. Classic Bluetooth
+imitates a serial cable; Bluetooth LE (used by iPhones, which do not allow classic serial Bluetooth) sends small
+packets to named "characteristics". If the adapter works with an iPhone app, it is most likely Bluetooth LE.
+A *Scan* finds only Bluetooth LE adapters; a classic one does not show up there but in the serial port list
+after pairing.
+
+![Tools → Record from OBD-II with a Bluetooth LE adapter found by a scan](figures/obd-connect.png)
+
+Before connecting: plug the adapter in, switch the ignition on, and **close the phone app** (or switch off the
+phone's Bluetooth): an adapter talks to one device at a time. On macOS, the first scan asks whether Nervus (or
+the Terminal, when Nervus runs from it) may use Bluetooth; allow it in *System Settings ▸ Privacy & Security ▸
+Bluetooth*. While the computer is on an adapter's WiFi network it usually has no internet.
 
 ```bash
-uv sync --extra obd          # installs pyserial
+uv run python -m nervus.obd scan                                 # Bluetooth LE devices, OBD adapters first (*)
+uv run python -m nervus.obd supported --ble vLinker              # by part of its name, or by the address
+uv run python -m nervus.obd record --wifi 192.168.0.10:35000 --pids rpm,speed --duration 60
+```
+
+The standalone Nervus applications include everything needed. From a source checkout, install it with
+`uv sync --extra obd` (pyserial for serial ports, bleak for Bluetooth LE).
+
+## Reading from the command line
+
+```bash
+uv sync --extra obd          # installs pyserial and bleak
 uv run python -m nervus.obd pids                                 # PIDs Nervus can decode
 uv run python -m nervus.obd supported --port /dev/tty.usbserial-1110
 uv run python -m nervus.obd record --port /dev/tty.usbserial-1110 \
@@ -35,7 +68,8 @@ Open `drive.nervres` with **File → Open Result** in the Data Inspector, or sav
 ## Recording in the editor
 
 **Tools → Record from OBD-II…** does the same as `record` with live plots. Choose the source: an **ELM327**
-adapter (its serial port), a **CAN interface** (python-can: SocketCAN, PEAK, Kvaser, Vector, ...) or a
+adapter (by its serial port, by a Bluetooth LE scan, or by its WiFi address, see
+[above](#connecting-the-adapter)), a **CAN interface** (python-can: SocketCAN, PEAK, Kvaser, Vector, ...) or a
 **simulated ECU** (a model with an OBD Responder running in Nervus, see below). Press **Connect**: PIDs that
 the car does not report are greyed out. Tick the PIDs, set a duration (or record until **Stop**) and an
 interval, and press **Record**. Each PID gets its own plot while it records. Afterwards, **Save…** writes a
@@ -167,6 +201,10 @@ uv run python -m nervus.obd simulate examples/obd_ecu.nervus
 #   ECU 'ecu': ELM327 on /dev/ttys007
 uv run python -m nervus.obd dtc --port /dev/ttys007        # in another terminal
 ```
+
+With `--tcp 35000` the simulated ECU also answers like a **WiFi adapter** on that port (on Windows too), so the
+WiFi path can be tried without a car: `uv run python -m nervus.obd dtc --wifi 127.0.0.1:35000`, or *ELM327:
+WiFi* with the address `127.0.0.1:35000` in the editor.
 
 ## OBD over CAN, without an ELM327
 

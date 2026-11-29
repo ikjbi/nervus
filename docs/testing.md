@@ -145,9 +145,11 @@ Ready-made metrics are also available in Python: `metric("plate_angle", "max")` 
 ## Data Inspector
 
 **Simulation → Data Inspector** (⌘I) keeps the last 20 runs, both normal simulations and test results.
-Check runs and signals to overlay them. With two runs selected it shows the largest difference, and
-*Difference to first run* plots the deviation directly. *Save run…* writes a `.nervres` file (use it as a
-baseline), *Load…* reads one (or an MDF4 measurement, or a [vehicle log](obd.md#logs-from-scanner-apps-and-can-loggers)), and *Export* writes CSV, MATLAB `.mat` or MDF4.
+Tick runs and signals to plot them, in one plot or several. With two runs ticked it shows the largest
+difference, and *Difference to first run* plots the deviation directly. *Save run…* writes a `.nervres` file
+(use it as a baseline), *Load…* reads one (or an MDF4 measurement, or a
+[vehicle log](obd.md#logs-from-scanner-apps-and-can-loggers)), and *Export* writes CSV, MATLAB `.mat` or MDF4.
+Search, renaming, several plots, lines, the cursor and projects: [Data Inspector](data-inspector.md).
 
 ![The Data Inspector comparing the two calibrations of the throttle controller](images/data-inspector.png)
 

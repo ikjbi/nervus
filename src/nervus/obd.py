@@ -1,7 +1,7 @@
 """OBD-II: read live data from a car through its diagnostic port (read-only).
 
 Every petrol car since 2001 (EU) / 1996 (US) and diesel since 2004 has an OBD-II port. With an **ELM327**
-adapter (USB or Bluetooth, a few euros) you can read standard values such as engine speed, coolant temperature
+adapter (USB, Bluetooth, Bluetooth LE or WiFi, see :mod:`nervus.obd_link`) you can read standard values such as engine speed, coolant temperature
 or throttle position, defined by SAE J1979 as *mode 01 PIDs*. This module decodes those PIDs, talks to an
 ELM327, and records a drive into a Nervus result file that you can plot in the Data Inspector or replay as a
 test input::
@@ -13,6 +13,8 @@ test input::
 Nervus also reads **trouble codes** (stored, pending and permanent), the freeze frame and the VIN::
 
     uv run python -m nervus.obd dtc --port /dev/tty.usbserial-1110
+    uv run python -m nervus.obd dtc --ble vLinker                      # Bluetooth LE, by name
+    uv run python -m nervus.obd dtc --wifi 192.168.0.10:35000          # WiFi
 
 Nervus only sends standard *read* requests (modes 01, 02, 03, 07, 09, 0A). It never clears codes (mode 04
 also resets the emissions readiness monitors), writes to, or reprograms the car's ECUs.
@@ -343,6 +345,11 @@ class Elm327:
     def vin(self) -> str | None:
         return parse_vin(self.command("0902"))
 
+    def close(self) -> None:
+        close = getattr(self.t, "close", None)
+        if callable(close):
+            close()
+
 
 class ObdClient(Protocol):
     """What :func:`record` needs: :class:`Elm327` or :class:`nervus.obd_can.CanObd`."""
@@ -409,6 +416,12 @@ def _simulate(args: argparse.Namespace) -> int:
         if not args.no_pty:
             path, _thread = serve_pty(sim)
             print(f"ECU {name!r}: ELM327 on {path}  (e.g. python -m nervus.obd dtc --port {path})")
+        if args.tcp is not None:
+            from nervus.obd_sim import serve_tcp
+
+            port, stop = serve_tcp(sim, args.tcp)
+            stops.append(stop)
+            print(f"ECU {name!r}: ELM327 on TCP port {port}  (e.g. python -m nervus.obd dtc --wifi 127.0.0.1:{port})")
         if args.can_interface:
             from nervus.obd_can import serve_can
 
@@ -430,11 +443,17 @@ def _main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m nervus.obd", description="Read live data from a car (read-only).")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("pids", help="list the PIDs Nervus can decode")
+    sc = sub.add_parser("scan", help="list Bluetooth LE devices nearby (OBD adapters first)")
+    sc.add_argument("--time", type=float, default=5.0, help="seconds to scan")
     sp = sub.add_parser("supported", help="ask the car which PIDs it supports")
     dp = sub.add_parser("dtc", help="read trouble codes (stored, pending, permanent), freeze frame and VIN")
     rp = sub.add_parser("record", help="record PIDs to a .nervres or .csv file")
     for reader in (sp, dp, rp):
-        reader.add_argument("--port", help="serial port of an ELM327 adapter")
+        reader.add_argument("--port", help="serial port of an ELM327 adapter (USB or classic Bluetooth)")
+        reader.add_argument("--ble", metavar="NAME_OR_ADDRESS", help="a Bluetooth LE adapter (see the scan command)")
+        reader.add_argument(
+            "--wifi", metavar="HOST[:PORT]", nargs="?", const="", help="a WiFi adapter (default 192.168.0.10:35000)"
+        )
         reader.add_argument("--can-interface", help="use a CAN interface instead (socketcan, pcan, kvaser, ...)")
         reader.add_argument("--can-channel", help="CAN channel, e.g. can0 or PCAN_USBBUS1")
     rp.add_argument("--pids", default="rpm,speed,coolant_temp,throttle,engine_load")
@@ -446,11 +465,17 @@ def _main(argv: Sequence[str] | None = None) -> int:
     sp.add_argument("--duration", type=float, default=None, help="seconds to simulate (default: the stop time)")
     sp.add_argument("--fast", action="store_true", help="as fast as possible instead of in real time")
     sp.add_argument("--no-pty", action="store_true", help="do not open a serial port (e.g. only CAN)")
+    sp.add_argument("--tcp", type=int, default=None, metavar="PORT", help="also answer over TCP, like a WiFi adapter")
     sp.add_argument("--can-interface", default=None, help="also answer on a CAN bus: socketcan, pcan, virtual, ...")
     sp.add_argument("--can-channel", default=None, help="CAN channel, e.g. can0")
     args = ap.parse_args(argv)
     if args.cmd == "simulate":
         return _simulate(args)
+    if args.cmd == "scan":
+        from nervus.obd_link import describe, scan_ble
+
+        print(describe(scan_ble(args.time)))
+        return 0
     if args.cmd == "pids":
         for p in PIDS.values():
             print(f"{p.name:16s} 01{p.pid:02X}  {p.unit:6s} {p.description}")
@@ -460,10 +485,12 @@ def _main(argv: Sequence[str] | None = None) -> int:
         from nervus.obd_can import CanObd
 
         elm = CanObd(interface=args.can_interface, channel=args.can_channel)
-    elif args.port:
-        elm = Elm327(SerialTransport(args.port))
+    elif args.port or args.ble is not None or args.wifi is not None:
+        from nervus.obd_link import open_transport
+
+        elm = Elm327(open_transport(args.port, args.ble, args.wifi))
     else:
-        ap.error("give --port (ELM327) or --can-interface")
+        ap.error("give --port, --ble or --wifi (an ELM327 adapter) or --can-interface")
     supported = elm.initialize()
     if args.cmd == "dtc":
         print(f"VIN: {elm.vin() or 'not reported'}")

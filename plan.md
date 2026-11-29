@@ -180,6 +180,7 @@ tests/
 - [x] Parameter sweeps and Monte Carlo runs (`nervus.sweep`); HTML test report
 - [x] Sweep and Monte Carlo dialog in the editor, with result plots
 - [x] Simulation Data Inspector: overlay and compare runs, with differences and tolerance checks
+- [x] Splash screen at start-up
 - [x] GUI: Test Manager panel (create, run, pass/fail), compare-runs window
 - [x] Python API for all of the above (usable from pytest for regression tests)
 
@@ -363,6 +364,13 @@ tests/
 - [x] OBD responder in models: a simulated ECU that answers OBD requests (to test diagnostic tools): ELM327
       on a pseudo-terminal, or CAN
 - [x] Diagnostic logic in models: DTC setting/debouncing, MIL lamp, readiness monitors (Diagnostic Monitor block, with C code)
+- [x] ELM327 over Bluetooth LE (iPhone adapters, found by a scan; `bleak`) and WiFi (TCP); the simulated ECU
+      also answers over TCP; the standalone applications include pyserial and bleak
+- [x] Car Scanner logs (all three CSV exports), checked against a real drive
+- [x] Data Inspector for logs: search, select all, rename and search-and-replace (in a `.nervplot` project, the
+      files unchanged), several plots (split, by unit), reference lines, labels, y ranges, a cursor, PNG/SVG
+- [ ] Test the Bluetooth LE and WiFi links with real adapters (vLinker MC+ for iOS first)
+- [ ] Show the gaps in a log (a PID the app stopped reading) instead of interpolating across them
 
 ## Future – Full ECU tooling (INCA-like): measure, calibrate, flash and diagnose a real ECU
 To look into later: what it takes to handle an ECU completely, as ETAS INCA (or Vector CANape) does, either inside

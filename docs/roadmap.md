@@ -35,6 +35,9 @@ A2L export, Simulink `.slx` import, 33 tutorials. [Changelog](https://github.com
   tested against models made in MATLAB R2025b).
 - **Faster simulation** for large models: accelerated mode, the model as compiled C (done; physical networks
   still run in Python).
+- OBD-II adapters over Bluetooth LE and WiFi, and a Data Inspector for vehicle logs (several plots, renamed
+  signals, lines, cursor, projects), from logging a real car (done; the wireless links still to be tried with
+  real adapters).
 - What users report: bugs, missing blocks, unclear tutorials.
 
 ## 0.4 to 0.6: measurement and calibration (the first INCA part; most of it is in 0.3)

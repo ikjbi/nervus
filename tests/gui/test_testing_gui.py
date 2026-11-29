@@ -71,7 +71,7 @@ def test_inspector_compares_runs(window, qtbot) -> None:  # type: ignore[no-unty
     inspector.select(["Run 1", "Run 2"], ["plate_angle"])
     assert "max |Δ|" in inspector.summary.text()
     inspector.diff.setChecked(True)
-    assert len(inspector.plot.getPlotItem().listDataItems()) == 1
+    assert len(inspector.plot.listDataItems()) == 1
 
 
 def test_case_dialog_roundtrip(qtbot) -> None:  # type: ignore[no-untyped-def]

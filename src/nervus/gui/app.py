@@ -29,13 +29,21 @@ def main(argv: list[str] | None = None) -> int:
         mode = ThemeMode.SYSTEM
     ThemeManager.instance().set_mode(mode)
 
+    from nervus.gui.views.splash import Splash
+
+    splash = Splash()
+    splash.show()
+    splash.step("Loading the block library…")
     from nervus.gui.views.main_window import MainWindow  # after the theme, so icons use its colours
 
+    splash.step("Opening the main window…")
     window = MainWindow(settings)
     files = [a for a in argv[1:] if not a.startswith("-")]
     if files:
+        splash.step(f"Opening {files[0]}…")
         window.files.open(files[0])
     window.show()
+    splash.finish(window)
     if not files and show_at_startup(settings):
         window.show_welcome()
     return app.exec()

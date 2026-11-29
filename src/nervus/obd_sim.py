@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import os
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from nervus.obd import BY_NUMBER, PIDS
 
@@ -206,3 +206,46 @@ def serve_pty(sim: SimulatedEcu) -> tuple[str, threading.Thread]:
     thread = threading.Thread(target=loop, name="obd-pty", daemon=True)
     thread.start()
     return path, thread
+
+
+def serve_tcp(sim: SimulatedEcu, port: int = 0, host: str = "127.0.0.1") -> tuple[int, Callable[[], None]]:
+    """Offer ``sim`` as a WiFi ELM327 adapter: a TCP server on *port* (0: any free port). Returns the port and a
+    function that stops the server. One client at a time, like a real adapter."""
+    import socket
+
+    server = socket.create_server((host, port))
+    server.settimeout(0.2)
+    stopped = threading.Event()
+
+    def serve(conn: socket.socket) -> None:
+        conn.settimeout(0.2)
+        buf = b""
+        with conn:
+            while not stopped.is_set():
+                try:
+                    chunk = conn.recv(256)
+                except TimeoutError:
+                    continue
+                except OSError:
+                    return
+                if not chunk:
+                    return
+                buf += chunk
+                while b"\r" in buf:
+                    line, buf = buf.split(b"\r", 1)
+                    reply = sim.elm327(line.decode("ascii", errors="replace"))
+                    conn.sendall((reply + "\r\r>").encode("ascii"))
+
+    def loop() -> None:
+        with server:
+            while not stopped.is_set():
+                try:
+                    conn, _addr = server.accept()
+                except TimeoutError:
+                    continue
+                except OSError:
+                    return
+                serve(conn)
+
+    threading.Thread(target=loop, name="obd-tcp", daemon=True).start()
+    return server.getsockname()[1], stopped.set

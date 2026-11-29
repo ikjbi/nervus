@@ -37,8 +37,8 @@ tool for designing, simulating and eventually generating C code for that kind of
 | Measurement and calibration | **XCP on CAN**: calibrate a running model from INCA/CANape or Python, or a real ECU from Python; **MDF4** (`.mf4`) import and export | [CAN: XCP](docs/can.md#xcp-live-measurement-and-calibration), [Testing](docs/testing.md) |
 | Development boards | the generated code as a project for an **STM32 Nucleo-G474RE** or an **ESP32** with CAN, with an XCP slave in C; built and flashed from Nervus | [Boards](docs/boards.md) |
 | Measurement and calibration of a real ECU | **Calibration window**: any ECU's A2L file, XCP on CAN, CAN FD, UDP and TCP, DAQ lists, seed and key, values, curves and maps, working and reference pages, recording to MDF4; a **virtual ECU** from the generated code | [Calibration](docs/calibration.md) |
-| OBD-II | live data and trouble codes from a real car (ELM327 or CAN), logs from scanner apps (CSV) and CAN loggers (with a DBC file, also J1939), and a simulated ECU to practise with | [OBD-II](docs/obd.md) |
-| Testing | test cases stored with the model, **Signal Builder** (test signals drawn in an editor), Test Manager, Data Inspector, parameter sweeps and Monte Carlo runs, model coverage with MC/DC, **requirements traceability**, Model Advisor | [Testing](docs/testing.md), [Verification](docs/verification.md) |
+| OBD-II | live data and trouble codes from a real car (an ELM327 over USB, Bluetooth, Bluetooth LE or WiFi, or CAN), logs from scanner apps (CSV) and CAN loggers (with a DBC file, also J1939), and a simulated ECU to practise with | [OBD-II](docs/obd.md) |
+| Testing | test cases stored with the model, **Signal Builder** (test signals drawn in an editor), Test Manager, Data Inspector (several plots, lines, cursor, renamed signals, projects), parameter sweeps and Monte Carlo runs, model coverage with MC/DC, **requirements traceability**, Model Advisor | [Testing](docs/testing.md), [Verification](docs/verification.md) |
 | Analysis | linearisation, trim, Bode, Nyquist, root locus, stability margins, step response, PID tuning | [Analysis](docs/analysis.md) |
 | Learning | 35 tutorials in 7 topics, from your first model to ECU code, CAN and diagnostics, each with a finished example model | [Tutorials](docs/tutorials/index.md) |
 
@@ -68,7 +68,7 @@ uv run nervus           # start the editor
 ```
 
 `uv sync` alone installs only the engine (for scripts); `uv sync --all-extras` installs everything: the editor,
-CAN/DBC (cantools), OBD-II (pyserial), MDF4 (asammdf) and FMI (fmpy). If the editor does not start, see
+CAN/DBC (cantools), OBD-II (pyserial, bleak), MDF4 (asammdf) and FMI (fmpy). If the editor does not start, see
 [Troubleshooting](docs/getting-started.md#troubleshooting).
 
 ## Learn Nervus

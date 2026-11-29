@@ -152,6 +152,7 @@ SHARED_PAGES = {
     "boards.md": "boards.md",
     "calibration.md": "calibration.md",
     "concepts.md": "concepts.md",
+    "data-inspector.md": "data_inspector.md",
     "coming-from-simulink.md": "coming_from_simulink.md",
     "model-files.md": "model_files.md",
     "physical.md": "physical.md",

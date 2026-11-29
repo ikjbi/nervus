@@ -62,7 +62,8 @@ laptop ──USB── CANable ──CAN-H/CAN-L/GND── transceiver ───
 
 ## Connecting to a car or truck
 
-To read OBD-II from a car, an **ELM327** adapter is enough (see [OBD-II](obd.md)). To log the raw CAN bus, a
+To read OBD-II from a car, an **ELM327** adapter is enough: USB, Bluetooth, Bluetooth LE (the iPhone kind) or
+WiFi all work (see [Connecting the adapter](obd.md#connecting-the-adapter)). To log the raw CAN bus, a
 CAN adapter with an **OBD-II to DB9 cable** (cars) or a **J1939 9-pin Deutsch cable** (trucks) works; check which
 pins the adapter uses for CAN-H and CAN-L before you buy the cable. Nervus only *reads* from a vehicle (see
 [Safety and the law](roadmap.md#safety-and-the-law)).

@@ -24,7 +24,7 @@ dependencies = [
 gui = ["PySide6>=6.7", "pyqtgraph>=0.13", "matplotlib>=3.8"]
 plot = ["matplotlib>=3.8"]
 can = ["cantools>=39", "msgpack>=1.0"]
-obd = ["pyserial>=3.5"]
+obd = ["pyserial>=3.5", "bleak>=0.22"]
 mdf = ["asammdf>=8"]
 fmi = ["fmpy>=0.3"]
 

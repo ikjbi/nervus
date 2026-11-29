@@ -15,6 +15,7 @@ for f in sorted((ROOT / "examples").rglob("*")):
         datas.append((str(f), str(Path("nervus/examples") / f.parent.relative_to(ROOT / "examples"))))
 datas += [(str(ROOT / "CONTRIBUTORS.md"), "nervus"), (str(ROOT / "LICENSE"), "nervus")]
 hidden = collect_submodules("nervus")  # blocks are registered when their modules are imported
+hidden += collect_submodules("bleak")  # Bluetooth LE OBD adapters: bleak picks its backend at run time
 # Parts of Qt that Nervus does not use (they would make the application hundreds of MB larger).
 UNUSED_QT = ["QtWebEngineCore", "QtWebEngineWidgets", "QtWebEngineQuick", "QtWebChannel", "QtWebSockets", "QtQuick",
              "QtQuick3D", "QtQml", "QtQuickWidgets", "Qt3DCore", "Qt3DRender", "Qt3DInput", "Qt3DLogic",
@@ -39,5 +40,11 @@ if sys.platform == "darwin":
         coll,
         name="Nervus.app",
         bundle_identifier="io.github.ikjbi.nervus",
-        info_plist={"NSHighResolutionCapable": True, "CFBundleShortVersionString": __import__("nervus").__version__},
+        info_plist={
+            "NSHighResolutionCapable": True,
+            "CFBundleShortVersionString": __import__("nervus").__version__,
+            # macOS asks the user before an application may use Bluetooth (OBD adapters), with this text
+            "NSBluetoothAlwaysUsageDescription": "Nervus connects to Bluetooth OBD-II adapters to read live data "
+            "from a car.",
+        },
     )

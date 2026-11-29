@@ -32,7 +32,7 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          uv sync --extra gui --extra can --extra mdf --extra fmi --python 3.12
+          uv sync --extra gui --extra can --extra mdf --extra fmi --extra obd --python 3.12
           cd packaging
           uv run --with pyinstaller pyinstaller --noconfirm --log-level WARN --distpath ../dist nervus.spec
       - name: Smoke test (the bundled command line)

@@ -465,6 +465,48 @@ def log_shots(win) -> None:  # type: ignore[no-untyped-def]
     shutil.copy(OUT / "vehicle-log.png", ROOT / "src" / "nervus" / "gui" / "resources" / "figures" / "vehicle-log.png")
 
 
+def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The Data Inspector with several plots, a renamed signal, lines and the cursor; the rename dialog; the
+    splash screen; the Bluetooth LE page of the OBD-II recorder."""
+    from nervus.gui.views.obd_dialog import BLE
+    from nervus.gui.views.splash import splash_pixmap
+    from nervus.obd_link import BleDevice
+
+    figures = ROOT / "src" / "nervus" / "gui" / "resources" / "figures"
+    inspector = win.show_inspector()
+    inspector.resize(1200, 720)
+    inspector.load_file(str(ROOT / "examples" / "data" / "obd_scanner_log.csv"))
+    inspector.rename_signal("Speed (OBD)", "Vehicle speed")
+    inspector.plot_signals([["Engine RPM"], ["Vehicle speed"], ["Engine Load", "Throttle Position(Manifold)"]])
+    inspector.set_active(1)
+    inspector.add_line(vertical=False, value=50, label="limit")
+    inspector.add_line(vertical=True, value=20, label="accelerate")
+    inspector.project.plots[0].title = "A drive logged with a scanner app"
+    inspector.set_cursor(True)
+    inspector._cursors[0].setValue(32)
+    inspector.filter.setText("e")
+    grab(inspector, "data-inspector-plots.png")
+    dlg = inspector.rename_dialog()
+    dlg.find_edit.setText("Engine ")
+    dlg.replace_edit.setText("")
+    dlg.resize(620, 420)
+    grab(dlg, "data-inspector-rename.png")
+    dlg.close()
+    inspector.close()
+    splash_pixmap(2.0).save(str(OUT / "splash.png"))
+    print("wrote", OUT / "splash.png")
+    obd = win.show_obd()
+    obd.resize(900, 420)
+    obd.source.setCurrentText(BLE)
+    obd.show_devices([BleDevice("vLinker MC-IOS", "5D0C2F7A-1B6E-4C9A-9C1A-2E5B6A7C8D9E", -58),
+                      BleDevice("OBDII", "8A41C0DE-22F1-4E5A-B7C3-90D2E4F6A812", -71),
+                      BleDevice("JBL Flip 5", "1F2E3D4C-5B6A-4798-8A9B-0C1D2E3F4A5B", -80)])  # fmt: skip
+    grab(obd, "obd-connect.png")
+    obd.close()
+    for name in ("data-inspector-plots.png", "data-inspector-rename.png", "obd-connect.png"):
+        shutil.copy(OUT / name, figures / name)
+
+
 def grab(widget: QWidget, name: str) -> None:
     QApplication.processEvents()
     widget.grab().save(str(OUT / name))
@@ -492,6 +534,7 @@ def main() -> None:
         ["calibration"],
         ["board"],
         ["stateflow"],
+        ["inspector"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -503,7 +546,8 @@ def main() -> None:
                  "requirements": requirements_shots, "chart": chart_shots,
                  "signals": signal_shots, "about": about_shots, "log": log_shots,
                  "settings": settings_shots, "calibration": calibration_shots,
-                 "board": board_shots, "stateflow": stateflow_shots}  # fmt: skip
+                 "board": board_shots, "stateflow": stateflow_shots,
+                 "inspector": inspector_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

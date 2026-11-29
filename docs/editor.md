@@ -8,6 +8,10 @@ uv run nervus                         # empty model
 uv run nervus examples/throttle_pi.nervus
 ```
 
+While it starts, a splash screen shows the version and what is being loaded:
+
+![The splash screen](images/splash.png)
+
 ![The Nervus editor with the throttle-control example](images/editor.png)
 
 | Area | What it does |

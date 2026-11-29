@@ -129,6 +129,7 @@ Ready-made metrics are also available in Python: `metric("plate_angle", "max")` 
 and signals to overlay them; with two runs it shows the largest difference, and *Difference to first run*
 plots the deviation. *Save run…* creates a baseline file for `baseline` checks; *Load…* also reads MDF4
 measurements (`.mf4`) and [vehicle logs](obd.md#logs-from-scanner-apps-and-can-loggers); *Export* writes CSV, `.mat` or MDF4.
+Search, renaming, several plots, lines, the cursor and projects: [Data Inspector](data_inspector.md).
 
 ### MDF4 measurement files
 

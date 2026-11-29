@@ -30,7 +30,11 @@ from nervus.gui.theme import current_theme
 from nervus.obd import PIDS, Elm327, ObdError, record
 from nervus.sim import SimResult
 
-ELM327, CAN, SIMULATED = "ELM327 adapter (serial port)", "CAN interface (python-can)", "Simulated ECU (OBD Responder)"
+ELM327 = "ELM327: USB or Bluetooth (serial port)"
+BLE = "ELM327: Bluetooth LE (e.g. iPhone adapters)"
+WIFI = "ELM327: WiFi"
+CAN, SIMULATED = "CAN interface (python-can)", "Simulated ECU (OBD Responder)"
+SOURCES = (ELM327, BLE, WIFI, CAN, SIMULATED)
 DEFAULT_PIDS = ("rpm", "speed", "coolant_temp", "engine_load")
 MAX_PLOTS = 6
 
@@ -42,6 +46,19 @@ def serial_ports() -> list[str]:
     except ImportError:
         return []
     return [p.device for p in list_ports.comports()]
+
+
+class _Scanner(QObject):
+    done = Signal(object)  # list[BleDevice] or an error message
+
+    @Slot()
+    def run(self) -> None:
+        from nervus.obd_link import LinkError, scan_ble
+
+        try:
+            self.done.emit(scan_ble())
+        except LinkError as exc:
+            self.done.emit(str(exc))
 
 
 class _Recorder(QObject):
@@ -93,11 +110,27 @@ class ObdRecordDialog(QDialog):
         self._redraw.timeout.connect(self._refresh_plots)
 
         self.source = QComboBox()
-        self.source.addItems([ELM327, CAN, SIMULATED])
+        self.source.addItems(list(SOURCES))
         self.port = QComboBox()
         self.port.setEditable(True)
         self.port.addItems(serial_ports())
         self.port.setCurrentText(self.port.currentText() or "/dev/tty.usbserial")
+        self.port.setToolTip("A USB adapter, or a classic Bluetooth adapter after pairing it in the system settings")
+        self.ble_device = QComboBox()
+        self.ble_device.setEditable(True)
+        self.ble_device.setMinimumWidth(320)
+        self.ble_device.setToolTip("Scan, then choose the adapter (or type part of its name, e.g. vLinker)")
+        self.scan_button = QPushButton("Scan")
+        self.scan_button.clicked.connect(self.scan)
+        ble_row = QWidget()
+        bl = QHBoxLayout(ble_row)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.addWidget(self.ble_device, 1)
+        bl.addWidget(self.scan_button)
+        from nervus.obd_link import WIFI_HOST, WIFI_PORT
+
+        self.wifi_address = QLineEdit(f"{WIFI_HOST}:{WIFI_PORT}")
+        self.wifi_address.setToolTip("Join the adapter's WiFi network first; most adapters are at 192.168.0.10:35000")
         self.can_interface = QComboBox()
         self.can_interface.setEditable(True)
         self.can_interface.addItems(["socketcan", "pcan", "kvaser", "vector", "slcan", "virtual"])
@@ -106,6 +139,8 @@ class ObdRecordDialog(QDialog):
         pages = QStackedWidget()
         for rows in (
             (("Serial port", self.port),),
+            (("Device", ble_row),),
+            (("Address", self.wifi_address),),
             (("Interface", self.can_interface), ("Channel", self.can_channel)),
             (("ECU name", self.ecu_name),),
         ):
@@ -201,12 +236,56 @@ class ObdRecordDialog(QDialog):
         self.record_button.setEnabled(True)
         return True
 
+    def scan(self) -> None:
+        """Look for Bluetooth LE adapters (in a thread: a scan takes a few seconds)."""
+        self.scan_button.setEnabled(False)
+        self.status.setText("Scanning for Bluetooth LE adapters (5 s)… Plug the adapter in and switch the ignition on.")
+        thread = QThread(self)
+        worker = _Scanner()
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.done.connect(self._scanned)
+        worker.done.connect(thread.quit)
+        thread.finished.connect(worker.deleteLater)
+        self._scan = (thread, worker)
+        thread.start()
+
+    @Slot(object)
+    def _scanned(self, found: Any) -> None:
+        self.scan_button.setEnabled(True)
+        if isinstance(found, str):
+            self.status.setText(f"<span style='color:{current_theme().error}'>{found}</span>")
+            return
+        self.show_devices(found)
+
+    def show_devices(self, devices: list[Any]) -> None:
+        self.ble_device.clear()
+        for d in devices:
+            self.ble_device.addItem(str(d), d.address)
+        obd = sum(1 for d in devices if d.looks_like_obd)
+        self.status.setText(
+            f"Found {len(devices)} Bluetooth LE devices, {obd} named like an OBD adapter (listed "
+            "first). Choose it and press Connect."
+            if devices
+            else "No Bluetooth LE devices found. Is the adapter plugged in and not connected to a phone?"
+        )
+
+    def _ble_address(self) -> str:
+        k = self.ble_device.currentIndex()
+        if k >= 0 and self.ble_device.itemText(k) == self.ble_device.currentText():
+            return str(self.ble_device.itemData(k))
+        return self.ble_device.currentText().strip()  # typed: an address or part of a name
+
     def _open(self) -> Any:
         source = self.source.currentText()
-        if source == ELM327:
-            from nervus.obd import SerialTransport
+        if source in (ELM327, BLE, WIFI):
+            from nervus.obd_link import open_transport
 
-            return Elm327(SerialTransport(self.port.currentText().strip()))
+            if source == ELM327:
+                return Elm327(open_transport(port=self.port.currentText().strip()))
+            if source == BLE:
+                return Elm327(open_transport(ble=self._ble_address()))
+            return Elm327(open_transport(wifi=self.wifi_address.text()))
         if source == CAN:
             from nervus.obd_can import CanObd
 

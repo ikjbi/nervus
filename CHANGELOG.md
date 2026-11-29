@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **OBD-II adapters over Bluetooth LE and WiFi** (`nervus.obd_link`): Bluetooth LE adapters made for iPhones
+  (such as the vLinker MC+ for iOS) are found by a scan (**Scan** in Tools → Record from OBD-II, or
+  `python -m nervus.obd scan`) and used by name or address (`--ble vLinker`); WiFi adapters by their address
+  (`--wifi 192.168.0.10:35000`). Classic Bluetooth adapters keep working as serial ports. The simulated ECU also
+  answers over TCP (`simulate --tcp 35000`), like a WiFi adapter. The `obd` extra now installs bleak too.
+- **Data Inspector**: a search box and *All*/*None* for the signals; **renaming** signals (double-click) and
+  **search and replace** in their names with a preview (also regular expressions), kept in the project while the
+  log files stay unchanged; **several plots** (*+ Plot*, *Split*, *By unit*, *One plot*, move a signal to
+  another plot), sharing the time axis; horizontal and vertical **reference lines** (dragged to move them),
+  titles, axis labels and fixed y ranges; a **cursor** that lists every plotted value at a time; the plots as
+  **PNG or SVG**; and **Data Inspector projects** (`.nervplot`, `nervus.inspector_project`) that keep the files,
+  names, plots, lines and labels.
+- A **splash screen** while Nervus starts.
 - Simulink import of **Stateflow charts** as State Chart blocks (`nervus.stateflow`): exclusive and parallel states
   at any depth, entry/during/exit actions, transitions with their execution order, paths through junctions,
   default transitions with actions, history, `after`/`before` in seconds and ticks, local events, input, output,
@@ -23,6 +36,8 @@ All notable changes to this project are documented here. The format follows
 - Car Scanner logs (tested with a real drive): the vertical CSV export counts from its first sample instead of the
   time of day, and in the horizontal exports `(℃)`, `()` and currencies such as `(SEK )` are read as units, so
   all three CSV exports give the same names, units and times. Car Scanner's own `.brc` format is not read.
+- The standalone applications could not talk to a USB or Bluetooth OBD-II adapter: pyserial was not included.
+  They now include pyserial and bleak, and on macOS ask for permission to use Bluetooth.
 - A transition guard with a division (`x / 2 > 1`) was cut at its `/` as if the rest were the action.
 - The MATLAB script for the Stateflow samples gives the chart outputs a value before they are read, and keeps the
   `.slx` next to the `.mdl`.

@@ -25,6 +25,9 @@ MAX_RUNS = 20
 class Run:
     label: str
     result: SimResult
+    path: str | None = None
+    """The file it was loaded from (a log, a result, a measurement); None for a simulation."""
+    dbc: str | None = None
 
 
 class SimulationModel(QObject):

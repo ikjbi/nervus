@@ -47,6 +47,7 @@ nav:
       - C code generation: codegen.md
       - Development boards: boards.md
       - Test cases and results: testing.md
+      - "Data Inspector: plots and logs": data-inspector.md
       - Coverage, requirements and Model Advisor: verification.md
       - In-app help pages:
           - Getting started (app): app-help/getting_started.md
@@ -66,6 +67,7 @@ nav:
           - C code generation: app-help/codegen.md
           - Development boards: app-help/boards.md
           - Test cases and the Data Inspector: app-help/testing.md
+          - "Data Inspector: plots and logs": app-help/data_inspector.md
           - Coverage and Model Advisor: app-help/verification.md
           - Tutorials (app):
               - Overview: app-help/tutorials.md

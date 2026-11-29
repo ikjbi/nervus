@@ -36,3 +36,25 @@ def test_stop_and_bad_port(window, qtbot) -> None:  # type: ignore[no-untyped-de
     qtbot.waitUntil(lambda: dlg.recording is not None, timeout=10000)
     assert len(dlg.recording.t) >= 1
     dlg.close()
+
+
+def test_wifi_and_bluetooth_le_sources(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus.gui.views.obd_dialog import BLE, WIFI
+    from nervus.obd_link import BleDevice
+    from nervus.obd_sim import serve_tcp
+
+    dlg = window.show_obd()
+    port, stop = serve_tcp(SimulatedEcu({"rpm": 1200.0, "speed": 30.0}))
+    try:
+        dlg.source.setCurrentText(WIFI)
+        dlg.wifi_address.setText(f"127.0.0.1:{port}")
+        assert dlg.connect_car(), dlg.status.text()
+        assert "rpm" in dlg.chosen_pids()
+    finally:
+        stop()
+    dlg.source.setCurrentText(BLE)
+    dlg.show_devices([BleDevice("vLinker MC-IOS", "5D0C2F7A-1B6E-4C9A-9C1A-2E5B6A7C8D9E", -60)])
+    assert dlg._ble_address() == "5D0C2F7A-1B6E-4C9A-9C1A-2E5B6A7C8D9E" and "1 named like" in dlg.status.text()
+    dlg.ble_device.setCurrentText("vlinker")
+    assert dlg._ble_address() == "vlinker"  # typed: part of a name, found by a scan when connecting
+    dlg.close()
