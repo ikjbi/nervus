@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import threading
 from typing import Any
 
@@ -27,7 +28,7 @@ from PySide6.QtWidgets import (
 
 from nervus.gui.models.simulation_model import SimulationModel
 from nervus.gui.theme import current_theme
-from nervus.obd import PIDS, Elm327, ObdError, record
+from nervus.obd import PIDS, Elm327, RecordingInterruptedError, record
 from nervus.sim import SimResult
 
 ELM327 = "ELM327: USB or Bluetooth (serial port)"
@@ -61,10 +62,40 @@ class _Scanner(QObject):
             self.done.emit(str(exc))
 
 
+class _Connector(QObject):
+    """Opens the link and initialises the adapter in a thread (a scan, a connect and ATZ take seconds)."""
+
+    done = Signal(object, object)  # client, supported PIDs; or None, an error message
+
+    def __init__(self, open_client: Any) -> None:
+        super().__init__()
+        self.open_client = open_client
+
+    @Slot()
+    def run(self) -> None:
+        client = None
+        try:
+            client = self.open_client()
+            supported = client.initialize()
+        except Exception as exc:  # any failure of the link: shown, and the link closed
+            _close(client)
+            self.done.emit(None, str(exc) or type(exc).__name__)
+        else:
+            self.done.emit(client, supported)
+
+
+def _close(client: Any) -> None:
+    close = getattr(client, "close", None)
+    if callable(close):
+        with contextlib.suppress(Exception):  # already gone
+            close()
+
+
 class _Recorder(QObject):
     sample = Signal(float, object)  # time, {pid: value}
     finished = Signal(object)  # SimResult
     failed = Signal(str)
+    interrupted = Signal(object, str)  # what was recorded, why it stopped
 
     def __init__(self, client: Any, pids: list[str], duration: float, interval: float, stop: threading.Event) -> None:
         super().__init__()
@@ -81,8 +112,10 @@ class _Recorder(QObject):
                 on_sample=lambda t, v: self.sample.emit(t, dict(v)),
                 should_stop=self.stop.is_set,
             )
-        except (ObdError, OSError, ValueError) as exc:
-            self.failed.emit(str(exc))
+        except RecordingInterruptedError as exc:
+            self.interrupted.emit(exc.result, str(exc))
+        except Exception as exc:  # any failure of the link (bleak, sockets, serial): reported, never a hang
+            self.failed.emit(str(exc) or type(exc).__name__)
         else:
             self.finished.emit(res)
 
@@ -152,7 +185,7 @@ class ObdRecordDialog(QDialog):
             pages.addWidget(page)
         self.source.currentIndexChanged.connect(pages.setCurrentIndex)
         self.connect_button = QPushButton("Connect")
-        self.connect_button.clicked.connect(self.connect_car)
+        self.connect_button.clicked.connect(lambda: self.connect_in_background())
 
         self.pid_list = QListWidget()
         for p in PIDS.values():
@@ -215,14 +248,54 @@ class ObdRecordDialog(QDialog):
     # ------------------------------------------------------------------ connection
 
     def connect_car(self, client: Any = None) -> bool:
-        """Open the chosen source (or use ``client``, e.g. an ``Elm327``) and ask which PIDs it supports."""
+        """Open the chosen source (or use ``client``, e.g. an ``Elm327``) and ask which PIDs it supports. This
+        waits; the Connect button uses :meth:`connect_in_background`."""
+        self._disconnect()
+        opened = None
         try:
-            if client is None:
-                client = self._open()
-            supported = client.initialize()
-        except (ObdError, OSError, ValueError) as exc:
-            self.status.setText(f"<span style='color:{current_theme().error}'>{exc}</span>")
+            opened = client if client is not None else self._open()
+            supported = opened.initialize()
+        except Exception as exc:  # any failure of the link: shown, and the link closed so it can be tried again
+            _close(opened)
+            self._connected(None, str(exc) or type(exc).__name__)
             return False
+        self._connected(opened, supported)
+        return True
+
+    def connect_in_background(self) -> None:
+        """Connect without freezing the window."""
+        self._disconnect()
+        self.connect_button.setEnabled(False)
+        self.record_button.setEnabled(False)
+        self.status.setText("Connecting… (a Bluetooth LE adapter is looked for first, which takes a few seconds)")
+        thread = QThread(self)
+        worker = _Connector(self._open)
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.done.connect(self._connected)
+        worker.done.connect(thread.quit)
+        thread.finished.connect(worker.deleteLater)
+        self._connecting = (thread, worker)
+        thread.start()
+
+    def wait_connected(self, timeout_ms: int = 30000) -> None:
+        conn = getattr(self, "_connecting", None)
+        if conn is not None:
+            conn[0].wait(timeout_ms)
+
+    def _disconnect(self) -> None:
+        """Close the link of an earlier connection (an adapter talks to one client at a time)."""
+        if self.client is not None and not self.is_recording:
+            _close(self.client)
+            self.client = None
+            self.record_button.setEnabled(False)
+
+    @Slot(object, object)
+    def _connected(self, client: Any, supported: Any) -> None:
+        self.connect_button.setEnabled(True)
+        if client is None:
+            self.status.setText(f"<span style='color:{current_theme().error}'>{supported}</span>")
+            return
         self.client = client
         for k in range(self.pid_list.count()):
             item = self.pid_list.item(k)
@@ -234,7 +307,6 @@ class ObdRecordDialog(QDialog):
         n = sum(1 for p in PIDS.values() if p.pid in supported)
         self.status.setText(f"Connected: the car reports {n} of the PIDs Nervus decodes.")
         self.record_button.setEnabled(True)
-        return True
 
     def scan(self) -> None:
         """Look for Bluetooth LE adapters (in a thread: a scan takes a few seconds)."""
@@ -332,8 +404,10 @@ class ObdRecordDialog(QDialog):
         worker.sample.connect(self._on_sample)
         worker.finished.connect(self._on_finished)
         worker.failed.connect(self._on_failed)
+        worker.interrupted.connect(self._on_interrupted)
         worker.finished.connect(thread.quit)
         worker.failed.connect(thread.quit)
+        worker.interrupted.connect(thread.quit)
         thread.finished.connect(worker.deleteLater)
         self._thread, self._worker = thread, worker
         thread.start()
@@ -399,6 +473,13 @@ class ObdRecordDialog(QDialog):
         self.record_button.setText("Record")
         self.status.setText(f"<span style='color:{current_theme().error}'>{message}</span>")
 
+    @Slot(object, str)
+    def _on_interrupted(self, result: SimResult, message: str) -> None:
+        """The link failed during the drive: keep what was recorded (save it or open it in the Data Inspector)."""
+        self._on_finished(result)
+        self.status.setText(f"<span style='color:{current_theme().warning}'>{message}. What was recorded is kept: "
+                            "save it, or reconnect and record again.</span>")  # fmt: skip
+
     def save(self) -> None:
         if self.recording is None:
             return
@@ -424,7 +505,7 @@ class ObdRecordDialog(QDialog):
         if self.is_recording:
             self._stop.set()
             self.wait()
-        close = getattr(self.client, "close", None)
-        if callable(close):
-            close()
+        self.wait_connected()
+        _close(self.client)
+        self.client = None
         super().closeEvent(event)

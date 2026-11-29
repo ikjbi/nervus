@@ -2,12 +2,24 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
+import numpy as np
 import pytest
 
-from nervus.inspector_project import InspectorProject, Plot, RefLine, Source, clashes, replace_names
+from nervus.inspector_project import (
+    InspectorProject,
+    Plot,
+    RefLine,
+    Source,
+    Zone,
+    clashes,
+    evaluate,
+    expression_names,
+    replace_names,
+)
 
 
 def test_replace_names() -> None:
@@ -35,12 +47,13 @@ def test_renames_follow_into_the_plots() -> None:
 
 def test_layouts() -> None:
     p = InspectorProject(
-        plots=[Plot(["a", "b"], lines=[RefLine(True, 2.0, "event"), RefLine(False, 5.0)]), Plot(["c"])]
+        plots=[Plot(["a", "b"], lines=[RefLine(True, 2.0, "event"), RefLine(False, 5.0)]), Plot(["c"])],
+        lines=[RefLine(True, 9.0, "everywhere")],
     )
     p.split()
     assert [q.signals for q in p.plots] == [["a"], ["b"], ["c"]]
-    assert all(any(line.vertical for line in q.lines) for q in p.plots)  # the time line in every plot
-    assert sum(not line.vertical for q in p.plots for line in q.lines) == 1
+    assert [len(q.lines) for q in p.plots] == [2, 0, 0]  # a plot's own lines go with its first signal
+    assert len(p.lines) == 1  # a line of every plot is kept once
     p.group({"a": "rpm", "b": "km/h", "c": "rpm"})
     assert [(q.signals, q.ylabel) for q in p.plots] == [(["a", "c"], "rpm"), (["b"], "km/h")]
     p.one_plot()
@@ -51,6 +64,70 @@ def test_layouts() -> None:
     p.remove_signal("d")
     p.remove_signal("a")  # its plot is left empty: removed
     assert [q.signals for q in p.plots] == [["c", "b"]]
+
+
+def test_rearranging_never_copies_or_drops_lines() -> None:
+    """Split, One plot and By unit used to copy a time line into every plot again and again, and By unit dropped
+    the horizontal lines, the titles and the y ranges."""
+    p = InspectorProject(plots=[Plot(["a"], "Engine", ymin=0, ymax=7000, lines=[RefLine(False, 5000, "limit")],
+                                     zones=[Zone(False, 80, 95, "normal")]), Plot(["b"])],
+                         lines=[RefLine(True, 1.0, "event")])  # fmt: skip
+    for _ in range(3):
+        p.split()
+        p.one_plot()
+        p.split()
+        p.group({"a": "rpm", "b": "km/h"})
+    assert len(p.lines) == 1
+    assert sum(len(q.lines) for q in p.plots) == 1 and sum(len(q.zones) for q in p.plots) == 1
+    engine = p.plots[p.plot_of("a")]
+    assert (engine.title, engine.ymin, engine.ymax, engine.lines[0].label) == ("Engine", 0, 7000, "limit")
+
+
+def test_move_plot_and_remove_items() -> None:
+    p = InspectorProject(plots=[Plot(["a"]), Plot(["b"]), Plot(["c"])])
+    assert p.move_plot(2, 0) == 0 and [q.signals for q in p.plots] == [["c"], ["a"], ["b"]]
+    assert p.move_plot(0, 9) == 2 and [q.signals for q in p.plots] == [["a"], ["b"], ["c"]]
+    line = p.add_line(RefLine(True, 3.0))
+    zone = p.add_zone(Zone(True, 5.0, 2.0), 1)
+    assert (zone.start, zone.end) == (2.0, 5.0) and p.plots[1].zones == [zone]
+    assert p.remove_item(line) and p.remove_item(zone) and not p.lines and not p.plots[1].zones
+    assert not p.remove_item(line)
+
+
+def test_version_1_files_keep_time_lines_once(tmp_path: Path) -> None:
+    old = {"version": 1, "plots": [
+        {"signals": ["a"], "lines": [{"vertical": True, "value": 2.0, "label": "ev"},
+                                     {"vertical": False, "value": 5.0, "label": "lim"}]},
+        {"signals": ["b"], "lines": [{"vertical": True, "value": 2.0, "label": "ev"}]}]}  # fmt: skip
+    f = tmp_path / "old.nervplot"
+    f.write_text(json.dumps(old))
+    p = InspectorProject.load(f)
+    assert [(x.value, x.label) for x in p.lines] == [(2.0, "ev")]
+    assert [[x.label for x in q.lines] for q in p.plots] == [["lim"], []]
+    f.write_text("{not json")
+    with pytest.raises(ValueError, match="not a Data Inspector project"):
+        InspectorProject.load(f)
+
+
+def test_computed_signals() -> None:
+    t = np.linspace(0, 10, 101)
+    sig = {"Engine RPM": 1000 + 100 * t, "speed": 10 * t}
+
+    def get(n: str) -> np.ndarray | None:
+        return sig.get(n)
+
+    assert evaluate("{Engine RPM} / 1000", t, get) == pytest.approx(1 + t / 10)
+    assert evaluate("ddt(speed) / 3.6", t, get) == pytest.approx(np.full_like(t, 10 / 3.6))
+    assert evaluate("integral(speed)", t, get)[-1] == pytest.approx(500.0)
+    assert evaluate("where(speed > 50, 1, 0)", t, get).sum() == 50
+    assert evaluate("smooth(speed, 2)", t, get)[50] == pytest.approx(50.0)
+    assert evaluate("2 * pi", t, get) == pytest.approx(np.full_like(t, 2 * np.pi))
+    assert evaluate("lowpass(speed, 0.001)", t, get)[-1] == pytest.approx(100.0, rel=1e-3)
+    assert expression_names("{Engine RPM} / speed + t * pi") == ["Engine RPM", "speed"]
+    for bad, msg in (("__import__('os')", "unknown function"), ("speed.real", "not allowed"),
+                     ("nothing * 2", "no signal"), ("1 +", "not an expression")):  # fmt: skip
+        with pytest.raises(ValueError, match=msg):
+            evaluate(bad, t, get)
 
 
 def test_file_with_relative_paths(tmp_path: Path) -> None:

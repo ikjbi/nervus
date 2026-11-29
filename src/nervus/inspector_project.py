@@ -1,32 +1,47 @@
 """Data Inspector projects (``.nervplot``): how a set of logs and results is looked at.
 
 A project keeps *what is shown and how*, never the data itself: the files it was loaded from (logs, results and
-measurements, referred to by their path, so a log is never changed), new names for signals, the plots and which
-signals each one shows, reference lines, titles and axis labels::
+measurements, referred to by their path, so a log is never changed), new names for signals, computed signals,
+the plots and which signals each one shows, reference lines, highlighted zones, notes, titles and axis labels::
 
     from nervus.inspector_project import InspectorProject, replace_names
 
     project = InspectorProject.load("drive.nervplot")
     project.sources[0].path              # 'logs/2026-11-28 17-04-34.csv'
     project.renames["drive.csv"]         # {'Motor RPM': 'Engine speed', ...}
+    project.lines                        # lines in every plot (an event at a time, say)
+    project.plots[0].zones               # zones in one plot (a band of values, a stretch of time)
     replace_names(["Motor RPM", "Motor RPM x1000"], "Motor", "Engine")  # {'Motor RPM': 'Engine RPM', ...}
+
+Lines and zones belong either to one plot (``Plot.lines``, ``Plot.zones``) or to every plot
+(``InspectorProject.lines``, ``InspectorProject.zones``), so a time marker is stored once however the signals are
+arranged.
 
 The file is JSON. Paths are stored relative to the project file when they are below its folder, so a folder
 with the project and its logs can be moved or shared.
+
+Computed signals are written with the names of other signals: ``{Engine RPM} / {Speed}``, or ``rpm / speed``
+for names that are Python identifiers, with functions such as ``smooth(x, 2)``, ``ddt(x)`` (the derivative) and
+``integral(x)`` (see :func:`evaluate`). Nothing is executed: the expression is evaluated from its syntax tree.
 """
 
 from __future__ import annotations
 
+import ast
 import json
+import math
 import os
 import re
-from collections.abc import Iterable
-from dataclasses import asdict, dataclass, field
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 SUFFIX = ".nervplot"
-VERSION = 1
+VERSION = 2
+LINE_STYLES = ("solid", "dash", "dot", "dashdot")
 
 
 @dataclass
@@ -36,11 +51,62 @@ class RefLine:
     vertical: bool
     value: float
     label: str = ""
+    style: str = "dash"
+    """One of :data:`LINE_STYLES`."""
+    color: str = ""
+    """``#rrggbb``; empty: the theme's colour for lines."""
+    width: float = 1.5
+
+
+@dataclass
+class Zone:
+    """A highlighted range: of time (*vertical*: a band across the plot from *start* to *end* seconds, e.g. a
+    gear, a test phase) or of values (a horizontal band: the normal range of a temperature, say)."""
+
+    vertical: bool
+    start: float
+    end: float
+    label: str = ""
+    color: str = ""
+    """``#rrggbb``; empty: the theme's accent colour."""
+    opacity: float = 0.15
+
+
+@dataclass
+class Note:
+    """A text in a plot, at a time and a value (``braked hard here``)."""
+
+    x: float
+    y: float
+    text: str
+
+
+@dataclass
+class Style:
+    """How a signal is drawn (every run of it). Empty colour: the next colour of the theme."""
+
+    color: str = ""
+    width: float = 2.0
+    line: str = "solid"
+    """One of :data:`LINE_STYLES`, or ``none`` (markers only)."""
+    markers: bool = False
+    """A dot at every sample (how often a value was logged)."""
+
+
+@dataclass
+class Derived:
+    """A computed signal: an expression of other signals (see :func:`evaluate`)."""
+
+    name: str
+    expression: str
+    unit: str = ""
 
 
 @dataclass
 class Plot:
-    """One plot: the signals it shows (by their shown names), its title, its y-axis label and range, its lines."""
+    """One plot: the signals it shows (by their shown names), its title, its y-axis label and range, and the
+    lines, zones and notes of this plot only. With *x_signal*, the signals are drawn against that signal instead
+    of time (engine speed against vehicle speed shows the gears)."""
 
     signals: list[str] = field(default_factory=list)
     title: str = ""
@@ -48,6 +114,12 @@ class Plot:
     ymin: float | None = None
     ymax: float | None = None
     lines: list[RefLine] = field(default_factory=list)
+    zones: list[Zone] = field(default_factory=list)
+    notes: list[Note] = field(default_factory=list)
+    x_signal: str = ""
+    normalized: bool = False
+    """Every signal scaled to 0..1 (its minimum to its maximum), to compare shapes of different units."""
+    log_y: bool = False
 
 
 @dataclass
@@ -68,6 +140,15 @@ class InspectorProject:
     plots: list[Plot] = field(default_factory=lambda: [Plot()])
     xlabel: str = ""
     difference: bool = False
+    lines: list[RefLine] = field(default_factory=list)
+    """Lines in every plot."""
+    zones: list[Zone] = field(default_factory=list)
+    """Zones in every plot."""
+    styles: dict[str, Style] = field(default_factory=dict)
+    """Shown signal name -> how it is drawn."""
+    derived: list[Derived] = field(default_factory=list)
+    xrange: tuple[float, float] | None = None
+    """The time range shown (None: everything)."""
 
     # ------------------------------------------------------------------ names
 
@@ -81,7 +162,7 @@ class InspectorProject:
         return shown
 
     def rename(self, run: str, original: str, new: str) -> None:
-        """Show *original* (a name in the run's file) as *new*; the plots follow."""
+        """Show *original* (a name in the run's file) as *new*; the plots and its style follow."""
         old = self.shown_name(run, original)
         names = self.renames.setdefault(run, {})
         if new == original:
@@ -90,8 +171,15 @@ class InspectorProject:
             names[original] = new
         if not names:
             self.renames.pop(run, None)
+        self._follow(old, new)
+
+    def _follow(self, old: str, new: str) -> None:
         for plot in self.plots:
             plot.signals = [new if s == old else s for s in plot.signals]
+            if plot.x_signal == old:
+                plot.x_signal = new
+        if old in self.styles and new not in self.styles:
+            self.styles[new] = self.styles.pop(old)
 
     def reset_names(self, run: str | None = None) -> None:
         """Show the names of the files again (of one run, or of all)."""
@@ -123,30 +211,85 @@ class InspectorProject:
                 if prune and not p.signals and len(self.plots) > 1:
                     self.plots.remove(p)
 
+    def move_plot(self, index: int, to: int) -> int:
+        """Move a plot up or down in the list; returns where it is now."""
+        if not 0 <= index < len(self.plots):
+            return index
+        to = max(0, min(to, len(self.plots) - 1))
+        self.plots.insert(to, self.plots.pop(index))
+        return to
+
     def one_plot(self) -> None:
-        """Every shown signal in one plot (the first plot's title, labels and lines stay)."""
+        """Every shown signal in one plot (the first plot's title and labels stay, every plot's lines, zones and
+        notes go with it)."""
         first = self.plots[0] if self.plots else Plot()
         first.signals = self.shown_signals()
-        first.lines = [line for p in self.plots for line in p.lines]
+        first.lines = _unique([x for p in self.plots for x in p.lines])
+        first.zones = _unique([x for p in self.plots for x in p.zones])
+        first.notes = _unique([x for p in self.plots for x in p.notes])
         self.plots = [first]
 
     def split(self) -> None:
-        """One plot per shown signal (time lines go to every plot, value lines stay with their signals)."""
-        times = [line for p in self.plots for line in p.lines if line.vertical]
+        """One plot per shown signal. A plot's own lines, zones and notes go to the plot of its first signal;
+        those of every plot stay in every plot."""
         new = []
         for p in self.plots:
-            values = [line for line in p.lines if not line.vertical]
             for k, s in enumerate(p.signals):
-                new.append(Plot([s], lines=list(times) + (values if k == 0 else [])))
+                if k == 0:
+                    new.append(Plot([s], p.title, p.ylabel, p.ymin, p.ymax, list(p.lines), list(p.zones),
+                                    list(p.notes), p.x_signal, p.normalized, p.log_y))  # fmt: skip
+                else:
+                    new.append(Plot([s], x_signal=p.x_signal, log_y=p.log_y))
         self.plots = new or [Plot()]
 
     def group(self, key: dict[str, str]) -> None:
-        """One plot per group of shown signals with the same *key* (their unit, say)."""
+        """One plot per group of shown signals with the same *key* (their unit, say). A plot's lines, zones and
+        notes go to the plot of its first signal; a group that is exactly an old plot keeps its title and
+        range."""
         groups: dict[str, list[str]] = {}
         for s in self.shown_signals():
             groups.setdefault(key.get(s, ""), []).append(s)
-        times = [line for p in self.plots for line in p.lines if line.vertical]
-        self.plots = [Plot(signals, ylabel=unit, lines=list(times)) for unit, signals in groups.items()] or [Plot()]
+        new = {unit: Plot(signals, ylabel=unit) for unit, signals in groups.items()}
+        for p in self.plots:
+            if not p.signals:
+                continue
+            target = new[key.get(p.signals[0], "")]
+            target.lines = _unique(target.lines + p.lines)
+            target.zones = _unique(target.zones + p.zones)
+            target.notes = _unique(target.notes + p.notes)
+            if set(target.signals) == set(p.signals):
+                target.title, target.ymin, target.ymax, target.log_y = p.title, p.ymin, p.ymax, p.log_y
+                target.ylabel = p.ylabel or target.ylabel
+        self.plots = list(new.values()) or [Plot()]
+
+    # ------------------------------------------------------------------ lines and zones
+
+    def add_line(self, line: RefLine, plot: int | None = None) -> RefLine:
+        """A line in plot *plot*, or in every plot (``None``)."""
+        (self.lines if plot is None else self.plots[plot].lines).append(line)
+        return line
+
+    def add_zone(self, zone: Zone, plot: int | None = None) -> Zone:
+        """A zone in plot *plot*, or in every plot (``None``)."""
+        if zone.end < zone.start:
+            zone.start, zone.end = zone.end, zone.start
+        (self.zones if plot is None else self.plots[plot].zones).append(zone)
+        return zone
+
+    def remove_item(self, item: RefLine | Zone | Note) -> bool:
+        """Remove a line, zone or note wherever it is."""
+        for owner in (self, *self.plots):
+            for attr in ("lines", "zones", "notes"):
+                items = getattr(owner, attr, None)
+                if items is not None and any(x is item for x in items):
+                    setattr(owner, attr, [x for x in items if x is not item])
+                    return True
+        return False
+
+    # ------------------------------------------------------------------ computed signals
+
+    def derived_named(self, name: str) -> Derived | None:
+        return next((d for d in self.derived if d.name == name), None)
 
     # ------------------------------------------------------------------ files
 
@@ -169,14 +312,38 @@ class InspectorProject:
         sources = [
             Source(s["label"], absolute(s["path"]) or "", absolute(s.get("dbc"))) for s in data.get("sources", [])
         ]
-        plots = [
-            Plot(list(p.get("signals", [])), p.get("title", ""), p.get("ylabel", ""), p.get("ymin"), p.get("ymax"),
-                 [RefLine(bool(r["vertical"]), float(r["value"]), r.get("label", "")) for r in p.get("lines", [])])
-            for p in data.get("plots", [])
-        ]  # fmt: skip
-        return cls(sources, list(data.get("shown_runs", [])),
-                   {r: dict(m) for r, m in data.get("renames", {}).items()}, plots or [Plot()],
-                   data.get("xlabel", ""), bool(data.get("difference", False)))  # fmt: skip
+        plots = []
+        for p in data.get("plots", []):
+            plot = _make(Plot, p)
+            plot.signals = list(p.get("signals", []))
+            plot.lines = [_make(RefLine, x) for x in p.get("lines", [])]
+            plot.zones = [_make(Zone, x) for x in p.get("zones", [])]
+            plot.notes = [_make(Note, x) for x in p.get("notes", [])]
+            plots.append(plot)
+        project = cls(sources, list(data.get("shown_runs", [])),
+                      {r: dict(m) for r, m in data.get("renames", {}).items()}, plots or [Plot()],
+                      data.get("xlabel", ""), bool(data.get("difference", False)),
+                      [_make(RefLine, x) for x in data.get("lines", [])],
+                      [_make(Zone, x) for x in data.get("zones", [])],
+                      {n: _make(Style, s) for n, s in data.get("styles", {}).items()},
+                      [_make(Derived, d) for d in data.get("derived", [])])  # fmt: skip
+        xr = data.get("xrange")
+        project.xrange = (float(xr[0]), float(xr[1])) if xr and len(xr) == 2 else None
+        if int(data.get("version", 1)) < 2:
+            project._lift_shared_lines()
+        return project
+
+    def _lift_shared_lines(self) -> None:
+        """Version 1 kept a copy of a time line in every plot: keep it once, in every plot."""
+        if len(self.plots) < 2:
+            return
+        keys = [{_key(x) for x in p.lines if x.vertical} for p in self.plots]
+        shared = set.intersection(*keys)
+        for p in self.plots:
+            for x in p.lines:
+                if _key(x) in shared and not any(_key(y) == _key(x) for y in self.lines):
+                    self.lines.append(x)
+            p.lines = [x for x in p.lines if _key(x) not in shared]
 
     def save(self, path: str | Path) -> Path:
         p = Path(path)
@@ -188,7 +355,30 @@ class InspectorProject:
     @classmethod
     def load(cls, path: str | Path) -> InspectorProject:
         p = Path(path)
-        return cls.from_dict(json.loads(p.read_text(encoding="utf-8")), p.parent.resolve())
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            return cls.from_dict(data, p.parent.resolve())
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise ValueError(f"{p.name} is not a Data Inspector project: {exc}") from exc
+
+
+def _make(cls: Any, data: Mapping[str, Any]) -> Any:
+    """A dataclass from a dict, ignoring unknown keys (files of newer versions) and keeping defaults."""
+    names = {f.name for f in fields(cls)}
+    return cls(**{k: v for k, v in data.items() if k in names})
+
+
+def _key(x: Any) -> tuple[Any, ...]:
+    return tuple(asdict(x).values())
+
+
+def _unique(items: list[Any]) -> list[Any]:
+    out, seen = [], set()
+    for x in items:
+        if _key(x) not in seen:
+            seen.add(_key(x))
+            out.append(x)
+    return out
 
 
 def _relative(path: str, folder: Path | None) -> str:
@@ -223,3 +413,145 @@ def clashes(names: Iterable[str], changes: dict[str, str]) -> list[str]:
         new = changes.get(n, n)
         seen[new] = seen.get(new, 0) + 1
     return sorted(n for n, k in seen.items() if k > 1)
+
+
+# --------------------------------------------------------------------------------------------- expressions
+
+_BRACED = re.compile(r"\{([^{}]+)\}")
+
+
+def expression_names(expression: str) -> list[str]:
+    """The signal names an expression uses (``{Engine RPM} / speed`` -> ['Engine RPM', 'speed'])."""
+    names = [m.strip() for m in _BRACED.findall(expression)]
+    try:
+        tree = ast.parse(_BRACED.sub("0", expression), mode="eval")
+    except SyntaxError:
+        return names
+    called = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name) and n.id not in called and n.id not in _CONSTANTS and n.id != "t":
+            names.append(n.id)
+    return list(dict.fromkeys(names))
+
+
+def _smooth(t: np.ndarray, x: np.ndarray, seconds: float = 1.0) -> np.ndarray:
+    """A centred moving average over *seconds* (on the time stamps, so uneven sampling is fine)."""
+    x = np.asarray(x, dtype=float)
+    if seconds <= 0 or len(x) < 2:
+        return x
+    ok = np.isfinite(x)
+    c = np.concatenate(([0.0], np.cumsum(np.where(ok, x, 0.0))))
+    n = np.concatenate(([0], np.cumsum(ok)))
+    lo = np.searchsorted(t, t - seconds / 2, side="left")
+    hi = np.searchsorted(t, t + seconds / 2, side="right")
+    count = n[hi] - n[lo]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(count > 0, (c[hi] - c[lo]) / count, np.nan)
+
+
+def _lowpass(t: np.ndarray, x: np.ndarray, tau: float = 1.0) -> np.ndarray:
+    """A first-order low-pass filter with time constant *tau* seconds."""
+    x = np.asarray(x, dtype=float)
+    y = np.empty_like(x)
+    if not len(x):
+        return y
+    y[0] = x[0]
+    for k in range(1, len(x)):
+        a = 1.0 - math.exp(-(t[k] - t[k - 1]) / tau) if tau > 0 else 1.0
+        y[k] = y[k - 1] + a * (x[k] - y[k - 1]) if np.isfinite(x[k]) and np.isfinite(y[k - 1]) else x[k]
+    return y
+
+
+def _ddt(t: np.ndarray, x: np.ndarray) -> np.ndarray:
+    x = np.asarray(x, dtype=float)
+    if len(x) < 2:
+        return np.zeros_like(x)
+    return np.gradient(x, t)
+
+
+def _integral(t: np.ndarray, x: np.ndarray) -> np.ndarray:
+    x = np.nan_to_num(np.asarray(x, dtype=float))
+    return np.concatenate(([0.0], np.cumsum(np.diff(t) * (x[1:] + x[:-1]) / 2)))
+
+
+_CONSTANTS = {"pi": math.pi, "e": math.e, "nan": math.nan, "inf": math.inf}
+_UNARY: dict[str, Callable[..., Any]] = {
+    "abs": np.abs, "sqrt": np.sqrt, "exp": np.exp, "log": np.log, "log10": np.log10, "sin": np.sin,
+    "cos": np.cos, "tan": np.tan, "round": np.round, "floor": np.floor, "ceil": np.ceil, "sign": np.sign,
+    "min": np.minimum, "max": np.maximum, "clip": np.clip, "where": np.where,
+}  # fmt: skip
+_TIMED: dict[str, Callable[..., Any]] = {"smooth": _smooth, "lowpass": _lowpass, "ddt": _ddt,
+                                         "derivative": _ddt, "integral": _integral}  # fmt: skip
+FUNCTIONS = tuple(sorted({*_UNARY, *_TIMED}))
+"""The functions an expression may call."""
+
+
+def evaluate(expression: str, t: np.ndarray, signal: Callable[[str], np.ndarray | None]) -> np.ndarray:
+    """The values of a computed signal at the time stamps *t*. ``signal(name)`` gives the values of another
+    signal (on *t*), or None if there is none. Arithmetic (``+ - * / ** %``), comparisons (1 or 0), ``t`` (the
+    time), ``pi``, ``e``, ``nan`` (no value) and the functions in :data:`FUNCTIONS` are allowed; ``smooth(x, seconds)``,
+    ``lowpass(x, tau)``, ``ddt(x)`` and ``integral(x)`` work along the time. Raises ``ValueError``."""
+    braced: dict[str, str] = {}
+
+    def brace(m: re.Match[str]) -> str:
+        key = f"_s{len(braced)}"
+        braced[key] = m.group(1).strip()
+        return key
+
+    try:
+        tree = ast.parse(_BRACED.sub(brace, expression.strip()), mode="eval")
+    except SyntaxError as exc:
+        raise ValueError(f"not an expression: {exc.msg}") from exc
+    t = np.asarray(t, dtype=float)
+
+    def value(name: str) -> np.ndarray:
+        found = signal(name)
+        if found is None:
+            raise ValueError(f"no signal named {name!r}")
+        return np.asarray(found, dtype=float)
+
+    def ev(node: ast.AST) -> Any:
+        if isinstance(node, ast.Expression):
+            return ev(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            return float(node.value)
+        if isinstance(node, ast.Name):
+            if node.id in braced:
+                return value(braced[node.id])
+            if node.id == "t":
+                return t
+            if node.id in _CONSTANTS:
+                return _CONSTANTS[node.id]
+            return value(node.id)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+            v = ev(node.operand)
+            return -v if isinstance(node.op, ast.USub) else v
+        if isinstance(node, ast.BinOp) and type(node.op) in _BIN:
+            return _BIN[type(node.op)](ev(node.left), ev(node.right))
+        if isinstance(node, ast.Compare) and len(node.ops) == 1 and type(node.ops[0]) in _CMP:
+            return np.asarray(_CMP[type(node.ops[0])](ev(node.left), ev(node.comparators[0])), dtype=float)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.keywords:
+            name = node.func.id
+            if name not in _TIMED and name not in _UNARY:
+                raise ValueError(f"unknown function {name!r}; use {', '.join(FUNCTIONS)}")
+            args = [ev(a) for a in node.args]
+            try:
+                return _TIMED[name](t, *args) if name in _TIMED else _UNARY[name](*args)
+            except TypeError as exc:
+                raise ValueError(f"{name}(): {exc}") from exc
+        raise ValueError(f"not allowed in a computed signal: {ast.unparse(node)}")
+
+    with np.errstate(all="ignore"):
+        out = ev(tree)
+    out = np.asarray(out, dtype=float)
+    return np.full(len(t), float(out)) if out.ndim == 0 else out
+
+
+_BIN: dict[type[ast.operator], Callable[[Any, Any], Any]] = {
+    ast.Add: np.add, ast.Sub: np.subtract, ast.Mult: np.multiply, ast.Div: np.true_divide, ast.Pow: np.power,
+    ast.Mod: np.mod,
+}  # fmt: skip
+_CMP: dict[type[ast.cmpop], Callable[[Any, Any], Any]] = {
+    ast.Lt: np.less, ast.LtE: np.less_equal, ast.Gt: np.greater, ast.GtE: np.greater_equal, ast.Eq: np.equal,
+    ast.NotEq: np.not_equal,
+}  # fmt: skip

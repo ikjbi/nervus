@@ -370,7 +370,12 @@ tests/
 - [x] Data Inspector for logs: search, select all, rename and search-and-replace (in a `.nervplot` project, the
       files unchanged), several plots (split, by unit), reference lines, labels, y ranges, a cursor, PNG/SVG
 - [ ] Test the Bluetooth LE and WiFi links with real adapters (vLinker MC+ for iOS first)
-- [ ] Show the gaps in a log (a PID the app stopped reading) instead of interpolating across them
+- [x] Show the gaps in a log (a PID the app stopped reading) instead of interpolating across them
+- [x] Data Inspector for analysis: lines with text/style/colour in one or every plot, zones of time or values,
+      notes, two cursors and statistics, Fit, zoom box, wheel scrolls (⌘/Ctrl + wheel or pinch zooms), tall
+      scrolling layout, plot order, normalised and log plots, x-y plots (gears, the GPS route), computed signals,
+      signal styles, export of the visible data; fast with large logs
+- [x] Code review (`.code-review/`): the OBD links, the logs and the Data Inspector; every finding fixed
 
 ## Future – Full ECU tooling (INCA-like): measure, calibrate, flash and diagnose a real ECU
 To look into later: what it takes to handle an ECU completely, as ETAS INCA (or Vector CANape) does, either inside

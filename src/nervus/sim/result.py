@@ -51,10 +51,14 @@ class SimResult:
 
     @classmethod
     def from_channels(cls, channels: dict[str, tuple[Array, Array]], raster: float | None = None,
-                      units: dict[str, str] | None = None) -> SimResult:  # fmt: skip
+                      units: dict[str, str] | None = None, gaps: bool = False) -> SimResult:  # fmt: skip
         """Measured values, each with its own time stamps, on one time base: the time stamps of the value with
         the most samples, or a fixed *raster* from the first to the last time stamp. The others are linearly
-        interpolated (and held before their first and after their last sample)."""
+        interpolated (and held before their first and after their last sample).
+
+        With *gaps*, a value is NaN (not drawn) where it was not measured: before its first and after its last
+        sample, and where it was not logged for much longer than usual (4 times its usual interval, and at least
+        10 s), instead of a straight line drawn across."""
         found = {}
         for name, (ts, vs) in channels.items():
             ts, vs = np.asarray(ts, dtype=float), np.asarray(vs, dtype=float)
@@ -71,7 +75,8 @@ class SimResult:
             t = np.arange(lo, hi + raster / 2, raster)
         else:
             t = max((ts for ts, _ in found.values()), key=len)
-        signals = {f"{n}:0": np.interp(t, ts, v).reshape(-1, 1) for n, (ts, v) in found.items()}
+        signals = {f"{n}:0": (_with_gaps(t, ts, v) if gaps else np.interp(t, ts, v)).reshape(-1, 1)
+                   for n, (ts, v) in found.items()}  # fmt: skip
         unit_of = {f"{n}:0": u for n, u in (units or {}).items() if u and n in found}
         return cls(t=t, signals=signals, units=unit_of)
 
@@ -213,3 +218,15 @@ class SimResult:
                 for j in range(data.shape[1]):
                     cols[f"{name}[{j}]"] = data[:, j]
         return pd.DataFrame(cols, index=pd.Index(self.t, name="t"))
+
+
+def _with_gaps(t: Array, ts: Array, v: Array) -> Array:
+    """*v* (sampled at *ts*) on *t*, NaN outside the samples and in long gaps (see ``SimResult.from_channels``)."""
+    y = np.interp(t, ts, v)
+    y[(t < ts[0]) | (t > ts[-1])] = np.nan
+    if len(ts) > 2:
+        d = np.diff(ts)
+        limit = max(10.0, 4.0 * float(np.percentile(d, 75)))  # values logged in bursts: the usual spacing
+        for k in np.flatnonzero(d > limit):
+            y[(t > ts[k]) & (t < ts[k + 1])] = np.nan
+    return y

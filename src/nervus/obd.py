@@ -107,6 +107,14 @@ class ObdError(Exception):
     pass
 
 
+class RecordingInterruptedError(ObdError):
+    """The link to the car failed during a recording; ``result`` holds what was recorded until then."""
+
+    def __init__(self, message: str, result: SimResult) -> None:
+        super().__init__(message)
+        self.result = result
+
+
 def parse_response(text: str, mode: int, pid: int) -> bytes | None:
     """Data bytes of an ELM327 reply such as ``"41 0C 1A F8"`` (``None`` for ``NO DATA``).
 
@@ -293,6 +301,12 @@ class SerialTransport:
     def read_until(self, expected: bytes) -> bytes:
         return bytes(self.port.read_until(expected))
 
+    def discard(self) -> None:
+        self.port.reset_input_buffer()
+
+    def close(self) -> None:
+        self.port.close()
+
 
 class Elm327:
     """Minimal ELM327 client: initialise, ask which PIDs the car supports, and read PIDs."""
@@ -300,10 +314,26 @@ class Elm327:
     def __init__(self, transport: Transport) -> None:
         self.t = transport
         self.supported: set[int] = set()
+        self._behind = False
 
-    def command(self, cmd: str) -> str:
+    def command(self, cmd: str, expect: str | None = None) -> str:
+        """Send one command and return its reply. *expect* is the start of the right reply (``410C`` for
+        ``010C``): after a reply that timed out, its late rest can come before this command's reply, and is
+        then skipped."""
+        discard = getattr(self.t, "discard", None)
+        if callable(discard):  # the late rest of a reply that timed out would be read as this command's reply
+            discard()
         self.t.write((cmd + "\r").encode("ascii"))
-        return self.t.read_until(b">").decode("ascii", errors="replace").replace(">", "").strip()
+        behind = self._behind
+        text = self._read()
+        if behind and expect is not None and expect not in text.replace(" ", "").upper():
+            text = self._read()
+        return text
+
+    def _read(self) -> str:
+        raw = self.t.read_until(b">")
+        self._behind = not raw.rstrip().endswith(b">")  # timed out: the rest may still come
+        return raw.decode("ascii", errors="replace").replace(">", "").strip()
 
     def initialize(self) -> set[int]:
         for cmd in ("ATZ", "ATE0", "ATL0", "ATS1", "ATH0", "ATSP0"):  # reset, no echo, auto protocol
@@ -311,7 +341,7 @@ class Elm327:
         self.supported = set()
         base = 0
         while True:
-            data = parse_response(self.command(f"01{base:02X}"), 1, base)
+            data = parse_response(self.command(f"01{base:02X}", f"41{base:02X}"), 1, base)
             if data is None or len(data) < 4:
                 break
             found = supported_from_bitmask(base, data)
@@ -324,7 +354,7 @@ class Elm327:
         return self.supported
 
     def read(self, pid: Pid) -> float | None:
-        data = parse_response(self.command(pid.request), 1, pid.pid)
+        data = parse_response(self.command(pid.request, f"41{pid.pid:02X}"), 1, pid.pid)
         if data is None or len(data) < pid.n_bytes:
             return None
         return float(pid.decode(data[: pid.n_bytes]))
@@ -333,17 +363,17 @@ class Elm327:
         """Diagnostic trouble codes: ``stored`` (mode 03, these light the MIL), ``pending`` (07, seen once but
         not confirmed) or ``permanent`` (0A, cannot be cleared by a tool)."""
         mode = {"stored": 3, "pending": 7, "permanent": 0x0A}[kind]
-        return parse_dtcs(self.command(f"{mode:02X}"), mode)
+        return parse_dtcs(self.command(f"{mode:02X}", f"{0x40 + mode:02X}"), mode)
 
     def freeze_frame(self, pid: Pid, frame: int = 0) -> float | None:
         """The value of ``pid`` stored when the first trouble code was set (mode 02)."""
-        data = parse_response(self.command(f"02{pid.pid:02X}{frame:02X}"), 2, pid.pid)
+        data = parse_response(self.command(f"02{pid.pid:02X}{frame:02X}", f"42{pid.pid:02X}"), 2, pid.pid)
         if data is None or len(data) < pid.n_bytes + 1:
             return None
         return float(pid.decode(data[1 : 1 + pid.n_bytes]))  # the first byte is the frame number
 
     def vin(self) -> str | None:
-        return parse_vin(self.command("0902"))
+        return parse_vin(self.command("0902", "4902"))
 
     def close(self) -> None:
         close = getattr(self.t, "close", None)
@@ -381,24 +411,34 @@ def record(
     t0 = clock()
     times: list[float] = []
     rows: list[list[float]] = []
-    while True:
-        now = clock() - t0
-        if (duration > 0 and now > duration) or (should_stop is not None and should_stop()):
-            break
-        values = {}
-        for p in chosen:
-            v = elm.read(p)
-            values[p.name] = np.nan if v is None else v
-        times.append(now)
-        rows.append([values[p.name] for p in chosen])
-        if on_sample is not None:
-            on_sample(now, values)
-        if interval > 0:
-            sleep(max(0.0, interval - (clock() - t0 - now)))
-    data = np.array(rows, dtype=float).reshape(len(times), len(chosen))
-    signals = {f"{p.name}:0": data[:, k : k + 1] for k, p in enumerate(chosen)}
-    stats = SimStats("obd", None, len(times), len(times), float(times[-1]) if times else 0.0)
-    return SimResult(np.array(times), signals, {}, {}, stats)
+
+    def result() -> SimResult:
+        data = np.array(rows, dtype=float).reshape(len(times), len(chosen))
+        signals = {f"{p.name}:0": data[:, k : k + 1] for k, p in enumerate(chosen)}
+        units = {f"{p.name}:0": p.unit for p in chosen}
+        stats = SimStats("obd", None, len(times), len(times), float(times[-1]) if times else 0.0)
+        return SimResult(np.array(times), signals, {}, {}, stats, units=units)
+
+    try:
+        while True:
+            now = clock() - t0
+            if (duration > 0 and now > duration) or (should_stop is not None and should_stop()):
+                break
+            values = {}
+            for p in chosen:
+                v = elm.read(p)
+                values[p.name] = np.nan if v is None else v
+            times.append(now)
+            rows.append([values[p.name] for p in chosen])
+            if on_sample is not None:
+                on_sample(now, values)
+            if interval > 0:
+                sleep(max(0.0, interval - (clock() - t0 - now)))
+    except Exception as exc:  # the adapter went away (engine off, out of range): keep what was recorded
+        if not times:
+            raise
+        raise RecordingInterruptedError(f"the recording stopped after {len(times)} samples: {exc}", result()) from exc
+    return result()
 
 
 def _simulate(args: argparse.Namespace) -> int:

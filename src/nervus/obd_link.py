@@ -80,6 +80,11 @@ class _Buffer:
             self._data += data
             self._cond.notify_all()
 
+    def clear(self) -> None:
+        """Forget what has arrived (the late rest of a reply that timed out)."""
+        with self._cond:
+            self._data.clear()
+
     def read_until(self, expected: bytes, fill: Callable[[], bool] | None = None) -> bytes:
         """Up to and including *expected*, or what came before the time-out. *fill*, if given, reads more data
         itself (a socket) and returns False when the link is closed."""
@@ -136,6 +141,18 @@ class TcpTransport:
         if chunk:
             self._buf.put(chunk)
         return bool(chunk)
+
+    def discard(self) -> None:
+        """Drop input that is waiting (a reply that came after its time-out), so the next reply is the right one."""
+        self._buf.clear()
+        self.sock.setblocking(False)
+        try:
+            while self.sock.recv(4096):
+                pass
+        except (BlockingIOError, InterruptedError):
+            pass
+        finally:
+            self.sock.settimeout(self._buf.timeout)
 
     def read_until(self, expected: bytes) -> bytes:
         return self._buf.read_until(expected, self._fill)
@@ -221,15 +238,16 @@ class BleTransport:
                  client_factory: Callable[[Any], Any] | None = None) -> None:  # fmt: skip
         self._buf = _Buffer(timeout)
         self.timeout = timeout
-        self._loop = asyncio.new_event_loop()
-        self._thread = threading.Thread(target=self._loop.run_forever, name="obd-ble", daemon=True)
-        self._thread.start()
+        self.client: Any = None
         if client_factory is None:
             bleak = _bleak()
             client_factory = bleak.BleakClient
-            device = self._resolve(device, scan_time)
-        self.client = client_factory(device)
+            device = self._resolve(device, scan_time)  # before the thread starts: nothing is left if it fails
+        self._loop = asyncio.new_event_loop()
+        self._thread = threading.Thread(target=self._loop.run_forever, name="obd-ble", daemon=True)
+        self._thread.start()
         try:
+            self.client = client_factory(device)
             self._run(self.client.connect(), 30.0)
             self.notify, self.write_char = pick_characteristics(self.client.services)
             self._run(self.client.start_notify(self.notify, lambda _c, data: self._buf.put(bytes(data))))
@@ -255,23 +273,42 @@ class BleTransport:
                         "ignition on, and the adapter not connected to a phone?")  # fmt: skip
 
     def _run(self, coro: Any, timeout: float | None = None) -> Any:
-        return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout or self.timeout)
+        future = asyncio.run_coroutine_threadsafe(coro, self._loop)
+        try:
+            return future.result(timeout or self.timeout)
+        except TimeoutError:
+            future.cancel()
+            raise
 
     def write(self, data: bytes) -> int:
-        for k in range(0, len(data), self._chunk):
-            self._run(self.client.write_gatt_char(self.write_char, data[k : k + self._chunk], response=self._response))
+        try:
+            for k in range(0, len(data), self._chunk):
+                chunk = data[k : k + self._chunk]
+                self._run(self.client.write_gatt_char(self.write_char, chunk, response=self._response))
+        except OSError:
+            raise
+        except Exception as exc:  # bleak's errors: the adapter went away (engine off, out of range)
+            raise LinkError(f"the Bluetooth LE adapter stopped answering: {exc}") from exc
         return len(data)
 
     def read_until(self, expected: bytes) -> bytes:
         return self._buf.read_until(expected)
 
+    def discard(self) -> None:
+        self._buf.clear()
+
     def close(self) -> None:
         try:
-            if getattr(self, "client", None) is not None:
+            if self.client is not None:
                 self._run(self.client.disconnect(), 5.0)
         except Exception:  # already gone
             pass
-        self._loop.call_soon_threadsafe(self._loop.stop)
+        self.client = None
+        if self._loop.is_running():
+            self._loop.call_soon_threadsafe(self._loop.stop)
+            self._thread.join(2.0)
+        if not self._loop.is_running() and not self._loop.is_closed():
+            self._loop.close()
 
 
 def _looks_like_address(text: str) -> bool:

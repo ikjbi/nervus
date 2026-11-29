@@ -474,18 +474,51 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
 
     figures = ROOT / "src" / "nervus" / "gui" / "resources" / "figures"
     inspector = win.show_inspector()
-    inspector.resize(1200, 720)
+    inspector.resize(1300, 820)
     inspector.load_file(str(ROOT / "examples" / "data" / "obd_scanner_log.csv"))
     inspector.rename_signal("Speed (OBD)", "Vehicle speed")
-    inspector.plot_signals([["Engine RPM"], ["Vehicle speed"], ["Engine Load", "Throttle Position(Manifold)"]])
-    inspector.set_active(1)
-    inspector.add_line(vertical=False, value=50, label="limit")
-    inspector.add_line(vertical=True, value=20, label="accelerate")
+    inspector.rename_signal("Engine Coolant Temperature", "Coolant")
+    inspector.plot_signals(
+        [["Engine RPM"], ["Vehicle speed"], ["Coolant"], ["Engine Load", "Throttle Position(Manifold)"]]
+    )
+    inspector.add_zone(True, 22, 48, "accelerating")
+    inspector.add_zone(False, 80, 95, "normal", plot=2, color="#2ca02c")
+    inspector.add_line(vertical=False, value=50, label="limit", plot=1, style="dot", color="#d62728")
+    inspector.add_line(vertical=True, value=75, label="braking", style="dashdot")
     inspector.project.plots[0].title = "A drive logged with a scanner app"
-    inspector.set_cursor(True)
-    inspector._cursors[0].setValue(32)
+    inspector.add_note(62, 2000, "steady at 70 km/h", plot=0)
+    inspector.set_cursor_b(True)
+    for c in inspector._cursors:
+        c.setValue(30 if c.cursor == "A" else 60)
+    inspector.show_stats(True)
     inspector.filter.setText("e")
     grab(inspector, "data-inspector-plots.png")
+    inspector.set_cursor(False)
+    inspector.show_stats(False)
+    inspector.filter.setText("")
+    inspector.project.zones, inspector.project.lines = [], []
+    inspector.add_derived("Gear ratio", "where({Vehicle speed} > 3, {Engine RPM} / {Vehicle speed}, nan)",
+                          "rpm/(km/h)", plot=False)  # fmt: skip
+    inspector.plot_signals([["Engine RPM"], ["Gear ratio"], ["Engine RPM"]])
+    inspector.set_x_signal("Vehicle speed", 2)
+    inspector.project.plots[2].title = "Engine speed against vehicle speed: one line per gear"
+    inspector.changed()
+    inspector.set_cursor(True)
+    inspector._cursors[0].setValue(40)
+    grab(inspector, "data-inspector-xy.png")
+    inspector.set_cursor(False)
+    line = inspector.line_dialog(False, 50.0, 1)
+    line.label.setText("speed limit")
+    line.style_box.setCurrentIndex(line.style_box.findData("dot"))
+    line.color.set_color("#d62728")
+    grab(line, "data-inspector-line.png")
+    line.close()
+    zone = inspector.zone_dialog(True, 0)
+    zone.start.setValue(22)
+    zone.end.setValue(48)
+    zone.label.setText("accelerating")
+    grab(zone, "data-inspector-zone.png")
+    zone.close()
     dlg = inspector.rename_dialog()
     dlg.find_edit.setText("Engine ")
     dlg.replace_edit.setText("")

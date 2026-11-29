@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from nervus.obd import Elm327
+from nervus.obd import Elm327, ObdError
 from nervus.obd_sim import CONFIRMED, SimulatedEcu
 
 
@@ -57,4 +57,63 @@ def test_wifi_and_bluetooth_le_sources(window) -> None:  # type: ignore[no-untyp
     assert dlg._ble_address() == "5D0C2F7A-1B6E-4C9A-9C1A-2E5B6A7C8D9E" and "1 named like" in dlg.status.text()
     dlg.ble_device.setCurrentText("vlinker")
     assert dlg._ble_address() == "vlinker"  # typed: part of a name, found by a scan when connecting
+    dlg.close()
+
+
+def test_a_failed_connect_closes_the_link_and_a_dropped_link_keeps_the_drive(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from nervus.obd import PIDS
+
+    closed: list[str] = []
+
+    class Silent(Elm327):
+        """Ignition off: the adapter answers, the car does not."""
+
+        def initialize(self) -> set[int]:
+            raise ObdError("no answer from the car: is the ignition on and the adapter connected?")
+
+        def close(self) -> None:
+            closed.append("silent")
+
+    dlg = window.show_obd()
+    assert not dlg.connect_car(Silent(SimulatedEcu()))
+    assert closed == ["silent"] and dlg.client is None and "ignition" in dlg.status.text()
+
+    class Dropping(Elm327):
+        """The engine is switched off before Stop: the adapter goes away mid-drive."""
+
+        n = 0
+
+        def read(self, pid):  # type: ignore[no-untyped-def]
+            self.n += 1
+            if self.n > 9:
+                raise OSError("Connection reset by peer")
+            return super().read(pid)
+
+        def close(self) -> None:
+            closed.append("dropping")
+
+    assert dlg.connect_car(Dropping(SimulatedEcu({"rpm": 900.0, "speed": 20.0})))
+    dlg.interval.setValue(0.01)
+    assert dlg.start()
+    qtbot.waitUntil(lambda: dlg.recording is not None, timeout=10000)
+    assert len(dlg.recording.t) >= 4 and dlg.save_button.isEnabled() and "kept" in dlg.status.text()
+    assert dlg.recording.unit("rpm") == PIDS["rpm"].unit
+    assert dlg.connect_car(Elm327(SimulatedEcu({"rpm": 900.0})))  # connecting again closes the old link
+    assert closed == ["silent", "dropping"]
+    dlg.close()
+
+
+def test_connect_in_background(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from nervus.gui.views.obd_dialog import SIMULATED
+
+    dlg = window.show_obd()
+    dlg.source.setCurrentText(SIMULATED)
+    from nervus.obd_sim import ecu
+
+    ecu("bg").update({"rpm": 1000.0})
+    dlg.ecu_name.setText("bg")
+    dlg.connect_in_background()
+    assert not dlg.connect_button.isEnabled()  # the window stays responsive meanwhile
+    qtbot.waitUntil(lambda: dlg.client is not None, timeout=10000)
+    assert dlg.connect_button.isEnabled() and dlg.record_button.isEnabled() and "rpm" in dlg.chosen_pids()
     dlg.close()

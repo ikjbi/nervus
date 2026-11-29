@@ -1,0 +1,814 @@
+{
+  "created_at": "2026-11-29T20:04:50+00:00",
+  "files": {
+    "src/nervus/gui/views/data_inspector.py": {
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "DataInspector._draw_line",
+          "note": ""
+        },
+        {
+          "name": "DataInspector._runs_changed",
+          "note": ""
+        },
+        {
+          "name": "DataInspector._series",
+          "note": ""
+        },
+        {
+          "name": "DataInspector._signal_changed",
+          "note": ""
+        },
+        {
+          "name": "DataInspector._summary",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.add_line",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.apply_renames",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.check_all",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.cursor_values",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.load_file",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.move_signal",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.open_project",
+          "note": "label collision"
+        },
+        {
+          "name": "DataInspector.rebuild_runs",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.refresh",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.rename_signal",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.save_image",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.save_project",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.set_cursor",
+          "note": ""
+        },
+        {
+          "name": "PlotSettingsDialog.accept",
+          "note": "stale index"
+        },
+        {
+          "name": "_PlotArea.wheelEvent",
+          "note": ""
+        }
+      ],
+      "hash": "2fccf2e252d4f9aa9b2cdfb3ea2321423467bb30",
+      "mode": "full",
+      "review_count": 2,
+      "reviewed_at": "2026-11-29T20:57:55+00:00",
+      "summary": "Rewritten: reused plot items, wheel/zoom handling, lines/zones/notes, cursors+stats, xy, derived, export."
+    },
+    "src/nervus/gui/views/inspector_dialogs.py": {
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "DerivedDialog.check",
+          "note": ""
+        },
+        {
+          "name": "LineDialog.accept",
+          "note": ""
+        },
+        {
+          "name": "PlotSettingsDialog.accept",
+          "note": ""
+        },
+        {
+          "name": "ZoneDialog.accept",
+          "note": ""
+        }
+      ],
+      "hash": "a562f1366abefbec067ffd3357b0944a48d0d061",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T20:57:55+00:00",
+      "summary": "New: line, zone, style, derived, rename and plot settings dialogs."
+    },
+    "src/nervus/gui/views/obd_dialog.py": {
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "ObdRecordDialog._ble_address",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog._connected",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog._on_failed",
+          "note": "samples lost"
+        },
+        {
+          "name": "ObdRecordDialog._on_finished",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog._on_interrupted",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog._on_sample",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog._open",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.closeEvent",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.connect_car",
+          "note": "leaks transport"
+        },
+        {
+          "name": "ObdRecordDialog.connect_in_background",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.save",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.scan",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.start",
+          "note": ""
+        },
+        {
+          "name": "_Connector.run",
+          "note": ""
+        },
+        {
+          "name": "_Recorder.run",
+          "note": "BleakError not caught"
+        },
+        {
+          "name": "_Scanner.run",
+          "note": ""
+        }
+      ],
+      "hash": "e0652a8e5ce7bb3af27abcdd174eb4b5e0bc2891",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-11-29T20:57:55+00:00",
+      "summary": "Background connect, closing links, interrupted recordings kept."
+    },
+    "src/nervus/inspector_project.py": {
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "InspectorProject.add_signal",
+          "note": ""
+        },
+        {
+          "name": "InspectorProject.from_dict",
+          "note": ""
+        },
+        {
+          "name": "InspectorProject.group",
+          "note": "drops value lines"
+        },
+        {
+          "name": "InspectorProject.load",
+          "note": ""
+        },
+        {
+          "name": "InspectorProject.one_plot",
+          "note": "duplicates time lines"
+        },
+        {
+          "name": "InspectorProject.remove_signal",
+          "note": ""
+        },
+        {
+          "name": "InspectorProject.rename",
+          "note": ""
+        },
+        {
+          "name": "InspectorProject.reset_names",
+          "note": ""
+        },
+        {
+          "name": "InspectorProject.save",
+          "note": ""
+        },
+        {
+          "name": "InspectorProject.split",
+          "note": "duplicates time lines"
+        },
+        {
+          "name": "InspectorProject.to_dict",
+          "note": ""
+        },
+        {
+          "name": "_relative",
+          "note": ""
+        },
+        {
+          "name": "clashes",
+          "note": ""
+        },
+        {
+          "name": "evaluate",
+          "note": ""
+        },
+        {
+          "name": "expression_names",
+          "note": ""
+        },
+        {
+          "name": "replace_names",
+          "note": ""
+        }
+      ],
+      "hash": "85146478c8139b04d2e3d8327b85694ca70e7624",
+      "mode": "full",
+      "review_count": 2,
+      "reviewed_at": "2026-11-29T20:57:55+00:00",
+      "summary": "Rewritten: shared lines/zones, notes, styles, derived signals with a safe evaluator, v1 migration."
+    },
+    "src/nervus/logs.py": {
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "_clock",
+          "note": ""
+        },
+        {
+          "name": "_column",
+          "note": ""
+        },
+        {
+          "name": "_decode_dbc",
+          "note": ""
+        },
+        {
+          "name": "_decode_obd",
+          "note": ""
+        },
+        {
+          "name": "_header_row",
+          "note": ""
+        },
+        {
+          "name": "_is_unit",
+          "note": ""
+        },
+        {
+          "name": "_long",
+          "note": "midnight wrap"
+        },
+        {
+          "name": "_number",
+          "note": ""
+        },
+        {
+          "name": "_past_midnight",
+          "note": ""
+        },
+        {
+          "name": "_python_can_csv",
+          "note": ""
+        },
+        {
+          "name": "_rows",
+          "note": ""
+        },
+        {
+          "name": "_split_unit",
+          "note": ""
+        },
+        {
+          "name": "_times",
+          "note": ""
+        },
+        {
+          "name": "read_can_channels",
+          "note": ""
+        },
+        {
+          "name": "read_csv_channels",
+          "note": ""
+        },
+        {
+          "name": "read_log",
+          "note": ""
+        }
+      ],
+      "hash": "2a79c013d7b4abb8c236aa0cfde09ef2814ad693",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-11-29T20:57:55+00:00",
+      "summary": "Midnight unwrap, vectorised columns, position columns, gaps option."
+    },
+    "src/nervus/obd.py": {
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Elm327._read",
+          "note": ""
+        },
+        {
+          "name": "Elm327.command",
+          "note": "no input flush"
+        },
+        {
+          "name": "Elm327.freeze_frame",
+          "note": ""
+        },
+        {
+          "name": "Elm327.initialize",
+          "note": ""
+        },
+        {
+          "name": "Elm327.read",
+          "note": ""
+        },
+        {
+          "name": "Pid.encode",
+          "note": ""
+        },
+        {
+          "name": "SerialTransport",
+          "note": ""
+        },
+        {
+          "name": "SerialTransport.discard",
+          "note": ""
+        },
+        {
+          "name": "_main",
+          "note": ""
+        },
+        {
+          "name": "_responses",
+          "note": ""
+        },
+        {
+          "name": "_simulate",
+          "note": ""
+        },
+        {
+          "name": "decode_dtc",
+          "note": ""
+        },
+        {
+          "name": "describe_dtc",
+          "note": ""
+        },
+        {
+          "name": "parse_dtcs",
+          "note": ""
+        },
+        {
+          "name": "parse_response",
+          "note": ""
+        },
+        {
+          "name": "parse_vin",
+          "note": ""
+        },
+        {
+          "name": "record",
+          "note": "samples lost on exception"
+        },
+        {
+          "name": "supported_from_bitmask",
+          "note": ""
+        }
+      ],
+      "hash": "10174b650c46f3baedf8e5f09a12315f2dc9a635",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-11-29T20:57:55+00:00",
+      "summary": "RecordingInterruptedError with partial result; command resync; SerialTransport.discard/close."
+    },
+    "src/nervus/obd_link.py": {
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "BleTransport.__init__",
+          "note": "loop thread leaks if resolve/connect fails"
+        },
+        {
+          "name": "BleTransport._run",
+          "note": ""
+        },
+        {
+          "name": "BleTransport.close",
+          "note": ""
+        },
+        {
+          "name": "BleTransport.write",
+          "note": ""
+        },
+        {
+          "name": "TcpTransport",
+          "note": ""
+        },
+        {
+          "name": "TcpTransport.discard",
+          "note": ""
+        },
+        {
+          "name": "TcpTransport.parse",
+          "note": ""
+        },
+        {
+          "name": "_Buffer",
+          "note": ""
+        },
+        {
+          "name": "_Buffer.clear",
+          "note": ""
+        },
+        {
+          "name": "_Buffer.read_until",
+          "note": "leftover partial reply after timeout"
+        },
+        {
+          "name": "_looks_like_address",
+          "note": ""
+        },
+        {
+          "name": "describe",
+          "note": ""
+        },
+        {
+          "name": "open_transport",
+          "note": ""
+        },
+        {
+          "name": "pick_characteristics",
+          "note": ""
+        },
+        {
+          "name": "scan_ble",
+          "note": ""
+        }
+      ],
+      "hash": "0cd61382c3748fa95d6d4974f581f722c392391a",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-11-29T20:57:55+00:00",
+      "summary": "discard(), BLE error wrapping, thread lifecycle."
+    },
+    "src/nervus/obd_sim.py": {
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "SimulatedEcu._answer",
+          "note": ""
+        },
+        {
+          "name": "SimulatedEcu.elm327",
+          "note": ""
+        },
+        {
+          "name": "SimulatedEcu.read_until",
+          "note": ""
+        },
+        {
+          "name": "ecu",
+          "note": ""
+        },
+        {
+          "name": "encode_dtc",
+          "note": ""
+        },
+        {
+          "name": "serve_pty",
+          "note": ""
+        },
+        {
+          "name": "serve_tcp",
+          "note": ""
+        }
+      ],
+      "hash": "99d93169f26b74ab5810a9d33644dcac2c152c91",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T20:04:50+00:00",
+      "summary": "Simulated ECU, ELM327 text protocol, pty and TCP servers. No real issues found."
+    },
+    "src/nervus/sim/result.py": {
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "SimResult.from_channels",
+          "note": ""
+        },
+        {
+          "name": "_with_gaps",
+          "note": ""
+        }
+      ],
+      "hash": "2bc126041d05bbd9c52f0b12ddffdc7aebfda6ab",
+      "mode": "diff",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T20:57:55+00:00",
+      "summary": "from_channels gaps option."
+    }
+  },
+  "findings": [
+    {
+      "category": "bug",
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "created_at": "2026-11-29T20:04:50+00:00",
+      "detail": "record() keeps samples only in locals and returns them at the end. If the adapter drops (engine off before Stop: TCP ConnectionResetError, BLE write error), the exception reaches _Recorder.run, which emits failed. _on_failed leaves recording None and Save disabled, so the whole drive is thrown away, although the dialog's _t/_data hold every sample.",
+      "file": "src/nervus/gui/views/obd_dialog.py",
+      "function": "_Recorder.run",
+      "id": "F-0001",
+      "line": 84,
+      "note": "record() raises RecordingInterruptedError with the partial result; the dialog keeps it (Save enabled)",
+      "resolved_at": "2026-11-29T20:57:54+00:00",
+      "severity": "high",
+      "status": "fixed",
+      "suggestion": "Have record() return the partial result (or attach it to the exception), or build a SimResult from _t/_data in _on_failed and enable Save/Open in Data Inspector.",
+      "title": "Recording lost when the link drops mid-drive",
+      "updated_at": "2026-11-29T20:57:54+00:00"
+    },
+    {
+      "category": "reliability",
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "created_at": "2026-11-29T20:04:50+00:00",
+      "detail": "bleak.exc.BleakError derives from Exception, not OSError, and BleTransport.write does not wrap it. When a BLE adapter disconnects during a write, run() raises out of the slot, so neither finished nor failed is emitted. _thread stays set, the button stays 'Stop' (which only sets an event nobody reads) and the drive is lost. connect_car has the same gap for errors during initialize().",
+      "file": "src/nervus/gui/views/obd_dialog.py",
+      "function": "_Recorder.run",
+      "id": "F-0002",
+      "line": 84,
+      "note": "BleTransport.write wraps bleak errors in LinkError; _Recorder and _Connector catch every exception",
+      "resolved_at": "2026-11-29T20:57:54+00:00",
+      "severity": "high",
+      "status": "fixed",
+      "suggestion": "Wrap BLE I/O errors in LinkError inside BleTransport.write/_run, or catch Exception in _Recorder.run.",
+      "title": "BleakError escapes the recorder thread; dialog stuck in Recording",
+      "updated_at": "2026-11-29T20:57:54+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "created_at": "2026-11-29T20:04:50+00:00",
+      "detail": "If _open() succeeds but initialize() raises (ignition off: 'no answer from the car'), the transport is never closed. A BLE adapter stays connected to the leaked client and stops advertising, and a WiFi adapter keeps its single TCP slot, so the next Connect after switching the ignition on fails. A successful second Connect also replaces self.client without closing the old one.",
+      "file": "src/nervus/gui/views/obd_dialog.py",
+      "function": "ObdRecordDialog.connect_car",
+      "id": "F-0003",
+      "line": 217,
+      "note": "connect_car/_Connector close the client on failure; a new connection closes the old one",
+      "resolved_at": "2026-11-29T20:57:54+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Close the previous self.client before opening a new one, and close the new client in the except branch.",
+      "title": "Failed or repeated Connect leaks the open adapter link",
+      "updated_at": "2026-11-29T20:57:54+00:00"
+    },
+    {
+      "category": "reliability",
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "created_at": "2026-11-29T20:04:50+00:00",
+      "detail": "If an answer comes slower than the timeout (5 s; SEARCHING..., a slow BLE link), read_until returns the partial text and the late rest, ending in '>', stays in the buffer. The next command reads that stale reply instead of its own, so the queue stays one reply behind. parse_response rejects the wrong header, so every PID reads None/NaN for the rest of the session. This applies to TCP, BLE and serial alike.",
+      "file": "src/nervus/obd.py",
+      "function": "Elm327.command",
+      "id": "F-0004",
+      "line": 304,
+      "note": "Elm327.command discards waiting input and, after a timed-out reply, skips a reply without the expected header",
+      "resolved_at": "2026-11-29T20:57:54+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Discard pending input before each write (a clear() on _Buffer; reset_input_buffer() for serial), or re-sync by reading until the reply header matches.",
+      "title": "A timed-out reply desynchronises every later command",
+      "updated_at": "2026-11-29T20:57:54+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "created_at": "2026-11-29T20:04:50+00:00",
+      "detail": "add_line stores a copy of a vertical line in every plot. split() and group() collect the vertical lines of all plots and give the whole list to each new plot; one_plot() concatenates them. Reproduced: two plots with one event line give 3 and 2 lines after Split, 5 after One plot, then 5 and 4 after Split, and 8 copies after By unit. The duplicates stack labels and appear as extra rows in Labels\u2026",
+      "file": "src/nervus/inspector_project.py",
+      "function": "InspectorProject.split",
+      "id": "F-0005",
+      "line": 133,
+      "note": "lines/zones of every plot are stored once (project.lines/zones); split/one/group deduplicate",
+      "resolved_at": "2026-11-29T20:57:54+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Deduplicate vertical lines by (value, label) before redistributing them.",
+      "title": "Split / One plot / By unit multiply vertical lines",
+      "updated_at": "2026-11-29T20:57:54+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "created_at": "2026-11-29T20:04:50+00:00",
+      "detail": "group() rebuilds the plots with only the signals, the unit as the ylabel and the vertical lines. Every horizontal limit line, plot title and fixed y range the user set is discarded, and there is no undo. split() keeps the value lines with the first signal of each plot; group() does not.",
+      "file": "src/nervus/inspector_project.py",
+      "function": "InspectorProject.group",
+      "id": "F-0006",
+      "line": 143,
+      "note": "group() carries lines, zones, notes, title and range over",
+      "resolved_at": "2026-11-29T20:57:54+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Carry value lines (and title/range when a group equals an old plot's signals) over to the plot that receives that plot's first signal.",
+      "title": "By unit silently drops horizontal lines, titles and y ranges",
+      "updated_at": "2026-11-29T20:57:54+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "created_at": "2026-11-29T20:04:50+00:00",
+      "detail": "SimulationModel.add_run does not make labels unique, and load_file labels a log by its file name. Two drives both called drive.csv (from different folders) get the same label, so they share renames and checked state. open_project skips a source whenever a run with that label already exists ('if s.label in have'), so it shows a different file's or an earlier simulation's data ('Run 1') under the project's names.",
+      "file": "src/nervus/gui/views/data_inspector.py",
+      "function": "DataInspector.open_project",
+      "id": "F-0007",
+      "line": 783,
+      "note": "load_file gives unique labels; open_project matches runs by path and renames a clashing run",
+      "resolved_at": "2026-11-29T20:57:55+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Make labels unique in add_run or load_file, and in open_project match on path, not label (or reload when the paths differ).",
+      "title": "Runs identified by label: same-named files are conflated",
+      "updated_at": "2026-11-29T20:57:55+00:00"
+    },
+    {
+      "category": "performance",
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "created_at": "2026-11-29T20:04:50+00:00",
+      "detail": "_open() and initialize() run on the GUI thread. Connecting a BLE adapter by name scans for 5 s and may wait 30 s on connect(); a missing WiFi adapter waits up to 5 s in create_connection; ATZ plus 0100 SEARCHING take several more seconds. The window freezes (beachball on macOS) for the whole time.",
+      "file": "src/nervus/gui/views/obd_dialog.py",
+      "function": "ObdRecordDialog.connect_car",
+      "id": "F-0008",
+      "line": 221,
+      "note": "Connect runs open+initialize in a QThread (connect_in_background)",
+      "resolved_at": "2026-11-29T20:57:55+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Run open+initialize in a worker thread, as the scan already does.",
+      "title": "Connect blocks the GUI thread for seconds",
+      "updated_at": "2026-11-29T20:57:55+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "created_at": "2026-11-29T20:04:50+00:00",
+      "detail": "The long format's SECONDS column is seconds since midnight. _times unwraps midnight only for clock strings, not numbers, so a drive from 23:50 to 00:10 has times falling from ~600 s to negative values. Interpolation in SimResult.from_channels then produces garbage.",
+      "file": "src/nervus/logs.py",
+      "function": "_long",
+      "id": "F-0009",
+      "line": 153,
+      "note": "_past_midnight unwraps the long format's time column in file order",
+      "resolved_at": "2026-11-29T20:57:55+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "When numeric times drop by more than ~12 h, add 86400 to the later ones (as is done for clock times).",
+      "title": "Car Scanner long format breaks on drives past midnight",
+      "updated_at": "2026-11-29T20:57:55+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "created_at": "2026-11-29T20:04:50+00:00",
+      "detail": "The dialog is shown with show() and remembers its index. If the user presses Split, One plot or \u2212 Plot meanwhile, OK writes the title, range and lines into another plot, or raises IndexError when the index is past the end.",
+      "file": "src/nervus/gui/views/data_inspector.py",
+      "function": "PlotSettingsDialog.accept",
+      "id": "F-0010",
+      "line": 1001,
+      "note": "PlotSettingsDialog keeps the Plot object and ignores OK if it is gone",
+      "resolved_at": "2026-11-29T20:57:55+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Make it modal (exec), or keep a reference to the Plot object and check that it is still in project.plots.",
+      "title": "Non-modal Labels\u2026 dialog keeps a stale plot index",
+      "updated_at": "2026-11-29T20:57:55+00:00"
+    },
+    {
+      "category": "reliability",
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "created_at": "2026-11-29T20:04:50+00:00",
+      "detail": "The asyncio loop thread starts before _resolve(). If the scan finds no matching device (LinkError) or client_factory raises, close() is never called and the loop runs forever in a daemon thread. Each failed Connect in the GUI leaves another one behind, and close() never closes the loop either.",
+      "file": "src/nervus/obd_link.py",
+      "function": "BleTransport.__init__",
+      "id": "F-0011",
+      "line": 224,
+      "note": "BleTransport resolves before starting the loop thread; close() joins the thread and closes the loop",
+      "resolved_at": "2026-11-29T20:57:55+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Start the loop thread after resolving, or call close() (and loop.close after stop) on every failure path.",
+      "title": "Event-loop thread leaks when a BLE device is not found",
+      "updated_at": "2026-11-29T20:57:55+00:00"
+    }
+  ],
+  "project": "nervus",
+  "schema": 1,
+  "sessions": [
+    {
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "date": "2026-11-29T20:04:50+00:00",
+      "files_reviewed": 7,
+      "findings_added": 11,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "batch 1: OBD links, vehicle logs, Data Inspector, OBD dialog"
+    },
+    {
+      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "date": "2026-11-29T20:57:55+00:00",
+      "files_reviewed": 8,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "fixes for F-0001..F-0011 and the Data Inspector rework"
+    }
+  ],
+  "updated_at": "2026-11-29T20:57:55+00:00"
+}

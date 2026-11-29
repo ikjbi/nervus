@@ -5,6 +5,42 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Data Inspector** for looking into drives: **reference lines** with a text, a style (solid, dashed, dotted,
+  dash-dot), colour and width, in one plot or in every plot; **highlighted zones** of time or of values; **notes**
+  in a plot; a **second cursor** with Δt and the difference of every signal; a **statistics** table (at the
+  cursors, and min, max, mean and std between them or in the visible time); **Fit**, a **zoom box**, ⌘/Ctrl +
+  wheel or a pinch to zoom (the plain wheel scrolls the page, or zooms with *Wheel zoom*), a sideways swipe to
+  move along the time; **Scroll**: every plot its own height, scrolling down to the others; plots moved up and
+  down; **normalised** plots (0 to 1) and logarithmic y axes; **x-y plots** (a signal against another: the gears,
+  or the route with a dot at the cursor's time); **computed signals** (`{Engine RPM} / {Speed}`, `ddt`,
+  `integral`, `smooth`, `lowpass`, `where`, …); a **style** per signal (colour, width, line, a dot at every
+  sample); **Export view** (the visible data as CSV); the zoomed time range is kept in the project.
+- Car Scanner's vertical CSV: the position columns become the signals *Latitude* and *Longitude*.
+- `read_log(..., gaps=True)` and `SimResult.from_channels(..., gaps=True)`: a value is NaN where it was not
+  logged; the Data Inspector reads logs this way, so gaps are shown as gaps.
+
+### Changed
+- The Data Inspector draws large logs much faster: an hour of 80 values at 16 Hz plots in about a second (it
+  could take minutes), and loading a wide CSV is about a third faster. The plots are reused rather than built
+  again on every change.
+- A line or a zone shown in every plot is kept once (Data Inspector projects of version 1 are converted).
+
+### Fixed
+- OBD-II recording: a drive is no longer lost when the adapter goes away before *Stop* (engine off, out of
+  range): what was recorded is kept, to save or open in the Data Inspector. A Bluetooth LE error no longer leaves
+  the recorder stuck in *Recording*.
+- OBD-II: a failed *Connect* (ignition off) closes the link, so the next attempt can reach the adapter; a new
+  connection closes the old one; connecting no longer freezes the window.
+- ELM327: a reply that comes after its time-out no longer shifts every later answer by one (all values read
+  as missing for the rest of the drive).
+- Bluetooth LE: no thread is left behind when the adapter is not found, and closing the link stops its thread.
+- Data Inspector: *Split*, *One plot* and *By unit* no longer copy time lines again and again, and *By unit*
+  keeps horizontal lines, titles and y ranges; two logs with the same file name are told apart, and opening a
+  project uses its own files; the *Settings* dialog no longer writes into another plot when the plots changed
+  meanwhile.
+- Car Scanner's vertical CSV: a drive past midnight keeps counting on (the time no longer jumps back).
+
 ## [0.3.1] - 2026-11-29
 
 Stateflow import, OBD-II adapters over Bluetooth LE and WiFi, a Data Inspector for vehicle logs.

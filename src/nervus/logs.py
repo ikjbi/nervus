@@ -66,9 +66,11 @@ Channels = dict[str, tuple[Array, Array, str]]
 
 
 def read_log(path: str | Path, channels: Iterable[str] | None = None, raster: float | None = None,
-             dbc: str | Path | None = None) -> SimResult:  # fmt: skip
+             dbc: str | Path | None = None, gaps: bool = False) -> SimResult:  # fmt: skip
     """Read a vehicle log (see the module docs) into a :class:`SimResult` on one time base. *channels* limits it
-    to some values (names as in :func:`log_channels`)."""
+    to some values (names as in :func:`log_channels`). With *gaps* (as the Data Inspector reads logs), a value is
+    NaN where it was not logged (before its first and after its last sample, and in long gaps) instead of held
+    or interpolated across: right for looking at a log, but a model driven by the log needs values everywhere."""
     found = _read(path, dbc)
     if channels is not None:
         wanted = list(channels)
@@ -77,7 +79,7 @@ def read_log(path: str | Path, channels: Iterable[str] | None = None, raster: fl
             raise NervusError(f"{Path(path).name}: no value {missing[0]!r}; it has {', '.join(found)}")
         found = {c: found[c] for c in wanted}
     return SimResult.from_channels({n: (t, v) for n, (t, v, _u) in found.items()}, raster,
-                                   {n: u for n, (_t, _v, u) in found.items()})  # fmt: skip
+                                   {n: u for n, (_t, _v, u) in found.items()}, gaps)  # fmt: skip
 
 
 def log_channels(path: str | Path, dbc: str | Path | None = None) -> dict[str, str]:
@@ -127,7 +129,7 @@ def read_csv_channels(path: str | Path) -> Channels:
     for k, (name, unit) in enumerate(names):
         if k == tcol:
             continue
-        values = np.array([_number(r[k]) for r in body])
+        values = _column([r[k] for r in body])
         ok = np.isfinite(values) & np.isfinite(times)
         if ok.any():
             out[_unique(_clean(name) or f"column {k + 1}", out)] = (times[ok], values[ok], unit)
@@ -140,7 +142,7 @@ def _long(names: list[tuple[str, str]], lower: list[str], body: list[list[str]])
     vcol = next(lower.index(c) for c in _VALUE_COLUMNS if c in lower)
     ucol = next((lower.index(c) for c in _UNIT_COLUMNS if c in lower), None)
     tcol = _time_column([n if k not in (ncol, vcol) else "" for k, n in enumerate(lower)])
-    times = _times([r[tcol] for r in body], names[tcol])
+    times = _past_midnight(_times([r[tcol] for r in body], names[tcol]))
     samples: dict[str, tuple[list[float], list[float], str]] = {}
     for r, t in zip(body, times, strict=True):
         v = _number(r[vcol])
@@ -150,8 +152,37 @@ def _long(names: list[tuple[str, str]], lower: list[str], body: list[list[str]])
         ts, vs, _unit = samples.setdefault(name, ([], [], _unit_name(r[ucol]) if ucol is not None else ""))
         ts.append(float(t))
         vs.append(v)
+    # Other numeric columns go with every row (Car Scanner's LATITUDE and LONGTITUDE): one value per time stamp
+    for k, (name, unit) in enumerate(names):
+        if k in (tcol, ncol, vcol, ucol) or not name.strip():
+            continue
+        values = _column([r[k] for r in body])
+        label = _EXTRA_NAMES.get(name.strip().lower(), _clean(name))
+        ok = np.isfinite(values) & np.isfinite(times)
+        if label in ("Latitude", "Longitude"):
+            ok &= values != 0  # 0: no GPS fix yet
+        if not ok.any():
+            continue
+        t_ok, v_ok = times[ok], values[ok]
+        first = np.concatenate(([True], np.diff(t_ok) != 0))  # the same position for every value of one sweep
+        samples[_unique(label, samples)] = (list(t_ok[first]), list(v_ok[first]),
+                                            unit or ("°" if label in ("Latitude", "Longitude") else ""))  # fmt: skip
     t0 = min((ts[0] for ts, _vs, _u in samples.values()), default=0.0)  # Car Scanner: seconds since midnight
     return {n: (np.array(ts) - t0, np.array(vs), u) for n, (ts, vs, u) in samples.items()}
+
+
+_EXTRA_NAMES = {"latitude": "Latitude", "lat": "Latitude", "longitude": "Longitude", "longtitude": "Longitude",
+                "lon": "Longitude", "lng": "Longitude", "altitude": "Altitude"}  # fmt: skip
+
+
+def _past_midnight(t: Array) -> Array:
+    """Seconds of the day that start again at 0 after midnight (a drive from 23:50 to 00:10) count on."""
+    ok = np.isfinite(t)
+    jumps = np.zeros(len(t))
+    jumps[np.flatnonzero(ok)[1:]] = np.diff(t[ok]) < -43200
+    if not jumps.any():
+        return t
+    return t + 86400.0 * np.cumsum(jumps)
 
 
 def _rows(text: str) -> list[list[str]]:
@@ -186,6 +217,15 @@ def _numeric_share(row: list[str]) -> float:
     if not filled:
         return 0.0
     return sum(np.isfinite(_number(c)) or _clock(c) is not None for c in filled) / len(filled)
+
+
+def _column(cells: list[str]) -> Array:
+    """The numbers of a column: numpy's parser for plain numbers (fast), cell by cell for the rest (decimal
+    commas, ``-`` and other empty marks)."""
+    try:
+        return np.array([c if c else "nan" for c in cells], dtype=float)
+    except ValueError:
+        return np.array([_number(c) for c in cells])
 
 
 def _number(cell: str) -> float:
@@ -245,7 +285,7 @@ def _time_column(lower: list[str]) -> int:
 def _times(cells: list[str], name_unit: tuple[str, str]) -> Array:
     """Time stamps in seconds: numbers (milliseconds if the name or unit says so), or date/clock times counted
     from the first one."""
-    values = np.array([_number(c) for c in cells])
+    values = _column(cells)
     if np.isfinite(values).sum() >= max(1, len(cells) // 2):
         name, unit = name_unit[0].lower(), name_unit[1].lower()
         if unit in ("ms", "msec") or re.search(r"\bms\b|msec|millisec", name):

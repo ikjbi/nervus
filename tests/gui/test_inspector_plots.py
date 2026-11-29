@@ -152,3 +152,191 @@ def test_project_save_and_open(insp, window, tmp_path: Path) -> None:  # type: i
     assert insp.checked_run_labels() == ["drive.csv", "Run 1"]
     assert len(insp.plot_items) == 2 and len(insp.plot_items[0].listDataItems()) == 2
     assert insp.project.plots[1].lines[0].label == "limit" and "Speed" in insp.checked_signals()
+
+
+def test_wheel_scrolls_and_ctrl_wheel_zooms(insp) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+
+    _check(insp, "Motor RPM")
+    insp.add_plot()
+    _check(insp, "Fordonshastighet")
+    insp.fit()
+
+    def wheel(mods: Qt.KeyboardModifier, dx: int = 0, dy: int = 120) -> QWheelEvent:
+        pos = QPointF(insp.area.width() / 2, 60)
+        return QWheelEvent(pos, insp.area.mapToGlobal(pos), QPoint(), QPoint(dx, dy), Qt.MouseButton.NoButton, mods,
+                           Qt.ScrollPhase.NoScrollPhase, False)  # fmt: skip
+
+    before = insp.plot_items[0].vb.viewRange()[0]
+    ev = wheel(Qt.KeyboardModifier.NoModifier)
+    insp.area.wheelEvent(ev)
+    assert not ev.isAccepted() and insp.plot_items[0].vb.viewRange()[0] == before  # the page scrolls instead
+    insp.area.wheelEvent(wheel(Qt.KeyboardModifier.ControlModifier))
+    after = insp.plot_items[0].vb.viewRange()[0]
+    assert after[1] - after[0] < before[1] - before[0]  # zoomed in on the time
+    assert insp.plot_items[1].vb.viewRange()[0] == pytest.approx(after, abs=0.05)  # every time plot follows
+    insp.area.wheelEvent(wheel(Qt.KeyboardModifier.NoModifier, dx=-240, dy=0))  # a sideways swipe pans
+    panned = insp.plot_items[0].vb.viewRange()[0]
+    assert panned[0] > after[0] and panned[1] - panned[0] == pytest.approx(after[1] - after[0])
+    insp.set_wheel_zoom(True)
+    assert insp.area.wheel_zooms
+    insp.fit()
+    assert insp.project.xrange is None and insp.plot_items[0].vb.viewRange()[0][1] >= 1.5
+
+
+def test_tall_layout_order_and_normalise(insp) -> None:  # type: ignore[no-untyped-def]
+    insp.plot_signals([["Motor RPM"], ["Fordonshastighet"], ["Kylvätsketemperatur"]])
+    insp.set_tall(True)
+    insp.plot_height_box.setValue(300)
+    assert insp.area.minimumHeight() >= 900
+    insp.set_tall(False)
+    assert insp.area.minimumHeight() == 0
+    insp.set_active(2)
+    insp.tool_buttons["up"].click()
+    assert [p.signals for p in insp.project.plots] == [["Motor RPM"], ["Kylvätsketemperatur"], ["Fordonshastighet"]]
+    assert insp.active == 1
+    insp.plot_signals([["Motor RPM", "Kylvätsketemperatur"]])
+    insp.tool_buttons["normalize"].click()
+    ys = [c.yData for c in insp.plot.listDataItems()]
+    assert all(np.nanmin(y) == 0 and np.nanmax(y) == 1 for y in ys)
+    assert insp.plot.getAxis("left").labelText.startswith("normalised")
+    assert insp.cursor_values(0.5)["Motor RPM"] == pytest.approx(1200)  # the cursor shows the real values
+
+
+def test_lines_and_zones_in_one_or_every_plot(insp) -> None:  # type: ignore[no-untyped-def]
+    import pyqtgraph as pg
+    from PySide6.QtCore import Qt
+
+    insp.plot_signals([["Motor RPM"], ["Fordonshastighet"]])
+    ev = insp.add_line(True, 0.5, "shift", style="dot", color="#ff0000")
+    insp.add_line(False, 1500, "limit", plot=0)
+    zone = insp.add_zone(True, 0.25, 0.75, "3rd gear")
+    insp.add_zone(False, 10, 20, "band", plot=1)
+
+    def items(k: int, kind: type) -> list:  # type: ignore[type-arg]
+        return [i for i in insp.plot_items[k].items if isinstance(i, kind)]
+
+    assert len(items(0, pg.InfiniteLine)) == 2 and len(items(1, pg.InfiniteLine)) == 1
+    assert len(items(0, pg.LinearRegionItem)) == 1 and len(items(1, pg.LinearRegionItem)) == 2
+    assert items(1, pg.InfiniteLine)[0].pen.style() == Qt.PenStyle.DotLine
+    items(1, pg.InfiniteLine)[0].setValue(1.25)  # dragged in one plot: moves in every plot
+    assert ev.value == 1.25
+    assert 1.25 in [pytest.approx(i.value()) for i in items(0, pg.InfiniteLine)]
+    items(0, pg.LinearRegionItem)[0].setRegion((0.1, 0.2))
+    assert (zone.start, zone.end) == (0.1, 0.2)
+    assert any(r.getRegion() == pytest.approx((0.1, 0.2)) for r in items(1, pg.LinearRegionItem))
+    for _ in range(3):  # rearranging keeps one of each
+        insp.tool_buttons["split"].click()
+        insp.tool_buttons["one"].click()
+        insp.tool_buttons["unit"].click()
+    assert len(insp.project.lines) == 1 and len(insp.project.zones) == 1
+    assert sum(len(p.lines) + len(p.zones) for p in insp.project.plots) == 2
+
+    dlg = insp.line_dialog(False, 1000.0)
+    dlg.label.setText("idle")
+    dlg.style_box.setCurrentIndex(dlg.style_box.findData("dashdot"))
+    dlg.scope.setCurrentIndex(1)  # every plot
+    dlg.accept()
+    assert insp.project.lines[-1].label == "idle" and insp.project.lines[-1].style == "dashdot"
+    insp.set_cursor_b(True)
+    insp._cursors[0].setValue(0.5)
+    zd = insp.zone_dialog()  # between the cursors
+    assert (zd.start.value(), zd.end.value()) == (0.5, pytest.approx(insp.cursor_b, abs=1e-3))
+    zd.label.setText("between")
+    zd.accept()
+    assert insp.project.zones[-1].label == "between"
+    insp.add_note(0.5, 1200, "here", plot=0)
+    assert any(isinstance(i, pg.TextItem) and i.toPlainText() == "here" for i in insp.plot_items[0].items)
+
+
+def test_two_cursors_and_statistics(insp) -> None:  # type: ignore[no-untyped-def]
+    _check(insp, "Motor RPM")
+    insp.set_cursor_b(True)
+    a = next(c for c in insp._cursors if c.cursor == "A")
+    b = next(c for c in insp._cursors if c.cursor == "B")
+    a.setValue(0.5)
+    b.setValue(1.5)
+    insp.show_stats(True)
+    row = insp.statistics()[0]
+    assert (row["A"], row["B"], row["delta"], row["min"], row["max"]) == (1200, 2000, 800, 1200, 2000)
+    assert row["mean"] == pytest.approx(1600)
+    insp._update_stats()
+    assert insp.stats.item(0, 0).text() == "Motor RPM" and insp.stats.item(0, 4).text() == "800"
+    assert "Δt = 1.000 s" in insp.summary.text()
+    insp.set_cursor(False)
+    assert insp.cursor_t is None and insp.cursor_b is None and not insp._cursors
+
+
+def test_computed_signals_styles_and_xy(insp, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    assert insp.add_derived("ratio", "{Motor RPM} / {Fordonshastighet}", "rpm/(km/h)")
+    assert not insp.add_derived("bad", "{nothing} * 2")
+    assert "ratio" in insp.visible_signals() and "ratio" in insp.checked_signals()
+    y = insp.values(insp.checked_runs()[0], "ratio")
+    assert y[1] == pytest.approx(120.0) and np.isinf(y[0])
+    dlg = insp.derived_dialog()
+    dlg.name.setText("ratio")
+    assert not dlg.buttons.button(dlg.buttons.StandardButton.Ok).isEnabled()  # taken
+    dlg.name.setText("rpm x 2")
+    dlg.expression.setText("{Motor RPM} * 2")
+    dlg.accept()
+    assert insp.values(insp.checked_runs()[0], "rpm x 2")[0] == 1600
+    assert insp.rename_signal("ratio", "Gear ratio") and insp.project.derived[0].name == "Gear ratio"
+    insp.remove_derived("rpm x 2")
+    assert "rpm x 2" not in insp.visible_signals()
+
+    sd = insp.style_dialog("Motor RPM")
+    sd.color.set_color("#123456")
+    sd.width_box.setValue(4)
+    sd.markers.setChecked(True)
+    sd.accept()
+    insp.plot_signals([["Motor RPM"]])
+    curve = insp.plot.listDataItems()[0]
+    assert curve.opts["pen"].color().name() == "#123456" and curve.opts["symbol"] == "o"
+
+    insp.plot_signals([["Fordonshastighet"]])
+    insp.set_x_signal("Motor RPM")
+    curve = insp.plot.listDataItems()[0]
+    assert list(curve.xData) == [800, 1200, 1600, 2000] and "Motor RPM" in insp.plot.getAxis("bottom").labelText
+    saved = insp.save_project(str(tmp_path / "p"))
+    back = json.loads(saved.read_text(encoding="utf-8"))
+    assert back["derived"][0]["name"] == "Gear ratio" and back["styles"]["Motor RPM"]["color"] == "#123456"
+    assert back["plots"][0]["x_signal"] == "Motor RPM"
+
+
+def test_export_view_and_gaps(insp, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    insp.plot_signals([["Motor RPM", "Fordonshastighet"]])
+    insp.plot.setXRange(0.4, 1.1, padding=0)
+    text = Path(insp.export_view(str(tmp_path / "view"))).read_text(encoding="utf-8").splitlines()
+    assert text[0] == "time [s],Motor RPM [rpm],Fordonshastighet [km/h]" and len(text) == 3  # t = 0.5, 1.0
+    log = tmp_path / "gappy.csv"
+    log.write_text("time,a,b\n" + "".join(f"{t},{t},{'' if 20 < t < 60 else t}\n" for t in range(100)))
+    assert insp.load_file(str(log))
+    run = insp.sim.runs[-1]
+    b = insp.values(run, "b")
+    assert np.isnan(b[40]) and b[10] == 10 and b[80] == 80  # not logged: not drawn as a straight line
+
+
+def test_same_named_logs_and_projects(insp, window, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "drive.csv").write_text(LOG.replace("800", "900"), encoding="utf-8")
+    assert insp.load_file(str(other / "drive.csv"))
+    assert [r.label for r in window.sim_model.runs] == ["drive.csv", "drive.csv (2)"]
+    insp.select(["drive.csv"], ["Motor RPM"])
+    saved = insp.save_project(str(tmp_path / "a"))
+    # a new session in which another drive.csv was opened first: the project must show its own file
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(other / "drive.csv"))
+    assert insp.open_project(str(saved)) == []
+    run = next(r for r in window.sim_model.runs if r.label == "drive.csv")
+    assert Path(run.path) == (tmp_path / "drive.csv").resolve() and insp.values(run, "Motor RPM")[0] == 800
+
+
+def test_settings_dialog_after_the_plots_changed(insp) -> None:  # type: ignore[no-untyped-def]
+    insp.plot_signals([["Motor RPM"], ["Fordonshastighet"]])
+    dlg = insp.plot_settings(1)
+    dlg.title.setText("Speed")
+    insp.tool_buttons["one"].click()  # plot 2 is gone meanwhile
+    dlg.accept()
+    assert [p.title for p in insp.project.plots] == [""]  # nothing written into another plot

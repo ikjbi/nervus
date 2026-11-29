@@ -1,27 +1,29 @@
 """Data Inspector: plot and compare signals from simulation runs, measurements and vehicle logs (like Simulink's
-SDI), in one plot or several, with reference lines, labels, a cursor and new names for signals. How it is shown
-is saved as a project (:mod:`nervus.inspector_project`); the logs themselves are never changed."""
+SDI), in one plot or several, with reference lines, highlighted zones, notes, two cursors with statistics,
+computed signals, x-y plots and new names for signals. How it is shown is saved as a project
+(:mod:`nervus.inspector_project`); the logs themselves are never changed.
+
+The mouse wheel (or two fingers on a trackpad) scrolls the page; ⌘/Ctrl + wheel, a pinch, or *Wheel zoom*
+zooms the time axis (Shift: the value axis). A sideways swipe moves along the time."""
 
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QPointF, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtCore import QEvent, QPointF, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QColor, QKeySequence, QNativeGestureEvent, QWheelEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
-    QComboBox,
-    QDialog,
-    QDialogButtonBox,
-    QDoubleSpinBox,
     QFileDialog,
-    QFormLayout,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -29,6 +31,8 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QScrollArea,
+    QSpinBox,
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
@@ -39,9 +43,29 @@ from PySide6.QtWidgets import (
 
 from nervus.gui.models.simulation_model import Run, SimulationModel
 from nervus.gui.theme import Theme, ThemeManager, current_theme
-from nervus.inspector_project import SUFFIX, InspectorProject, Plot, RefLine, Source, clashes, replace_names
+from nervus.gui.views.inspector_dialogs import (
+    DerivedDialog,
+    LineDialog,
+    PlotSettingsDialog,
+    RenameDialog,
+    StyleDialog,
+    ZoneDialog,
+)
+from nervus.inspector_project import (
+    SUFFIX,
+    InspectorProject,
+    Note,
+    Plot,
+    RefLine,
+    Source,
+    Style,
+    Zone,
+    evaluate,
+)
 from nervus.sim import SimResult
 from nervus.testing import compare_results
+
+__all__ = ["DataInspector", "PlotSettingsDialog", "RenameDialog"]
 
 LOG_FILTER = "Vehicle logs (*.csv *.txt *.asc *.blf *.trc *.log);;All files (*)"
 LOAD_FILTER = (
@@ -49,13 +73,98 @@ LOAD_FILTER = (
     "MDF4 measurements (*.mf4 *.mdf);;" + LOG_FILTER
 )
 PROJECT_FILTER = f"Data Inspector projects (*{SUFFIX})"
+PENS = {"solid": Qt.PenStyle.SolidLine, "dash": Qt.PenStyle.DashLine, "dot": Qt.PenStyle.DotLine,
+        "dashdot": Qt.PenStyle.DashDotLine}  # fmt: skip
 DASHES = (Qt.PenStyle.SolidLine, Qt.PenStyle.DashLine, Qt.PenStyle.DotLine, Qt.PenStyle.DashDotLine)
+ANTIALIAS_POINTS = 3000
+"""Curves with more points are drawn without antialiasing: Qt strokes an antialiased wide line over a long,
+noisy curve a few hundred times slower (seconds per curve), and the difference is not visible at that density."""
+PLOT_HEIGHT = 220
+"""The height of one plot in the tall layout (Scroll), in pixels."""
+
+Series = tuple[int, Run, str, np.ndarray, np.ndarray]
+"""(plot, run, shown name, x, y): one curve."""
+
+
+class _View(pg.ViewBox):  # type: ignore[misc]
+    """A plot's view: the wheel zooms the time axis (Shift: the values; both in an x-y plot), and the right-click
+    menu adds lines, zones and notes where it was opened."""
+
+    def __init__(self, inspector: DataInspector) -> None:
+        super().__init__()
+        self.inspector = inspector
+        self.index = 0
+        self.xy = False
+        self.menu_pos: QPointF | None = None
+        menu = self.menu
+        menu.addSeparator()
+        for text, fn in (
+            ("Fit (show everything)", lambda: inspector.fit()),
+            ("Horizontal line here…", lambda: inspector.line_dialog(False, self._at(1), self.index)),
+            ("Vertical line here…", lambda: inspector.line_dialog(True, self._at(0), self.index)),
+            ("Highlight a zone…", lambda: inspector.zone_dialog(plot=self.index)),
+            ("Note here…", lambda: inspector.add_note_dialog(self.index, self.menu_pos)),
+            ("Plot settings…", lambda: inspector.plot_settings(self.index)),
+            ("Move plot up", lambda: inspector.move_plot(self.index, -1)),
+            ("Move plot down", lambda: inspector.move_plot(self.index, 1)),
+            ("Remove plot", lambda: inspector.remove_plot(self.index)),
+        ):
+            menu.addAction(text).triggered.connect(fn)
+
+    def _at(self, axis: int) -> float | None:
+        if self.menu_pos is None:
+            return None
+        return float(self.menu_pos.x() if axis == 0 else self.menu_pos.y())
+
+    def raiseContextMenu(self, ev: Any) -> None:
+        self.menu_pos = self.mapSceneToView(ev.scenePos())
+        self.inspector.set_active(self.index)
+        super().raiseContextMenu(ev)
+
+    def wheelEvent(self, ev: Any, axis: int | None = None) -> None:
+        if axis is None and not self.xy:
+            axis = 1 if ev.modifiers() & Qt.KeyboardModifier.ShiftModifier else 0
+        super().wheelEvent(ev, axis)
+
+
+class _PlotArea(pg.GraphicsLayoutWidget):  # type: ignore[misc]
+    """The plots. The wheel scrolls the page; it zooms with ⌘/Ctrl held or *wheel_zooms* on. A sideways swipe
+    pans along the time; a pinch zooms."""
+
+    def __init__(self, inspector: DataInspector) -> None:
+        super().__init__()
+        self.inspector = inspector
+        self.wheel_zooms = False
+        self.grabGesture(Qt.GestureType.PinchGesture)
+
+    def wheelEvent(self, ev: QWheelEvent) -> None:
+        mods = ev.modifiers()
+        if self.wheel_zooms or mods & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.MetaModifier):
+            super().wheelEvent(ev)
+            return
+        d = ev.angleDelta()
+        if abs(d.x()) > abs(d.y()) and not mods & Qt.KeyboardModifier.ShiftModifier:
+            self.inspector.pan(-d.x() / 1200.0)
+            ev.accept()
+            return
+        ev.ignore()  # to the scroll area: the page scrolls
+
+    def event(self, ev: QEvent) -> bool:
+        if (
+            ev.type() == QEvent.Type.NativeGesture
+            and isinstance(ev, QNativeGestureEvent)
+            and ev.gestureType() == Qt.NativeGestureType.ZoomNativeGesture  # a pinch on a trackpad
+        ):
+            self.inspector.zoom(1.0 / (1.0 + ev.value()), self.mapToScene(ev.position().toPoint()))
+            return True
+        return super().event(ev)
 
 
 class DataInspector(QWidget):
-    """Runs on the left (tick to show), their signals under them (tick to plot, search, rename), the plots on the
-    right. A ticked signal goes to the *active* plot (click a plot to make it active). With *Difference* on, every
-    run is plotted relative to the first ticked run. A series keeps its colour when others are hidden."""
+    """Runs on the left (tick to show), their signals under them (tick to plot, search, rename, style, compute),
+    the plots on the right. A ticked signal goes to the *active* plot (click a plot to make it active). With
+    *Difference* on, every run is plotted relative to the first ticked run. A series keeps its colour when others
+    are hidden."""
 
     projectChanged = Signal()
 
@@ -65,12 +174,20 @@ class DataInspector(QWidget):
         self.project = InspectorProject()
         self.active = 0
         self.cursor_t: float | None = None
+        self.cursor_b: float | None = None
         self.project_path: str | None = None
         self.plot_items: list[pg.PlotItem] = []
         self._cursors: list[pg.InfiniteLine] = []
         self._click_pos: dict[int, QPointF] = {}
+        self._drawn: dict[int, list[Any]] = {}  # id(line or zone) -> its items in the plots
+        self._derived_cache: dict[tuple[int, str], np.ndarray | None] = {}
+        self._names_cache: dict[tuple[int, int], dict[str, str]] = {}
+        self._renames_version = 0
+        self.tall = False
+        self._markers: list[Any] = []
+        self.plot_height = PLOT_HEIGHT
         self.setWindowTitle("Data Inspector")
-        self.resize(1200, 720)
+        self.resize(1280, 780)
 
         # ---- left: runs and signals
         self.runs = QListWidget()
@@ -95,6 +212,7 @@ class DataInspector(QWidget):
         all_on = QPushButton("All")
         all_off = QPushButton("None")
         rename = QPushButton("Rename…")
+        compute = QPushButton("Compute…")
         for b, tip in (
             (load, "Load a saved result, an MDF4 measurement or a vehicle log (CSV, CAN log)"),
             (save, "Save the last ticked run as .nervres"),
@@ -103,6 +221,7 @@ class DataInspector(QWidget):
             (all_off, "Hide every signal in the list (only those the search finds)"),
             (rename, "Search and replace in the signal names. Only the project changes, never the files. "
                      "Double-click a signal (or F2) to rename one."),
+            (compute, "A new signal computed from others: {Engine RPM} / {Speed}, ddt({Speed}), smooth(x, 2), …"),
         ):  # fmt: skip
             b.setToolTip(tip)
 
@@ -119,56 +238,116 @@ class DataInspector(QWidget):
         lv.addWidget(self.filter)
         lv.addWidget(self.signals, 3)
         row = QHBoxLayout()
-        for b in (all_on, all_off, rename):
+        for b in (all_on, all_off, rename, compute):
             row.addWidget(b)
         lv.addLayout(row)
         lv.addWidget(self.diff)
 
-        # ---- right: tools and plots
-        tools = QHBoxLayout()
+        # ---- right: tools, plots, statistics
         self.tool_buttons: dict[str, QToolButton] = {}
-        for key, text, tip in (
-            ("add", "+ Plot", "Add an empty plot below and make it active: signals you tick go there"),
-            ("remove", "− Plot", "Remove the active plot (its signals are hidden)"),
-            ("one", "One plot", "Every plotted signal in one plot"),
-            ("split", "Split", "One plot per signal"),
-            ("unit", "By unit", "One plot per unit (rpm, km/h, °C, …)"),
-            ("hline", "— Line", "A horizontal line in the active plot (a limit or a target); drag it to move it"),
-            ("vline", "| Line", "A vertical line at a time in every plot (an event); drag it to move it"),
-            ("settings", "Labels…", "Title, axis labels, y range and lines of the active plot"),
-            ("cursor", "Cursor", "A time cursor: the value of every plotted signal at that time"),
-            ("image", "Image…", "Save the plots as a picture (PNG or SVG)"),
-            ("open", "Open project…", f"Open a Data Inspector project ({SUFFIX}): its logs, names and plots"),
-            ("saveproj", "Save project…", "Save the logs, names, plots, lines and labels (not the data) as a project"),
-        ):
-            tool = QToolButton()
-            tool.setText(text)
-            tool.setToolTip(tip)
-            tool.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-            self.tool_buttons[key] = tool
-            tools.addWidget(tool)
-            if key in ("unit", "settings", "image"):
-                tools.addSpacing(10)
-        tools.addStretch(1)
-        self.tool_buttons["cursor"].setCheckable(True)
+        tool_rows = []
+        for group in (
+            (
+                ("add", "+ Plot", "Add an empty plot below and make it active: signals you tick go there"),
+                ("remove", "− Plot", "Remove the active plot (its signals are hidden)"),
+                ("up", "▲", "Move the active plot up"),
+                ("down", "▼", "Move the active plot down"),
+                ("one", "One plot", "Every plotted signal in one plot"),
+                ("split", "Split", "One plot per signal"),
+                ("unit", "By unit", "One plot per unit (rpm, km/h, °C, …)"),
+                None,
+                ("fit", "Fit", "Show everything in every plot (F); after zooming in or out"),
+                ("zoombox", "Zoom box", "Drag a rectangle to zoom into it (otherwise dragging pans)"),
+                ("wheel", "Wheel zoom", "The mouse wheel zooms the time axis. Off: the wheel scrolls the page, and "
+                                        "⌘/Ctrl + wheel or a pinch zooms"),
+                ("tall", "Scroll", "Give every plot its own height and scroll down to the others, instead of "
+                                   "squeezing them all into the window"),
+                ("normalize", "Normalise", "Scale the signals of the active plot from 0 to 1 to compare their shapes"),
+            ),
+            (
+                ("hline", "— Line…", "A horizontal line at a value (a limit, a target): text, style, colour, which plots"),
+                ("vline", "| Line…", "A vertical line at a time (an event): text, style, colour, which plots"),
+                ("zone", "Zone…", "Highlight a stretch of time or a band of values, in one plot or every plot"),
+                ("note", "Note…", "A text in the active plot, where it was last clicked"),
+                ("settings", "Settings…", "Title, axis labels, y range, x-y plot, and the lines, zones and notes"),
+                None,
+                ("cursor", "Cursor", "A time cursor: the value of every plotted signal at that time"),
+                ("cursor2", "Cursor B", "A second cursor: the difference between the two, and statistics between them"),
+                ("stats", "Statistics", "Min, max, mean, at the cursors, of every plotted signal (between the cursors, "
+                                        "or in the visible time)"),
+                None,
+                ("image", "Image…", "Save the plots as a picture (PNG or SVG)"),
+                ("csv", "Export view…", "Save the plotted signals in the visible time range as CSV"),
+                ("open", "Open project…", f"Open a Data Inspector project ({SUFFIX}): its logs, names and plots"),
+                ("saveproj", "Save project…", "Save the logs, names, plots, lines, zones and labels (not the data)"),
+            ),
+        ):  # fmt: skip
+            tools = QHBoxLayout()
+            tools.setSpacing(2)
+            for spec in group:
+                if spec is None:
+                    tools.addSpacing(12)
+                    continue
+                key, text, tip = spec
+                tool = QToolButton()
+                tool.setText(text)
+                tool.setToolTip(tip)
+                tool.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+                tool.setAutoRaise(True)
+                self.tool_buttons[key] = tool
+                tools.addWidget(tool)
+            tools.addStretch(1)
+            tool_rows.append(tools)
+        for key in ("cursor", "cursor2", "stats", "zoombox", "wheel", "tall", "normalize"):
+            self.tool_buttons[key].setCheckable(True)
+        self.plot_height_box = QSpinBox()
+        self.plot_height_box.setRange(80, 2000)
+        self.plot_height_box.setSingleStep(20)
+        self.plot_height_box.setValue(PLOT_HEIGHT)
+        self.plot_height_box.setSuffix(" px")
+        self.plot_height_box.setToolTip("The height of each plot when they scroll")
+        self.plot_height_box.setEnabled(False)
+        tool_rows[0].insertWidget(tool_rows[0].count() - 2, self.plot_height_box)
 
         pg.setConfigOptions(antialias=True)
-        self.area = pg.GraphicsLayoutWidget()
+        self.area = _PlotArea(self)
         self.area.scene().sigMouseClicked.connect(self._scene_clicked)
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setWidget(self.area)
+        self.stats = QTableWidget(0, 9)
+        self.stats.setHorizontalHeaderLabels(["Signal", "Unit", "A", "B", "B − A", "Min", "Max", "Mean", "Std"])
+        self.stats.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.stats.verticalHeader().setVisible(False)
+        self.stats.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.stats.setVisible(False)
+        plots_and_stats = QSplitter(Qt.Orientation.Vertical)
+        plots_and_stats.addWidget(self.scroll_area)
+        plots_and_stats.addWidget(self.stats)
+        plots_and_stats.setStretchFactor(0, 1)
+        plots_and_stats.setSizes([600, 180])
         right = QWidget()
         rv = QVBoxLayout(right)
         rv.setContentsMargins(0, 0, 0, 0)
-        rv.addLayout(tools)
-        rv.addWidget(self.area, 1)
+        rv.setSpacing(0)
+        for tools in tool_rows:
+            rv.addLayout(tools)
+        rv.addWidget(plots_and_stats, 1)
         rv.addWidget(self.summary)
 
         splitter = QSplitter()
         splitter.addWidget(left)
         splitter.addWidget(right)
         splitter.setStretchFactor(1, 1)
-        splitter.setSizes([300, 900])
+        splitter.setSizes([300, 980])
         layout = QVBoxLayout(self)
         layout.addWidget(splitter)
+
+        self._stats_timer = QTimer(self)
+        self._stats_timer.setSingleShot(True)
+        self._stats_timer.setInterval(120)
+        self._stats_timer.timeout.connect(self._update_stats)
 
         self.runs.itemChanged.connect(lambda _i: self._runs_changed())
         self.signals.itemChanged.connect(self._signal_changed)
@@ -181,23 +360,45 @@ class DataInspector(QWidget):
         all_on.clicked.connect(lambda: self.check_all(True))
         all_off.clicked.connect(lambda: self.check_all(False))
         rename.clicked.connect(self.rename_dialog)
+        compute.clicked.connect(lambda: self.derived_dialog())
         tb = self.tool_buttons
         tb["add"].clicked.connect(self.add_plot)
-        tb["remove"].clicked.connect(self.remove_plot)
+        tb["remove"].clicked.connect(lambda: self.remove_plot())
+        tb["up"].clicked.connect(lambda: self.move_plot(self.active, -1))
+        tb["down"].clicked.connect(lambda: self.move_plot(self.active, 1))
         tb["one"].clicked.connect(lambda: self._relayout(self.project.one_plot))
         tb["split"].clicked.connect(lambda: self._relayout(self.project.split))
         tb["unit"].clicked.connect(lambda: self._relayout(lambda: self.project.group(self._units())))
-        tb["hline"].clicked.connect(lambda: self.add_line(vertical=False))
-        tb["vline"].clicked.connect(lambda: self.add_line(vertical=True))
+        tb["fit"].clicked.connect(self.fit)
+        tb["zoombox"].toggled.connect(self.set_zoom_box)
+        tb["wheel"].toggled.connect(self.set_wheel_zoom)
+        tb["tall"].toggled.connect(self.set_tall)
+        tb["normalize"].toggled.connect(self.set_normalized)
+        self.plot_height_box.valueChanged.connect(self._set_plot_height)
+        tb["hline"].clicked.connect(lambda: self.line_dialog(False))
+        tb["vline"].clicked.connect(lambda: self.line_dialog(True))
+        tb["zone"].clicked.connect(lambda: self.zone_dialog())
+        tb["note"].clicked.connect(lambda: self.add_note_dialog(self.active, self._click_pos.get(self.active)))
         tb["settings"].clicked.connect(lambda: self.plot_settings())
         tb["cursor"].toggled.connect(self.set_cursor)
+        tb["cursor2"].toggled.connect(self.set_cursor_b)
+        tb["stats"].toggled.connect(self.show_stats)
         tb["image"].clicked.connect(self._save_image)
+        tb["csv"].clicked.connect(self._export_view)
         tb["open"].clicked.connect(self._open_project)
         tb["saveproj"].clicked.connect(self._save_project)
-        find = QAction(self)
-        find.setShortcut(QKeySequence.StandardKey.Find)
-        find.triggered.connect(lambda: self.filter.setFocus())
-        self.addAction(find)
+        for keys, fn in (
+            (QKeySequence.StandardKey.Find, lambda: self.filter.setFocus()),
+            (QKeySequence("F"), self.fit),
+        ):
+            act = QAction(self)
+            act.setShortcut(keys)
+            if keys == QKeySequence("F"):  # only in the plots: F is typed in the search and in names
+                act.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+                self.scroll_area.addAction(act)
+            else:
+                self.addAction(act)
+            act.triggered.connect(fn)
         sim.runsChanged.connect(self.rebuild_runs)
         ThemeManager.instance().themeChanged.connect(self._apply_theme)
         self._apply_theme(current_theme())
@@ -220,6 +421,8 @@ class DataInspector(QWidget):
             item.setToolTip((run.path or "") + f"\n{len(run.result.t)} points" + (f", {stats.solver}" if stats else ""))
             self.runs.addItem(item)
         self.runs.blockSignals(False)
+        alive = {id(r.result) for r in self.sim.runs}
+        self._derived_cache = {k: v for k, v in self._derived_cache.items() if k[0] in alive}
         self._runs_changed()
 
     def checked_runs(self) -> list[Run]:
@@ -236,11 +439,81 @@ class DataInspector(QWidget):
     def _run(self, label: str) -> Run | None:
         return next((r for r in self.sim.runs if r.label == label), None)
 
-    # ------------------------------------------------------------------ signals
+    def _unique_label(self, label: str) -> str:
+        taken = {r.label for r in self.sim.runs}
+        out, k = label, 2
+        while out in taken:
+            out, k = f"{label} ({k})", k + 1
+        return out
+
+    # ------------------------------------------------------------------ signals and their values
+
+    def file_names(self, run: Run) -> dict[str, str]:
+        """{shown name: name in the run} for the signals in a run's file (renamed ones under their new names)."""
+        key = (id(run), self._renames_version)
+        names = self._names_cache.get(key)
+        if names is None:
+            names = {self.project.shown_name(run.label, n): n for n in run.result.names()}
+            if len(self._names_cache) > 200:
+                self._names_cache.clear()
+            self._names_cache[key] = names
+        return names
 
     def shown_names(self, run: Run) -> dict[str, str]:
-        """{shown name: name in the run} for every signal of a run."""
-        return {self.project.shown_name(run.label, n): n for n in run.result.names()}
+        """{shown name: name in the run} for every signal of a run, computed signals included (as themselves)."""
+        names = dict(self.file_names(run))
+        for d in self.project.derived:
+            if d.name not in names and self._derived(run, d) is not None:
+                names[d.name] = d.name
+        return names
+
+    def file_signal_names(self) -> set[str]:
+        return {n for r in self.sim.runs for n in self.file_names(r)}
+
+    def all_signal_names(self) -> list[str]:
+        """Every signal name of the ticked runs (for choosing one)."""
+        return sorted({n for r in self.checked_runs() for n in self.shown_names(r)})
+
+    def invalidate(self) -> None:
+        """Forget computed signals (after an expression or a name changed)."""
+        self._derived_cache.clear()
+        self._renames_version += 1
+
+    def _derived(self, run: Run, d: Any) -> np.ndarray | None:
+        key = (id(run.result), d.name + "\0" + d.expression)
+        if key not in self._derived_cache:
+            self._derived_cache[key] = None  # also stops a signal that uses itself
+            with contextlib.suppress(ValueError, TypeError, IndexError):  # not computable for this run
+                self._derived_cache[key] = evaluate(d.expression, run.result.t, lambda n: self.values(run, n))
+        return self._derived_cache[key]
+
+    def values(self, run: Run, shown: str) -> np.ndarray | None:
+        """The values of a signal (by its shown name) in a run, or None."""
+        names = self.file_names(run)
+        if shown in names:
+            y = np.asarray(run.result[names[shown]], dtype=float)
+            return y[:, 0] if y.ndim > 1 else y
+        d = self.project.derived_named(shown)
+        return self._derived(run, d) if d is not None else None
+
+    def unit(self, run: Run, shown: str) -> str:
+        names = self.file_names(run)
+        if shown in names:
+            return run.result.unit(names[shown])
+        d = self.project.derived_named(shown)
+        return d.unit if d is not None else ""
+
+    def derived_runs(self, expression: str) -> tuple[list[str], list[str]]:
+        """The ticked runs a computed signal can be computed for, and the errors of the others."""
+        ok, errors = [], []
+        for run in self.checked_runs():
+            try:
+                evaluate(expression, run.result.t, lambda n, r=run: self.values(r, n))  # type: ignore[misc]
+            except (ValueError, TypeError, IndexError) as exc:
+                errors.append(f"{run.label}: {exc}")
+            else:
+                ok.append(run.label)
+        return ok, errors
 
     def checked_signals(self) -> list[str]:
         return [
@@ -255,8 +528,8 @@ class DataInspector(QWidget):
         for run in self.checked_runs():
             for shown, name in self.shown_names(run).items():
                 originals.setdefault(shown, set()).add(name)
-                if run.result.unit(name):
-                    units.setdefault(shown, run.result.unit(name))
+                if shown not in units and self.unit(run, shown):
+                    units[shown] = self.unit(run, shown)
         plotted = set(self.project.shown_signals())
         self.signals.blockSignals(True)
         self.signals.clear()
@@ -264,8 +537,12 @@ class DataInspector(QWidget):
             item = QListWidgetItem(shown)
             item.setData(Qt.ItemDataRole.UserRole, shown)
             tip = [units[shown]] if shown in units else []
+            d = self.project.derived_named(shown)
+            if d is not None:
+                tip.append("= " + d.expression)
+                item.setForeground(QColor(current_theme().accent))
             renamed = sorted(n for n in originals[shown] if n != shown)
-            if renamed:
+            if renamed and d is None:
                 tip.append("in the file: " + ", ".join(renamed))
             item.setToolTip("\n".join(tip))
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEditable)
@@ -287,12 +564,9 @@ class DataInspector(QWidget):
 
     def _signal_changed(self, item: QListWidgetItem) -> None:
         old = str(item.data(Qt.ItemDataRole.UserRole))
-        if item.text() != old:  # edited: a new name
+        if item.text() != old:  # edited: a new name (after Qt has finished with the item)
             new = item.text().strip()
-            if not new or not self.rename_signal(old, new):
-                self.signals.blockSignals(True)
-                item.setText(old)
-                self.signals.blockSignals(False)
+            QTimer.singleShot(0, lambda: self._finish_rename(old, new))
             return
         checked = item.checkState() == Qt.CheckState.Checked
         if checked and self.project.plot_of(old) is None:
@@ -301,6 +575,10 @@ class DataInspector(QWidget):
             self.project.remove_signal(old)
             self.active = min(self.active, len(self.project.plots) - 1)
         self.refresh()
+
+    def _finish_rename(self, old: str, new: str) -> None:
+        if not new or new == old or not self.rename_signal(old, new):
+            self._runs_changed()
 
     def check_all(self, on: bool) -> None:
         """Plot (or hide) every signal the search shows."""
@@ -343,13 +621,20 @@ class DataInspector(QWidget):
         move.addAction("New plot").triggered.connect(lambda: self.move_signal(name, len(self.project.plots)))
         if self.project.plot_of(name) is not None:
             menu.addAction("Hide").triggered.connect(lambda: self._set_checked(name, False))
+        menu.addAction("Style…").triggered.connect(lambda: self.style_dialog(name))
         menu.addAction("Rename…").triggered.connect(lambda: self.signals.editItem(item))
+        d = self.project.derived_named(name)
+        if d is not None:
+            menu.addAction("Edit computed signal…").triggered.connect(lambda: self.derived_dialog(d))
+            menu.addAction("Delete computed signal").triggered.connect(lambda: self.remove_derived(name))
+        menu.addAction("Use as x axis of the active plot").triggered.connect(lambda: self.set_x_signal(name))
         menu.exec(self.signals.mapToGlobal(pos))
 
     def move_signal(self, name: str, plot: int) -> None:
         self.project.add_signal(name, plot)
-        self.project.plots = [p for p in self.project.plots if p.signals or p is self.project.plots[plot]]
-        self.active = min(plot, len(self.project.plots) - 1)
+        target = self.project.plots[plot]
+        self.project.plots = [p for p in self.project.plots if p.signals or p is target]
+        self.active = self.project.plots.index(target)
         self._runs_changed()
 
     def _set_checked(self, name: str, on: bool) -> None:
@@ -357,18 +642,34 @@ class DataInspector(QWidget):
         if items:
             items[0].setCheckState(Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
 
+    def set_x_signal(self, name: str, index: int | None = None) -> None:
+        """Draw plot *index* (the active one) against signal *name* ('' : against time)."""
+        self.project.plots[self.active if index is None else index].x_signal = name
+        self.changed()
+
     # ------------------------------------------------------------------ names
 
     def rename_signal(self, shown: str, new: str) -> bool:
         """Show a signal under a new name in every ticked run that has it (the files do not change)."""
-        runs = [r for r in self.checked_runs() if shown in self.shown_names(r)]
+        d = self.project.derived_named(shown)
+        if d is not None:
+            if new in self.file_signal_names() or self.project.derived_named(new) is not None:
+                QMessageBox.warning(self, "Rename", f"There is already a signal named {new!r}.")
+                return False
+            d.name = new
+            self.project._follow(shown, new)
+            self.invalidate()
+            self.names_changed()
+            return True
+        runs = [r for r in self.checked_runs() if shown in self.file_names(r)]
         for run in runs:
-            if new in self.shown_names(run) and new != shown:
+            if (new in self.shown_names(run) and new != shown) or self.project.derived_named(new) is not None:
                 QMessageBox.warning(self, "Rename", f"{run.label} already has a signal named {new!r}.")
                 return False
         for run in runs:
-            self.project.rename(run.label, self.shown_names(run)[shown], new)
-        self._names_changed()
+            self.project.rename(run.label, self.file_names(run)[shown], new)
+        self.invalidate()
+        self.names_changed()
         return True
 
     def apply_renames(self, changes: dict[str, dict[str, str]]) -> None:
@@ -377,20 +678,52 @@ class DataInspector(QWidget):
             run = self._run(label)
             if run is None:
                 continue
-            names = self.shown_names(run)
+            names = self.file_names(run)
             for shown, new in mapping.items():
                 if shown in names:
                     self.project.rename(label, names[shown], new)
-        self._names_changed()
+        self.invalidate()
+        self.names_changed()
 
-    def _names_changed(self) -> None:
+    def names_changed(self) -> None:
+        self.invalidate()
         self._runs_changed()
         self.projectChanged.emit()
+
+    _names_changed = names_changed  # the name used before
 
     def rename_dialog(self) -> RenameDialog:
         dlg = RenameDialog(self)
         dlg.show()
         return dlg
+
+    def style_dialog(self, signal: str) -> StyleDialog:
+        dlg = StyleDialog(self, signal)
+        dlg.show()
+        return dlg
+
+    def derived_dialog(self, derived: Any = None) -> DerivedDialog:
+        dlg = DerivedDialog(self, derived)
+        dlg.show()
+        return dlg
+
+    def add_derived(self, name: str, expression: str, unit: str = "", plot: bool = True) -> bool:
+        """Add a computed signal (and plot it in the active plot). False if it cannot be computed for any ticked
+        run."""
+        from nervus.inspector_project import Derived
+
+        if not self.derived_runs(expression)[0]:
+            return False
+        self.project.derived.append(Derived(name, expression, unit))
+        if plot and self.project.plot_of(name) is None:
+            self.project.add_signal(name, min(self.active, len(self.project.plots) - 1))
+        self.names_changed()
+        return True
+
+    def remove_derived(self, name: str) -> None:
+        self.project.derived = [d for d in self.project.derived if d.name != name]
+        self.project.remove_signal(name)
+        self.names_changed()
 
     # ------------------------------------------------------------------ plots
 
@@ -409,23 +742,30 @@ class DataInspector(QWidget):
         self.active = min(k, len(self.project.plots) - 1)
         self._runs_changed()
 
+    def move_plot(self, index: int, step: int) -> None:
+        """Move plot *index* up (-1) or down (+1); it stays active."""
+        self.active = self.project.move_plot(index, index + step)
+        self.changed()
+
     def _relayout(self, change: Any) -> None:
         change()
         self.active = 0
         self.refresh()
+        self.projectChanged.emit()
 
     def _units(self) -> dict[str, str]:
         units: dict[str, str] = {}
         for run in self.checked_runs():
-            for shown, name in self.shown_names(run).items():
-                if run.result.unit(name):
-                    units.setdefault(shown, run.result.unit(name))
+            for shown in self.shown_names(run):
+                if shown not in units and self.unit(run, shown):
+                    units[shown] = self.unit(run, shown)
         return units
 
     def set_active(self, index: int) -> None:
         if 0 <= index < len(self.project.plots) and index != self.active:
             self.active = index
             self._mark_active()
+            self._sync_buttons()
 
     def _scene_clicked(self, event: Any) -> None:
         for k, item in enumerate(self.plot_items):
@@ -440,64 +780,238 @@ class DataInspector(QWidget):
         for k, item in enumerate(self.plot_items):
             item.vb.setBorder(pg.mkPen(t.accent, width=2) if many and k == self.active else None)
 
+    def _sync_buttons(self) -> None:
+        tb = self.tool_buttons["normalize"]
+        tb.blockSignals(True)
+        tb.setChecked(self.project.plots[self.active].normalized if self.project.plots else False)
+        tb.blockSignals(False)
+
     @property
     def plot(self) -> pg.PlotItem:
         """The active plot."""
         return self.plot_items[min(self.active, len(self.plot_items) - 1)]
 
-    # ------------------------------------------------------------------ lines and labels
-
-    def add_line(self, vertical: bool, value: float | None = None, label: str = "") -> RefLine:
-        """A reference line: vertical (a time, in every plot) or horizontal (a value, in the active plot). Without
-        a value it goes where the plot was last clicked, or in the middle."""
-        if value is None:
-            pos = self._click_pos.get(self.active)
-            if pos is not None:
-                value = pos.x() if vertical else pos.y()
-            else:
-                (x0, x1), (y0, y1) = self.plot.vb.viewRange()
-                value = (x0 + x1) / 2 if vertical else (y0 + y1) / 2
-            value = float(f"{value:.3g}")
-        line = RefLine(vertical, float(value), label)
-        targets = self.project.plots if vertical else [self.project.plots[self.active]]
-        for p in targets:
-            p.lines.append(line if p is targets[0] else RefLine(vertical, line.value, label))
+    def changed(self) -> None:
+        """The project changed (a line, a style, a setting): draw it again."""
         self.refresh()
         self.projectChanged.emit()
+
+    # ------------------------------------------------------------------ view: fit, zoom, scroll
+
+    def _time_plots(self) -> list[pg.PlotItem]:
+        return [item for item, p in zip(self.plot_items, self.project.plots, strict=False) if not p.x_signal]
+
+    def fit(self) -> None:
+        """Show everything in every plot (fixed y ranges stay)."""
+        self.project.xrange = None
+        for item, plot in zip(self.plot_items, self.project.plots, strict=False):
+            item.enableAutoRange(x=True, y=plot.ymin is None or plot.ymax is None)
+            item.vb.autoRange(padding=0.02)
+            if plot.ymin is not None and plot.ymax is not None:
+                item.setYRange(plot.ymin, plot.ymax, padding=0)
+        self._stats_timer.start()
+
+    def pan(self, fraction: float) -> None:
+        """Move the time axis by *fraction* of the visible time (a sideways swipe)."""
+        plots = self._time_plots()
+        if not plots:
+            return
+        (x0, x1), _ = plots[0].vb.viewRange()
+        d = (x1 - x0) * fraction
+        plots[0].setXRange(x0 + d, x1 + d, padding=0)
+        self.project.xrange = (x0 + d, x1 + d)
+
+    def zoom(self, factor: float, scene_pos: QPointF | None = None) -> None:
+        """Zoom the time axis by *factor* (< 1: in) around a point of the scene (a pinch)."""
+        plots = self._time_plots()
+        if not plots:
+            return
+        (x0, x1), _ = plots[0].vb.viewRange()
+        c = (x0 + x1) / 2 if scene_pos is None else float(plots[0].vb.mapSceneToView(scene_pos).x())
+        lo, hi = c - (c - x0) * factor, c + (x1 - c) * factor
+        plots[0].setXRange(lo, hi, padding=0)
+        self.project.xrange = (lo, hi)
+
+    def set_zoom_box(self, on: bool) -> None:
+        mode = pg.ViewBox.RectMode if on else pg.ViewBox.PanMode
+        for item in self.plot_items:
+            item.vb.setMouseMode(mode)
+        if self.tool_buttons["zoombox"].isChecked() != on:
+            self.tool_buttons["zoombox"].setChecked(on)
+
+    def set_wheel_zoom(self, on: bool) -> None:
+        self.area.wheel_zooms = on
+        if self.tool_buttons["wheel"].isChecked() != on:
+            self.tool_buttons["wheel"].setChecked(on)
+
+    def set_tall(self, on: bool) -> None:
+        """Every plot its own height, scrolling down to the others (instead of all squeezed into the window)."""
+        self.tall = on
+        self.plot_height_box.setEnabled(on)
+        if self.tool_buttons["tall"].isChecked() != on:
+            self.tool_buttons["tall"].setChecked(on)
+        self._apply_height()
+
+    def _set_plot_height(self, px: int) -> None:
+        self.plot_height = px
+        self._apply_height()
+
+    def _apply_height(self) -> None:
+        n = max(1, len(self.project.plots))
+        self.area.setMinimumHeight(n * self.plot_height + 40 if self.tall else 0)
+
+    def set_normalized(self, on: bool, index: int | None = None) -> None:
+        """Scale the signals of a plot (the active one) from 0 to 1."""
+        self.project.plots[self.active if index is None else index].normalized = on
+        self.changed()
+
+    def _range_changed_by_user(self, vb: pg.ViewBox) -> None:
+        if not getattr(vb, "xy", False):
+            x0, x1 = vb.viewRange()[0]
+            self.project.xrange = (float(x0), float(x1))
+        self._stats_timer.start()
+
+    # ------------------------------------------------------------------ lines, zones, notes
+
+    def add_line(self, vertical: bool, value: float | None = None, label: str = "", plot: int | None = -1,
+                 style: str = "dash", color: str = "", width: float = 1.5) -> RefLine:  # fmt: skip
+        """A reference line at a value (horizontal) or a time (vertical). *plot*: its plot, ``None`` for every
+        plot, -1 (the default) for every plot if vertical, the active plot if horizontal. Without a value it goes
+        where the plot was last clicked, or in the middle."""
+        if value is None:
+            value = self._here(vertical)
+        target = (None if vertical else self.active) if plot == -1 else plot
+        line = self.project.add_line(RefLine(vertical, float(value), label, style, color, width), target)
+        self.changed()
         return line
+
+    def add_zone(self, vertical: bool, start: float, end: float, label: str = "", plot: int | None = None,
+                 color: str = "", opacity: float = 0.15) -> Zone:  # fmt: skip
+        """A highlighted zone: of time (*vertical*) or of values; in one plot, or every plot (``None``)."""
+        zone = self.project.add_zone(Zone(vertical, float(start), float(end), label, color, opacity), plot)
+        self.changed()
+        return zone
+
+    def add_note(self, x: float, y: float, text: str, plot: int | None = None) -> Note:
+        note = Note(float(x), float(y), text)
+        self.project.plots[self.active if plot is None else plot].notes.append(note)
+        self.changed()
+        return note
+
+    def _here(self, vertical: bool, plot: int | None = None) -> float:
+        k = self.active if plot is None else plot
+        pos = self._click_pos.get(k)
+        if pos is not None:
+            value = pos.x() if vertical else pos.y()
+        elif self.plot_items:
+            (x0, x1), (y0, y1) = self.plot_items[min(k, len(self.plot_items) - 1)].vb.viewRange()
+            value = (x0 + x1) / 2 if vertical else (y0 + y1) / 2
+        else:
+            value = 0.0
+        return float(f"{value:.4g}")
+
+    def line_dialog(self, vertical: bool, value: float | None = None, plot: int | None = None,
+                    line: RefLine | None = None) -> LineDialog:  # fmt: skip
+        k = self.active if plot is None else plot
+        if line is not None:
+            dlg = LineDialog(self, line, k, any(x is line for x in self.project.lines), new=False)
+        else:
+            v = self._here(vertical, k) if value is None else float(f"{value:.4g}")
+            dlg = LineDialog(self, RefLine(vertical, v), k, every=vertical)
+        dlg.show()
+        return dlg
+
+    def zone_dialog(self, vertical: bool = True, plot: int | None = None, zone: Zone | None = None) -> ZoneDialog:
+        """A new zone: between the cursors if both are shown, else the middle third of the view."""
+        k = self.active if plot is None else plot
+        if zone is not None:
+            dlg = ZoneDialog(self, zone, k, any(x is zone for x in self.project.zones), new=False)
+        else:
+            if vertical and self.cursor_t is not None and self.cursor_b is not None:
+                a, b = sorted((self.cursor_t, self.cursor_b))
+            elif self.plot_items:
+                r = self.plot_items[min(k, len(self.plot_items) - 1)].vb.viewRange()[0 if vertical else 1]
+                a, b = r[0] + (r[1] - r[0]) / 3, r[0] + 2 * (r[1] - r[0]) / 3
+            else:
+                a, b = 0.0, 1.0
+            dlg = ZoneDialog(self, Zone(vertical, float(f"{a:.4g}"), float(f"{b:.4g}")), k, every=vertical)
+        dlg.show()
+        return dlg
+
+    def add_note_dialog(self, plot: int, pos: QPointF | None) -> None:
+        if pos is None:
+            (x0, x1), (y0, y1) = self.plot_items[plot].vb.viewRange() if self.plot_items else ((0, 1), (0, 1))
+            pos = QPointF((x0 + x1) / 2, (y0 + y1) / 2)
+        text, ok = QInputDialog.getText(self, "Note", "Text of the note:")
+        if ok and text.strip():
+            self.add_note(pos.x(), pos.y(), text.strip(), plot)
 
     def plot_settings(self, index: int | None = None) -> PlotSettingsDialog:
         dlg = PlotSettingsDialog(self, self.active if index is None else index)
         dlg.show()
         return dlg
 
+    # ------------------------------------------------------------------ cursors and statistics
+
     def set_cursor(self, on: bool) -> None:
         if on and self.cursor_t is None:
-            (x0, x1), _ = self.plot.vb.viewRange() if self.plot_items else ((0, 1), (0, 1))
-            self.cursor_t = (x0 + x1) / 2
+            self.cursor_t = self._view_point(0.5)
         elif not on:
             self.cursor_t = None
+            if self.cursor_b is not None:
+                self.set_cursor_b(False)
+                return
         if self.tool_buttons["cursor"].isChecked() != on:
             self.tool_buttons["cursor"].setChecked(on)
         self.refresh()
 
-    def _move_cursor(self, line: pg.InfiniteLine) -> None:
-        self.cursor_t = float(line.value())
-        for other in self._cursors:
-            if other is not line:
-                other.blockSignals(True)
-                other.setValue(self.cursor_t)
-                other.blockSignals(False)
-        self.summary.setText(self._cursor_text())
+    def set_cursor_b(self, on: bool) -> None:
+        """A second cursor (B): the difference to A, and statistics between them."""
+        if on:
+            if self.cursor_t is None:
+                self.cursor_t = self._view_point(0.35)
+            if self.cursor_b is None:
+                self.cursor_b = self._view_point(0.65)
+        else:
+            self.cursor_b = None
+        for key, state in (("cursor", self.cursor_t is not None), ("cursor2", on)):
+            b = self.tool_buttons[key]
+            if b.isChecked() != state:
+                b.blockSignals(True)
+                b.setChecked(state)
+                b.blockSignals(False)
+        self.refresh()
 
-    def cursor_values(self) -> dict[str, float]:
-        """The value of every plotted series at the cursor."""
+    def _view_point(self, fraction: float) -> float:
+        plots = self._time_plots()
+        (x0, x1), _ = plots[0].vb.viewRange() if plots else ((0, 1), (0, 1))
+        return x0 + (x1 - x0) * fraction
+
+    def _move_cursor(self, line: pg.InfiniteLine) -> None:
+        value = float(line.value())
+        if getattr(line, "cursor", "A") == "A":
+            self.cursor_t = value
+        else:
+            self.cursor_b = value
+        for other in self._cursors:
+            if other is not line and getattr(other, "cursor", "A") == getattr(line, "cursor", "A"):
+                other.blockSignals(True)
+                other.setValue(value)
+                other.blockSignals(False)
+        self._update_markers()
+        self.summary.setText(self._cursor_text())
+        self._stats_timer.start()
+
+    def cursor_values(self, at: float | None = None) -> dict[str, float]:
+        """The value of every plotted series at the cursor (or at time *at*)."""
         out: dict[str, float] = {}
-        if self.cursor_t is None:
+        t0 = self.cursor_t if at is None else at
+        if t0 is None:
             return out
-        for _p, run, shown, t, y in self._series():
-            if len(t):
-                out[self._series_name(run, shown)] = float(np.interp(self.cursor_t, t, y))
+        for _p, run, shown, _x, _y in self._series():
+            t, y = run.result.t, self.values(run, shown)
+            if y is not None and len(t):
+                out[self._series_name(run, shown)] = float(np.interp(t0, t, y))
         return out
 
     def _series_name(self, run: Run, shown: str) -> str:
@@ -505,11 +1019,75 @@ class DataInspector(QWidget):
         return f"{run.label}: {shown}" if len(self.checked_runs()) > 1 else shown
 
     def _cursor_text(self) -> str:
+        if self.cursor_t is None:
+            return ""
         vals = self.cursor_values()
-        units = {self._series_name(r, s): r.result.unit(self.shown_names(r).get(s, s))
-                 for _p, r, s, _t, _y in self._series()}  # fmt: skip
-        parts = [f"{k} = {v:.4g}{(' ' + units[k]) if units.get(k) else ''}" for k, v in vals.items()]
-        return f"t = {self.cursor_t:.3f} s — " + ", ".join(parts) if self.cursor_t is not None else ""
+        units = {self._series_name(r, s): self.unit(r, s) for _p, r, s, _x, _y in self._series()}
+        parts = [f"{k} = {v:.4g}{(' ' + units[k]) if units.get(k) else ''}" if np.isfinite(v) else f"{k}: not logged"
+                 for k, v in vals.items()]  # fmt: skip
+        text = f"t = {self.cursor_t:.3f} s — " + ", ".join(parts)
+        if self.cursor_b is not None:
+            text = f"A: t = {self.cursor_t:.3f} s, B: t = {self.cursor_b:.3f} s, Δt = " \
+                   f"{self.cursor_b - self.cursor_t:.3f} s — " + ", ".join(parts)  # fmt: skip
+        return text
+
+    def show_stats(self, on: bool) -> None:
+        self.stats.setVisible(on)
+        if self.tool_buttons["stats"].isChecked() != on:
+            self.tool_buttons["stats"].setChecked(on)
+        self._update_stats()
+
+    def statistics(self) -> list[dict[str, Any]]:
+        """For every plotted series: unit, values at the cursors and min/max/mean/std between the cursors (both
+        shown) or in the visible time."""
+        if self.cursor_t is not None and self.cursor_b is not None:
+            lo, hi = sorted((self.cursor_t, self.cursor_b))
+        elif self._time_plots():
+            lo, hi = self._time_plots()[0].vb.viewRange()[0]
+        else:
+            lo, hi = -np.inf, np.inf
+        rows = []
+        seen = set()
+        for _p, run, shown, _x, _y in self._series():
+            name = self._series_name(run, shown)
+            if name in seen:
+                continue
+            seen.add(name)
+            t, y = run.result.t, self.values(run, shown)
+            if y is None:
+                continue
+            m = (t >= lo) & (t <= hi) & np.isfinite(y)
+            part = y[m]
+            row: dict[str, Any] = {"signal": name, "unit": self.unit(run, shown), "range": (lo, hi)}
+            for key, at in (("A", self.cursor_t), ("B", self.cursor_b)):
+                row[key] = float(np.interp(at, t, y)) if at is not None and len(t) else None
+            row["delta"] = row["B"] - row["A"] if row["A"] is not None and row["B"] is not None else None
+            if part.size:
+                row.update(min=float(part.min()), max=float(part.max()), mean=float(part.mean()),
+                           std=float(part.std()))  # fmt: skip
+            else:
+                row.update(min=None, max=None, mean=None, std=None)
+            rows.append(row)
+        return rows
+
+    def _update_stats(self) -> None:
+        if not self.stats.isVisible():
+            return
+        rows = self.statistics()
+        self.stats.setRowCount(len(rows))
+        for r, row in enumerate(rows):
+            cells = [row["signal"], row["unit"]] + [
+                "" if row[k] is None else f"{row[k]:.5g}" for k in ("A", "B", "delta", "min", "max", "mean", "std")
+            ]
+            for c, text in enumerate(cells):
+                item = QTableWidgetItem(text)
+                if c >= 2:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.stats.setItem(r, c, item)
+        if rows:
+            lo, hi = rows[0]["range"]
+            where = "between the cursors" if self.cursor_b is not None else "in the visible time"
+            self.stats.setToolTip(f"Min, max, mean and std {where}: {lo:.3f} s to {hi:.3f} s")
 
     # ------------------------------------------------------------------ drawing
 
@@ -517,131 +1095,309 @@ class DataInspector(QWidget):
         self.area.setBackground(t.plot_surface)
         self.refresh()
 
-    def _series(self) -> list[tuple[int, Run, str, np.ndarray, np.ndarray]]:
-        """(plot, run, shown name, time, values) for everything plotted (differences already taken)."""
+    def _series(self) -> list[Series]:
+        """(plot, run, shown name, x, y) for everything plotted (differences already taken, normalised, against
+        the x signal of an x-y plot)."""
         runs = self.checked_runs()
         diff = self.project.difference and len(runs) >= 2
         ref = runs[0] if diff else None
-        out = []
+        out: list[Series] = []
         for k, plot in enumerate(self.project.plots):
             for shown in plot.signals:
                 for run in runs:
-                    names = self.shown_names(run)
-                    if shown not in names:
+                    y = self.values(run, shown)
+                    if y is None:
                         continue
-                    res = run.result
-                    y = np.asarray(res[names[shown]], dtype=float)
-                    y = y[:, 0] if y.ndim > 1 else y
+                    t = np.asarray(run.result.t, dtype=float)
                     if ref is not None:
-                        ref_names = self.shown_names(ref)
-                        if run is ref or shown not in ref_names:
+                        yr = self.values(ref, shown)
+                        if run is ref or yr is None:
                             continue
-                        yr = np.asarray(ref.result[ref_names[shown]], dtype=float)
-                        yr = yr[:, 0] if yr.ndim > 1 else yr
-                        y = y - np.interp(res.t, ref.result.t, yr)
-                    out.append((k, run, shown, np.asarray(res.t, dtype=float), y))
+                        y = y - np.interp(t, ref.result.t, yr)
+                    if plot.normalized:
+                        finite = y[np.isfinite(y)]
+                        if finite.size:
+                            lo, hi = float(finite.min()), float(finite.max())
+                            y = (y - lo) / (hi - lo) if hi > lo else y - lo
+                    x = t
+                    if plot.x_signal:
+                        xv = self.values(run, plot.x_signal)
+                        if xv is None:
+                            continue
+                        x = xv
+                    out.append((k, run, shown, x, y))
         return out
+
+    def _ensure_plots(self, n: int) -> None:
+        """Exactly *n* plot items, reused from the last drawing (creating plots is the slow part)."""
+        while len(self.plot_items) > n:
+            item = self.plot_items.pop()
+            self.area.removeItem(item)
+        while len(self.plot_items) < n:
+            vb = _View(self)
+            item = self.area.addPlot(row=len(self.plot_items), col=0, viewBox=vb)
+            item.showGrid(x=True, y=True, alpha=0.4)
+            item.setDownsampling(auto=True, mode="peak")
+            item.setClipToView(True)
+            item.addLegend(offset=(10, 10))
+            vb.sigRangeChangedManually.connect(lambda _m, v=vb: self._range_changed_by_user(v))
+            vb.sigXRangeChanged.connect(lambda *_a: self._stats_timer.start())
+            if self.tool_buttons["zoombox"].isChecked():
+                vb.setMouseMode(pg.ViewBox.RectMode)
+            self.plot_items.append(item)
 
     def refresh(self) -> None:
         t = current_theme()
-        first = self.plot_items[0] if self.plot_items else None
-        keep_x = first.vb.viewRange()[0] if first is not None and not first.vb.autoRangeEnabled()[0] else None
-        self.area.clear()
-        self.plot_items, self._cursors = [], []
         project = self.project
         if not project.plots:
             project.plots = [Plot()]
         self.active = min(self.active, len(project.plots) - 1)
+        old_x = None
+        time_plots = self._time_plots()
+        if project.xrange is None and time_plots and not time_plots[0].vb.autoRangeEnabled()[0]:
+            old_x = tuple(time_plots[0].vb.viewRange()[0])
+        self._ensure_plots(len(project.plots))
+        self._cursors, self._drawn = [], {}
+        self._markers = []
         series = self._series()
         keys: list[tuple[str, str]] = []  # (run, signal): the colour follows it, in the order first plotted
-        for _k, run, shown, _t, _y in series:
+        for _k, run, shown, _x, _y in series:
             if (run.label, shown) not in keys:
                 keys.append((run.label, shown))
-        diff = project.difference and len(self.checked_runs()) >= 2
+        n_runs = len(self.checked_runs())
+        diff = project.difference and n_runs >= 2
         n = len(project.plots)
+        first_time: pg.PlotItem | None = None
         for k, plot in enumerate(project.plots):
-            item = self.area.addPlot(row=k, col=0)
-            item.showGrid(x=True, y=True, alpha=0.4)
-            item.setDownsampling(auto=True, mode="peak")
+            item = self.plot_items[k]
+            vb = item.vb
+            vb.index, vb.xy = k, bool(plot.x_signal)
+            item.clear()
+            item.setTitle(None)
+            # x-y: the x values are not in order, which clipping and downsampling assume
+            item.setClipToView(not plot.x_signal)
+            item.setDownsampling(auto=not plot.x_signal, mode="peak")
+            legend = item.legend
+            legend.clear()
             for axis in ("left", "bottom"):
                 ax = item.getAxis(axis)
                 ax.setPen(pg.mkPen(t.plot_grid))
                 ax.setTextPen(pg.mkPen(t.text_secondary))
-            legend = item.addLegend(offset=(10, 10))
             legend.setLabelTextColor(t.text_secondary)
+            surface = QColor(t.plot_surface)
+            surface.setAlpha(200)
+            legend.setBrush(pg.mkBrush(surface))
+            item.setLogMode(y=plot.log_y)
             mine = [s for s in series if s[0] == k]
             units = set()
-            for _k, run, shown, ts, y in mine:
+            for _k, run, shown, xs, y in mine:
                 idx = keys.index((run.label, shown))
-                unit = run.result.unit(self.shown_names(run).get(shown, shown))
+                unit = self.unit(run, shown)
                 units.add(unit)
-                pen = pg.mkPen(t.series[idx % len(t.series)], width=2, style=DASHES[(idx // len(t.series)) % 4])
+                style = project.styles.get(shown, Style())
+                if style.color:  # its own colour: runs differ by the dash
+                    color, dash = style.color, DASHES[self.checked_runs().index(run) % 4]
+                else:
+                    color, dash = t.series[idx % len(t.series)], DASHES[(idx // len(t.series)) % 4]
+                if style.line != "solid" and style.line in PENS:
+                    dash = PENS[style.line]
+                dense = len(xs) > ANTIALIAS_POINTS
+                width = style.width
+                if dense and dash != Qt.PenStyle.SolidLine:  # a dashed dense curve takes seconds to draw, and its
+                    dash, width = Qt.PenStyle.SolidLine, max(1.0, width - 1)  # dashes cannot be seen: thinner
+                pen = None if style.line == "none" else pg.mkPen(color, width=width, style=dash)
                 label = self._series_name(run, shown)
-                label += (f" [{unit}]" if unit else "") + (" − first" if diff else "")
-                item.plot(ts, y, pen=pen, name=label)
+                label += (f" [{unit}]" if unit and not plot.normalized else "") + (" − first" if diff else "")
+                kwargs: dict[str, Any] = {"pen": pen, "name": label, "antialias": not dense, "connect": "finite"}
+                if style.markers or style.line == "none" or (plot.x_signal and len(xs) < 3000):
+                    kwargs.update(symbol="o", symbolSize=4 if style.line != "none" else 5, symbolPen=None,
+                                  symbolBrush=pg.mkBrush(color))  # fmt: skip
+                if plot.x_signal:
+                    kwargs["pen"] = pen if style.line != "solid" or style.color else pg.mkPen(color, width=1)
+                    item.plot(xs, y, **kwargs)
+                else:
+                    item.plot(xs, y, **kwargs)
             legend.setVisible(bool(mine) and (len(mine) > 1 or n > 1))
-            ylabel = plot.ylabel or (units.pop() if len(units) == 1 else "")
+            if plot.normalized:
+                ylabel = plot.ylabel or "normalised (0–1)"
+            else:
+                ylabel = plot.ylabel or (next(iter(units)) if len(units) == 1 else "")
             item.setLabel("left", ylabel)
             if plot.title:
                 item.setTitle(plot.title, color=t.text, size="11pt")
             if plot.ymin is not None and plot.ymax is not None and plot.ymax > plot.ymin:
                 item.setYRange(plot.ymin, plot.ymax, padding=0)
-            for line in plot.lines:
-                self._draw_line(item, line, t, label=k == 0 or not line.vertical)  # a time's label once, on top
-            if k < n - 1:
-                item.getAxis("bottom").setStyle(showValues=False)
+                item.enableAutoRange(y=False)
             else:
-                item.setLabel("bottom", project.xlabel or "time", units=None if project.xlabel else "s")
-            if k > 0:
-                item.setXLink(self.plot_items[0])
-            if self.cursor_t is not None:
-                cur = pg.InfiniteLine(self.cursor_t, angle=90, movable=True,
-                                      pen=pg.mkPen(t.text_secondary, width=1, style=Qt.PenStyle.DashLine),
-                                      hoverPen=pg.mkPen(t.accent, width=2))  # fmt: skip
-                cur.sigPositionChanged.connect(self._move_cursor)
-                item.addItem(cur, ignoreBounds=True)
-                self._cursors.append(cur)
-            self.plot_items.append(item)
-        if keep_x is not None and self.plot_items:
-            self.plot_items[0].setXRange(*keep_x, padding=0)
+                item.enableAutoRange(y=True)
+                vb.setAutoVisible(y=True)
+            own = [(x, False) for x in plot.zones] + ([(x, True) for x in project.zones] if not plot.x_signal else [])
+            for zone, shared in own:
+                self._draw_zone(item, zone, t, label=k == 0 or not shared or not zone.vertical)
+            lines = [(x, False) for x in plot.lines] + ([(x, True) for x in project.lines] if not plot.x_signal else [])
+            for line, shared in lines:
+                self._draw_line(item, line, t, label=k == 0 or not shared or not line.vertical)  # a time's label once
+            for note in plot.notes:
+                self._draw_note(item, note, t)
+            if plot.x_signal:
+                item.setLabel("bottom", plot.x_signal + self._x_unit(plot.x_signal))
+                item.getAxis("bottom").setStyle(showValues=True)
+                item.setXLink(None)
+                item.enableAutoRange(x=True)
+            else:
+                last_time = all(p.x_signal for p in project.plots[k + 1 :])
+                item.getAxis("bottom").setStyle(showValues=last_time)
+                item.setLabel("bottom", (project.xlabel or "time") if last_time else None,
+                              units=None if project.xlabel or not last_time else "s")  # fmt: skip
+                if first_time is None:
+                    first_time = item
+                    item.setXLink(None)
+                else:
+                    item.setXLink(first_time)
+                for which, at in (("A", self.cursor_t), ("B", self.cursor_b)):
+                    if at is None:
+                        continue
+                    cur = pg.InfiniteLine(at, angle=90, movable=True,
+                                          pen=pg.mkPen(t.text_secondary if which == "A" else t.accent, width=1,
+                                                       style=Qt.PenStyle.DashLine),
+                                          hoverPen=pg.mkPen(t.accent, width=2),
+                                          label=which if self.cursor_b is not None and k == 0 else None,
+                                          labelOpts={"position": 0.97, "color": t.text_secondary})  # fmt: skip
+                    cur.cursor = which
+                    cur.sigPositionChanged.connect(self._move_cursor)
+                    item.addItem(cur, ignoreBounds=True)
+                    self._cursors.append(cur)
+            if plot.x_signal and self.cursor_t is not None:
+                self._add_markers(item, k)
+        if first_time is not None:
+            if project.xrange is not None:
+                first_time.setXRange(*project.xrange, padding=0)
+            elif old_x is not None:
+                first_time.setXRange(*old_x, padding=0)
+            else:
+                first_time.enableAutoRange(x=True)
         self._mark_active()
+        self._sync_buttons()
+        self._apply_height()
         self.diff.blockSignals(True)
         self.diff.setChecked(project.difference)
         self.diff.blockSignals(False)
         self.summary.setText(self._cursor_text() if self.cursor_t is not None else self._summary())
+        self._stats_timer.start()
+
+    def _x_unit(self, name: str) -> str:
+        for run in self.checked_runs():
+            u = self.unit(run, name)
+            if u:
+                return f" [{u}]"
+        return ""
+
+    def _add_markers(self, item: pg.PlotItem, k: int) -> None:
+        """In an x-y plot: a dot where each series is at the cursor's time (the car on the route, say)."""
+        marker = pg.ScatterPlotItem(size=11, pen=pg.mkPen(current_theme().text, width=1.5),
+                                    brush=pg.mkBrush(current_theme().accent))  # fmt: skip
+        marker.plot_index = k
+        item.addItem(marker, ignoreBounds=True)
+        self._markers.append(marker)
+        self._update_markers()
+
+    def _update_markers(self) -> None:
+        if not getattr(self, "_markers", None) or self.cursor_t is None:
+            return
+        for marker in self._markers:
+            plot = self.project.plots[marker.plot_index]
+            pts = []
+            for run in self.checked_runs():
+                xv = self.values(run, plot.x_signal)
+                for shown in plot.signals:
+                    y = self.values(run, shown)
+                    if xv is not None and y is not None and len(run.result.t):
+                        pts.append((float(np.interp(self.cursor_t, run.result.t, xv)),
+                                    float(np.interp(self.cursor_t, run.result.t, y))))  # fmt: skip
+            marker.setData(pos=pts)
+
+    def _pen(self, color: str, style: str, width: float) -> Any:
+        return pg.mkPen(color, width=width, style=PENS.get(style, Qt.PenStyle.DashLine))
 
     def _draw_line(self, item: pg.PlotItem, line: RefLine, t: Theme, label: bool = True) -> None:
         text = (line.label + ": " if line.label else "") + ("{value:.4g}" if not line.vertical else "{value:.4g} s")
+        color = line.color or t.warning
         inf = pg.InfiniteLine(line.value, angle=90 if line.vertical else 0, movable=True,
-                              pen=pg.mkPen(t.warning, width=1.5, style=Qt.PenStyle.DashLine),
-                              hoverPen=pg.mkPen(t.accent, width=2), label=text if label else None,
-                              labelOpts={"position": 0.92 if line.vertical else 0.06, "color": t.text_secondary,
+                              pen=self._pen(color, line.style, line.width),
+                              hoverPen=pg.mkPen(t.accent, width=line.width + 1), label=text if label else None,
+                              labelOpts={"position": 0.92 if line.vertical else 0.97, "color": color,
+                                         "anchors": [(0, 0), (0, 0)] if line.vertical else [(1, 1), (1, 1)],
                                          "movable": True})  # fmt: skip
+        copies = self._drawn.setdefault(id(line), [])
+        copies.append(inf)
 
-        def moved(l_: pg.InfiniteLine = inf, ref: RefLine = line) -> None:
-            old, ref.value = ref.value, float(l_.value())
-            if ref.vertical:  # a time is in every plot: they move together
-                for p in self.project.plots:
-                    for other in p.lines:
-                        if other.vertical and other.label == ref.label and other.value == old:
-                            other.value = ref.value
-                QTimer.singleShot(0, self.refresh)
-            self.projectChanged.emit()
+        def moving(l_: pg.InfiniteLine = inf, ref: RefLine = line) -> None:
+            ref.value = float(l_.value())
+            for other in self._drawn.get(id(ref), []):
+                if other is not l_:
+                    other.blockSignals(True)
+                    other.setValue(ref.value)
+                    other.blockSignals(False)
 
-        inf.sigPositionChangeFinished.connect(lambda _l: moved())
+        inf.sigPositionChanged.connect(lambda _l: moving())
+        inf.sigPositionChangeFinished.connect(lambda _l: self.projectChanged.emit())
+        inf.mouseDoubleClickEvent = lambda _ev, ref=line, k=item.vb.index: self.line_dialog(
+            ref.vertical, plot=k, line=ref
+        )
         item.addItem(inf, ignoreBounds=True)
+
+    def _draw_zone(self, item: pg.PlotItem, zone: Zone, t: Theme, label: bool = True) -> None:
+        color = QColor(zone.color or t.accent)
+        fill = QColor(color)
+        fill.setAlphaF(max(0.02, min(1.0, zone.opacity)))
+        hover = QColor(color)
+        hover.setAlphaF(min(1.0, zone.opacity + 0.1))
+        region = pg.LinearRegionItem(values=(zone.start, zone.end),
+                                     orientation="vertical" if zone.vertical else "horizontal",
+                                     brush=pg.mkBrush(fill), hoverBrush=pg.mkBrush(hover),
+                                     pen=pg.mkPen(color, width=1), movable=True)  # fmt: skip
+        region.setZValue(-10)
+        if zone.label and label:
+            # inside the zone: right of its start (a time), or above its bottom at the right end (values)
+            pg.InfLineLabel(region.lines[0], zone.label, position=0.96 if zone.vertical else 0.97,
+                            anchors=[(0, 0), (0, 0)] if zone.vertical else [(1, 1), (1, 1)],
+                            color=color.name())  # fmt: skip
+        copies = self._drawn.setdefault(id(zone), [])
+        copies.append(region)
+
+        def moving(r: pg.LinearRegionItem = region, ref: Zone = zone) -> None:
+            ref.start, ref.end = (float(v) for v in r.getRegion())
+            for other in self._drawn.get(id(ref), []):
+                if other is not r:
+                    other.blockSignals(True)
+                    other.setRegion((ref.start, ref.end))
+                    other.blockSignals(False)
+
+        region.sigRegionChanged.connect(lambda _r: moving())
+        region.sigRegionChangeFinished.connect(lambda _r: self.projectChanged.emit())
+        region.mouseDoubleClickEvent = lambda _ev, ref=zone, k=item.vb.index: self.zone_dialog(
+            ref.vertical, plot=k, zone=ref
+        )
+        item.addItem(region, ignoreBounds=True)
+
+    def _draw_note(self, item: pg.PlotItem, note: Note, t: Theme) -> None:
+        dot = pg.ScatterPlotItem([note.x], [note.y], size=7, pen=None, brush=pg.mkBrush(t.text))
+        text = pg.TextItem(note.text, color=t.text, anchor=(0, 1), fill=pg.mkBrush(QColor(t.plot_surface)))
+        text.setPos(note.x, note.y)
+        item.addItem(dot, ignoreBounds=True)
+        item.addItem(text, ignoreBounds=True)
 
     def _summary(self) -> str:
         runs, signals = self.checked_runs(), self.project.shown_signals()
         if len(runs) >= 2 and signals:
             a, b = runs[1], runs[0]
-            na, nb = self.shown_names(a), self.shown_names(b)
-            both = [s for s in signals if s in na and s in nb]
+            both = [s for s in signals if self.values(a, s) is not None and self.values(b, s) is not None]
             if both:
                 try:
                     diffs = {}
                     for s in both:
-                        diffs[s] = compare_results(_named(a.result, na[s], s), _named(b.result, nb[s], s), [s])[s]
+                        diffs[s] = compare_results(_named(a.result, self.values(a, s), s),
+                                                   _named(b.result, self.values(b, s), s), [s])[s]  # fmt: skip
                 except (KeyError, ValueError):
                     diffs = {}
                 parts = [f"{k}: max |Δ| = {v:.3g}" for k, v in diffs.items()]
@@ -649,7 +1405,7 @@ class DataInspector(QWidget):
         if not runs:
             return "Tick one or more runs. Every simulation and test result appears here; Load… opens logs."
         return ("Tick signals to plot them in the active plot (click a plot to make it active). Right-click a "
-                "signal to move it to another plot; double-click it to rename it.")  # fmt: skip
+                "signal or a plot for more; ⌘/Ctrl + scroll zooms, F fits.")  # fmt: skip
 
     def _diff_toggled(self, on: bool) -> None:
         self.project.difference = on
@@ -675,7 +1431,8 @@ class DataInspector(QWidget):
     def load_file(self, path: str, dbc: str | None = None, label: str | None = None) -> bool:
         """Add a saved result (.nervres), a measurement file (MDF4, e.g. from INCA, CANape or a logger) or a
         vehicle log (CSV from an OBD-II scanner app, or a CAN log: for a CAN log Nervus asks for a DBC file, and
-        without one decodes its OBD-II answers)."""
+        without one decodes its OBD-II answers). Two files of the same name get labels ``drive.csv`` and
+        ``drive.csv (2)``."""
         from nervus import logs
 
         try:
@@ -691,11 +1448,11 @@ class DataInspector(QWidget):
                     dbc, _ = QFileDialog.getOpenFileName(
                         self, "DBC file to decode the CAN log (Cancel: OBD-II answers only)", "", "DBC (*.dbc)"
                     )
-                result = logs.read_log(path, dbc=dbc or None)
+                result = logs.read_log(path, dbc=dbc or None, gaps=True)  # not logged: not drawn
         except Exception as exc:  # unreadable or foreign files: show why
             QMessageBox.warning(self, "Load result", f"Could not read {path}:\n{exc}")
             return False
-        run = self.sim.add_run(result, label or Path(path).name)
+        run = self.sim.add_run(result, self._unique_label(label or Path(path).name))
         run.path, run.dbc = str(Path(path).resolve()), dbc or None
         return True
 
@@ -724,6 +1481,44 @@ class DataInspector(QWidget):
             write_mdf(run.result, path)
         elif path:
             run.result.to_csv(path if path.endswith(".csv") else path + ".csv")
+
+    def export_view(self, path: str) -> str:
+        """The plotted signals in the visible time range as CSV (every run on the time base of the first)."""
+        import csv
+
+        runs = self.checked_runs()
+        plotted = list(dict.fromkeys(self.project.shown_signals()))
+        if not runs:
+            raise ValueError("no run is ticked")
+        base = runs[0].result.t
+        plots = self._time_plots()
+        lo, hi = plots[0].vb.viewRange()[0] if plots else (-np.inf, np.inf)
+        m = (base >= lo) & (base <= hi)
+        columns: list[tuple[str, np.ndarray]] = [("time [s]", base[m])]
+        for run in runs:
+            for shown in plotted:
+                y = self.values(run, shown)
+                if y is None:
+                    continue
+                unit = self.unit(run, shown)
+                name = self._series_name(run, shown) + (f" [{unit}]" if unit else "")
+                columns.append((name, np.interp(base[m], run.result.t, y)))
+        if not path.lower().endswith(".csv"):
+            path += ".csv"
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh)
+            w.writerow([c[0] for c in columns])
+            for k in range(int(m.sum())):
+                w.writerow([f"{c[1][k]:.6g}" for c in columns])
+        return path
+
+    def _export_view(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Export the visible data", "view.csv", "CSV (*.csv)")
+        if path:
+            try:
+                self.export_view(path)
+            except (OSError, ValueError) as exc:
+                QMessageBox.warning(self, "Export view", str(exc))
 
     def save_image(self, path: str) -> str:
         """The plots as a picture: SVG (for documents) or PNG."""
@@ -755,8 +1550,8 @@ class DataInspector(QWidget):
     # ------------------------------------------------------------------ projects
 
     def save_project(self, path: str) -> Path:
-        """Save the logs (by their paths), names, plots, lines and labels. Runs that are not files (simulations)
-        are saved as .nervres files in a folder next to the project."""
+        """Save the logs (by their paths), names, plots, lines, zones and labels. Runs that are not files
+        (simulations) are saved as .nervres files in a folder next to the project."""
         target = Path(path)
         if target.suffix != SUFFIX:
             target = target.with_suffix(SUFFIX)
@@ -776,19 +1571,28 @@ class DataInspector(QWidget):
         return saved
 
     def open_project(self, path: str) -> list[str]:
-        """Load a project's files and show them as it says. Returns the files that could not be read."""
+        """Load a project's files and show them as it says. Returns the files that could not be read. A run that
+        is already open is used if it was loaded from the same file; a different run with the project's label is
+        renamed out of the way."""
         project = InspectorProject.load(path)
         missing = []
-        have = {r.label for r in self.sim.runs}
         for s in project.sources:
-            if s.label in have:
-                continue
+            same = next((r for r in self.sim.runs if r.path and s.path and _same_file(r.path, s.path)), None)
+            if same is not None:
+                same.label = s.label if self._run(s.label) in (None, same) else same.label
+                if same.label == s.label:
+                    continue
+            other = self._run(s.label)
+            if other is not None:
+                other.label = self._unique_label(s.label)
             if not Path(s.path).exists() or not self.load_file(s.path, s.dbc, s.label):
                 missing.append(s.path)
         self.project = project
+        self.invalidate()
         self.active = 0
         self.project_path = str(path)
         self.setWindowTitle(f"Data Inspector — {Path(path).name}")
+        self.rebuild_runs()
         self.runs.blockSignals(True)
         for i in range(self.runs.count()):
             item = self.runs.item(i)
@@ -805,218 +1609,25 @@ class DataInspector(QWidget):
 
     def _open_project(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Open Data Inspector project", "", PROJECT_FILTER)
-        if path:
-            missing = self.open_project(path)
-            if missing:
-                QMessageBox.warning(self, "Open project", "These files could not be read:\n" + "\n".join(missing))
-
-
-def _named(result: SimResult, name: str, shown: str) -> SimResult:
-    """A result with one signal under its shown name (to compare renamed signals of two runs)."""
-    y = np.asarray(result[name], dtype=float)
-    return SimResult(t=result.t, signals={f"{shown}:0": y.reshape(len(result.t), -1)})
-
-
-# ---------------------------------------------------------------------------------------------- dialogs
-
-
-class RenameDialog(QDialog):
-    """Search and replace in signal names, with a preview. Only the project changes: the files keep their names."""
-
-    def __init__(self, inspector: DataInspector) -> None:
-        super().__init__(inspector)
-        self.inspector = inspector
-        self.setWindowTitle("Rename signals")
-        self.resize(640, 480)
-        self.find_edit = QLineEdit()
-        self.find_edit.setPlaceholderText("text to find, e.g. Motor")
-        self.replace_edit = QLineEdit()
-        self.replace_edit.setPlaceholderText("replace with, e.g. Engine (empty: remove it)")
-        self.regex = QCheckBox("Regular expression (\\1 in the replacement for a group)")
-        self.case = QCheckBox("Match case")
-        self.scope = QComboBox()
-        self.scope.addItems(["Ticked runs", "All runs"])
-        self.preview = QTableWidget(0, 3)
-        self.preview.setHorizontalHeaderLabels(["Run", "Now", "New name"])
-        self.preview.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.preview.verticalHeader().setVisible(False)
-        self.preview.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.note = QLabel(" ")
-        self.note.setWordWrap(True)
-        reset = QPushButton("Original names")
-        reset.setToolTip("Show the names of the files again (in the runs in scope)")
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Apply | QDialogButtonBox.StandardButton.Close)
-        self.apply_button = buttons.button(QDialogButtonBox.StandardButton.Apply)
-        buttons.addButton(reset, QDialogButtonBox.ButtonRole.ResetRole)
-        reset.setAutoDefault(False)
-        buttons.button(QDialogButtonBox.StandardButton.Close).setAutoDefault(False)
-        self.apply_button.setDefault(True)
-        form = QFormLayout()
-        form.addRow("Find", self.find_edit)
-        form.addRow("Replace with", self.replace_edit)
-        form.addRow("", self.regex)
-        form.addRow("", self.case)
-        form.addRow("In", self.scope)
-        layout = QVBoxLayout(self)
-        layout.addLayout(form)
-        layout.addWidget(self.preview, 1)
-        layout.addWidget(self.note)
-        layout.addWidget(QLabel("<small>The log files are not changed: the new names are part of the project "
-                                "(Save project…).</small>"))  # fmt: skip
-        layout.addWidget(buttons)
-        for w in (self.find_edit, self.replace_edit):
-            w.textChanged.connect(self.update_preview)
-        for c in (self.regex, self.case):
-            c.toggled.connect(self.update_preview)
-        self.scope.currentIndexChanged.connect(self.update_preview)
-        self.apply_button.clicked.connect(self.apply)
-        reset.clicked.connect(self.reset)
-        buttons.rejected.connect(self.close)
-        self.changes: dict[str, dict[str, str]] = {}
-        self.update_preview()
-
-    def _runs(self) -> list[Run]:
-        return self.inspector.checked_runs() if self.scope.currentIndex() == 0 else list(self.inspector.sim.runs)
-
-    def update_preview(self) -> None:
-        import re
-
-        self.changes = {}
-        rows = []
-        problems = []
+        if not path:
+            return
         try:
-            for run in self._runs():
-                names = list(self.inspector.shown_names(run))
-                change = replace_names(names, self.find_edit.text(), self.replace_edit.text(), self.regex.isChecked(),
-                                       self.case.isChecked())  # fmt: skip
-                if change:
-                    self.changes[run.label] = change
-                    rows += [(run.label, a, b) for a, b in change.items()]
-                    same = clashes(names, change)
-                    if same:
-                        problems.append(f"{run.label}: two signals would be called {same[0]!r}")
-                    if any(not b.strip() for b in change.values()):
-                        problems.append(f"{run.label}: a name would be empty")
-        except re.error as exc:
-            problems.append(f"Not a valid regular expression: {exc}")
-            self.changes = {}
-        self.preview.setRowCount(len(rows))
-        for r, row in enumerate(rows):
-            for c, text in enumerate(row):
-                self.preview.setItem(r, c, QTableWidgetItem(text))
-        n = len(rows)
-        self.note.setText("; ".join(problems) if problems else
-                          f"{n} name{'s' if n != 1 else ''} will change." if self.find_edit.text() else
-                          "Type the text to find.")  # fmt: skip
-        self.apply_button.setEnabled(bool(rows) and not problems)
-
-    def apply(self) -> None:
-        if self.changes:
-            self.inspector.apply_renames(self.changes)
-        self.update_preview()
-
-    def reset(self) -> None:
-        for run in self._runs():
-            self.inspector.project.reset_names(run.label)
-        self.inspector._names_changed()
-        self.update_preview()
+            missing = self.open_project(path)
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Open project", str(exc))
+            return
+        if missing:
+            QMessageBox.warning(self, "Open project", "These files could not be read:\n" + "\n".join(missing))
 
 
-class PlotSettingsDialog(QDialog):
-    """The title, axis labels, y range and reference lines of one plot."""
+def _same_file(a: str, b: str) -> bool:
+    try:
+        return Path(a).resolve() == Path(b).resolve()
+    except OSError:
+        return a == b
 
-    def __init__(self, inspector: DataInspector, index: int) -> None:
-        super().__init__(inspector)
-        self.inspector, self.index = inspector, index
-        plot = inspector.project.plots[index]
-        self.setWindowTitle(f"Plot {index + 1}")
-        self.title = QLineEdit(plot.title)
-        self.ylabel = QLineEdit(plot.ylabel)
-        self.ylabel.setPlaceholderText("the unit of its signals")
-        self.xlabel = QLineEdit(inspector.project.xlabel)
-        self.xlabel.setPlaceholderText("time (s); the same for every plot")
-        self.auto = QCheckBox("Automatic")
-        self.auto.setChecked(plot.ymin is None or plot.ymax is None)
-        self.ymin, self.ymax = QDoubleSpinBox(), QDoubleSpinBox()
-        (_x, (y0, y1)) = (
-            inspector.plot_items[index].vb.viewRange() if index < len(inspector.plot_items) else ((0, 1), (0, 1))
-        )
-        for box, v in ((self.ymin, plot.ymin if plot.ymin is not None else y0),
-                       (self.ymax, plot.ymax if plot.ymax is not None else y1)):  # fmt: skip
-            box.setRange(-1e12, 1e12)
-            box.setDecimals(3)
-            box.setValue(float(v))
-        yrange = QHBoxLayout()
-        yrange.addWidget(self.auto)
-        yrange.addWidget(QLabel("from"))
-        yrange.addWidget(self.ymin)
-        yrange.addWidget(QLabel("to"))
-        yrange.addWidget(self.ymax)
-        self.auto.toggled.connect(self._auto_range)
-        self._auto_range(self.auto.isChecked())
-        self.lines = QTableWidget(0, 3)
-        self.lines.setHorizontalHeaderLabels(["Line", "At", "Label"])
-        self.lines.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        self.lines.verticalHeader().setVisible(False)
-        for line in plot.lines:
-            self._add_row(line)
-        add_h, add_v, remove = QPushButton("+ Horizontal"), QPushButton("+ Vertical"), QPushButton("Remove")
-        add_h.clicked.connect(lambda: self._add_row(RefLine(False, 0.0)))
-        add_v.clicked.connect(lambda: self._add_row(RefLine(True, 0.0)))
-        remove.clicked.connect(lambda: self.lines.removeRow(self.lines.currentRow()))
-        lrow = QHBoxLayout()
-        for b in (add_h, add_v, remove):
-            lrow.addWidget(b)
-        lrow.addStretch(1)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        form = QFormLayout()
-        form.addRow("Title", self.title)
-        form.addRow("Y axis label", self.ylabel)
-        form.addRow("Y range", yrange)
-        form.addRow("Time axis label", self.xlabel)
-        layout = QVBoxLayout(self)
-        layout.addLayout(form)
-        layout.addWidget(QLabel("<b>Lines</b> (drag them in the plot to move them)"))
-        layout.addWidget(self.lines, 1)
-        layout.addLayout(lrow)
-        layout.addWidget(buttons)
-        self.resize(520, 440)
 
-    def _auto_range(self, on: bool) -> None:
-        self.ymin.setEnabled(not on)
-        self.ymax.setEnabled(not on)
-
-    def _add_row(self, line: RefLine) -> None:
-        r = self.lines.rowCount()
-        self.lines.insertRow(r)
-        kind = QComboBox()
-        kind.addItems(["Horizontal (value)", "Vertical (time)"])
-        kind.setCurrentIndex(1 if line.vertical else 0)
-        self.lines.setCellWidget(r, 0, kind)
-        self.lines.setItem(r, 1, QTableWidgetItem(f"{line.value:g}"))
-        self.lines.setItem(r, 2, QTableWidgetItem(line.label))
-
-    def accept(self) -> None:
-        plot = self.inspector.project.plots[self.index]
-        plot.title, plot.ylabel = self.title.text().strip(), self.ylabel.text().strip()
-        self.inspector.project.xlabel = self.xlabel.text().strip()
-        if self.auto.isChecked() or self.ymax.value() <= self.ymin.value():
-            plot.ymin = plot.ymax = None
-        else:
-            plot.ymin, plot.ymax = self.ymin.value(), self.ymax.value()
-        lines = []
-        for r in range(self.lines.rowCount()):
-            kind = self.lines.cellWidget(r, 0)
-            at, name = self.lines.item(r, 1), self.lines.item(r, 2)
-            try:
-                value = float((at.text() if at is not None else "0").replace(",", "."))
-            except ValueError:
-                continue
-            label = name.text() if name is not None else ""
-            lines.append(RefLine(isinstance(kind, QComboBox) and kind.currentIndex() == 1, value, label))
-        plot.lines = lines
-        self.inspector.refresh()
-        self.inspector.projectChanged.emit()
-        super().accept()
+def _named(result: SimResult, y: np.ndarray | None, shown: str) -> SimResult:
+    """A result with one signal under its shown name (to compare renamed or computed signals of two runs)."""
+    values = np.asarray(y, dtype=float)
+    return SimResult(t=result.t, signals={f"{shown}:0": values.reshape(len(result.t), -1)})
