@@ -5730,8 +5730,13 @@ Data Inspector, next to your simulations. Nervus reads:</p>
 </tr>
 <tr>
 <td>CSV, one row per sample</td>
-<td>Car Scanner</td>
+<td>Car Scanner (CSV #1, vertical: the best of its exports)</td>
 <td><code>"SECONDS";"PID";"VALUE";"UNITS"</code></td>
+</tr>
+<tr>
+<td>CSV, one column per value</td>
+<td>Car Scanner (CSV #2 and #3, horizontal)</td>
+<td><code>time,"Motor RPM (rpm)","Kylvätsketemperatur (℃)"</code></td>
 </tr>
 <tr>
 <td>CAN log with a DBC file</td>
@@ -5749,8 +5754,8 @@ Data Inspector, next to your simulations. Nervus reads:</p>
 (<code>,</code>, <code>;</code> or tab), a decimal comma, and the unit in the column name (<code>Engine RPM(rpm)</code> or <code>Fuel rate [l/h]</code>
 becomes the value <em>Engine RPM</em> in rpm). The time column is the first one called <em>time</em>, <em>seconds</em>,
 <em>timestamp</em> and the like, in seconds (milliseconds if its name or unit says <em>ms</em>), or as dates and clock times,
-counted from the first line. Empty cells and <code>-</code> (a value that was not read that time) are filled in from the
-samples around them; text columns are left out.</p>
+counted from the first line (Car Scanner's time of day in seconds too). Empty cells and <code>-</code> (a value that was
+not read that time) are filled in from the samples around them; text columns are left out.</p>
 <p>For a CAN log, Nervus asks for a <strong>DBC file</strong> and decodes every signal of every message in it. A truck's
 J1939 messages are matched by their parameter group, whichever controller sent them, so one J1939 DBC file
 fits any truck. Cancel the DBC question to decode only the OBD-II answers in the log, with the PIDs Nervus
