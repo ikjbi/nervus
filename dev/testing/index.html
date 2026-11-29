@@ -16,7 +16,7 @@
         <link rel="prev" href="../boards/">
       
       
-        <link rel="next" href="../verification/">
+        <link rel="next" href="../data-inspector/">
       
       
         
@@ -1022,6 +1022,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../data-inspector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Inspector: plots and logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../verification/" class="md-nav__link">
         
   
@@ -1060,10 +1088,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_17" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_18" >
         
           
-          <label class="md-nav__link" for="__nav_4_17" id="__nav_4_17_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_18" id="__nav_4_18_label" tabindex="0">
             
   
   
@@ -1081,8 +1109,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_17_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_17">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_18_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_18">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1575,6 +1603,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../app-help/data_inspector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Inspector: plots and logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../app-help/verification/" class="md-nav__link">
         
   
@@ -1613,10 +1669,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_17_19" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_18_20" >
         
           
-          <label class="md-nav__link" for="__nav_4_17_19" id="__nav_4_17_19_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_18_20" id="__nav_4_18_20_label" tabindex="0">
             
   
   
@@ -1634,8 +1690,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_17_19_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_17_19">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_18_20_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_18_20">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5949,9 +6005,11 @@ peak-to-peak or the time of the maximum. <strong>Run</strong> simulates in the b
 <p>Ready-made metrics are also available in Python: <code>metric("plate_angle", "max")</code> from <code>nervus.sweep</code>.</p>
 <h2 id="data-inspector">Data Inspector<a class="headerlink" href="#data-inspector" title="Permanent link">&para;</a></h2>
 <p><strong>Simulation → Data Inspector</strong> (⌘I) keeps the last 20 runs, both normal simulations and test results.
-Check runs and signals to overlay them. With two runs selected it shows the largest difference, and
-<em>Difference to first run</em> plots the deviation directly. <em>Save run…</em> writes a <code>.nervres</code> file (use it as a
-baseline), <em>Load…</em> reads one (or an MDF4 measurement, or a <a href="../obd/#logs-from-scanner-apps-and-can-loggers">vehicle log</a>), and <em>Export</em> writes CSV, MATLAB <code>.mat</code> or MDF4.</p>
+Tick runs and signals to plot them, in one plot or several. With two runs ticked it shows the largest
+difference, and <em>Difference to first run</em> plots the deviation directly. <em>Save run…</em> writes a <code>.nervres</code> file
+(use it as a baseline), <em>Load…</em> reads one (or an MDF4 measurement, or a
+<a href="../obd/#logs-from-scanner-apps-and-can-loggers">vehicle log</a>), and <em>Export</em> writes CSV, MATLAB <code>.mat</code> or MDF4.
+Search, renaming, several plots, lines, the cursor and projects: <a href="../data-inspector/">Data Inspector</a>.</p>
 <p><img alt="The Data Inspector comparing the two calibrations of the throttle controller" src="../images/data-inspector.png" /></p>
 <h3 id="mdf4-measurement-files">MDF4 measurement files<a class="headerlink" href="#mdf4-measurement-files" title="Permanent link">&para;</a></h3>
 <p><strong>MDF4</strong> (<code>.mf4</code>, ASAM MDF) is the file format of INCA, CANape, vehicle data loggers and test benches
