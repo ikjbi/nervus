@@ -90,6 +90,8 @@ All notable changes to this project are documented here. The format follows
 - macOS: a Bluetooth LE scan or connection from a program without Bluetooth permission (a terminal that may
   not use Bluetooth) no longer kills Nervus: the permission is checked in a separate process first, and the
   message says what to do. The `python -m nervus.obd` commands print link errors without a traceback.
+- ELM327: the first request after connecting waits up to four time-outs while the adapter searches the car's
+  protocol (`SEARCHING...` can take 10 s), instead of reporting that the car does not answer.
 - Closing the OBD-II window while it records no longer freezes it for 30 s (the recording thread could not
   finish while the window waited for it).
 - OBD-II over CAN: a late answer is no longer read as the answer to the next request (an engine-speed byte shown

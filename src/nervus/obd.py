@@ -316,7 +316,7 @@ class Elm327:
         self.supported: set[int] = set()
         self._behind = False
 
-    def command(self, cmd: str, expect: str | None = None) -> str:
+    def command(self, cmd: str, expect: str | None = None, patience: int = 0) -> str:
         """Send one command and return its reply. *expect* is the start of the right reply (``410C`` for
         ``010C``): after a reply that timed out, its late rest can come before this command's reply, and is
         then skipped."""
@@ -328,6 +328,10 @@ class Elm327:
         text = self._read()
         if behind and expect is not None and expect not in text.replace(" ", "").upper():
             text = self._read()
+        for _ in range(patience):  # still searching for the car's protocol: wait for the rest of the answer
+            if not self._behind:
+                break
+            text = (text + "\n" + self._read()).strip()
         return text
 
     def _read(self) -> str:
@@ -341,7 +345,8 @@ class Elm327:
         self.supported = set()
         base = 0
         while True:
-            data = parse_response(self.command(f"01{base:02X}", f"41{base:02X}"), 1, base)
+            # the first request makes the adapter search the car's protocol (SEARCHING...), which can take 10 s
+            data = parse_response(self.command(f"01{base:02X}", f"41{base:02X}", 3 if base == 0 else 0), 1, base)
             if data is None or len(data) < 4:
                 break
             found = supported_from_bitmask(base, data)

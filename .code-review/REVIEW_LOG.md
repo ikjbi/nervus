@@ -27,7 +27,7 @@ None.
 | `src/nervus/inspector_project.py` | 2026-11-29 | 9c9befca | diff | `InspectorProject.add_signal`, `InspectorProject.from_dict`, `InspectorProject.group`, `InspectorProject.load`, `InspectorProject.one_plot`, `InspectorProject.remove_signal`, `InspectorProject.rename`, `InspectorProject.reset_names`, `InspectorProject.save`, `InspectorProject.split`, `InspectorProject.to_dict`, `Plot.over_time`, `_relative`, `clashes`, `evaluate`, `expression_names`, `replace_names`, `stretches`, `time_histogram` | Plot.histogram, over_time, time_histogram. |
 | `src/nervus/logs.py` | 2026-11-29 | 134b23ff | diff | `_clock`, `_column`, `_decode_dbc`, `_decode_obd`, `_header_row`, `_is_unit`, `_long`, `_number`, `_past_midnight`, `_python_can_csv`, `_rows`, `_split_unit`, `_times`, `read_can_channels`, `read_csv_channels`, `read_log` | Midnight unwrap, vectorised columns, position columns, gaps option. |
 | `src/nervus/mdf.py` | 2026-11-29 | 339199ae | full | `_channel_index`, `read_mdf`, `write_mdf` | MDF4 read/write via asammdf; no issues found. |
-| `src/nervus/obd.py` | 2026-11-29 | 6050239e | diff | `Elm327._read`, `Elm327.command`, `Elm327.freeze_frame`, `Elm327.initialize`, `Elm327.read`, `Pid.encode`, `SerialTransport`, `SerialTransport.discard`, `_main`, `_responses`, `_run`, `_simulate`, `decode_dtc`, `describe_dtc`, `parse_dtcs`, `parse_response`, `parse_vin`, `record`, `supported_from_bitmask` | CLI errors without traceback. |
+| `src/nervus/obd.py` | 2026-11-29 | 27613797 | diff | `Elm327._read`, `Elm327.command`, `Elm327.freeze_frame`, `Elm327.initialize`, `Elm327.read`, `Pid.encode`, `SerialTransport`, `SerialTransport.discard`, `_main`, `_responses`, `_run`, `_simulate`, `decode_dtc`, `describe_dtc`, `parse_dtcs`, `parse_response`, `parse_vin`, `record`, `supported_from_bitmask` | command(patience): the first 0100 waits through SEARCHING. |
 | `src/nervus/obd_can.py` | 2026-11-29 | 339199ae | diff | `CanObd.read`, `CanObd.request`, `_receive`, `segment`, `serve_can` | formatting after the fix |
 | `src/nervus/obd_link.py` | 2026-11-29 | 6050239e | diff | `BleTransport.__init__`, `BleTransport._run`, `BleTransport.close`, `BleTransport.write`, `TcpTransport`, `TcpTransport.discard`, `TcpTransport.parse`, `_Buffer`, `_Buffer.clear`, `_Buffer.read_until`, `_looks_like_address`, `check_bluetooth_access`, `describe`, `open_transport`, `pick_characteristics`, `scan_ble` | check_bluetooth_access: probe in a child process before CoreBluetooth use. |
 | `src/nervus/obd_sim.py` | 2026-11-29 | 134b23ff | full | `SimulatedEcu._answer`, `SimulatedEcu.elm327`, `SimulatedEcu.read_until`, `ecu`, `encode_dtc`, `serve_pty`, `serve_tcp` | Simulated ECU, ELM327 text protocol, pty and TCP servers. No real issues found. |
@@ -71,6 +71,7 @@ None.
 
 | Date | Commit | Files | New findings | Scope |
 |---|---|---|---|---|
+| 2026-11-29 22:56 | 27613797 | 1 | 0 | ELM327 protocol search |
 | 2026-11-29 22:56 | 6050239e | 2 | 1 | macOS Bluetooth permission guard |
 | 2026-11-29 22:45 | 9c9befca | 3 | 0 | own new code: histograms |
 | 2026-11-29 22:36 | 49d4780c | 2 | 0 | own new code: CDF data sets |

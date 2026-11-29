@@ -728,7 +728,7 @@
       "summary": "MDF4 read/write via asammdf; no issues found."
     },
     "src/nervus/obd.py": {
-      "commit": "6050239ea91ffaa97c125e04a56979e8de0db3ec",
+      "commit": "276137976159e21db52f99f5915e98483b70f2b8",
       "dirty": true,
       "focus": [
         "bugs"
@@ -811,11 +811,11 @@
           "note": ""
         }
       ],
-      "hash": "25ec795bb95b6ad9f235c9e83e988ddb14615dcb",
+      "hash": "4b607d1bd348a8a6030569609f91747e1edb36d6",
       "mode": "diff",
-      "review_count": 3,
-      "reviewed_at": "2026-11-29T22:56:07+00:00",
-      "summary": "CLI errors without traceback."
+      "review_count": 4,
+      "reviewed_at": "2026-11-29T22:56:45+00:00",
+      "summary": "command(patience): the first 0100 waits through SEARCHING."
     },
     "src/nervus/obd_can.py": {
       "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
@@ -1971,7 +1971,18 @@
         "bugs"
       ],
       "scope": "macOS Bluetooth permission guard"
+    },
+    {
+      "commit": "276137976159e21db52f99f5915e98483b70f2b8",
+      "date": "2026-11-29T22:56:45+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "ELM327 protocol search"
     }
   ],
-  "updated_at": "2026-11-29T22:56:07+00:00"
+  "updated_at": "2026-11-29T22:56:45+00:00"
 }

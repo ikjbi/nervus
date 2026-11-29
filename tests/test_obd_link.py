@@ -258,3 +258,27 @@ def test_macos_bluetooth_permission_is_checked_in_a_separate_process(monkeypatch
     monkeypatch.setattr(link, "_ACCESS", {"checked": False})
     monkeypatch.setattr(link.subprocess, "run", aborted)
     link.check_bluetooth_access()
+
+
+def test_a_slow_protocol_search_is_waited_for(car: SimulatedEcu) -> None:
+    """The first request makes the adapter search the car's protocol, which can take longer than the time-out:
+    the answer comes in pieces, the last one after two time-outs."""
+
+    class Searching:
+        def __init__(self) -> None:
+            self.chunks: list[bytes] = []
+
+        def write(self, data: bytes) -> int:
+            reply = car.elm327(data.decode().strip())
+            if data.startswith(b"0100"):
+                self.chunks = [b"SEARCHING...", b"", (reply + "\r\r>").encode()]  # two time-outs, then the answer
+            else:
+                self.chunks = [(reply + "\r\r>").encode()]
+            return len(data)
+
+        def read_until(self, expected: bytes) -> bytes:
+            return self.chunks.pop(0) if self.chunks else b""
+
+    elm = Elm327(Searching())
+    assert PIDS["rpm"].pid in elm.initialize()
+    assert elm.read(PIDS["rpm"]) == 1500.0
