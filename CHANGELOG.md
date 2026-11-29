@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-29
+
+Stateflow import, OBD-II adapters over Bluetooth LE and WiFi, a Data Inspector for vehicle logs.
+
 ### Added
 - **OBD-II adapters over Bluetooth LE and WiFi** (`nervus.obd_link`): Bluetooth LE adapters made for iPhones
   (such as the vLinker MC+ for iOS) are found by a scan (**Scan** in Tools → Record from OBD-II, or
