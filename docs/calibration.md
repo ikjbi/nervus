@@ -62,13 +62,56 @@ characteristic back. Every write is listed in the **write log** with the old and
 which you change, and the **reference page** with the original, safe values. Switching to the reference page
 puts the safe calibration back in one click (it cannot be changed); switching back restores your changes.
 
+## Data sets
+
+A **data set** is a whole calibration by name: every characteristic with its values and axis points. Nervus
+reads and writes them as **DCM** files (DAMOS, the format INCA and CANape save calibrations in), and the memory of
+an ECU as a **memory image**: **Intel HEX** (`.hex`) or **Motorola S-records** (`.s19`, `.s28`, `.s37`), as a
+compiler writes it and a flashing tool loads it. The A2L file connects the two.
+
+- **Save data set…** reads every characteristic from the ECU and saves them as a DCM file: the calibration you
+  worked out on the bench, for a colleague, for the next day, or for version control.
+- **Load data set…** reads a DCM file, compares it with the ECU and lists what differs. Say *Yes* and Nervus
+  writes those characteristics, each only if all its values are within the limits of the A2L file and in a
+  calibration memory segment; every write goes into the write log.
+
+The same works without an ECU, on files, from Python or the command line:
+
+```python
+from nervus.a2l import load_a2l
+from nervus.datasets import MemoryImage, apply, compare, from_image, read_dcm, write_dcm
+
+a2l = load_a2l("ecu.a2l")
+image = MemoryImage.load("ecu.hex")  # or .s19
+data = from_image(image, a2l)  # every characteristic in the image, by name
+write_dcm(data, "ecu.dcm")
+for difference in compare(data, read_dcm("tuned.dcm")):
+    print(difference)  # idle_rpm: 1 values differ, by up to 50
+result = apply(image, a2l, read_dcm("tuned.dcm"))  # result.written, result.outside (the A2L limits), ...
+image.save("ecu_tuned.hex")
+```
+
+```sh
+python -m nervus.datasets info ecu.hex                          # the memory in the image
+python -m nervus.datasets convert ecu.hex ecu.s19               # HEX <-> S-records
+python -m nervus.datasets read ecu.hex --a2l ecu.a2l --out ecu.dcm
+python -m nervus.datasets write ecu.hex tuned.dcm --a2l ecu.a2l --out ecu_tuned.hex
+python -m nervus.datasets compare ecu.dcm tuned.dcm             # or two images, with --a2l
+python -m nervus.datasets merge ecu.dcm tuned.dcm --names idle_rpm,spark --out merged.dcm
+```
+
+DCM files with `FESTWERT` (also verbal values, `TEXT "Drive"`), `FESTWERTEBLOCK`, `KENNLINIE`, `KENNFELD`
+(also the `FEST` and `GRUPPEN` kinds), `STUETZSTELLENVERTEILUNG` and `TEXTSTRING` are read. A characteristic's
+axis points are taken from the ECU's memory; if the data set has other ones, Nervus says so.
+
 ## A2L files
 
 Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),
 characteristics of type `VALUE`, `VAL_BLK`, `CURVE` and `MAP`, axis points stored in the record (`STD_AXIS`),
 computed (`FIX_AXIS`) or shared with other maps (`COM_AXIS` and `AXIS_PTS`), conversion methods (`IDENTICAL`,
 `LINEAR`, `RAT_FUNC`, tables with and without interpolation, verbal tables), record layouts with alignment and
-static layouts, byte order, memory segments (only `DATA` segments are written), and the XCP connection.
+static layouts (every item of a record layout is counted, also those Nervus does not use, such as `RESERVED`),
+byte order, memory segments (only `DATA` segments are written), and the XCP connection.
 
 ```python
 from nervus.a2l import load_a2l

@@ -130,12 +130,69 @@
       "reviewed_at": "2026-11-29T21:19:25+00:00",
       "summary": "Simulated bus. Extended IDs lost to hardware and logs; delivered_between quadratic. Fixed."
     },
-    "src/nervus/gui/views/calibration.py": {
-      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
-      "dirty": false,
+    "src/nervus/datasets.py": {
+      "commit": "45f924380bd7b492c97f6357e6742598a5ce6e86",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "MemoryImage.from_hex",
+          "note": ""
+        },
+        {
+          "name": "MemoryImage.from_srec",
+          "note": ""
+        },
+        {
+          "name": "MemoryImage.to_hex",
+          "note": ""
+        },
+        {
+          "name": "MemoryImage.to_srec",
+          "note": ""
+        },
+        {
+          "name": "MemoryImage.write",
+          "note": ""
+        },
+        {
+          "name": "_main",
+          "note": ""
+        },
+        {
+          "name": "apply",
+          "note": ""
+        },
+        {
+          "name": "compare",
+          "note": ""
+        },
+        {
+          "name": "dcm_text",
+          "note": ""
+        },
+        {
+          "name": "from_image",
+          "note": ""
+        },
+        {
+          "name": "parse_dcm",
+          "note": ""
+        }
+      ],
+      "hash": "9116eec3d1b090d718367ab488f11e05791ed33d",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T21:31:42+00:00",
+      "summary": "New: HEX/S-record images, DCM, from_image/apply/compare/merge, CLI. Self-reviewed with tests (found and fixed a tokenizer bug)."
+    },
+    "src/nervus/gui/views/calibration.py": {
+      "commit": "45f924380bd7b492c97f6357e6742598a5ce6e86",
+      "dirty": true,
+      "focus": [
+        "bugs"
       ],
       "functions": [
         {
@@ -155,15 +212,27 @@
           "note": ""
         },
         {
+          "name": "CalibrationWindow.load_data_set",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.save_data_set",
+          "note": ""
+        },
+        {
           "name": "CalibrationWindow.write_value",
+          "note": ""
+        },
+        {
+          "name": "_EcuMemory.write",
           "note": ""
         }
       ],
-      "hash": "bb88845d09a627f0f89bdf881f23c1fd0b2962a5",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T21:19:25+00:00",
-      "summary": "Calibration window: measurement, recording, editing. Relies on xcp/a2l fixes; no separate issue."
+      "hash": "01081f18094b82289e4fe2501d48352b6f5d0f3a",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-11-29T21:31:42+00:00",
+      "summary": "Save/Load data set, _EcuMemory adapter."
     },
     "src/nervus/gui/views/data_inspector.py": {
       "commit": "b2e740d68171d1ff2ded1eb7f0a60cc49971e301",
@@ -1321,7 +1390,18 @@
         "bugs"
       ],
       "scope": "format-only re-record"
+    },
+    {
+      "commit": "45f924380bd7b492c97f6357e6742598a5ce6e86",
+      "date": "2026-11-29T21:31:42+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "own new code: data sets"
     }
   ],
-  "updated_at": "2026-11-29T21:26:31+00:00"
+  "updated_at": "2026-11-29T21:31:42+00:00"
 }

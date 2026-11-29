@@ -58,7 +58,9 @@ A2L export, Simulink `.slx` import, 33 tutorials. [Changelog](https://github.com
 ## 0.7 and 0.8: data sets, flashing and diagnostics
 
 - **Calibration data sets**: read and write HEX and S19 files and calibration files (DCM, CDF/CDFX); compare and merge
-  two data sets; a history of changes with who changed what and why.
+  two data sets; a history of changes with who changed what and why. *Done:* HEX, S-records and DCM, compare and
+  merge, saved from and loaded into the ECU ([Data sets](calibration.md#data-sets)); *open:* CDF/CDFX, the
+  history.
 - **Flashing** over UDS (ISO 14229) through the ECU's bootloader: program, verify, checksums, and back to a known
   software if something goes wrong.
 - **Diagnostics** over UDS and KWP2000: read and clear trouble codes with their freeze frames, read data by identifier,

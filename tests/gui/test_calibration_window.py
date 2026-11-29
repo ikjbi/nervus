@@ -58,3 +58,32 @@ def test_board_dialog_creates_and_builds_a_host_project(window, tmp_path) -> Non
         assert dlg.build(), dlg.output.toPlainText()
         assert "A2L file with the program's addresses" in dlg.output.toPlainText()
     dlg.close()
+
+
+def test_save_and_load_a_data_set(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from nervus import load
+    from nervus.datasets import read_dcm
+
+    window.diagram_model.set_diagram(load(Path(__file__).parents[2] / "examples" / "throttle_ecu.nervus"))
+    cal = window.show_calibration()
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    try:
+        assert cal.save_set_btn.isEnabled()
+        n = cal.save_data_set(str(tmp_path / "ecu.dcm"))
+        saved = read_dcm(tmp_path / "ecu.dcm")
+        assert n == len(saved) and saved["ECU_P.Kp"].values == 1.5
+        text = (tmp_path / "ecu.dcm").read_text(encoding="latin-1").replace("WERT 1.5", "WERT 2.0", 1)
+        (tmp_path / "tuned.dcm").write_text(text, encoding="latin-1")
+        monkeypatch.setattr("nervus.gui.views.calibration.QMessageBox.question",
+                            lambda *a: __import__("PySide6.QtWidgets").QtWidgets.QMessageBox.StandardButton.Yes)  # fmt: skip
+        res = cal.load_data_set(str(tmp_path / "tuned.dcm"))
+        assert res is not None and res.written == ["ECU_P.Kp"]
+        assert cal.data_set()["ECU_P.Kp"].values == 2.0 and "ECU_P.Kp: from tuned.dcm" in cal.log[-1]
+        infos = []
+        monkeypatch.setattr("nervus.gui.views.calibration.QMessageBox.information", lambda *a: infos.append(a))
+        assert cal.load_data_set(str(tmp_path / "tuned.dcm")) is None and infos  # nothing differs now
+    finally:
+        cal.disconnect_ecu()
+    assert not cal.load_set_btn.isEnabled()

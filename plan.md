@@ -392,8 +392,9 @@ and a command-line XCP tool, A2L export, MDF4 files, CAN with DBC files and OBD-
 - [ ] Bar and state displays; recording triggers; CCP for older ECUs; several DAQ event rates
 - [x] Calibration editors: values, curves and maps as tables (3-D surfaces still open), with working and reference pages
       (switch between them live)
-- [ ] Data sets: read and write HEX/S19 files and calibration files (DCM, CDF/CDFX); compare and merge two data sets;
-      a history of changes
+- [x] Data sets: read and write HEX/S19 files and DCM calibration files; compare and merge two data sets; save
+      and load them in the Calibration window (`nervus.datasets`)
+- [ ] Data sets: CDF/CDFX files; a history of changes (who changed what and why)
 - [ ] Flashing over UDS (ISO 14229) and the ECU's bootloader: program, verify, checksums
 - [ ] Diagnostics over UDS/KWP2000: read and clear trouble codes, read data by identifier, routines
 - [ ] Experiments saved as files (the windows, the variables, the layout), and scripting (Python)

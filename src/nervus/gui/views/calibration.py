@@ -94,6 +94,14 @@ class CalibrationWindow(QWidget):
         self.record_btn = QPushButton("● Record")
         self.record_btn.setCheckable(True)
         self.record_btn.setEnabled(False)
+        self.save_set_btn = QPushButton("Save data set…")
+        self.save_set_btn.setToolTip("Read every characteristic from the ECU and save them as a DCM file")
+        self.load_set_btn = QPushButton("Load data set…")
+        self.load_set_btn.setToolTip("Compare a DCM file with the ECU, and write what differs (within the A2L limits)")
+        for b in (self.save_set_btn, self.load_set_btn):
+            b.setEnabled(False)
+        self.save_set_btn.clicked.connect(self._save_data_set)
+        self.load_set_btn.clicked.connect(self._load_data_set)
         self.status = QLabel("Not connected")
         self.status.setObjectName("muted")
         form = QFormLayout()
@@ -109,6 +117,8 @@ class CalibrationWindow(QWidget):
         row2.addWidget(self.connect_btn)
         row2.addWidget(self.page)
         row2.addWidget(self.record_btn)
+        row2.addWidget(self.save_set_btn)
+        row2.addWidget(self.load_set_btn)
         form.addRow("", row2)
 
         # variables ----------------------------------------------------------------------------------------
@@ -304,8 +314,8 @@ class CalibrationWindow(QWidget):
             QMessageBox.warning(self, "Connect", f"Could not connect:\n{exc}")
             return False
         self.connect_btn.setText("Disconnect")
-        self.page.setEnabled(True)
-        self.record_btn.setEnabled(True)
+        for w in (self.page, self.record_btn, self.save_set_btn, self.load_set_btn):
+            w.setEnabled(True)
         self.status.setText(f"Connected: MAX_CTO {info['max_cto']}, MAX_DTO {info['max_dto']}"
                             + (f"; virtual ECU, base period {self.vecu.period * 1000:g} ms" if self.vecu else ""))  # fmt: skip
         self.t0 = time.monotonic()
@@ -353,8 +363,8 @@ class CalibrationWindow(QWidget):
         if self.record_btn.isChecked():
             self.record_btn.setChecked(False)
         self.connect_btn.setText("Connect")
-        self.page.setEnabled(False)
-        self.record_btn.setEnabled(False)
+        for w in (self.page, self.record_btn, self.save_set_btn, self.load_set_btn):
+            w.setEnabled(False)
         self.status.setText("Not connected")
 
     def closeEvent(self, event: Any) -> None:
@@ -652,6 +662,68 @@ class CalibrationWindow(QWidget):
             self._log(f"{name}{where}: {old:.6g} → {value:.6g}")
         self.show_characteristic(name)
 
+    # data sets ------------------------------------------------------------------------------------------------
+
+    def data_set(self) -> Any:
+        """Every characteristic of the A2L file, read from the ECU now (a :data:`nervus.datasets.DataSet`)."""
+        from nervus.datasets import from_image
+
+        assert self.a2l is not None
+        return from_image(_EcuMemory(self), self.a2l)
+
+    def save_data_set(self, path: str) -> int:
+        from nervus.datasets import write_dcm
+
+        data = self.data_set()
+        write_dcm(data, path, f"read from the ECU by Nervus, {time.strftime('%Y-%m-%d %H:%M')}")
+        self._log(f"data set saved: {Path(path).name} ({len(data)} characteristics)")
+        return len(data)
+
+    def load_data_set(self, path: str, confirm: bool = True) -> Any:
+        """Write the characteristics of a DCM file that differ from the ECU's (each within its A2L limits).
+        Returns what :func:`nervus.datasets.apply` did, or None if nothing differs or the user said no."""
+        from nervus.datasets import apply, compare, read_dcm
+
+        assert self.a2l is not None
+        wanted = read_dcm(path)
+        now = self.data_set()
+        diffs = [d for d in compare(now, wanted, 1e-9) if d.what in ("values", "text", "axes")]
+        if not diffs:
+            QMessageBox.information(self, "Load data set", f"{Path(path).name} has the ECU's values already.")
+            return None
+        lines = "\n".join(str(d) for d in diffs[:25]) + ("\n…" if len(diffs) > 25 else "")
+        if confirm and QMessageBox.question(
+            self, "Load data set", f"{len(diffs)} characteristics differ from the ECU:\n\n{lines}\n\nWrite them "
+            "to the ECU?") != QMessageBox.StandardButton.Yes:  # fmt: skip
+            return None
+        res = apply(_EcuMemory(self), self.a2l, wanted, [d.name for d in diffs])
+        for name in res.written:
+            self._log(f"{name}: from {Path(path).name}")
+        problems = [f"{n}: outside the A2L limits" for n in res.outside] + [f"{n}: {why}" for n, why in res.failed]
+        problems += [f"{n}: not in the A2L file" for n in res.unknown]
+        problems += [f"{n}: written, but its axis points were kept" for n in res.axes_kept]
+        if problems:
+            QMessageBox.warning(self, "Load data set", "Not everything was written:\n" + "\n".join(problems[:30]))
+        if self.current is not None:
+            self.show_characteristic(self.current.name)
+        return res
+
+    def _save_data_set(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Save data set", "ecu.dcm", "DCM files (*.dcm)")
+        if path:
+            try:
+                self.save_data_set(path)
+            except Exception as exc:  # the ECU stopped answering
+                QMessageBox.warning(self, "Save data set", str(exc))
+
+    def _load_data_set(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "Load data set", "", "DCM files (*.dcm)")
+        if path:
+            try:
+                self.load_data_set(path)
+            except Exception as exc:  # a broken file, or the ECU stopped answering
+                QMessageBox.warning(self, "Load data set", str(exc))
+
     def _log(self, text: str) -> None:
         line = f"{time.strftime('%H:%M:%S')}  {text}"
         self.log.append(line)
@@ -666,3 +738,21 @@ class CalibrationWindow(QWidget):
                 ax.setPen(pg.mkPen(t.plot_grid))
                 ax.setTextPen(pg.mkPen(t.text_secondary))
         self.legend.setLabelTextColor(t.text_secondary)
+
+
+class _EcuMemory:
+    """The ECU's memory as a memory image (for :mod:`nervus.datasets`): read and written over XCP."""
+
+    def __init__(self, window: CalibrationWindow) -> None:
+        self.window = window
+
+    def read(self, address: int, n: int) -> bytes:
+        assert self.window.master is not None
+        return bytes(self.window.master.upload(address, n))
+
+    def write(self, address: int, data: bytes, extend: bool = False) -> None:
+        assert self.window.master is not None
+        old = self.read(address, len(data))
+        changed = [k for k in range(len(data)) if data[k] != old[k]]
+        if changed:  # only the bytes that change
+            self.window.master.download(address + changed[0], data[changed[0] : changed[-1] + 1])

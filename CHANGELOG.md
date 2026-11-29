@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Calibration data sets** (`nervus.datasets`): memory images in **Intel HEX** and **Motorola S-records**
+  (read, write, convert, compare), **DCM** files (DAMOS: values, blocks, curves, maps, axis points, texts),
+  the data set in an image read and written by its A2L file (values outside the A2L limits are not written),
+  compare and merge two data sets; `python -m nervus.datasets info|convert|read|write|compare|merge`. The
+  Calibration window saves the ECU's calibration as a DCM file and loads one into the ECU (it lists what differs
+  first, and logs every write).
 - **Data Inspector** for looking into drives: **reference lines** with a text, a style (solid, dashed, dotted,
   dash-dot), colour and width, in one plot or in every plot; **highlighted zones** of time or of values; **notes**
   in a plot; a **second cursor** with Δt and the difference of every signal; a **statistics** table (at the
