@@ -62,10 +62,11 @@ A2L export, Simulink `.slx` import, 33 tutorials. [Changelog](https://github.com
   merge, saved from and loaded into the ECU ([Data sets](calibration.md#data-sets)); *open:* CDF/CDFX, the
   history.
 - **Flashing** over UDS (ISO 14229) through the ECU's bootloader: program, verify, checksums, and back to a known
-  software if something goes wrong.
+  software if something goes wrong. *Done:* [flashing](uds.md#flashing) HEX and S-record images from Python, the command line
+  and the Diagnostics window; *open:* going back to a known software.
 - **Diagnostics** over UDS and KWP2000: read and clear trouble codes with their freeze frames, read data by identifier,
-  run routines. *Done:* [UDS on CAN](uds.md) from Python and the command line, with a simulated
-  ECU; *open:* KWP2000, freeze frames, a window in the app.
+  run routines. *Done:* [UDS on CAN](uds.md) from Python, the command line and the Diagnostics window,
+  with a simulated ECU; *open:* KWP2000, freeze frames.
 
 ## 0.9: release candidate
 

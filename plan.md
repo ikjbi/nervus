@@ -397,10 +397,12 @@ and a command-line XCP tool, A2L export, MDF4 files, CAN with DBC files and OBD-
 - [x] Data sets: read and write HEX/S19 files and DCM calibration files; compare and merge two data sets; save
       and load them in the Calibration window (`nervus.datasets`)
 - [ ] Data sets: CDF/CDFX files; a history of changes (who changed what and why)
-- [ ] Flashing over UDS (ISO 14229) and the ECU's bootloader: program, verify, checksums
+- [x] Flashing over UDS (ISO 14229) and the ECU's bootloader: program, verify, checksums (a simulated bootloader too)
+- [x] A Diagnostics (UDS) window: codes, data, sessions, seed and key, flashing
 - [x] Diagnostics over UDS on CAN (`nervus.uds`): sessions, security access, read/write data by identifier, trouble
       codes with status, clear, routines, reset, ISO-TP both ways, response pending; a simulated UDS ECU; CLI
-- [ ] Diagnostics: KWP2000; freeze frames (snapshot records) over UDS; a diagnostics window in the app
+- [ ] Diagnostics: KWP2000; freeze frames (snapshot records) over UDS; going back to a known software if
+      flashing fails
 - [ ] Experiments saved as files (the windows, the variables, the layout), and scripting (Python)
 - [x] A virtual ECU (the generated code with an XCP slave on its memory) to try the tool without hardware
 - [ ] Existing open-source pieces to evaluate: pyxcp, asammdf, python-can, cantools, canmatrix, udsoncan, pya2l

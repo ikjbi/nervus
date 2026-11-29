@@ -102,3 +102,43 @@ def test_on_a_can_bus_with_long_messages(capsys: pytest.CaptureFixture[str]) -> 
     out = capsys.readouterr().out
     assert "WVWZZZ1KZAW123456" in out and "P0171-00 test failed, confirmed" in out and "sw 1.2.3" in out
     assert "F40D : 28" in out  # 40 km/h, as hex
+
+
+def test_flashing_through_the_bootloader(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.datasets import MemoryImage
+
+    flash = MemoryImage([(0x8000, b"\x00" * 4096), (0x10000, b"\x00" * 1024)])
+    srv = UdsServer(flash_memory=flash, seed_key=key)
+    ecu = UdsClient(DirectTransport(srv))
+    image = MemoryImage([(0x8000, bytes(range(256)) * 12), (0x10000, b"cal" * 100)])
+    seen: list[int] = []
+    written = ecu.flash(image, key, progress=lambda done, total: seen.append(done))
+    assert written == [(0x8000, 3072), (0x10000, 300)] and seen[-1] == 3372
+    assert flash.read(0x8000, 3072) == bytes(range(256)) * 12 and flash.read(0x10000, 300) == b"cal" * 100
+    assert srv.resets == 1 and srv.session == 1
+    with pytest.raises(UdsError, match="invalid key"):
+        ecu.flash(image, lambda seed: b"\x00\x00\x00\x00")
+    with pytest.raises(UdsError, match="request out of range"):  # not flash memory of this ECU
+        ecu.flash(MemoryImage([(0x20000, b"x")]), key)
+    ecu.session(EXTENDED)
+    with pytest.raises(UdsError, match="not supported in active session"):  # downloads only when programming
+        ecu.request(bytes([0x34, 0x00, 0x44]) + (0x8000).to_bytes(4, "big") + (4).to_bytes(4, "big"))
+
+
+def test_flashing_over_can(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    can = pytest.importorskip("can")
+    from nervus.datasets import MemoryImage
+
+    flash = MemoryImage([(0x0, b"\x00" * 2048)])
+    ecu_bus = can.Bus(interface="virtual", channel="uds_flash")
+    tester_bus = can.Bus(interface="virtual", channel="uds_flash")
+    stop = serve_can(UdsServer(flash_memory=flash, seed_key=key, block_size=0x102), ecu_bus)
+    try:
+        image = MemoryImage([(0x0, bytes(range(256)) * 5)])
+        image.save(tmp_path / "app.hex")
+        assert UdsClient(CanTransport(tester_bus)).flash(MemoryImage.load(tmp_path / "app.hex"), key) == [(0, 1280)]
+        assert flash.read(0, 1280) == bytes(range(256)) * 5
+    finally:
+        stop()
+        tester_bus.shutdown()
+        ecu_bus.shutdown()

@@ -465,6 +465,28 @@ def log_shots(win) -> None:  # type: ignore[no-untyped-def]
     shutil.copy(OUT / "vehicle-log.png", ROOT / "src" / "nervus" / "gui" / "resources" / "figures" / "vehicle-log.png")
 
 
+def uds_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """Tools > Diagnostics (UDS) against the simulated ECU of examples/obd_ecu.nervus: the trouble codes, and
+    the tuned calibration image of examples/data_sets.py flashed into it."""
+    from nervus import load, simulate
+    from nervus.gui.views.uds_dialog import SIMULATED
+
+    simulate(load(ROOT / "examples" / "obd_ecu.nervus"))
+    w = win.show_uds()
+    w.resize(900, 520)
+    w.source.setCurrentText(SIMULATED)
+    w.connect_ecu()
+    w.read_codes()
+    w.tabs.setCurrentIndex(0)
+    grab(w, "uds-codes.png")
+    w.image_path.setText("examples/data/ecu_tuned.s19")  # relative: no home folder in the picture
+    w.flash(confirm=False, wait=True)
+    QApplication.processEvents()
+    w.tabs.setCurrentIndex(2)
+    grab(w, "uds-flash.png")
+    w.close()
+
+
 def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The Data Inspector with several plots, a renamed signal, lines and the cursor; the rename dialog; the
     splash screen; the Bluetooth LE page of the OBD-II recorder."""
@@ -595,6 +617,7 @@ def main() -> None:
         ["board"],
         ["stateflow"],
         ["inspector"],
+        ["uds"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -607,7 +630,7 @@ def main() -> None:
                  "signals": signal_shots, "about": about_shots, "log": log_shots,
                  "settings": settings_shots, "calibration": calibration_shots,
                  "board": board_shots, "stateflow": stateflow_shots,
-                 "inspector": inspector_shots}  # fmt: skip
+                 "inspector": inspector_shots, "uds": uds_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

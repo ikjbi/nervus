@@ -292,6 +292,12 @@ class MainWindow(QMainWindow):
             None,
             "Export the selected subsystem, or the whole model, as an FMI 2.0 co-simulation FMU",
         )
+        self.act_uds = self._action(
+            "&Diagnostics (UDS)…",
+            self.show_uds,
+            None,
+            "Trouble codes, data and flashing of an ECU over UDS on CAN, or of a model's simulated ECU",
+        )
         self.act_obd = self._action(
             "Record from &OBD-II…", self.show_obd, None, "Read live data from a car through its OBD-II port"
         )
@@ -405,6 +411,7 @@ class MainWindow(QMainWindow):
         m.addAction(self.act_calibration)
         m.addSeparator()
         m.addAction(self.act_obd)
+        m.addAction(self.act_uds)
         m.addAction(self.act_open_log)
         m.addAction(self.act_can_trace)
         m = mb.addMenu("&Code")
@@ -528,6 +535,15 @@ class MainWindow(QMainWindow):
         dlg = ObdRecordDialog(self.sim_model, self)
         dlg.show()
         return dlg
+
+    def show_uds(self) -> Any:
+        from nervus.gui.views.uds_dialog import UdsWindow
+
+        if getattr(self, "_uds", None) is None:
+            self._uds = UdsWindow(self)
+        self._uds.show()
+        self._uds.raise_()
+        return self._uds
 
     def show_board_project(self) -> Any:
         from nervus.gui.views.board_dialog import BoardDialog

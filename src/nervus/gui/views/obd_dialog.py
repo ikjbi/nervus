@@ -273,7 +273,7 @@ class ObdRecordDialog(QDialog):
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.done.connect(self._connected)
-        worker.done.connect(thread.quit)
+        worker.done.connect(thread.quit, Qt.ConnectionType.DirectConnection)  # thread-safe; also while the GUI waits
         thread.finished.connect(worker.deleteLater)
         self._connecting = (thread, worker)
         thread.start()
@@ -317,7 +317,7 @@ class ObdRecordDialog(QDialog):
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.done.connect(self._scanned)
-        worker.done.connect(thread.quit)
+        worker.done.connect(thread.quit, Qt.ConnectionType.DirectConnection)  # thread-safe; also while the GUI waits
         thread.finished.connect(worker.deleteLater)
         self._scan = (thread, worker)
         thread.start()
@@ -405,9 +405,13 @@ class ObdRecordDialog(QDialog):
         worker.finished.connect(self._on_finished)
         worker.failed.connect(self._on_failed)
         worker.interrupted.connect(self._on_interrupted)
-        worker.finished.connect(thread.quit)
-        worker.failed.connect(thread.quit)
-        worker.interrupted.connect(thread.quit)
+        worker.finished.connect(
+            thread.quit, Qt.ConnectionType.DirectConnection
+        )  # thread-safe; also while the GUI waits
+        worker.failed.connect(thread.quit, Qt.ConnectionType.DirectConnection)  # thread-safe; also while the GUI waits
+        worker.interrupted.connect(
+            thread.quit, Qt.ConnectionType.DirectConnection
+        )  # thread-safe; also while the GUI waits
         thread.finished.connect(worker.deleteLater)
         self._thread, self._worker = thread, worker
         thread.start()

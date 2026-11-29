@@ -117,3 +117,16 @@ def test_connect_in_background(window, qtbot) -> None:  # type: ignore[no-untype
     qtbot.waitUntil(lambda: dlg.client is not None, timeout=10000)
     assert dlg.connect_button.isEnabled() and dlg.record_button.isEnabled() and "rpm" in dlg.chosen_pids()
     dlg.close()
+
+
+def test_closing_while_recording_does_not_hang(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    import time
+
+    dlg = window.show_obd()
+    assert dlg.connect_car(Elm327(SimulatedEcu({"rpm": 900.0})))
+    dlg.interval.setValue(0.02)
+    assert dlg.start()
+    qtbot.wait(100)
+    t0 = time.monotonic()
+    dlg.close()  # stops the recording and waits for it
+    assert time.monotonic() - t0 < 5.0  # it used to wait 30 s: the thread's quit was queued behind the wait

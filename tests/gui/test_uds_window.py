@@ -1,0 +1,42 @@
+"""Tools → Diagnostics (UDS), against the simulated ECU of the OBD example model."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+EXAMPLES = Path(__file__).parents[2] / "examples"
+
+
+def key(seed: bytes) -> bytes:
+    return bytes(b ^ 0x5A for b in seed)
+
+
+def test_codes_data_and_flashing(window, tmp_path, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from nervus import load, simulate
+    from nervus.datasets import MemoryImage
+    from nervus.gui.views.uds_dialog import SIMULATED
+
+    simulate(load(EXAMPLES / "obd_ecu.nervus"))  # the monitors set P0302 in the simulated ECU "ecu"
+    w = window.show_uds()
+    assert w is window.show_uds()  # one window
+    w.source.setCurrentText(SIMULATED)
+    w.seed_key = key
+    assert w.connect_ecu() and w.connect_button.text() == "Disconnect"
+    codes = w.read_codes()
+    assert any(c.code == "P0302-00" for c in codes)
+    assert w.codes.item(0, 0).text() == "P0302-00" and "confirmed" in w.codes.item(0, 1).text()
+    assert w.read_identification() >= 2 and w.data.item(0, 2).text() == "NERVUS0SIMULATED0"
+    assert w.read_data("F40C") is not None  # engine speed, as the OBD-II PID 0C
+    assert w.read_data("1234") is None and "request out of range" in w.status.text()
+    assert w.clear_codes(confirm=False)
+    assert not any("confirmed" in c.flags for c in w.read_codes())
+
+    image = MemoryImage([(0x8000, bytes(range(256)) * 4)])
+    image.save(tmp_path / "app.hex")
+    w.image_path.setText(str(tmp_path / "app.hex"))
+    assert w.flash(confirm=False, wait=True)
+    qtbot.waitUntil(lambda: w.progress.value() == 100, timeout=5000)
+    assert w.server.flash_memory.read(0x8000, 1024) == bytes(range(256)) * 4
+    assert "programmed 0x8000 (1024 bytes)" in w.log.item(w.log.count() - 1).text()
+    w.close()
+    assert w.client is None

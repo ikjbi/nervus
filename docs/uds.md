@@ -11,6 +11,62 @@ Kvaser, Vector, SocketCAN, CANable; see [Hardware](hardware.md)).
     Reading data and trouble codes is always safe. Writing data, clearing codes, routines and resets change the
     ECU: do them on a bench or a test vehicle, never on a car in traffic.
 
+## The Diagnostics window
+
+**Tools ▸ Diagnostics (UDS)…** is a workshop tester in a window. Choose the source: a **CAN interface**
+(interface, channel, bit rate, and the request and answer identifiers, 7E0 and 7E8 for the engine ECU), or the
+**simulated ECU of a model** (an [OBD Responder](obd.md) block's ECU, after running the model), then **Connect**.
+
+![The trouble codes of the OBD example model, read with UDS](images/uds-codes.png)
+
+- **Trouble codes**: *Read trouble codes* lists every code with its status (*confirmed*, *pending*, *failing
+  now*, ...) and description; the box limits the list (only confirmed codes, say). *Clear…* asks first, then
+  clears them in the extended session.
+- **Data and sessions**: *Read identification* reads the VIN and the part, software and hardware numbers; any
+  identifier is read by its hex number (`F40C`: engine speed). *Write…* writes bytes to one. Change the
+  diagnostic session, and *Unlock* with the seed-and-key file (**Seed & key…**, a Python file with
+  `key(seed) -> bytes`).
+- **Flash**: program a memory image into the ECU (below).
+- **Log**: every service and its result, with the time.
+
+## Flashing
+
+Flashing writes new software or a new calibration into the ECU's flash memory through its **bootloader**. Nervus
+follows the sequence most bootloaders use: the programming session, security access (level 0x11 by default),
+and for every segment of the image erase (routine FF00), RequestDownload, TransferData in blocks as large as the
+ECU allows, RequestTransferExit and a check of the memory (routine 0202, CRC-32); then the dependency check
+(routine FF01) and a reset. The image is an Intel HEX or S-record file ([Data sets](calibration.md#data-sets)).
+
+In the window: **Flash ▸ Image…**, the security level, **Flash…**; it asks first and shows the progress.
+
+![The tuned calibration of examples/data_sets.py flashed into the simulated ECU](images/uds-flash.png)
+
+From Python and the command line:
+
+```python
+from nervus.datasets import MemoryImage
+
+ecu.flash(
+    MemoryImage.load("ecu_tuned.s19"),
+    seed_key=my_key,
+    level=0x11,
+    progress=lambda done, total: print(f"{done}/{total}"),
+)
+```
+
+```sh
+python -m nervus.uds --interface pcan --channel PCAN_USBBUS1 flash ecu_tuned.s19 --key key.py
+```
+
+The simulated ECU has a bootloader too (flash memory at 0x8000–0x17FFF and 0x80000–0x80FFF), so the whole way
+from a tuned data set to the ECU can be tried without hardware: `examples/data_sets.py` writes the tuned
+calibration into `examples/data/ecu_tuned.s19`; flash it in the window. Every refusal of the ECU (a wrong key,
+memory that is not flash, a failed check) stops the programming with the ECU's reason.
+
+!!! warning "A wrong image can make an ECU unusable"
+    Flash only images made for that ECU, on a bench, with a stable power supply. A real bootloader checks the
+    software before it starts it, but recovering a failed flash may need the supplier's tools.
+
 ## From the command line
 
 ```sh

@@ -151,6 +151,11 @@ emissions inspection checks. Use your car's diagnostic tool for that, once the c
 
 In Python: `elm.trouble_codes("stored")`, `elm.freeze_frame(PIDS["rpm"])`, `elm.vin()`.
 
+!!! tip "More than OBD-II"
+    OBD-II shows the codes the law requires, of the engine ECU. The manufacturers' testers use **UDS**: every
+    ECU's codes with their full status, its identification, data, routines, and flashing. See
+    [Diagnostics over UDS](uds.md) and **Tools ▸ Diagnostics (UDS)…**.
+
 ## Trouble codes in your own models
 
 The **Diagnostic Monitor** block (Library → Diagnostics) is the ECU side of a trouble code: it turns the raw

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Flashing over UDS**: `UdsClient.flash(image)` programs an Intel HEX or S-record image through the ECU's
+  bootloader (programming session, security access, erase, download in blocks, CRC-32 check, dependency check,
+  reset), `python -m nervus.uds flash image.s19`; the simulated UDS ECU has a bootloader and flash memory.
+- **Tools ▸ Diagnostics (UDS)…**: a tester window for an ECU on CAN or a model's simulated ECU: trouble codes
+  with their status, clearing, identification and any data identifier, sessions, seed and key, writing data,
+  flashing with progress, and a log.
 - **Tutorials** *Analysing a drive in the Data Inspector* (a logged drive: plots, limits, zones, Find, two cursors
   and statistics, computed gear ratio and acceleration, the gears as an x-y plot, a project) and *Calibrating an
   ECU and keeping its data sets* (the Calibration window against a virtual ECU, DCM data sets, HEX and
@@ -75,6 +81,8 @@ All notable changes to this project are documented here. The format follows
   MATLAB comment); a C `^` (bitwise XOR) is reported.
 - Simulink import: a masked subsystem's parameter no longer hides a workspace variable of the same name used
   outside it (the variable was not created, and the model did not run).
+- Closing the OBD-II window while it records no longer freezes it for 30 s (the recording thread could not
+  finish while the window waited for it).
 - OBD-II over CAN: a late answer is no longer read as the answer to the next request (an engine-speed byte shown
   as vehicle speed).
 

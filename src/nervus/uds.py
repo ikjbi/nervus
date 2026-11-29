@@ -43,6 +43,9 @@ SESSIONS = {DEFAULT: "default", PROGRAMMING: "programming", EXTENDED: "extended"
 # services
 SESSION_CONTROL, ECU_RESET, CLEAR_DTC, READ_DTC, READ_DID, SECURITY_ACCESS = 0x10, 0x11, 0x14, 0x19, 0x22, 0x27
 WRITE_DID, ROUTINE_CONTROL, TESTER_PRESENT = 0x2E, 0x31, 0x3E
+REQUEST_DOWNLOAD, TRANSFER_DATA, TRANSFER_EXIT = 0x34, 0x36, 0x37
+ERASE_MEMORY, CHECK_MEMORY, CHECK_DEPENDENCIES = 0xFF00, 0x0202, 0xFF01
+"""The routines of the flash sequence (the identifiers most bootloaders use; set others on the client)."""
 
 NRC = {
     0x10: "general reject", 0x11: "service not supported", 0x12: "sub-function not supported",
@@ -52,6 +55,7 @@ NRC = {
     0x37: "required time delay not expired", 0x72: "general programming failure",
     0x78: "response pending", 0x7E: "sub-function not supported in active session",
     0x7F: "service not supported in active session",
+    0x70: "upload/download not accepted", 0x71: "transfer data suspended", 0x73: "wrong block sequence counter",
 }  # fmt: skip
 """Negative response codes (ISO 14229-1)."""
 
@@ -299,6 +303,50 @@ class UdsClient:
         a = self.request(bytes([ROUTINE_CONTROL, control, rid >> 8, rid & 0xFF]) + bytes(data))
         return a[4:]
 
+    def flash(self, image: Any, seed_key: Callable[[bytes], bytes] | None = None, level: int = 0x11,
+              progress: Callable[[int, int], None] | None = None, reset: bool = True) -> list[tuple[int, int]]:  # fmt: skip
+        """Program a memory image (:class:`nervus.datasets.MemoryImage`, e.g. from a HEX or S-record file) into the
+        ECU through its bootloader: the programming session, security access (*level*), and for every segment:
+        erase, request download, transfer the data in blocks, exit, and check (CRC-32); then the dependency check
+        and a reset. ``progress(bytes sent, bytes in all)``. Returns the (address, length) of the segments
+        written. Raises :class:`UdsError` at the first refusal (nothing more is sent)."""
+        import zlib
+
+        segments = image.segments
+        total = sum(len(d) for _a, d in segments)
+        self.session(PROGRAMMING)
+        if seed_key is not None:
+            self.unlock(seed_key, level)
+        sent = 0
+        for address, data in segments:
+            where = address.to_bytes(4, "big") + len(data).to_bytes(4, "big")
+            self.routine(ERASE_MEMORY, data=bytes([0x44]) + where)
+            a = self.request(bytes([REQUEST_DOWNLOAD, 0x00, 0x44]) + where)
+            n_len = a[1] >> 4
+            block = int.from_bytes(a[2 : 2 + n_len], "big") - 2  # the answer counts the service and the counter
+            if block < 1:
+                raise UdsError(f"request download: the ECU allows blocks of {block + 2} bytes")
+            counter = 1
+            for k in range(0, len(data), block):
+                piece = data[k : k + block]
+                answer = self.request(bytes([TRANSFER_DATA, counter]) + piece)
+                if answer[1] != counter:
+                    raise UdsError(f"transfer data: block {counter} acknowledged as {answer[1]}")
+                counter = (counter + 1) & 0xFF
+                sent += len(piece)
+                if progress is not None:
+                    progress(sent, total)
+            self.request(bytes([TRANSFER_EXIT]))
+            result = self.routine(CHECK_MEMORY, data=zlib.crc32(data).to_bytes(4, "big"))
+            if result[:1] not in (b"", b"\x00"):
+                raise UdsError(f"the ECU's check of the memory at 0x{address:X} failed (result {result.hex()})")
+        result = self.routine(CHECK_DEPENDENCIES)
+        if result[:1] not in (b"", b"\x00"):
+            raise UdsError(f"the ECU's dependency check failed (result {result.hex()}): the software is not valid")
+        if reset:
+            self.reset()
+        return [(a, len(d)) for a, d in segments]
+
 
 # ------------------------------------------------------------------------------------------------- server
 
@@ -319,8 +367,17 @@ class UdsServer:
     session: int = DEFAULT
     unlocked: bool = False
     resets: int = 0
+    flash_memory: Any = None
+    """A :class:`nervus.datasets.MemoryImage`: the ECU's flash. With it the server is also a bootloader: in the
+    programming session (and unlocked, with *seed_key*) it erases, takes downloads and checks them."""
+    block_size: int = 0x402
+    """The longest TransferData request it accepts (service, counter and 1024 bytes of data)."""
     _seed: bytes = b""
     _attempts: int = 0
+    _download: list[int] = field(default_factory=list)
+    """Address, length, bytes received and the next block counter of the download in progress."""
+    _last: tuple[int, int] | None = None
+    """The last completed download (address, length), for the memory check."""
 
     def handle(self, req: bytes) -> bytes | None:
         if not req:
@@ -373,11 +430,77 @@ class UdsServer:
             return bytes([0x54])
         if sid == ROUTINE_CONTROL:
             rid = int.from_bytes(req[2:4], "big")
+            if self.flash_memory is not None and rid in (ERASE_MEMORY, CHECK_MEMORY, CHECK_DEPENDENCIES):
+                return bytes([0x71, req[1]]) + req[2:4] + self._flash_routine(rid, bytes(req[4:]))
             if rid not in self.routines:
                 raise _NegativeResponseError(0x31)
             self._need_extended(secure=True)
             return bytes([0x71, req[1]]) + req[2:4] + self.routines[rid](bytes(req[4:]))
+        if sid in (REQUEST_DOWNLOAD, TRANSFER_DATA, TRANSFER_EXIT) and self.flash_memory is not None:
+            return self._download_service(sid, req)
         raise _NegativeResponseError(0x11)
+
+    # ---- the bootloader
+
+    def _need_programming(self) -> None:
+        if self.session != PROGRAMMING:
+            raise _NegativeResponseError(0x7F)
+        if self.seed_key is not None and not self.unlocked:
+            raise _NegativeResponseError(0x33)
+
+    def _range(self, data: bytes) -> tuple[int, int]:
+        """(address, length) after an addressAndLengthFormatIdentifier."""
+        fmt = data[0]
+        na, nl = fmt & 0xF, fmt >> 4
+        if len(data) < 1 + na + nl or not na or not nl:
+            raise _NegativeResponseError(0x13)
+        address = int.from_bytes(data[1 : 1 + na], "big")
+        length = int.from_bytes(data[1 + na : 1 + na + nl], "big")
+        if not self.flash_memory.covers(address, length):
+            raise _NegativeResponseError(0x31)  # not flash memory of this ECU
+        return address, length
+
+    def _flash_routine(self, rid: int, data: bytes) -> bytes:
+        import zlib
+
+        self._need_programming()
+        if rid == ERASE_MEMORY:
+            address, length = self._range(data)
+            self.flash_memory.write(address, b"\xff" * length)
+            return b"\x00"
+        if rid == CHECK_MEMORY:
+            if self._last is None:
+                raise _NegativeResponseError(0x24)
+            address, length = self._last
+            ok = zlib.crc32(self.flash_memory.read(address, length)) == int.from_bytes(data[:4], "big")
+            return b"\x00" if ok else b"\x01"
+        return b"\x00"  # dependencies: every downloaded segment was checked
+
+    def _download_service(self, sid: int, req: bytes) -> bytes:
+        self._need_programming()
+        if sid == REQUEST_DOWNLOAD:
+            if req[1] != 0x00:  # compressed or encrypted data
+                raise _NegativeResponseError(0x31)
+            address, length = self._range(req[2:])
+            self._download = [address, length, 0, 1]
+            return bytes([0x74, 0x20]) + self.block_size.to_bytes(2, "big")
+        if not self._download:
+            raise _NegativeResponseError(0x24)
+        address, length, done, counter = self._download
+        if sid == TRANSFER_DATA:
+            if req[1] != counter:
+                raise _NegativeResponseError(0x73)  # wrong block sequence counter
+            data = req[2:]
+            if len(req) > self.block_size or done + len(data) > length:
+                raise _NegativeResponseError(0x71)  # transfer data suspended
+            self.flash_memory.write(address + done, data)
+            self._download = [address, length, done + len(data), (counter + 1) & 0xFF]
+            return bytes([0x76, req[1]])
+        if done != length:  # TRANSFER_EXIT before everything arrived
+            raise _NegativeResponseError(0x24)
+        self._last = (address, length)
+        self._download = []
+        return bytes([0x77])
 
     def _need_extended(self, secure: bool = False) -> None:
         if self.session != EXTENDED:
@@ -510,6 +633,10 @@ def _main(argv: Sequence[str] | None = None) -> int:
     sub.add_parser("clear", help="clear the trouble codes (extended session)")
     rd = sub.add_parser("read", help="read data identifiers, e.g. F190 F195")
     rd.add_argument("dids", nargs="+")
+    fl = sub.add_parser("flash", help="program a HEX or S-record image through the ECU's bootloader")
+    fl.add_argument("image", help="the memory image (.hex, .s19, ...)")
+    fl.add_argument("--key", help="a Python file defining key(seed) -> bytes, for security access")
+    fl.add_argument("--level", type=lambda s: int(s, 0), default=0x11, help="security access level (default 0x11)")
     sm = sub.add_parser("simulate", help="answer UDS on the bus as a simulated ECU (until Ctrl+C)")
     sm.add_argument("--vin", default="NERVUS0SIMULATED0")
     args = ap.parse_args(argv)
@@ -555,6 +682,22 @@ def _main(argv: Sequence[str] | None = None) -> int:
             ecu.session(EXTENDED)
             ecu.clear_dtcs()
             print("cleared")
+        elif args.cmd == "flash":
+            from nervus.datasets import MemoryImage
+
+            key = None
+            if args.key:
+                namespace: dict[str, Any] = {}
+                with open(args.key, encoding="utf-8") as fh:
+                    exec(compile(fh.read(), args.key, "exec"), namespace)
+                key = namespace["key"]
+            image = MemoryImage.load(args.image)
+
+            def show(done: int, total: int) -> None:
+                print(f"\r{100 * done / total:5.1f} % of {total} bytes", end="", flush=True)
+
+            written = ecu.flash(image, key, args.level, show)
+            print("\nprogrammed: " + ", ".join(f"0x{a:X} ({n} bytes)" for a, n in written))
         else:
             for text in args.dids:
                 did = _parse_did(text)

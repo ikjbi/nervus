@@ -383,11 +383,10 @@
       "summary": "FindDialog."
     },
     "src/nervus/gui/views/obd_dialog.py": {
-      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
       "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -455,11 +454,58 @@
           "note": ""
         }
       ],
-      "hash": "e0652a8e5ce7bb3af27abcdd174eb4b5e0bc2891",
+      "hash": "825796d36857c03cfae7bba10cedc674c2ce41c6",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-29T20:57:55+00:00",
-      "summary": "Background connect, closing links, interrupted recordings kept."
+      "review_count": 3,
+      "reviewed_at": "2026-11-29T22:26:58+00:00",
+      "summary": "Thread quit connected directly (closing while recording no longer waits 30 s)."
+    },
+    "src/nervus/gui/views/sweep_dialog.py": {
+      "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "0d1446b41b624e11b228b1ef5ef0950c3057c84b",
+      "mode": "diff",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T22:26:58+00:00",
+      "summary": "Thread quit connected directly."
+    },
+    "src/nervus/gui/views/uds_dialog.py": {
+      "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "UdsWindow._open",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow.connect_ecu",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow.flash",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow.read_codes",
+          "note": ""
+        },
+        {
+          "name": "_Flasher.run",
+          "note": ""
+        }
+      ],
+      "hash": "d3dcae0bd6f765f9a86d12111d28ff471883ad40",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T22:26:58+00:00",
+      "summary": "New Diagnostics (UDS) window."
     },
     "src/nervus/inspector_project.py": {
       "commit": "b2e740d68171d1ff2ded1eb7f0a60cc49971e301",
@@ -1162,7 +1208,7 @@
       "summary": "Stateflow chart conversion. % stripped as a comment in C-language charts. Fixed."
     },
     "src/nervus/uds.py": {
-      "commit": "add1ec947cd6242ccae6156852080a8cc06f8539",
+      "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
       "dirty": true,
       "focus": [
         "bugs"
@@ -1177,11 +1223,27 @@
           "note": ""
         },
         {
+          "name": "UdsClient.flash",
+          "note": ""
+        },
+        {
           "name": "UdsClient.request",
           "note": ""
         },
         {
           "name": "UdsClient.unlock",
+          "note": ""
+        },
+        {
+          "name": "UdsServer._download_service",
+          "note": ""
+        },
+        {
+          "name": "UdsServer._flash_routine",
+          "note": ""
+        },
+        {
+          "name": "UdsServer._range",
           "note": ""
         },
         {
@@ -1217,11 +1279,11 @@
           "note": ""
         }
       ],
-      "hash": "b7008cfed75c85c56cc3bad3cdd4af713ecbe889",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T21:41:51+00:00",
-      "summary": "New: UDS client, ISO-TP both ways, simulated server, CLI. Self-reviewed with tests."
+      "hash": "63b405bfeeffb3d3f05b32b9667565da11fd77e9",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-11-29T22:26:58+00:00",
+      "summary": "flash() client and simulated bootloader; flash CLI."
     },
     "src/nervus/vecu.py": {
       "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
@@ -1674,6 +1736,23 @@
       "suggestion": "Collect the subsystem's names separately and subtract the mask there.",
       "title": "A mask parameter hides a workspace variable of the same name",
       "updated_at": "2026-11-29T22:05:52+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
+      "created_at": "2026-11-29T22:26:58+00:00",
+      "detail": "The worker's finished signal reached thread.quit through the GUI thread's event loop, which closeEvent blocked in thread.wait(30000): the thread could not end until the wait timed out.",
+      "file": "src/nervus/gui/views/obd_dialog.py",
+      "function": "ObdRecordDialog.start",
+      "id": "F-0021",
+      "line": 408,
+      "note": "direct connection; regression test",
+      "resolved_at": "2026-11-29T22:26:59+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Connect quit with a direct connection (QThread.quit is thread-safe).",
+      "title": "Closing the OBD window while recording froze it for 30 s",
+      "updated_at": "2026-11-29T22:26:59+00:00"
     }
   ],
   "project": "nervus",
@@ -1793,7 +1872,18 @@
         "performance"
       ],
       "scope": "batch 4: the compiler"
+    },
+    {
+      "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
+      "date": "2026-11-29T22:26:58+00:00",
+      "files_reviewed": 4,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "own new code: UDS flashing, Diagnostics window; thread quit fix"
     }
   ],
-  "updated_at": "2026-11-29T22:13:28+00:00"
+  "updated_at": "2026-11-29T22:26:59+00:00"
 }

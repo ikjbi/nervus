@@ -107,7 +107,9 @@ See [Data sets](../calibration.md#data-sets) for every command and the Python fu
 3. **Seed and key**: write a file `key.py` with `def key(seed): return bytes(b ^ 0x5A for b in seed)`, choose it
    with **Seed & key…**, and connect again; the virtual ECU then protects calibration as a production ECU does
    (see [Measurement and calibration](../calibration.md#connect)).
-4. **Diagnostics**: the trouble codes of an ECU are read with UDS: [Diagnostics over UDS](../uds.md).
+4. **Flash it**: open **Tools ▸ Diagnostics (UDS)…**, choose the simulated ECU, **Connect**, and on the
+   **Flash** tab program `examples/data/ecu_tuned.s19`: the tuned calibration goes into the ECU's flash through
+   its bootloader, as on a bench ([Flashing](../uds.md#flashing)).
 
 ## Next
 

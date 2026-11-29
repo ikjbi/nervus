@@ -290,7 +290,9 @@ class SweepDialog(QDialog):
         thread.started.connect(worker.run)
         worker.progress.connect(self._on_progress)
         worker.finished.connect(self._on_finished)
-        worker.finished.connect(thread.quit)
+        worker.finished.connect(
+            thread.quit, Qt.ConnectionType.DirectConnection
+        )  # thread-safe; also while the GUI waits
         thread.finished.connect(worker.deleteLater)
         self._thread, self._worker = thread, worker
         thread.start()
