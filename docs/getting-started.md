@@ -190,6 +190,13 @@ The [`examples/`](https://github.com/ikjbi/nervus/tree/main/examples) folder has
   model (`fmi_plant.nervus`). See the [tutorial](tutorials/fmi.md).
 - `obd_ecu.py`: an engine ECU with diagnostic monitors (misfire, lean) that answers real OBD-II tools while it
   runs. See [OBD-II](obd.md).
+- `drive_log.py`: a scanner app's log of a drive analysed in Python: computed gear ratio and acceleration, the
+  stretches above 50 km/h, and a Data Inspector project (`drive_analysis.nervplot`) to open in the app. See the
+  [tutorial](tutorials/drive-log-analysis.md).
+- `data_sets.py`: an ECU's flash image (Intel HEX) and its calibration as a DCM data set, read by the A2L file,
+  compared with a tuned one and written back as S-records. See the [tutorial](tutorials/calibration-data-sets.md).
+- `uds_diagnostics.py`: the OBD example ECU read with UDS on a virtual CAN bus: trouble codes with status, seed
+  and key, writing data, a routine. See [Diagnostics over UDS](uds.md).
 - `scripting.py`: the cruise control driven from Python: parameters, sweeps, test cases, a model built in code.
   See the [tutorial](tutorials/python-scripting.md).
 - `discrete_control.py`: one PI loop run continuously and as a sampled ECU task, and a signal that aliases

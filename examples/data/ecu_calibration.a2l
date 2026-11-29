@@ -1,0 +1,32 @@
+/* The calibration of a small engine ECU, for examples/data_sets.py: an idle speed, a gear default, a fan curve
+   over the coolant temperature, and an ignition map over engine speed and load. Intel byte order. */
+ASAP2_VERSION 1 71
+/begin PROJECT demo_ecu "an example ECU"
+/begin MODULE ECU "engine ECU"
+  /begin MOD_COMMON "" BYTE_ORDER MSB_LAST ALIGNMENT_FLOAT32_IEEE 4 /end MOD_COMMON
+  /begin MOD_PAR ""
+    /begin MEMORY_SEGMENT cal "calibration" DATA FLASH INTERN 0x80000 0x400 -1 -1 -1 -1 -1 /end MEMORY_SEGMENT
+  /end MOD_PAR
+  /begin COMPU_METHOD rpm "" LINEAR "%6.0" "rpm" COEFFS_LINEAR 1 0 /end COMPU_METHOD
+  /begin COMPU_METHOD degC "" LINEAR "%5.1" "degC" COEFFS_LINEAR 1 -40 /end COMPU_METHOD
+  /begin COMPU_METHOD pct "" LINEAR "%5.1" "%" COEFFS_LINEAR 0.5 0 /end COMPU_METHOD
+  /begin COMPU_METHOD deg "" LINEAR "%5.2" "deg" COEFFS_LINEAR 0.25 -20 /end COMPU_METHOD
+  /begin COMPU_METHOD gear "" TAB_VERB "%d" "" COMPU_TAB_REF gears /end COMPU_METHOD
+  /begin COMPU_VTAB gears "" TAB_VERB 3 0 "P" 1 "N" 2 "D" /end COMPU_VTAB
+  /begin RECORD_LAYOUT RL_UWORD FNC_VALUES 1 UWORD ROW_DIR DIRECT /end RECORD_LAYOUT
+  /begin RECORD_LAYOUT RL_UBYTE FNC_VALUES 1 UBYTE ROW_DIR DIRECT /end RECORD_LAYOUT
+  /begin RECORD_LAYOUT RL_CURVE NO_AXIS_PTS_X 1 UBYTE AXIS_PTS_X 2 UBYTE INDEX_INCR DIRECT
+    FNC_VALUES 3 UBYTE ROW_DIR DIRECT /end RECORD_LAYOUT
+  /begin RECORD_LAYOUT RL_MAP NO_AXIS_PTS_X 1 UBYTE NO_AXIS_PTS_Y 2 UBYTE AXIS_PTS_X 3 UWORD INDEX_INCR DIRECT
+    AXIS_PTS_Y 4 UBYTE INDEX_INCR DIRECT FNC_VALUES 5 UBYTE COLUMN_DIR DIRECT /end RECORD_LAYOUT
+  /begin CHARACTERISTIC idle_rpm "idle speed target" VALUE 0x80000 RL_UWORD 0 rpm 600 1200 /end CHARACTERISTIC
+  /begin CHARACTERISTIC gear_default "gear assumed at start" VALUE 0x80002 RL_UBYTE 0 gear 0 2 /end CHARACTERISTIC
+  /begin CHARACTERISTIC fan_duty "fan duty over coolant temperature" CURVE 0x80010 RL_CURVE 0 pct 0 100
+    /begin AXIS_DESCR STD_AXIS coolant degC 4 -40 215 /end AXIS_DESCR
+  /end CHARACTERISTIC
+  /begin CHARACTERISTIC spark_advance "ignition advance" MAP 0x80020 RL_MAP 0 deg -20 43
+    /begin AXIS_DESCR STD_AXIS engine_speed rpm 4 0 8000 /end AXIS_DESCR
+    /begin AXIS_DESCR STD_AXIS load pct 3 0 100 /end AXIS_DESCR
+  /end CHARACTERISTIC
+/end MODULE
+/end PROJECT

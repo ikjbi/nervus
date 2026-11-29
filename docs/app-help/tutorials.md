@@ -1,6 +1,6 @@
 # Tutorials
 
-35 tutorials, grouped by topic. Each one uses a finished model in `examples/`: open it in the editor, run it, read why it behaves as it does, then change it. They are built around problems from the automotive industry and the classic experiments of engineering lab courses.
+37 tutorials, grouped by topic. Each one uses a finished model in `examples/`: open it in the editor, run it, read why it behaves as it does, then change it. They are built around problems from the automotive industry and the classic experiments of engineering lab courses.
 
 Every tutorial has the same parts:
 
@@ -109,12 +109,14 @@ What happens inside and between ECUs: networks, calibration, diagnostics and the
 |---|---|---|---|
 | [A vehicle network (CAN)](tutorial_can_network.md) | advanced | 40 min | ECUs on simulated CAN buses: DBC files, arbitration and bus load, a gateway, rest-bus simulation, E2E protection, fault injection and timeouts, the bus trace |
 | [Live calibration over XCP](tutorial_xcp_calibration.md) | intermediate | 35 min | how calibration tools work: XCP on CAN, A2L files, measuring and changing values in a running ECU, a command-line calibration tool, real-time simulation |
+| [Calibrating an ECU and keeping its data sets](tutorial_calibration_data_sets.md) | intermediate | 35 min | the Calibration window against a virtual ECU made from a model's C code: measuring with DAQ, changing values within their limits, the reference page, recording; saving the calibration as a DCM data set, comparing and loading one; flash images (Intel HEX, S-records) |
 
 ### Diagnostics
 
 | Tutorial | Level | Time | You will learn |
 |---|---|---|---|
 | [On-board diagnostics and trouble codes](tutorial_obd_diagnostics.md) | intermediate | 35 min | diagnostic monitors: debouncing, enable conditions, pending and confirmed codes, two-trip detection, the MIL, readiness; reading the codes with an OBD tool |
+| [Analysing a drive in the Data Inspector](tutorial_drive_log_analysis.md) | beginner | 30 min | a scanner app's log of a real drive: several plots, renamed signals, a limit line, highlighted stretches of time, two cursors with statistics, computed signals (gear ratio, acceleration), an x-y plot of the gears, finding where the car was fast, and saving it all as a project |
 | [Sensor fault diagnosis and substitute values](tutorial_sensor_diagnostics.md) | intermediate | 30 min | range checks on a sensor signal, open circuit and short to ground (P0117/P0118), debouncing, substitute values for limp-home, fault injection in a test |
 
 ### From model to ECU code

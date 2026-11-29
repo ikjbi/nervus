@@ -97,7 +97,9 @@ class Dtc:
 
     def __str__(self) -> str:
         shown = [f for f in self.flags if f in ("confirmed", "pending", "test failed", "warning indicator")]
-        return f"{self.code} {', '.join(shown) or 'stored'}  {describe_dtc(self.code[:5])}"
+        if not shown:  # known to the ECU, but not failing (e.g. a monitor that passed, or has not run since a clear)
+            shown = ["failed since clear"] if "failed since clear" in self.flags else ["no fault"]
+        return f"{self.code} {', '.join(shown)}  {describe_dtc(self.code[:5])}"
 
 
 # ------------------------------------------------------------------------------------------------- transports

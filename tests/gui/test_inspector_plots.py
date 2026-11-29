@@ -396,3 +396,14 @@ def test_swatches_copy_and_drop(insp, tmp_path: Path) -> None:  # type: ignore[n
     insp.dropEvent(QDropEvent(QPointF(10, 10), Qt.DropAction.CopyAction, mime, Qt.MouseButton.LeftButton,
                               Qt.KeyboardModifier.NoModifier))  # fmt: skip
     assert insp.sim.runs[-1].label == "dropped.csv"
+
+
+def test_the_drive_example_opens_in_the_data_inspector(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+
+    window.sim_model.clear_runs()
+    window.open_example_with_tutorial(examples_dir() / "drive_analysis.nervplot", "tutorial_drive_log_analysis")
+    insp = window.show_inspector()
+    assert [r.label for r in window.sim_model.runs] == ["obd_scanner_log.csv"]
+    assert len(insp.plot_items) == 4 and "Gear ratio" in insp.checked_signals()
+    assert insp.project.plots[3].x_signal == "Vehicle speed"

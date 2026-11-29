@@ -63,6 +63,30 @@ program that talks to an ELM327 can connect to that port, also one that clears t
 responder's *clear* output then resets the monitors, and their readiness drops back to *not complete*, exactly
 as after clearing codes in a real car. See [OBD-II live data](obd.md).
 
+## Read the same codes with UDS
+
+OBD-II is what every car must answer; workshop testers use **UDS** (ISO 14229), which also shows each code's
+status and failure type, and can write data, run routines and clear codes with security access. The OBD
+Responder's simulated ECU answers UDS too. `examples/uds_diagnostics.py` runs the model for 90 s, puts a UDS
+server for it on a virtual CAN bus, and reads it with Nervus's UDS tester:
+
+```bash
+uv run python examples/uds_diagnostics.py
+```
+
+```text
+VIN NERVUS0SIMULATED0, software 'ECU sw 2.1.0', engine speed 2175 rpm
+trouble codes:
+   P0302-00 pending, confirmed, warning indicator  Cylinder 2 misfire detected
+   P0171-00 no fault  System too lean (bank 1)
+idle speed written: 850 rpm; self-test result b'\x00'
+confirmed codes after clearing: none
+```
+
+P0171 is known to the ECU, but its monitor passes: *no fault*. Writing the idle speed needed the extended
+session and security access (seed and key), as on a real ECU. With a CAN interface the same tester reads a real
+ECU: see [Diagnostics over UDS](uds.md).
+
 ## Experiments
 
 | Try | What you will see |
@@ -73,4 +97,4 @@ as after clearing codes in a real car. See [OBD-II live data](obd.md).
 
 ## Next
 
-Next in this topic: [Sensor fault diagnosis and substitute values](tutorial_sensor_diagnostics.md). Or pick another one from the [tutorial overview](tutorials.md).
+Next in this topic: [Analysing a drive in the Data Inspector](tutorial_drive_log_analysis.md). Or pick another one from the [tutorial overview](tutorials.md).

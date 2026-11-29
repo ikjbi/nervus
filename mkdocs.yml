@@ -100,7 +100,9 @@ nav:
               - "The injector driver power stage": app-help/tutorial_injector_driver.md
               - "A vehicle network (CAN)": app-help/tutorial_can_network.md
               - "Live calibration over XCP": app-help/tutorial_xcp_calibration.md
+              - "Calibrating an ECU and keeping its data sets": app-help/tutorial_calibration_data_sets.md
               - "On-board diagnostics and trouble codes": app-help/tutorial_obd_diagnostics.md
+              - "Analysing a drive in the Data Inspector": app-help/tutorial_drive_log_analysis.md
               - "Sensor fault diagnosis and substitute values": app-help/tutorial_sensor_diagnostics.md
               - "From continuous to discrete: sample times": app-help/tutorial_discrete_control.md
               - "From model to ECU C code": app-help/tutorial_model_to_code.md
@@ -158,8 +160,10 @@ nav:
           - Vehicle networks:
               - "A vehicle network (CAN)": tutorials/can-network.md
               - "Live calibration over XCP": tutorials/xcp-calibration.md
+              - "Calibrating an ECU and keeping its data sets": tutorials/calibration-data-sets.md
           - Diagnostics:
               - "On-board diagnostics and trouble codes": tutorials/obd-diagnostics.md
+              - "Analysing a drive in the Data Inspector": tutorials/drive-log-analysis.md
               - "Sensor fault diagnosis and substitute values": tutorials/sensor-diagnostics.md
           - From model to ECU code:
               - "From continuous to discrete: sample times": tutorials/discrete-control.md

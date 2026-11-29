@@ -27,14 +27,19 @@ Every feature has a page in this Help window (the list on the left):
 |---|---|---|
 | Editor | block library, wires, undo, copy/paste, right-click menus, flip blocks, auto layout, themes | [Using the editor](editor.md), [Keyboard shortcuts](shortcuts.md) |
 | Simulation | continuous, discrete and multirate models, solvers, zero crossings, stop and assertion blocks | [Running simulations](simulation.md), [Concepts](concepts.md) |
-| Parameters | model workspace, expressions, parameter sets (`.nervcal`) | [Workspace and calibrations](workspace.md) |
+| Parameters | model workspace, expressions, parameter sets (`.nervcal`), data dictionary | [Workspace and calibrations](workspace.md) |
 | Structure | subsystems, masks, enabled/triggered subsystems, atomic tasks, variants, component libraries | [Subsystems](subsystems.md), [Component libraries](libraries.md) |
-| Logic | State Chart block | [State machines](statecharts.md) |
-| ECU code | C code, A2L file, fixed-point data types, software-in-the-loop check | [C code generation](codegen.md), [Data types and fixed point](datatypes.md) |
-| Testing | test cases, Test Manager, Data Inspector, coverage, Model Advisor | [Test cases and the Data Inspector](testing.md), [Coverage and Model Advisor](verification.md) |
+| Logic | State Chart block with a graphical editor | [State machines](statecharts.md) |
+| Physical models | electrical, mechanical and hydraulic networks, SPICE netlists | [Physical modelling](physical.md) |
+| ECU code | C code, A2L file, fixed-point data types, software-in-the-loop check, FMI | [C code generation](codegen.md), [Data types and fixed point](datatypes.md) |
+| Development boards | board projects (STM32, ESP32), building and flashing | [Development boards](boards.md) |
+| Testing | test cases, Signal Builder, Test Manager, coverage, requirements, Model Advisor | [Test cases and results](testing.md), [Coverage, requirements, Model Advisor](verification.md) |
+| Plots and logs | Data Inspector: several plots, lines and zones, cursors and statistics, computed signals, x-y plots, vehicle logs, projects | [Data Inspector](data_inspector.md) |
 | Analysis | linearisation, trim, Bode, margins | [Linear analysis](analysis.md) |
-| Vehicle networks | CAN with DBC files; OBD-II live data and trouble codes | [CAN communication](can.md), [OBD-II live data](obd.md) |
-| Simulink users | how Simulink names map to Nervus | [Coming from Simulink](coming_from_simulink.md) |
+| Vehicle networks | CAN with DBC files, gateways, E2E; OBD-II live data and trouble codes (USB, Bluetooth, WiFi) | [CAN communication](can.md), [OBD-II live data](obd.md) |
+| Diagnostics | UDS on CAN: trouble codes with status, data by identifier, routines; a simulated ECU | [Diagnostics over UDS](uds.md) |
+| Calibration | Calibration window: any ECU's A2L file, XCP on CAN and Ethernet, DAQ, values, curves and maps, reference page, recording, data sets (DCM, HEX, S-records), a virtual ECU | [Measurement and calibration](calibration.md) |
+| Simulink users | how Simulink names map to Nervus; importing `.slx`/`.mdl` models and Stateflow charts | [Coming from Simulink](coming_from_simulink.md) |
 | Files | what is stored in a `.nervus` file | [Model files](model_files.md) |
 
 ## Where to go next
@@ -43,7 +48,8 @@ Every feature has a page in this Help window (the list on the left):
 - **[Running simulations](simulation.md)**: solvers, sample times and what to do when something goes wrong.
 - **[Block reference](block_reference.md)**: every block, its equation and parameters (the last section in the list on the left).
   Select a block and press **F1** to jump to its page.
-- **[Tutorials](tutorials.md)**: idle speed control, lambda control and fuel trims, and a car on a drive cycle.
+- **[Tutorials](tutorials.md)**: one for every area above, from your first model to analysing a drive, calibrating
+  an ECU and reading its trouble codes.
 
 Complete example models come with Nervus: **File → Open Example** lists the model of every tutorial by topic, and
 *All examples…* opens the folder. To run and change the example *scripts*, copy them to a folder of your own with
@@ -87,5 +93,8 @@ Complete example models come with Nervus: **File → Open Example** lists the mo
 | [`injector_driver.nervus`](tutorial_injector_driver.md) | an injector power stage: opening and closing delays, freewheel diode versus clamp (tutorial) |
 | [`fmi_plant.nervus`](tutorial_fmi.md) | the throttle plant with the ECU as an FMU (run `examples/fmi_exchange.py` first to build the FMU; tutorial) |
 | [`obd_ecu.nervus`](tutorial_obd_diagnostics.md) | an engine ECU with trouble codes that answers OBD-II tools (`python -m nervus.obd simulate`) |
+| [`drive_analysis.nervplot`](tutorial_drive_log_analysis.md) | a Data Inspector project of a logged drive: limits, zones, computed gear ratio, the gears as an x-y plot (open it with *Open project…* in the Data Inspector; tutorial) |
+| [`data_sets.py`](tutorial_calibration_data_sets.md) | an ECU's flash image (Intel HEX) and its calibration as a DCM data set: compare, tune, write back (tutorial) |
+| [`uds_diagnostics.py`](tutorial_obd_diagnostics.md) | the OBD example ECU read with UDS on a virtual CAN bus: codes with status, seed and key, routines (tutorial) |
 | [`discrete_control.nervus`](tutorial_discrete_control.md) | one PI loop run continuously and as a sampled ECU task: overshoot and instability as the sample time grows (tutorial) |
 | [`aliasing.nervus`](tutorial_discrete_control.md) | a 45 Hz vibration sampled at 50 Hz looks like 5 Hz (tutorial) |

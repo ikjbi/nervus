@@ -160,6 +160,11 @@ TUTORIALS: list[Tutorial] = [
              "diagnostic monitors: debouncing, enable conditions, pending and confirmed codes, two-trip detection, "
              "the MIL, readiness; reading the codes with an OBD tool", ("obd_ecu.nervus",), ("engine-modes",),
              "[OBD-II live data](../obd.md)"),
+    Tutorial("drive-log-analysis", "Analysing a drive in the Data Inspector", _ECU, "Diagnostics", "beginner", 30,
+             "a scanner app's log of a real drive: several plots, renamed signals, a limit line, highlighted stretches "
+             "of time, two cursors with statistics, computed signals (gear ratio, acceleration), an x-y plot of the "
+             "gears, finding where the car was fast, and saving it all as a project",
+             ("drive_analysis.nervplot",), ("first-model",), "[Data Inspector](../data-inspector.md)"),
     Tutorial("sensor-diagnostics", "Sensor fault diagnosis and substitute values", _ECU, "Diagnostics",
              "intermediate", 30, "range checks on a sensor signal, open circuit and short to ground (P0117/P0118), "
              "debouncing, substitute values for limp-home, fault injection in a test", ("ntc_sensor.nervus",),
@@ -189,6 +194,11 @@ TUTORIALS: list[Tutorial] = [
              "how calibration tools work: XCP on CAN, A2L files, measuring and changing values in a running ECU, "
              "a command-line calibration tool, real-time simulation", ("xcp_calibration.nervus",),
              ("first-model",)),
+    Tutorial("calibration-data-sets", "Calibrating an ECU and keeping its data sets", _ECU, "Vehicle networks",
+             "intermediate", 35, "the Calibration window against a virtual ECU made from a model's C code: "
+             "measuring with DAQ, changing values within their limits, the reference page, recording; saving the "
+             "calibration as a DCM data set, comparing and loading one; flash images (Intel HEX, S-records)",
+             ("throttle_ecu.nervus",), ("model-to-code", "xcp-calibration"), "[Measurement and calibration](../calibration.md)"),
     # ------------------------------------------------------------------ testing and verification
     Tutorial("requirements-testing", "Requirements-based testing and coverage", "Testing and verification", "",
              "intermediate", 40, "requirements imported from a CSV file, traceability from requirements to blocks "

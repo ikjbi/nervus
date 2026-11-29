@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Tutorials** *Analysing a drive in the Data Inspector* (a logged drive: plots, limits, zones, Find, two cursors
+  and statistics, computed gear ratio and acceleration, the gears as an x-y plot, a project) and *Calibrating an
+  ECU and keeping its data sets* (the Calibration window against a virtual ECU, DCM data sets, HEX and
+  S-record images); the OBD diagnostics tutorial reads the same codes with UDS. New examples `drive_log.py`
+  (with the project `drive_analysis.nervplot`), `data_sets.py` (with `data/ecu_calibration.a2l`) and
+  `uds_diagnostics.py`. **File ▸ Open Example** opens a Data Inspector project in the Data Inspector. The
+  in-app *Getting started* lists every area of Nervus with its help page.
 - **Diagnostics over UDS** (ISO 14229, `nervus.uds`): a tester for any ECU on CAN through python-can: diagnostic
   sessions, security access (seed and key), read and write data by identifier (VIN, part and software numbers,
   the OBD-II PIDs as F4xx), trouble codes with their status, clearing them, routines, ECU reset; ISO-TP in both

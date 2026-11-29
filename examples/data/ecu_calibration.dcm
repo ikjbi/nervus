@@ -1,0 +1,37 @@
+* factory calibration of the example ECU
+
+KONSERVIERUNG_FORMAT 2.0
+
+FESTWERT idle_rpm
+   LANGNAME "idle speed target"
+   EINHEIT_W "rpm"
+   WERT 800.0
+END
+
+FESTWERT gear_default
+   LANGNAME "gear assumed at start"
+   EINHEIT_W ""
+   TEXT "D"
+END
+
+KENNLINIE fan_duty 4
+   LANGNAME "fan duty over coolant temperature"
+   EINHEIT_X "degC"
+   EINHEIT_W "%"
+   ST/X   80.0   90.0   100.0   110.0
+   WERT   0.0   30.0   70.0   100.0
+END
+
+KENNFELD spark_advance 4 3
+   LANGNAME "ignition advance"
+   EINHEIT_X "rpm"
+   EINHEIT_Y "%"
+   EINHEIT_W "deg"
+   ST/X   1000.0   2000.0   4000.0   6000.0
+   ST/Y   20.0
+   WERT   30.0   34.0   38.0   40.0
+   ST/Y   60.0
+   WERT   22.0   28.0   32.0   34.0
+   ST/Y   100.0
+   WERT   14.0   18.0   22.0   24.0
+END

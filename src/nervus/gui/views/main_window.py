@@ -794,6 +794,11 @@ class MainWindow(QMainWindow):
         self.examples_menu.addAction("All examples…", self._open_example_dialog)
 
     def open_example(self, path: Path) -> None:
+        if path.suffix == ".nervplot":  # a Data Inspector project (a logged drive): opens in the Data Inspector
+            missing = self.show_inspector().open_project(str(path))
+            if missing:
+                QMessageBox.warning(self, "Open example", "These files could not be read:\n" + "\n".join(missing))
+            return
         if not self._confirm_discard():
             return
         self.files.open(path)
@@ -1245,7 +1250,9 @@ class MainWindow(QMainWindow):
 
     def open_example_with_tutorial(self, model: Path, help_page: str) -> None:
         self.open_example(model)
-        if self.diagram_model.file_path is not None and self.diagram_model.file_path.resolve() == model.resolve():
+        if model.suffix == ".nervplot" or (
+            self.diagram_model.file_path is not None and self.diagram_model.file_path.resolve() == model.resolve()
+        ):
             self._help_browser().show_page(f"page:{help_page}")
 
     def show_help(self) -> None:

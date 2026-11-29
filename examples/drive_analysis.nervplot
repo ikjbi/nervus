@@ -1,0 +1,127 @@
+{
+  "sources": [
+    {
+      "label": "obd_scanner_log.csv",
+      "path": "data/obd_scanner_log.csv",
+      "dbc": null
+    }
+  ],
+  "shown_runs": [
+    "obd_scanner_log.csv"
+  ],
+  "renames": {
+    "obd_scanner_log.csv": {
+      "Speed (OBD)": "Vehicle speed",
+      "Engine Coolant Temperature": "Coolant"
+    }
+  },
+  "plots": [
+    {
+      "signals": [
+        "Vehicle speed"
+      ],
+      "title": "Speed",
+      "ylabel": "",
+      "ymin": null,
+      "ymax": null,
+      "lines": [
+        {
+          "vertical": false,
+          "value": 50.0,
+          "label": "limit",
+          "style": "dot",
+          "color": "#d62728",
+          "width": 1.5
+        }
+      ],
+      "zones": [],
+      "notes": [],
+      "x_signal": "",
+      "normalized": false,
+      "log_y": false
+    },
+    {
+      "signals": [
+        "Engine RPM",
+        "Gear ratio"
+      ],
+      "title": "Engine",
+      "ylabel": "",
+      "ymin": null,
+      "ymax": null,
+      "lines": [],
+      "zones": [],
+      "notes": [],
+      "x_signal": "",
+      "normalized": true,
+      "log_y": false
+    },
+    {
+      "signals": [
+        "Coolant"
+      ],
+      "title": "",
+      "ylabel": "",
+      "ymin": null,
+      "ymax": null,
+      "lines": [],
+      "zones": [
+        {
+          "vertical": false,
+          "start": 80.0,
+          "end": 95.0,
+          "label": "normal",
+          "color": "#2ca02c",
+          "opacity": 0.15
+        }
+      ],
+      "notes": [],
+      "x_signal": "",
+      "normalized": false,
+      "log_y": false
+    },
+    {
+      "signals": [
+        "Engine RPM"
+      ],
+      "title": "Engine speed against vehicle speed",
+      "ylabel": "",
+      "ymin": null,
+      "ymax": null,
+      "lines": [],
+      "zones": [],
+      "notes": [],
+      "x_signal": "Vehicle speed",
+      "normalized": false,
+      "log_y": false
+    }
+  ],
+  "xlabel": "",
+  "difference": false,
+  "lines": [],
+  "zones": [
+    {
+      "vertical": true,
+      "start": 25.5,
+      "end": 93.0,
+      "label": "> 50 km/h",
+      "color": "",
+      "opacity": 0.15
+    }
+  ],
+  "styles": {},
+  "derived": [
+    {
+      "name": "Gear ratio",
+      "expression": "where({Vehicle speed} > 3, {Engine RPM} / {Vehicle speed}, nan)",
+      "unit": "rpm/(km/h)"
+    },
+    {
+      "name": "Acceleration",
+      "expression": "smooth(ddt({Vehicle speed}), 2) / 3.6",
+      "unit": "m/s²"
+    }
+  ],
+  "xrange": null,
+  "version": 2
+}

@@ -578,3 +578,30 @@ def test_new_saved_models_match_scripts(name: str) -> None:
     loaded = simulate(load(EXAMPLES / f"{name}.nervus"))
     for key in expected.signals:
         np.testing.assert_allclose(loaded.signals[key], expected.signals[key])
+
+
+def test_drive_log_example() -> None:
+    """examples/drive_log.py: the analysis, and the committed Data Inspector project it writes."""
+    project = EXAMPLES / "drive_analysis.nervplot"
+    before = project.read_text(encoding="utf-8")
+    found = _import("drive_log").analyse()
+    assert found["top_speed"] == pytest.approx(90.0) and found["cruise_ratio"] == pytest.approx(26.1, abs=0.2)
+    assert len(found["fast"]) == 1
+    assert project.read_text(encoding="utf-8") == before, "examples/drive_analysis.nervplot is stale: run it"
+
+
+def test_data_sets_example() -> None:
+    out = _import("data_sets").main()
+    assert sorted(d.name for d in out["differences"]) == ["fan_duty", "idle_rpm", "spark_advance"]
+    assert out["written"] == ["fan_duty", "idle_rpm", "spark_advance"]
+    check = out["check"]
+    assert check["idle_rpm"].values == 850.0 and check["spark_advance"].values[1][1] == 29.0
+    assert check["gear_default"].text == "D"
+
+
+def test_uds_example() -> None:
+    pytest.importorskip("can")
+    out = _import("uds_diagnostics").main()
+    assert out["vin"] == "NERVUS0SIMULATED0" and out["rpm"] == pytest.approx(2175.25)
+    assert any(c.startswith("P0302-00 pending, confirmed") for c in out["codes"])  # type: ignore[attr-defined]
+    assert out["idle"] == 850 and out["after_clear"] == []
