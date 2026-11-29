@@ -509,6 +509,14 @@ def _main(argv: Sequence[str] | None = None) -> int:
     sp.add_argument("--can-interface", default=None, help="also answer on a CAN bus: socketcan, pcan, virtual, ...")
     sp.add_argument("--can-channel", default=None, help="CAN channel, e.g. can0")
     args = ap.parse_args(argv)
+    try:
+        return _run(ap, args)
+    except (ObdError, OSError) as exc:  # the adapter, the link or the car: the reason, without a traceback
+        print(f"error: {exc}")
+        return 1
+
+
+def _run(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     if args.cmd == "simulate":
         return _simulate(args)
     if args.cmd == "scan":

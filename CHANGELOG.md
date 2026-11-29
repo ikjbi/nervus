@@ -87,6 +87,9 @@ All notable changes to this project are documented here. The format follows
   MATLAB comment); a C `^` (bitwise XOR) is reported.
 - Simulink import: a masked subsystem's parameter no longer hides a workspace variable of the same name used
   outside it (the variable was not created, and the model did not run).
+- macOS: a Bluetooth LE scan or connection from a program without Bluetooth permission (a terminal that may
+  not use Bluetooth) no longer kills Nervus: the permission is checked in a separate process first, and the
+  message says what to do. The `python -m nervus.obd` commands print link errors without a traceback.
 - Closing the OBD-II window while it records no longer freezes it for 30 s (the recording thread could not
   finish while the window waited for it).
 - OBD-II over CAN: a late answer is no longer read as the answer to the next request (an engine-speed byte shown

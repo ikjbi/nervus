@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import asyncio
 import socket
+import subprocess
+import sys
 import threading
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
@@ -186,9 +188,36 @@ def _bleak() -> Any:
     return bleak
 
 
+_ACCESS = {"checked": False}
+
+MACOS_ACCESS_HELP = (
+    "macOS does not let this program use Bluetooth: the app that started Nervus (the terminal, or the editor "
+    "whose terminal it is) has no permission for Bluetooth, and macOS stops a program that tries without it. "
+    "Start Nervus from Terminal or iTerm and allow Bluetooth when macOS asks (System Settings ▸ Privacy & "
+    "Security ▸ Bluetooth), or use the Nervus app from the release page, which asks for Bluetooth itself."
+)
+
+
+def check_bluetooth_access() -> None:
+    """On macOS, find out in a separate process whether Bluetooth may be used: macOS ends a program that uses
+    Bluetooth without permission at once (SIGABRT), which no error handling can catch. Raises :class:`LinkError`
+    with what to do; the standalone application has the permission and is not checked."""
+    if sys.platform != "darwin" or getattr(sys, "frozen", False) or _ACCESS["checked"]:
+        return
+    probe = "import asyncio, bleak; asyncio.run(bleak.BleakScanner.discover(timeout=0.3))"
+    try:
+        result = subprocess.run([sys.executable, "-c", probe], capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return  # cannot tell: the real scan reports what goes wrong
+    if result.returncode in (-6, 134):  # SIGABRT: macOS refused Bluetooth to this program
+        raise LinkError(MACOS_ACCESS_HELP)
+    _ACCESS["checked"] = True
+
+
 def scan_ble(timeout: float = 5.0) -> list[BleDevice]:
     """Bluetooth LE devices nearby, OBD adapters first (by their names), then by signal strength."""
     bleak = _bleak()
+    check_bluetooth_access()
 
     async def discover() -> Any:
         return await bleak.BleakScanner.discover(timeout=timeout, return_adv=True)
@@ -241,6 +270,7 @@ class BleTransport:
         self.client: Any = None
         if client_factory is None:
             bleak = _bleak()
+            check_bluetooth_access()
             client_factory = bleak.BleakClient
             device = self._resolve(device, scan_time)  # before the thread starts: nothing is left if it fails
         self._loop = asyncio.new_event_loop()

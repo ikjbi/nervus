@@ -225,7 +225,36 @@ def test_no_thread_is_left_when_no_adapter_is_found(monkeypatch: pytest.MonkeyPa
 
     monkeypatch.setattr("nervus.obd_link.scan_ble", lambda _t=5.0: [BleDevice("JBL Flip 5", "AA:BB:CC:DD:EE:FF")])
     monkeypatch.setattr("nervus.obd_link._bleak", lambda: type("B", (), {"BleakClient": object}))
+    monkeypatch.setattr("nervus.obd_link.check_bluetooth_access", lambda: None)
     before = threading.active_count()
     with pytest.raises(LinkError, match="no Bluetooth LE device named like"):
         BleTransport("vLinker")
     assert threading.active_count() == before
+
+
+def test_macos_bluetooth_permission_is_checked_in_a_separate_process(monkeypatch: pytest.MonkeyPatch) -> None:
+    """macOS ends a program that uses Bluetooth without permission at once (SIGABRT): the check runs in a child
+    process, and the program itself gets an error with what to do instead of being killed."""
+    import subprocess
+
+    import nervus.obd_link as link
+
+    calls: list[list[str]] = []
+
+    def aborted(cmd, **_kw):  # type: ignore[no-untyped-def]
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, -6)
+
+    monkeypatch.setattr(link.sys, "platform", "darwin")
+    monkeypatch.setattr(link, "_ACCESS", {"checked": False})
+    monkeypatch.setattr(link.subprocess, "run", aborted)
+    with pytest.raises(LinkError, match="Privacy & Security"):
+        link.check_bluetooth_access()
+    monkeypatch.setattr(link.subprocess, "run", lambda cmd, **_kw: subprocess.CompletedProcess(cmd, 0))
+    link.check_bluetooth_access()
+    link.check_bluetooth_access()  # checked once
+    assert link._ACCESS["checked"] and len(calls) == 1
+    monkeypatch.setattr(link.sys, "frozen", True, raising=False)  # the app from the release page has the permission
+    monkeypatch.setattr(link, "_ACCESS", {"checked": False})
+    monkeypatch.setattr(link.subprocess, "run", aborted)
+    link.check_bluetooth_access()

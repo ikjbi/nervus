@@ -49,6 +49,12 @@ uv run python -m nervus.obd record --wifi 192.168.0.10:35000 --pids rpm,speed --
 The standalone Nervus applications include everything needed. From a source checkout, install it with
 `uv sync --extra obd` (pyserial for serial ports, bleak for Bluetooth LE).
 
+!!! note "Bluetooth on macOS"
+    macOS asks once whether a program may use Bluetooth. The Nervus app from the release page asks for itself.
+    Started from a terminal (`uv run nervus`), the terminal is asked: Terminal and iTerm can be allowed in
+    System Settings ▸ Privacy & Security ▸ Bluetooth. Some apps cannot have Bluetooth at all (the terminal of
+    some editors); Nervus then says so instead of scanning, and you start it from Terminal or use the app.
+
 ## Reading from the command line
 
 ```bash

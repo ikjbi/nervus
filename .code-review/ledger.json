@@ -728,11 +728,10 @@
       "summary": "MDF4 read/write via asammdf; no issues found."
     },
     "src/nervus/obd.py": {
-      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "commit": "6050239ea91ffaa97c125e04a56979e8de0db3ec",
       "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -776,6 +775,10 @@
           "note": ""
         },
         {
+          "name": "_run",
+          "note": ""
+        },
+        {
           "name": "_simulate",
           "note": ""
         },
@@ -808,11 +811,11 @@
           "note": ""
         }
       ],
-      "hash": "10174b650c46f3baedf8e5f09a12315f2dc9a635",
+      "hash": "25ec795bb95b6ad9f235c9e83e988ddb14615dcb",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-29T20:57:55+00:00",
-      "summary": "RecordingInterruptedError with partial result; command resync; SerialTransport.discard/close."
+      "review_count": 3,
+      "reviewed_at": "2026-11-29T22:56:07+00:00",
+      "summary": "CLI errors without traceback."
     },
     "src/nervus/obd_can.py": {
       "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
@@ -849,11 +852,10 @@
       "summary": "formatting after the fix"
     },
     "src/nervus/obd_link.py": {
-      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "commit": "6050239ea91ffaa97c125e04a56979e8de0db3ec",
       "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -901,6 +903,10 @@
           "note": ""
         },
         {
+          "name": "check_bluetooth_access",
+          "note": ""
+        },
+        {
           "name": "describe",
           "note": ""
         },
@@ -917,11 +923,11 @@
           "note": ""
         }
       ],
-      "hash": "0cd61382c3748fa95d6d4974f581f722c392391a",
+      "hash": "d7f045506584d898854797a7445922c3d608566a",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-29T20:57:55+00:00",
-      "summary": "discard(), BLE error wrapping, thread lifecycle."
+      "review_count": 3,
+      "reviewed_at": "2026-11-29T22:56:07+00:00",
+      "summary": "check_bluetooth_access: probe in a child process before CoreBluetooth use."
     },
     "src/nervus/obd_sim.py": {
       "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
@@ -1785,6 +1791,23 @@
       "suggestion": "Connect quit with a direct connection (QThread.quit is thread-safe).",
       "title": "Closing the OBD window while recording froze it for 30 s",
       "updated_at": "2026-11-29T22:26:59+00:00"
+    },
+    {
+      "category": "reliability",
+      "commit": "6050239ea91ffaa97c125e04a56979e8de0db3ec",
+      "created_at": "2026-11-29T22:56:07+00:00",
+      "detail": "Reproduced on this Mac: CoreBluetooth use from a process whose responsible app has no Bluetooth permission is ended by macOS with SIGABRT (exit 134); pressing Scan in a pip-installed Nervus started from such a terminal would kill the whole app without a message.",
+      "file": "src/nervus/obd_link.py",
+      "function": "scan_ble",
+      "id": "F-0022",
+      "line": 196,
+      "note": "probe in a child process; test",
+      "resolved_at": "2026-11-29T22:56:07+00:00",
+      "severity": "high",
+      "status": "fixed",
+      "suggestion": "Probe in a child process first and raise LinkError with what to do.",
+      "title": "A Bluetooth LE scan kills Nervus on macOS without Bluetooth permission",
+      "updated_at": "2026-11-29T22:56:07+00:00"
     }
   ],
   "project": "nervus",
@@ -1937,7 +1960,18 @@
         "bugs"
       ],
       "scope": "own new code: histograms"
+    },
+    {
+      "commit": "6050239ea91ffaa97c125e04a56979e8de0db3ec",
+      "date": "2026-11-29T22:56:07+00:00",
+      "files_reviewed": 2,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "macOS Bluetooth permission guard"
     }
   ],
-  "updated_at": "2026-11-29T22:45:03+00:00"
+  "updated_at": "2026-11-29T22:56:07+00:00"
 }
