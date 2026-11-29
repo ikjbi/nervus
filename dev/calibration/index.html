@@ -772,6 +772,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#data-sets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data sets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a2l-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5613,6 +5624,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#data-sets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data sets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a2l-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5736,12 +5758,48 @@ characteristic back. Every write is listed in the <strong>write log</strong> wit
 <p><strong>Working page / Reference page.</strong> ECUs keep two copies of their calibration: the <strong>working page</strong> in RAM,
 which you change, and the <strong>reference page</strong> with the original, safe values. Switching to the reference page
 puts the safe calibration back in one click (it cannot be changed); switching back restores your changes.</p>
+<h2 id="data-sets">Data sets<a class="headerlink" href="#data-sets" title="Permanent link">&para;</a></h2>
+<p>A <strong>data set</strong> is a whole calibration by name: every characteristic with its values and axis points. Nervus
+reads and writes them as <strong>DCM</strong> files (DAMOS, the format INCA and CANape save calibrations in), and the memory of
+an ECU as a <strong>memory image</strong>: <strong>Intel HEX</strong> (<code>.hex</code>) or <strong>Motorola S-records</strong> (<code>.s19</code>, <code>.s28</code>, <code>.s37</code>), as a
+compiler writes it and a flashing tool loads it. The A2L file connects the two.</p>
+<ul>
+<li><strong>Save data set…</strong> reads every characteristic from the ECU and saves them as a DCM file: the calibration you
+  worked out on the bench, for a colleague, for the next day, or for version control.</li>
+<li><strong>Load data set…</strong> reads a DCM file, compares it with the ECU and lists what differs. Say <em>Yes</em> and Nervus
+  writes those characteristics, each only if all its values are within the limits of the A2L file and in a
+  calibration memory segment; every write goes into the write log.</li>
+</ul>
+<p>The same works without an ECU, on files, from Python or the command line:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.a2l</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_a2l</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nervus.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemoryImage</span><span class="p">,</span> <span class="n">apply</span><span class="p">,</span> <span class="n">compare</span><span class="p">,</span> <span class="n">from_image</span><span class="p">,</span> <span class="n">read_dcm</span><span class="p">,</span> <span class="n">write_dcm</span>
+
+<span class="n">a2l</span> <span class="o">=</span> <span class="n">load_a2l</span><span class="p">(</span><span class="s2">"ecu.a2l"</span><span class="p">)</span>
+<span class="n">image</span> <span class="o">=</span> <span class="n">MemoryImage</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"ecu.hex"</span><span class="p">)</span>  <span class="c1"># or .s19</span>
+<span class="n">data</span> <span class="o">=</span> <span class="n">from_image</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">a2l</span><span class="p">)</span>  <span class="c1"># every characteristic in the image, by name</span>
+<span class="n">write_dcm</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"ecu.dcm"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">difference</span> <span class="ow">in</span> <span class="n">compare</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">read_dcm</span><span class="p">(</span><span class="s2">"tuned.dcm"</span><span class="p">)):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">difference</span><span class="p">)</span>  <span class="c1"># idle_rpm: 1 values differ, by up to 50</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">apply</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">a2l</span><span class="p">,</span> <span class="n">read_dcm</span><span class="p">(</span><span class="s2">"tuned.dcm"</span><span class="p">))</span>  <span class="c1"># result.written, result.outside (the A2L limits), ...</span>
+<span class="n">image</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"ecu_tuned.hex"</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>nervus.datasets<span class="w"> </span>info<span class="w"> </span>ecu.hex<span class="w">                          </span><span class="c1"># the memory in the image</span>
+python<span class="w"> </span>-m<span class="w"> </span>nervus.datasets<span class="w"> </span>convert<span class="w"> </span>ecu.hex<span class="w"> </span>ecu.s19<span class="w">               </span><span class="c1"># HEX &lt;-&gt; S-records</span>
+python<span class="w"> </span>-m<span class="w"> </span>nervus.datasets<span class="w"> </span><span class="nb">read</span><span class="w"> </span>ecu.hex<span class="w"> </span>--a2l<span class="w"> </span>ecu.a2l<span class="w"> </span>--out<span class="w"> </span>ecu.dcm
+python<span class="w"> </span>-m<span class="w"> </span>nervus.datasets<span class="w"> </span>write<span class="w"> </span>ecu.hex<span class="w"> </span>tuned.dcm<span class="w"> </span>--a2l<span class="w"> </span>ecu.a2l<span class="w"> </span>--out<span class="w"> </span>ecu_tuned.hex
+python<span class="w"> </span>-m<span class="w"> </span>nervus.datasets<span class="w"> </span>compare<span class="w"> </span>ecu.dcm<span class="w"> </span>tuned.dcm<span class="w">             </span><span class="c1"># or two images, with --a2l</span>
+python<span class="w"> </span>-m<span class="w"> </span>nervus.datasets<span class="w"> </span>merge<span class="w"> </span>ecu.dcm<span class="w"> </span>tuned.dcm<span class="w"> </span>--names<span class="w"> </span>idle_rpm,spark<span class="w"> </span>--out<span class="w"> </span>merged.dcm
+</code></pre></div>
+<p>DCM files with <code>FESTWERT</code> (also verbal values, <code>TEXT "Drive"</code>), <code>FESTWERTEBLOCK</code>, <code>KENNLINIE</code>, <code>KENNFELD</code>
+(also the <code>FEST</code> and <code>GRUPPEN</code> kinds), <code>STUETZSTELLENVERTEILUNG</code> and <code>TEXTSTRING</code> are read. A characteristic's
+axis points are taken from the ECU's memory; if the data set has other ones, Nervus says so.</p>
 <h2 id="a2l-files">A2L files<a class="headerlink" href="#a2l-files" title="Permanent link">&para;</a></h2>
 <p>Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),
 characteristics of type <code>VALUE</code>, <code>VAL_BLK</code>, <code>CURVE</code> and <code>MAP</code>, axis points stored in the record (<code>STD_AXIS</code>),
 computed (<code>FIX_AXIS</code>) or shared with other maps (<code>COM_AXIS</code> and <code>AXIS_PTS</code>), conversion methods (<code>IDENTICAL</code>,
 <code>LINEAR</code>, <code>RAT_FUNC</code>, tables with and without interpolation, verbal tables), record layouts with alignment and
-static layouts, byte order, memory segments (only <code>DATA</code> segments are written), and the XCP connection.</p>
+static layouts (every item of a record layout is counted, also those Nervus does not use, such as <code>RESERVED</code>),
+byte order, memory segments (only <code>DATA</code> segments are written), and the XCP connection.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.a2l</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_a2l</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nervus.xcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">UdpTransport</span><span class="p">,</span> <span class="n">XcpMaster</span>
 
