@@ -5987,6 +5987,13 @@ uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </sp
 </code></pre></div>
 <p>The standalone Nervus applications include everything needed. From a source checkout, install it with
 <code>uv sync --extra obd</code> (pyserial for serial ports, bleak for Bluetooth LE).</p>
+<div class="admonition note">
+<p class="admonition-title">Bluetooth on macOS</p>
+<p>macOS asks once whether a program may use Bluetooth. The Nervus app from the release page asks for itself.
+Started from a terminal (<code>uv run nervus</code>), the terminal is asked: Terminal and iTerm can be allowed in
+System Settings ▸ Privacy &amp; Security ▸ Bluetooth. Some apps cannot have Bluetooth at all (the terminal of
+some editors); Nervus then says so instead of scanning, and you start it from Terminal or use the app.</p>
+</div>
 <h2 id="reading-from-the-command-line">Reading from the command line<a class="headerlink" href="#reading-from-the-command-line" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>obd<span class="w">          </span><span class="c1"># installs pyserial and bleak</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>pids<span class="w">                                 </span><span class="c1"># PIDs Nervus can decode</span>
