@@ -888,6 +888,81 @@
       "reviewed_at": "2026-11-29T20:04:50+00:00",
       "summary": "Simulated ECU, ELM327 text protocol, pty and TCP servers. No real issues found."
     },
+    "src/nervus/sim/compiler.py": {
+      "commit": "18a3d6ee9f500b5daa8c439bc977a913aba2be9b",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "CompiledModel._gate",
+          "note": ""
+        },
+        {
+          "name": "CompiledModel._solve_loop",
+          "note": ""
+        },
+        {
+          "name": "CompiledModel.apply_major_step",
+          "note": ""
+        },
+        {
+          "name": "CompiledModel.derivatives",
+          "note": ""
+        },
+        {
+          "name": "CompiledModel.eval_outputs",
+          "note": ""
+        },
+        {
+          "name": "CompiledModel.reset",
+          "note": ""
+        },
+        {
+          "name": "CompiledModel.update",
+          "note": ""
+        },
+        {
+          "name": "_combine",
+          "note": ""
+        },
+        {
+          "name": "_propagate_types",
+          "note": ""
+        },
+        {
+          "name": "_propagate_widths",
+          "note": ""
+        },
+        {
+          "name": "_resolve_sample_times",
+          "note": ""
+        },
+        {
+          "name": "_sort",
+          "note": ""
+        },
+        {
+          "name": "_strongly_connected",
+          "note": ""
+        },
+        {
+          "name": "_tear",
+          "note": ""
+        },
+        {
+          "name": "compile_diagram",
+          "note": ""
+        }
+      ],
+      "hash": "e76447f58b270f5939adcff0f2e76df9e7bc31c1",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T22:13:28+00:00",
+      "summary": "Compilation, gates, algebraic loops (Tarjan + tearing + Newton), width/type/sample-time propagation, execution. No issues found; sorting and propagation are fine for realistic model sizes."
+    },
     "src/nervus/sim/result.py": {
       "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
       "dirty": true,
@@ -910,6 +985,77 @@
       "review_count": 1,
       "reviewed_at": "2026-11-29T20:57:55+00:00",
       "summary": "from_channels gaps option."
+    },
+    "src/nervus/sim/simulator.py": {
+      "commit": "18a3d6ee9f500b5daa8c439bc977a913aba2be9b",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "_Logger.record",
+          "note": ""
+        },
+        {
+          "name": "_Logger.result",
+          "note": ""
+        },
+        {
+          "name": "_RateScheduler",
+          "note": ""
+        },
+        {
+          "name": "_ZeroCrossings.events",
+          "note": ""
+        },
+        {
+          "name": "_ZeroCrossings.fired",
+          "note": ""
+        },
+        {
+          "name": "_ZeroCrossings.freeze",
+          "note": ""
+        },
+        {
+          "name": "_run_accelerated",
+          "note": ""
+        },
+        {
+          "name": "_run_fixed",
+          "note": ""
+        },
+        {
+          "name": "_run_variable",
+          "note": ""
+        },
+        {
+          "name": "_signal_aliases",
+          "note": ""
+        },
+        {
+          "name": "_simulate_compiled",
+          "note": ""
+        },
+        {
+          "name": "_subsystem_aliases",
+          "note": ""
+        },
+        {
+          "name": "default_fixed_step",
+          "note": ""
+        },
+        {
+          "name": "simulate",
+          "note": ""
+        }
+      ],
+      "hash": "c0aad143d3a596bd2ae843f40c2748ee89170858",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T22:13:03+00:00",
+      "summary": "Fixed- and variable-step loops, rate scheduler (integer counters), zero crossings with frozen modes and Zeno guard, accelerated runs, logging and aliases. No issues found."
     },
     "src/nervus/simulink.py": {
       "commit": "8c79695651525a7c5110a64ad3c3ba3512744d45",
@@ -1623,7 +1769,31 @@
         "bugs"
       ],
       "scope": "batch 3: Simulink and Stateflow import"
+    },
+    {
+      "commit": "18a3d6ee9f500b5daa8c439bc977a913aba2be9b",
+      "date": "2026-11-29T22:13:03+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "batch 4: the simulation loop"
+    },
+    {
+      "commit": "18a3d6ee9f500b5daa8c439bc977a913aba2be9b",
+      "date": "2026-11-29T22:13:28+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "batch 4: the compiler"
     }
   ],
-  "updated_at": "2026-11-29T22:05:52+00:00"
+  "updated_at": "2026-11-29T22:13:28+00:00"
 }
