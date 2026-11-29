@@ -15,7 +15,10 @@ All notable changes to this project are documented here. The format follows
   down; **normalised** plots (0 to 1) and logarithmic y axes; **x-y plots** (a signal against another: the gears,
   or the route with a dot at the cursor's time); **computed signals** (`{Engine RPM} / {Speed}`, `ddt`,
   `integral`, `smooth`, `lowpass`, `where`, …); a **style** per signal (colour, width, line, a dot at every
-  sample); **Export view** (the visible data as CSV); the zoomed time range is kept in the project.
+  sample); **Export view** (the visible data as CSV); the zoomed time range is kept in the project; **undo and
+  redo**; **Find…**: the stretches where a condition holds (`{Speed} > 50`), to zoom to or to highlight as
+  zones; a square of its colour next to every plotted signal; the statistics copied for a spreadsheet; logs
+  and projects dropped on the window are opened.
 - Car Scanner's vertical CSV: the position columns become the signals *Latitude* and *Longitude*.
 - `read_log(..., gaps=True)` and `SimResult.from_channels(..., gaps=True)`: a value is NaN where it was not
   logged; the Data Inspector reads logs this way, so gaps are shown as gaps.

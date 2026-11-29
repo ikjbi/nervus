@@ -672,3 +672,101 @@ class PlotSettingsDialog(QDialog):
         project.zones = [x for x in project.zones if id(x) not in shown_zones] + zones_shared
         self.inspector.changed()
         super().accept()
+
+
+# --------------------------------------------------------------------------------------------- finding
+
+
+class FindDialog(QDialog):
+    """Where a condition holds (``{Vehicle speed} > 50``, ``{Coolant} < 70``): the stretches of time, listed, to
+    zoom to one or to highlight them all as zones."""
+
+    def __init__(self, inspector: DataInspector) -> None:
+        super().__init__(inspector)
+        self.inspector = inspector
+        self.setWindowTitle("Find")
+        self.resize(560, 460)
+        self.condition = QLineEdit()
+        self.condition.setPlaceholderText("e.g. {Vehicle speed} > 50")
+        self.min_duration = _number(1e6, 2, 0.0)
+        self.min_duration.setMinimum(0.0)
+        self.min_duration.setSuffix(" s")
+        self.run = QComboBox()
+        for r in inspector.checked_runs():
+            self.run.addItem(r.label)
+        self.table = QTableWidget(0, 3)
+        self.table.setHorizontalHeaderLabels(["From (s)", "To (s)", "Duration (s)"])
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.table.verticalHeader().setVisible(False)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.cellDoubleClicked.connect(lambda r, _c: self.zoom_to(r))
+        self.note = QLabel(" ")
+        self.note.setWordWrap(True)
+        self.label = QLineEdit()
+        self.label.setPlaceholderText("text of the zones (default: the condition)")
+        zoom = QPushButton("Zoom to")
+        zoom.clicked.connect(lambda: self.zoom_to(self.table.currentRow()))
+        self.highlight_button = QPushButton("Highlight all as zones")
+        self.highlight_button.clicked.connect(self.highlight)
+        form = QFormLayout()
+        form.addRow("Where", self.condition)
+        form.addRow("At least", self.min_duration)
+        form.addRow("In run", self.run)
+        layout = QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(self.note)
+        layout.addWidget(self.table, 1)
+        row = QHBoxLayout()
+        row.addWidget(zoom)
+        row.addWidget(self.label, 1)
+        row.addWidget(self.highlight_button)
+        layout.addLayout(row)
+        close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        close.rejected.connect(self.close)
+        layout.addWidget(close)
+        self.found: list[tuple[float, float]] = []
+        self.condition.textChanged.connect(self.search)
+        self.min_duration.valueChanged.connect(self.search)
+        self.run.currentIndexChanged.connect(self.search)
+        self.search()
+
+    def search(self) -> None:
+        from nervus.inspector_project import evaluate, stretches
+
+        self.found = []
+        text = self.condition.text().strip()
+        run = next((r for r in self.inspector.checked_runs() if r.label == self.run.currentText()), None)
+        if not text or run is None:
+            self.note.setText("Write a condition with signal names in braces, e.g. {Vehicle speed} > 50. Combine "
+                              "conditions with * (and) or + (or): ({Speed} > 50) * ({Engine RPM} < 2000).")  # fmt: skip
+        else:
+            try:
+                cond = evaluate(text, run.result.t, lambda n: self.inspector.values(run, n))
+            except ValueError as exc:
+                self.note.setText(str(exc))
+            else:
+                self.found = stretches(run.result.t, cond, self.min_duration.value())
+                total = sum(b - a for a, b in self.found)
+                self.note.setText(f"{len(self.found)} stretch{'es' if len(self.found) != 1 else ''}, {total:.1f} s "
+                                  "in all. Double-click one to zoom to it.")  # fmt: skip
+        self.table.setRowCount(len(self.found))
+        for r, (a, b) in enumerate(self.found):
+            for c, v in enumerate((a, b, b - a)):
+                item = QTableWidgetItem(f"{v:.2f}")
+                item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.table.setItem(r, c, item)
+        self.highlight_button.setEnabled(bool(self.found))
+
+    def zoom_to(self, row: int) -> None:
+        if 0 <= row < len(self.found):
+            a, b = self.found[row]
+            margin = max((b - a) * 0.25, 1.0)
+            self.inspector.show_time(a - margin, b + margin)
+
+    def highlight(self) -> None:
+        """Every stretch as a zone of time in every plot (one step to undo)."""
+        label = self.label.text().strip() or self.condition.text().strip()
+        for a, b in self.found:
+            self.inspector.project.add_zone(Zone(True, a, b, label))
+        self.inspector.changed()

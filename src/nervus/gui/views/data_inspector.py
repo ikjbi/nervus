@@ -9,13 +9,14 @@ zooms the time axis (Shift: the value axis). A sideways swipe moves along the ti
 from __future__ import annotations
 
 import contextlib
+import json
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QEvent, QPointF, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QColor, QKeySequence, QNativeGestureEvent, QWheelEvent
+from PySide6.QtGui import QAction, QColor, QIcon, QKeySequence, QNativeGestureEvent, QPixmap, QWheelEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -45,6 +46,7 @@ from nervus.gui.models.simulation_model import Run, SimulationModel
 from nervus.gui.theme import Theme, ThemeManager, current_theme
 from nervus.gui.views.inspector_dialogs import (
     DerivedDialog,
+    FindDialog,
     LineDialog,
     PlotSettingsDialog,
     RenameDialog,
@@ -248,6 +250,9 @@ class DataInspector(QWidget):
         tool_rows = []
         for group in (
             (
+                ("undo", "↶", "Undo (⌘Z / Ctrl+Z): the last change of plots, lines, zones, names, styles"),
+                ("redo", "↷", "Redo (⇧⌘Z / Ctrl+Y)"),
+                None,
                 ("add", "+ Plot", "Add an empty plot below and make it active: signals you tick go there"),
                 ("remove", "− Plot", "Remove the active plot (its signals are hidden)"),
                 ("up", "▲", "Move the active plot up"),
@@ -270,6 +275,8 @@ class DataInspector(QWidget):
                 ("zone", "Zone…", "Highlight a stretch of time or a band of values, in one plot or every plot"),
                 ("note", "Note…", "A text in the active plot, where it was last clicked"),
                 ("settings", "Settings…", "Title, axis labels, y range, x-y plot, and the lines, zones and notes"),
+                ("find", "Find…", "Where a condition holds ({Vehicle speed} > 50): the stretches of time, to zoom to "
+                                  "or to highlight as zones"),
                 None,
                 ("cursor", "Cursor", "A time cursor: the value of every plotted signal at that time"),
                 ("cursor2", "Cursor B", "A second cursor: the difference between the two, and statistics between them"),
@@ -322,6 +329,17 @@ class DataInspector(QWidget):
         self.stats.verticalHeader().setVisible(False)
         self.stats.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.stats.setVisible(False)
+        self.stats.setContextMenuPolicy(Qt.ContextMenuPolicy.ActionsContextMenu)
+        copy = QAction("Copy the table (for a spreadsheet)", self.stats)
+        copy.setShortcut(QKeySequence.StandardKey.Copy)
+        copy.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
+        copy.triggered.connect(self.copy_stats)
+        self.stats.addAction(copy)
+        self.setAcceptDrops(True)
+        self._undo: list[str] = []
+        self._redo: list[str] = []
+        self._state = ""
+        self._restoring = False
         plots_and_stats = QSplitter(Qt.Orientation.Vertical)
         plots_and_stats.addWidget(self.scroll_area)
         plots_and_stats.addWidget(self.stats)
@@ -385,11 +403,16 @@ class DataInspector(QWidget):
         tb["stats"].toggled.connect(self.show_stats)
         tb["image"].clicked.connect(self._save_image)
         tb["csv"].clicked.connect(self._export_view)
+        tb["undo"].clicked.connect(self.undo)
+        tb["redo"].clicked.connect(self.redo)
+        tb["find"].clicked.connect(lambda: self.find_dialog())
         tb["open"].clicked.connect(self._open_project)
         tb["saveproj"].clicked.connect(self._save_project)
         for keys, fn in (
             (QKeySequence.StandardKey.Find, lambda: self.filter.setFocus()),
             (QKeySequence("F"), self.fit),
+            (QKeySequence.StandardKey.Undo, self.undo),
+            (QKeySequence.StandardKey.Redo, self.redo),
         ):
             act = QAction(self)
             act.setShortcut(keys)
@@ -832,6 +855,21 @@ class DataInspector(QWidget):
         plots[0].setXRange(lo, hi, padding=0)
         self.project.xrange = (lo, hi)
 
+    def show_time(self, start: float, end: float) -> None:
+        """Zoom every time plot to *start* .. *end* seconds."""
+        plots = self._time_plots()
+        if plots and end > start:
+            plots[0].setXRange(start, end, padding=0)
+            self.project.xrange = (float(start), float(end))
+            for item, plot in zip(self.plot_items, self.project.plots, strict=False):
+                if not plot.x_signal and (plot.ymin is None or plot.ymax is None):
+                    item.enableAutoRange(y=True)
+
+    def find_dialog(self) -> FindDialog:
+        dlg = FindDialog(self)
+        dlg.show()
+        return dlg
+
     def set_zoom_box(self, on: bool) -> None:
         mode = pg.ViewBox.RectMode if on else pg.ViewBox.PanMode
         for item in self.plot_items:
@@ -1030,6 +1068,48 @@ class DataInspector(QWidget):
             text = f"A: t = {self.cursor_t:.3f} s, B: t = {self.cursor_b:.3f} s, Δt = " \
                    f"{self.cursor_b - self.cursor_t:.3f} s — " + ", ".join(parts)  # fmt: skip
         return text
+
+    def copy_stats(self) -> str:
+        """The statistics as tab-separated text on the clipboard (pastes into a spreadsheet)."""
+        from PySide6.QtWidgets import QApplication
+
+        header = ["Signal", "Unit", "A", "B", "B - A", "Min", "Max", "Mean", "Std"]
+        lines = ["\t".join(header)]
+        for row in self.statistics():
+            lines.append(
+                "\t".join(
+                    [row["signal"], row["unit"]]
+                    + [
+                        "" if row[k] is None else f"{row[k]:.6g}"
+                        for k in ("A", "B", "delta", "min", "max", "mean", "std")
+                    ]
+                )
+            )
+        text = "\n".join(lines)
+        QApplication.clipboard().setText(text)
+        return text
+
+    def dragEnterEvent(self, event: Any) -> None:
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event: Any) -> None:
+        """Logs, results and measurements dropped on the window are loaded; a project is opened."""
+        for url in event.mimeData().urls():
+            path = url.toLocalFile()
+            if not path:
+                continue
+            if path.lower().endswith(SUFFIX):
+                try:
+                    missing = self.open_project(path)
+                except (OSError, ValueError) as exc:
+                    QMessageBox.warning(self, "Open project", str(exc))
+                    continue
+                if missing:
+                    QMessageBox.warning(self, "Open project", "These files could not be read:\n" + "\n".join(missing))
+            else:
+                self.load_file(path)
+        event.acceptProposedAction()
 
     def show_stats(self, on: bool) -> None:
         self.stats.setVisible(on)
@@ -1284,6 +1364,78 @@ class DataInspector(QWidget):
         self.diff.blockSignals(False)
         self.summary.setText(self._cursor_text() if self.cursor_t is not None else self._summary())
         self._stats_timer.start()
+        self._update_swatches(keys)
+        self.snapshot()
+
+    # ------------------------------------------------------------------ undo
+
+    def _project_state(self) -> str:
+        data = self.project.to_dict()
+        for key in ("xrange", "sources", "shown_runs", "version"):  # zooming and loading are not undone
+            data.pop(key, None)
+        return json.dumps(data, sort_keys=True)
+
+    def snapshot(self) -> None:
+        """Remember the project as it is now, if it changed (one undo step)."""
+        if self._restoring:
+            return
+        state = self._project_state()
+        if state != self._state:
+            if self._state:
+                self._undo.append(self._state)
+                del self._undo[:-100]
+            self._redo.clear()
+            self._state = state
+        self.tool_buttons["undo"].setEnabled(bool(self._undo))
+        self.tool_buttons["redo"].setEnabled(bool(self._redo))
+
+    def _restore(self, state: str) -> None:
+        data = json.loads(state)
+        keep = self.project
+        project = InspectorProject.from_dict(data)
+        project.sources, project.shown_runs, project.xrange = keep.sources, keep.shown_runs, keep.xrange
+        self.project = project
+        self._state = state
+        self._restoring = True
+        try:
+            self.invalidate()
+            self._runs_changed()
+        finally:
+            self._restoring = False
+        self.tool_buttons["undo"].setEnabled(bool(self._undo))
+        self.tool_buttons["redo"].setEnabled(bool(self._redo))
+        self.projectChanged.emit()
+
+    def undo(self) -> None:
+        if self._undo:
+            self._redo.append(self._state)
+            self._restore(self._undo.pop())
+
+    def redo(self) -> None:
+        if self._redo:
+            self._undo.append(self._state)
+            self._restore(self._redo.pop())
+
+    # ------------------------------------------------------------------ helpers of the drawing
+
+    def _update_swatches(self, keys: list[tuple[str, str]]) -> None:
+        """A square of its colour next to every plotted signal in the list (and the plot it is in)."""
+        t = current_theme()
+        colors: dict[str, str] = {}
+        for idx, (_run, shown) in enumerate(keys):
+            style = self.project.styles.get(shown)
+            colors.setdefault(shown, style.color if style and style.color else t.series[idx % len(t.series)])
+        self.signals.blockSignals(True)
+        for i in range(self.signals.count()):
+            item = self.signals.item(i)
+            color = colors.get(item.text())
+            if color is None:
+                item.setIcon(QIcon())
+                continue
+            pix = QPixmap(12, 12)
+            pix.fill(QColor(color))
+            item.setIcon(QIcon(pix))
+        self.signals.blockSignals(False)
 
     def _x_unit(self, name: str) -> str:
         for run in self.checked_runs():
@@ -1320,7 +1472,9 @@ class DataInspector(QWidget):
         return pg.mkPen(color, width=width, style=PENS.get(style, Qt.PenStyle.DashLine))
 
     def _draw_line(self, item: pg.PlotItem, line: RefLine, t: Theme, label: bool = True) -> None:
-        text = (line.label + ": " if line.label else "") + ("{value:.4g}" if not line.vertical else "{value:.4g} s")
+        text = (_literal(line.label) + ": " if line.label else "") + (
+            "{value:.4g}" if not line.vertical else "{value:.4g} s"
+        )
         color = line.color or t.warning
         inf = pg.InfiniteLine(line.value, angle=90 if line.vertical else 0, movable=True,
                               pen=self._pen(color, line.style, line.width),
@@ -1340,11 +1494,16 @@ class DataInspector(QWidget):
                     other.blockSignals(False)
 
         inf.sigPositionChanged.connect(lambda _l: moving())
-        inf.sigPositionChangeFinished.connect(lambda _l: self.projectChanged.emit())
+        inf.sigPositionChangeFinished.connect(lambda _l: self._moved())
         inf.mouseDoubleClickEvent = lambda _ev, ref=line, k=item.vb.index: self.line_dialog(
             ref.vertical, plot=k, line=ref
         )
         item.addItem(inf, ignoreBounds=True)
+
+    def _moved(self) -> None:
+        """A line or a zone was dragged: one undo step."""
+        self.snapshot()
+        self.projectChanged.emit()
 
     def _draw_zone(self, item: pg.PlotItem, zone: Zone, t: Theme, label: bool = True) -> None:
         color = QColor(zone.color or t.accent)
@@ -1359,7 +1518,7 @@ class DataInspector(QWidget):
         region.setZValue(-10)
         if zone.label and label:
             # inside the zone: right of its start (a time), or above its bottom at the right end (values)
-            pg.InfLineLabel(region.lines[0], zone.label, position=0.96 if zone.vertical else 0.97,
+            pg.InfLineLabel(region.lines[0], _literal(zone.label), position=0.96 if zone.vertical else 0.97,
                             anchors=[(0, 0), (0, 0)] if zone.vertical else [(1, 1), (1, 1)],
                             color=color.name())  # fmt: skip
         copies = self._drawn.setdefault(id(zone), [])
@@ -1374,7 +1533,7 @@ class DataInspector(QWidget):
                     other.blockSignals(False)
 
         region.sigRegionChanged.connect(lambda _r: moving())
-        region.sigRegionChangeFinished.connect(lambda _r: self.projectChanged.emit())
+        region.sigRegionChangeFinished.connect(lambda _r: self._moved())
         region.mouseDoubleClickEvent = lambda _ev, ref=zone, k=item.vb.index: self.zone_dialog(
             ref.vertical, plot=k, zone=ref
         )
@@ -1618,6 +1777,11 @@ class DataInspector(QWidget):
             return
         if missing:
             QMessageBox.warning(self, "Open project", "These files could not be read:\n" + "\n".join(missing))
+
+
+def _literal(text: str) -> str:
+    """A text shown as it is by pyqtgraph's labels (which are format strings: ``{Speed} > 50`` would fail)."""
+    return text.replace("{", "{{").replace("}", "}}")
 
 
 def _same_file(a: str, b: str) -> bool:

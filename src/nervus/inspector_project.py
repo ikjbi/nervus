@@ -555,3 +555,16 @@ _CMP: dict[type[ast.cmpop], Callable[[Any, Any], Any]] = {
     ast.Lt: np.less, ast.LtE: np.less_equal, ast.Gt: np.greater, ast.GtE: np.greater_equal, ast.Eq: np.equal,
     ast.NotEq: np.not_equal,
 }  # fmt: skip
+
+
+def stretches(t: np.ndarray, condition: np.ndarray, min_duration: float = 0.0) -> list[tuple[float, float]]:
+    """The stretches of time in which *condition* (an array of 1/0, True/False; NaN counts as false) holds, as
+    (start, end) pairs, leaving out those shorter than *min_duration* seconds: ``{Speed} > 50`` gives the times
+    the car was faster than 50 km/h."""
+    t = np.asarray(t, dtype=float)
+    on = np.nan_to_num(np.asarray(condition, dtype=float)) != 0
+    if not len(t) or not on.any():
+        return []
+    edges = np.diff(np.concatenate(([0], on.astype(np.int8), [0])))
+    starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1) - 1
+    return [(float(t[a]), float(t[b])) for a, b in zip(starts, ends, strict=True) if t[b] - t[a] >= min_duration]

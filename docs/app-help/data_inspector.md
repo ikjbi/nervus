@@ -12,7 +12,8 @@ The **Runs** list keeps the last 20 runs: every simulation, every test result an
 runs to show them. *Load…* reads a saved result (`.nervres`), an MDF4 measurement (`.mf4`) or a
 [vehicle log](obd.md#logs-from-scanner-apps-and-can-loggers) (CSV, `.asc`, `.blf`, `.trc`, `.log`). Two files
 with the same name get the labels `drive.csv` and `drive.csv (2)`. *Save run…* writes the last ticked run as
-`.nervres` (a baseline for test cases); *Export…* writes it as CSV, MATLAB `.mat` or MDF4.
+`.nervres` (a baseline for test cases); *Export…* writes it as CSV, MATLAB `.mat` or MDF4. You can also drop
+logs, results and projects on the window.
 
 The **Signals** list shows the signals of the ticked runs. Tick a signal to plot it.
 
@@ -22,7 +23,8 @@ The **Signals** list shows the signals of the ticked runs. Tick a signal to plot
   with *motor* in its name.
 - **Right-click** a signal to move it to another plot, hide it, rename it, change its style, or draw the active
   plot against it (an x-y plot).
-- The tooltip of a signal shows its unit, and its name in the file if you renamed it.
+- A plotted signal has a square of its colour next to it. The tooltip of a signal shows its unit, and its name
+  in the file if you renamed it.
 
 A log shows what was logged, and nothing else. Scanner apps read the values one after the other, and some only
 now and then: a value is drawn where it was logged, and a gap is left where it was not (before its first and
@@ -87,13 +89,26 @@ Drag a line or the edges of a zone to move it; one shown in every plot moves in 
 change it. **Settings…** lists the lines, zones and notes of the active plot (and those of every plot) in a
 table, to edit their positions, texts and looks, or remove them.
 
+## Finding where something happens
+
+**Find…** lists the stretches of time in which a condition holds, in a run: `{Vehicle speed} > 50`,
+`{Coolant} < 70`, or both, `({Vehicle speed} > 50) * ({Engine RPM} < 2000)` (`*` is *and*, `+` is *or*), at
+least a given duration long. Double-click one to zoom to it; *Highlight all as zones* marks them all in every
+plot. The conditions are written like [computed signals](#computed-signals).
+
+## Undo
+
+**↶** and **↷** (⌘Z and ⇧⌘Z, Ctrl+Z and Ctrl+Y) undo and redo changes to the plots, lines, zones, notes,
+names, styles and computed signals (not zooming: use **Fit**).
+
 ## Cursors and statistics
 
 - **Cursor** shows a vertical cursor (A). Drag it: under the plots, Nervus lists the value of every plotted
   signal at that time, with its unit.
 - **Cursor B** adds a second cursor: Δt between them, and the difference of every signal.
 - **Statistics** shows a table of every plotted signal: its value at A and at B, B − A, and its minimum,
-  maximum, mean and standard deviation between the cursors (or, without them, in the time you see).
+  maximum, mean and standard deviation between the cursors (or, without them, in the time you see). Right-click
+  it ▸ *Copy* (or ⌘C / Ctrl+C) to paste it into a spreadsheet.
 
 ## Plot settings
 

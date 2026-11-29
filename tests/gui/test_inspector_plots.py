@@ -340,3 +340,59 @@ def test_settings_dialog_after_the_plots_changed(insp) -> None:  # type: ignore[
     insp.tool_buttons["one"].click()  # plot 2 is gone meanwhile
     dlg.accept()
     assert [p.title for p in insp.project.plots] == [""]  # nothing written into another plot
+
+
+def test_undo_redo(insp) -> None:  # type: ignore[no-untyped-def]
+    insp.plot_signals([["Motor RPM"], ["Fordonshastighet"]])
+    insp.add_line(False, 1500, "limit", plot=0)
+    insp.tool_buttons["unit"].click()
+    insp.rename_signal("Fordonshastighet", "Speed")
+    assert insp.tool_buttons["undo"].isEnabled() and not insp.tool_buttons["redo"].isEnabled()
+    insp.undo()  # the name
+    assert "Fordonshastighet" in insp.visible_signals() and "Speed" not in insp.visible_signals()
+    insp.undo()  # By unit
+    insp.undo()  # the line
+    assert not insp.project.plots[0].lines and [p.signals for p in insp.project.plots] == [["Motor RPM"],
+                                                                                          ["Fordonshastighet"]]  # fmt: skip
+    insp.redo()
+    assert insp.project.plots[0].lines[0].label == "limit"
+    insp.add_zone(True, 0.2, 0.4)  # a new change: nothing left to redo
+    assert not insp.tool_buttons["redo"].isEnabled()
+
+
+def test_find_stretches_and_highlight(insp) -> None:  # type: ignore[no-untyped-def]
+    insp.plot_signals([["Fordonshastighet"]])
+    dlg = insp.find_dialog()
+    dlg.condition.setText("{Fordonshastighet} >= 20")
+    assert dlg.found == [(1.0, 1.5)] and dlg.table.rowCount() == 1 and "0.5 s" in dlg.note.text()
+    dlg.min_duration.setValue(1.0)
+    assert dlg.found == []
+    dlg.min_duration.setValue(0.0)
+    dlg.condition.setText("{nothing} > 1")
+    assert "no signal" in dlg.note.text() and not dlg.highlight_button.isEnabled()
+    dlg.condition.setText("{Fordonshastighet} > 5")
+    dlg.highlight()
+    assert [(z.start, z.end, z.label) for z in insp.project.zones] == [(0.5, 1.5, "{Fordonshastighet} > 5")]
+    dlg.zoom_to(0)
+    assert insp.plot.vb.viewRange()[0] == pytest.approx((-0.5, 2.5))
+
+
+def test_swatches_copy_and_drop(insp, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
+    from PySide6.QtGui import QDropEvent
+    from PySide6.QtWidgets import QApplication
+
+    _check(insp, "Motor RPM")
+    rpm = insp.signals.findItems("Motor RPM", Qt.MatchFlag.MatchExactly)[0]
+    other = insp.signals.findItems("Fordonshastighet", Qt.MatchFlag.MatchExactly)[0]
+    assert not rpm.icon().isNull() and other.icon().isNull()
+    insp.set_cursor(True)
+    text = insp.copy_stats()
+    assert text.splitlines()[0].startswith("Signal\tUnit") and QApplication.clipboard().text() == text
+    log = tmp_path / "dropped.csv"
+    log.write_text(LOG, encoding="utf-8")
+    mime = QMimeData()
+    mime.setUrls([QUrl.fromLocalFile(str(log))])
+    insp.dropEvent(QDropEvent(QPointF(10, 10), Qt.DropAction.CopyAction, mime, Qt.MouseButton.LeftButton,
+                              Qt.KeyboardModifier.NoModifier))  # fmt: skip
+    assert insp.sim.runs[-1].label == "dropped.csv"

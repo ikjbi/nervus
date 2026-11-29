@@ -2,15 +2,18 @@
   "created_at": "2026-11-29T20:04:50+00:00",
   "files": {
     "src/nervus/gui/views/data_inspector.py": {
-      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "commit": "b2e740d68171d1ff2ded1eb7f0a60cc49971e301",
       "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
           "name": "DataInspector._draw_line",
+          "note": ""
+        },
+        {
+          "name": "DataInspector._restore",
           "note": ""
         },
         {
@@ -43,6 +46,10 @@
         },
         {
           "name": "DataInspector.cursor_values",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.dropEvent",
           "note": ""
         },
         {
@@ -82,30 +89,45 @@
           "note": ""
         },
         {
+          "name": "DataInspector.snapshot",
+          "note": ""
+        },
+        {
           "name": "PlotSettingsDialog.accept",
           "note": "stale index"
         },
         {
           "name": "_PlotArea.wheelEvent",
           "note": ""
+        },
+        {
+          "name": "_literal",
+          "note": ""
         }
       ],
-      "hash": "2fccf2e252d4f9aa9b2cdfb3ea2321423467bb30",
-      "mode": "full",
-      "review_count": 2,
-      "reviewed_at": "2026-11-29T20:57:55+00:00",
-      "summary": "Rewritten: reused plot items, wheel/zoom handling, lines/zones/notes, cursors+stats, xy, derived, export."
+      "hash": "1903d8cae0b54cdc727f8c75ea8c1ae2070535e1",
+      "mode": "diff",
+      "review_count": 3,
+      "reviewed_at": "2026-11-29T21:14:02+00:00",
+      "summary": "undo/redo snapshots, find, swatches, copy, drop; label braces escaped."
     },
     "src/nervus/gui/views/inspector_dialogs.py": {
-      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "commit": "b2e740d68171d1ff2ded1eb7f0a60cc49971e301",
       "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
           "name": "DerivedDialog.check",
+          "note": ""
+        },
+        {
+          "name": "FindDialog.highlight",
+          "note": ""
+        },
+        {
+          "name": "FindDialog.search",
           "note": ""
         },
         {
@@ -121,11 +143,11 @@
           "note": ""
         }
       ],
-      "hash": "a562f1366abefbec067ffd3357b0944a48d0d061",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T20:57:55+00:00",
-      "summary": "New: line, zone, style, derived, rename and plot settings dialogs."
+      "hash": "6efa29a2d77d3822238da0673948e3df68229765",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-11-29T21:14:02+00:00",
+      "summary": "FindDialog."
     },
     "src/nervus/gui/views/obd_dialog.py": {
       "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
@@ -207,11 +229,10 @@
       "summary": "Background connect, closing links, interrupted recordings kept."
     },
     "src/nervus/inspector_project.py": {
-      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "commit": "b2e740d68171d1ff2ded1eb7f0a60cc49971e301",
       "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -277,13 +298,17 @@
         {
           "name": "replace_names",
           "note": ""
+        },
+        {
+          "name": "stretches",
+          "note": ""
         }
       ],
-      "hash": "85146478c8139b04d2e3d8327b85694ca70e7624",
-      "mode": "full",
-      "review_count": 2,
-      "reviewed_at": "2026-11-29T20:57:55+00:00",
-      "summary": "Rewritten: shared lines/zones, notes, styles, derived signals with a safe evaluator, v1 migration."
+      "hash": "8f13d33b9fe1b5e866f5c9c22fd85fabb95573c0",
+      "mode": "diff",
+      "review_count": 3,
+      "reviewed_at": "2026-11-29T21:14:02+00:00",
+      "summary": "stretches()."
     },
     "src/nervus/logs.py": {
       "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
@@ -808,7 +833,18 @@
         "performance"
       ],
       "scope": "fixes for F-0001..F-0011 and the Data Inspector rework"
+    },
+    {
+      "commit": "b2e740d68171d1ff2ded1eb7f0a60cc49971e301",
+      "date": "2026-11-29T21:14:02+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "own changes: undo, find, swatches, drop"
     }
   ],
-  "updated_at": "2026-11-29T20:57:55+00:00"
+  "updated_at": "2026-11-29T21:14:02+00:00"
 }
