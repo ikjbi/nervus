@@ -5963,7 +5963,9 @@ uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </sp
 <li><strong>Seed and key</strong>: write a file <code>key.py</code> with <code>def key(seed): return bytes(b ^ 0x5A for b in seed)</code>, choose it
    with <strong>Seed &amp; key…</strong>, and connect again; the virtual ECU then protects calibration as a production ECU does
    (see <a href="../calibration/#connect">Measurement and calibration</a>).</li>
-<li><strong>Diagnostics</strong>: the trouble codes of an ECU are read with UDS: <a href="../uds/">Diagnostics over UDS</a>.</li>
+<li><strong>Flash it</strong>: open <strong>Tools ▸ Diagnostics (UDS)…</strong>, choose the simulated ECU, <strong>Connect</strong>, and on the
+   <strong>Flash</strong> tab program <code>examples/data/ecu_tuned.s19</code>: the tuned calibration goes into the ECU's flash through
+   its bootloader, as on a bench (<a href="../uds/#flashing">Flashing</a>).</li>
 </ol>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p>Next in this topic: <a href="../tutorial_obd_diagnostics/">On-board diagnostics and trouble codes</a>. Or pick another one from the <a href="../tutorials/">tutorial overview</a>.</p>
