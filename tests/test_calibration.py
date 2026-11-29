@@ -19,6 +19,7 @@ from nervus.xcp import (
     XcpError,
     XcpMaster,
     XcpServer,
+    _IpTransport,
     serve_udp,
 )  # fmt: skip
 
@@ -205,3 +206,46 @@ def test_virtual_ecu() -> None:
         m.stop_daq()
     finally:
         ecu.stop()
+
+
+def test_record_layout_items_that_nervus_does_not_use_still_take_room() -> None:
+    """An identification word, a source address and a reserved byte before the axis and the values: the offsets
+    of the axis points and the values must count them (they used to be left out, so the values were read from
+    the wrong bytes, and a write changed the wrong ones)."""
+    a2l = parse_a2l(A2L.replace(
+        "RL_CURVE NO_AXIS_PTS_X 1 UBYTE AXIS_PTS_X 2 FLOAT32_IEEE INDEX_INCR DIRECT\n    FNC_VALUES 3 SWORD",
+        "RL_CURVE IDENTIFICATION 1 UWORD SRC_ADDR_X 2 ULONG NO_AXIS_PTS_X 3 UBYTE RESERVED 4 BYTE\n"
+        "    AXIS_PTS_X 5 FLOAT32_IEEE INDEX_INCR DIRECT FNC_VALUES 6 SWORD"))  # fmt: skip
+    curve = a2l.characteristics["fan_curve"]
+    raw = bytearray(64)
+    struct.pack_into(">H", raw, 0, 0xBEEF)  # identification
+    struct.pack_into(">I", raw, 4, 0x12345678)  # source address (aligned to 4)
+    raw[8] = 3  # number of axis points
+    raw[9] = 0xAA  # reserved
+    struct.pack_into(">3f", raw, 12, -10.0, 60.0, 100.0)  # the axis (aligned to 4)
+    struct.pack_into(">3h", raw, 24, 0, 50, -100)  # the values right after the 3 points in use
+    got = curve.decode(bytes(raw), a2l)
+    assert got["axes"] == [[-10.0, 60.0, 100.0]] and got["values"] == [0, 50, -100]
+    new = curve.encode([1, 2, 3], a2l, bytes(raw))
+    assert struct.unpack_from(">3h", new, 24) == (1, 2, 3) and new[:24] == bytes(raw[:24])
+
+
+def test_daq_time_stamps_keep_going_after_71_minutes_and_events_are_not_answers() -> None:
+    mem = bytearray(16)
+    server = XcpServer(
+        Memory([Region(0, 16, lambda: bytes(mem), lambda o, d: mem.__setitem__(slice(o, o + len(d)), d))])
+    )
+    link = DirectTransport(server)
+    master = XcpMaster(link)
+    master.connect()
+    master.start_daq([DaqSignal("x", 0, 1, lambda b: float(b[0]))])
+    times = []
+    for ts in (4294.0, 4294.9, 0.5, 1.5):  # the 32-bit microsecond counter starts again at 0 after 4294.97 s
+        mem[0] = int(ts) % 256
+        link.event(0, ts)
+        times += [t for t, _v in master.read_daq()["x"]]
+    assert times == pytest.approx([4294.0, 4294.9, 4295.467296, 4296.467296])
+
+    ip = _IpTransport()  # a slave's event (0xFD) and a DAQ packet arrive before the answer to a command
+    assert ip._sort([bytes([0xFD, 0x07]), bytes([0x00, 1, 2]), bytes([0xFF, 0x00])]) == bytes([0xFF, 0x00])
+    assert list(ip.events) == [bytes([0xFD, 0x07])] and len(ip.dtos) == 1

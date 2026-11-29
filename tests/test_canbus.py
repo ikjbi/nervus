@@ -226,3 +226,36 @@ def test_real_hardware_through_python_can() -> None:
     finally:
         other.shutdown()
         bus("can0").disconnect_hardware()
+
+
+def test_extended_identifiers_reach_hardware_and_logs(tmp_path: Path) -> None:
+    """J1939 and other 29-bit frames: longer on the wire, sent as extended frames to real interfaces, and marked
+    as extended in ASC and BLF logs (they used to go out as 11-bit frames)."""
+    can = pytest.importorskip("can")
+    assert frame_bits(0x18FEF100, bytes([0x55] * 8)) - frame_bits(0x100, bytes([0x55] * 8)) in range(18, 26)
+    b = CanBus("ext")
+    b.hardware = can.Bus(interface="virtual", channel="ext-test")
+    listener = can.Bus(interface="virtual", channel="ext-test")
+    try:
+        b.send(0.0, 0x18FEF100, bytes(8))
+        b.send(0.0, 0x100, bytes(8))
+        msgs = [listener.recv(1.0), listener.recv(1.0)]
+        assert [(m.arbitration_id, m.is_extended_id) for m in msgs] == [(0x18FEF100, True), (0x100, False)]
+        b.receive(0.01, 0x100)
+        asc = list(can.ASCReader(str(b.write_asc(tmp_path / "t.asc"))))
+        blf = list(can.BLFReader(str(b.write_blf(tmp_path / "t.blf"))))
+        for log in (asc, blf):
+            assert sorted((m.arbitration_id, m.is_extended_id) for m in log) == [(0x100, False), (0x18FEF100, True)]
+    finally:
+        b.hardware.shutdown()
+        listener.shutdown()
+
+
+def test_a_gateway_query_looks_only_at_recent_frames() -> None:
+    b = CanBus("gw")
+    for k in range(3000):
+        b.send(k * 0.001, 0x100 + k % 3, bytes(8))
+    b.receive(3.0, 0x100)
+    late = b.delivered_between(2.5, 3.0)
+    assert len(late) == 500 and all(2.5 < f.end <= 3.0 for f in late)
+    assert [f.end for f in late] == sorted(f.end for f in late)

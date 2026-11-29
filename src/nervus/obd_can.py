@@ -110,12 +110,28 @@ class CanObd:
         self.supported: set[int] = set()
 
     def request(self, service: bytes) -> bytes | None:
-        """Send one OBD request (e.g. ``b"\\x01\\x0c"``) and return the engine ECU's reply bytes, or ``None``."""
+        """Send one OBD request (e.g. ``b"\\x01\\x0c"``) and return the engine ECU's reply bytes, or ``None``.
+        A late answer to an earlier request is never taken for this one: frames waiting on the bus are dropped
+        first, and an answer must repeat the PID that was asked for (modes 01, 02 and 09)."""
+        while self.bus.recv(timeout=0.0) is not None:
+            pass
         self.bus.send(_message(FUNCTIONAL_ID, segment(bytes(service))[0]))
-        reply = _receive(self.bus, ECU_RESPONSE_ID, ECU_REQUEST_ID, self.timeout)
-        if reply is None or reply[0] != service[0] + 0x40:
-            return None
-        return reply
+        deadline = time.monotonic() + self.timeout
+        while (left := deadline - time.monotonic()) > 0:
+            reply = _receive(self.bus, ECU_RESPONSE_ID, ECU_REQUEST_ID, left)
+            if reply is None:
+                return None
+            if (
+                reply
+                and reply[0] == service[0] + 0x40
+                and (
+                    service[0] not in (0x01, 0x02, 0x09)
+                    or len(service) < 2
+                    or (len(reply) > 1 and reply[1] == service[1])
+                )
+            ):
+                return reply
+        return None
 
     def initialize(self) -> set[int]:
         self.supported = set()
@@ -194,7 +210,7 @@ def serve_can(
             if msg is None or msg.arbitration_id not in (FUNCTIONAL_ID, ECU_REQUEST_ID):
                 continue
             data = bytes(msg.data)
-            if data[0] >> 4 != 0:
+            if not data or data[0] >> 4 != 0:
                 continue  # only single-frame requests (all OBD requests fit in one frame)
             reply = sim.request(data[1 : 1 + (data[0] & 0xF)])
             if reply is not None:

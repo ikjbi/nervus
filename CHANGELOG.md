@@ -43,6 +43,17 @@ All notable changes to this project are documented here. The format follows
   project uses its own files; the *Settings* dialog no longer writes into another plot when the plots changed
   meanwhile.
 - Car Scanner's vertical CSV: a drive past midnight keeps counting on (the time no longer jumps back).
+- A2L files: record layouts with items Nervus does not use (IDENTIFICATION, SRC_ADDR, RIP_ADDR, OFFSET,
+  RESERVED, AXIS_RESCALE) are laid out right; before, the axis points and values of such a curve or map were
+  read from the wrong bytes, and a calibration write changed the wrong ones.
+- XCP: DAQ time stamps keep counting after 71.6 minutes (the 32-bit microsecond counter wraps) and follow the
+  ECU's byte order; an event or service packet from the ECU is no longer taken as the answer to a command; a
+  slave asked for more than 252 DAQ packets answers with an error instead of failing.
+- CAN: extended (29-bit, J1939) identifiers are sent as extended frames to real interfaces and marked so in ASC
+  and BLF logs, and their frames take their real time on the simulated bus; models with a CAN Gateway or an XCP
+  Slave block no longer get slower the longer they run.
+- OBD-II over CAN: a late answer is no longer read as the answer to the next request (an engine-speed byte shown
+  as vehicle speed).
 
 ## [0.3.1] - 2026-11-29
 

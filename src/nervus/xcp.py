@@ -299,6 +299,8 @@ class XcpServer:
             k = u16(2)
             dl = self.daq[k]
             dl.first_pid = sum(len(x.odts) for x in self.daq[:k])
+            if dl.first_pid + len(dl.odts) > 0xFC:  # packet identifiers 0xFC..0xFF are the answers' codes
+                return bytes([ERR, ERR_MEMORY_OVERFLOW])
             if req[1] == 0:
                 dl.running = dl.selected = False
             elif req[1] == 1:
@@ -417,16 +419,14 @@ class CanTransport:
         self.bus, self.request_id, self.response_id, self.fd = bus, request_id, response_id, fd
         self.extended = request_id > 0x7FF if extended is None else extended
         self.dtos: deque[tuple[float, bytes]] = deque()
+        self.events: deque[bytes] = deque(maxlen=100)
 
     def _keep(self, msg: Any) -> bytes | None:
-        """An answer (first byte 0xFF/0xFE/0xFD/0xFC); DAQ packets go to the DTO queue."""
+        """An answer (first byte 0xFF or 0xFE); DAQ packets go to the DTO queue, events (0xFD) and service
+        requests (0xFC) of the slave to :attr:`events`."""
         if msg is None or msg.arbitration_id != self.response_id:
             return None
-        data = bytes(msg.data)
-        if data and data[0] < 0xFC:
-            self.dtos.append((float(msg.timestamp or time.monotonic()), data))
-            return None
-        return data
+        return _sort_packet(bytes(msg.data), float(msg.timestamp or time.monotonic()), self.dtos, self.events)
 
     def request(self, frame: bytes, timeout: float) -> bytes | None:
         import can
@@ -459,12 +459,28 @@ class CanTransport:
 _NOTHING = object()
 
 
+def _sort_packet(data: bytes, arrival: float, dtos: deque[tuple[float, bytes]], events: deque[bytes]) -> bytes | None:
+    """A packet from the slave: the answer to a command (0xFF, 0xFE) is returned; a DAQ packet (PID < 0xFC) goes
+    to *dtos*; an event (0xFD, such as EV_SESSION_TERMINATED) or a service request (0xFC) goes to *events*, so it
+    is never taken as the answer to the command that is waiting."""
+    if not data:
+        return None
+    if data[0] < 0xFC:
+        dtos.append((arrival, data))
+        return None
+    if data[0] in (0xFD, 0xFC):
+        events.append(data)
+        return None
+    return data
+
+
 class _IpTransport:
     """XCP on Ethernet: every packet has a header of its length and a counter (2 bytes each, Intel)."""
 
     def __init__(self) -> None:
         self.counter = 0
         self.dtos: deque[tuple[float, bytes]] = deque()
+        self.events: deque[bytes] = deque(maxlen=100)
 
     def _frame(self, packet: bytes) -> bytes:
         self.counter = (self.counter + 1) & 0xFFFF
@@ -482,10 +498,9 @@ class _IpTransport:
     def _sort(self, packets: list[bytes]) -> bytes | None:
         answer = None
         for p in packets:
-            if p and p[0] < 0xFC:
-                self.dtos.append((time.monotonic(), p))
-            elif answer is None:
-                answer = p
+            a = _sort_packet(p, time.monotonic(), self.dtos, self.events)
+            if a is not None and answer is None:
+                answer = a
         return answer
 
     def receive(self, timeout: float) -> list[tuple[float, bytes]]:
@@ -611,6 +626,8 @@ class XcpMaster:
         self.max_dto = MAX_CTO
         self._daq: dict[int, tuple[bool, list[DaqSignal]]] = {}
         """PID -> (time stamp in the packet, signals in the ODT)."""
+        self._ts_raw: int | None = None
+        self._ts_wraps = 0
 
     def _cmd(self, frame: bytes) -> bytes:
         answer = self.transport.request(bytes(frame), self.timeout)
@@ -708,6 +725,7 @@ class XcpMaster:
         self._cmd(bytes([SET_DAQ_LIST_MODE, mode]) + self._u16(0) + self._u16(event) + bytes([prescaler, 0]))
         first = self._cmd(bytes([START_STOP_DAQ_LIST, 2]) + self._u16(0))[1]
         self._daq = {first + k: (timestamps and k == 0, odt) for k, odt in enumerate(odts)}
+        self._ts_raw, self._ts_wraps = None, 0
         self._cmd(bytes([START_STOP_SYNCH, 1]))
 
     def stop_daq(self) -> None:
@@ -734,19 +752,27 @@ class XcpMaster:
             return out
         last_ts = None
         for arrival, packet in receive(timeout):
-            entry = self._daq.get(packet[0])
+            entry = self._daq.get(packet[0]) if packet else None
             if entry is None:
                 continue
             has_ts, sigs = entry
             k = 1
             if has_ts:
-                last_ts = int.from_bytes(packet[1:5], "little") / 1e6
+                last_ts = self._timestamp(int.from_bytes(packet[1:5], self.byte_order))
                 k = 5
             t = last_ts if last_ts is not None else arrival
             for s in sigs:
                 out.setdefault(s.name, []).append((t, s.decode(packet[k : k + s.size])))
                 k += s.size
         return out
+
+    def _timestamp(self, raw: int) -> float:
+        """Seconds from the slave's 32-bit time stamp in microseconds, which starts again at 0 every 71.6
+        minutes: counted on, so a long measurement keeps going forward."""
+        if self._ts_raw is not None and raw < self._ts_raw and self._ts_raw - raw > 0x80000000:
+            self._ts_wraps += 1
+        self._ts_raw = raw
+        return (raw + self._ts_wraps * 0x100000000) / 1e6
 
     def _format(self, datatype: str) -> str:
         """The struct format of an A2L data type in the slave's byte order."""

@@ -265,7 +265,7 @@ class Characteristic:
         rl = a2l.record_layout(self.deposit)
         out, offset = [], 0
         axes_letters = "XYZ45"
-        for _pos, key, dtype, _rest in sorted(rl.items):
+        for _pos, key, dtype, _rest in sorted(rl.items, key=lambda it: it[0]):
             if key == "FNC_VALUES":
                 n = 1
                 for c in self.shape(a2l, counts):
@@ -275,8 +275,12 @@ class Characteristic:
             elif key.startswith("AXIS_PTS_"):
                 k = axes_letters.index(key[-1])
                 n = counts[k] if k < len(counts) else 0
+            elif key.startswith("AXIS_RESCALE_"):
+                n = 2 * int(_rest[0]) if _rest and _rest[0].isdigit() else 0  # pairs of rescale points
+            elif dtype not in DATATYPES:
+                continue
             else:
-                continue  # SRC_ADDR, RIP, IDENTIFICATION, ...: not used here
+                n = 1  # IDENTIFICATION, SRC_ADDR_x, RIP_ADDR_x, OFFSET_x, RESERVED, ...: not used, but take room
             size = struct.calcsize(DATATYPES[dtype])
             align = a2l.alignment(dtype, rl)
             offset = (offset + align - 1) // align * align
@@ -505,6 +509,17 @@ class A2lFile:
                    for s in self.memory_segments)  # fmt: skip
 
 
+_LAYOUT_ITEMS = {
+    # keyword (axis letter removed) -> number of tokens after position and data type
+    "FNC_VALUES": 2, "AXIS_PTS_": 2, "NO_AXIS_PTS_": 0, "IDENTIFICATION": 0, "SRC_ADDR_": 0, "RIP_ADDR_": 0,
+    "RIP_ADDR_W": 0, "SHIFT_OP_": 0, "OFFSET_": 0, "DIST_OP_": 0, "NO_RESCALE_": 0, "AXIS_RESCALE_": 3,
+    "RESERVED": 0,
+}  # fmt: skip
+"""The positioned items of a RECORD_LAYOUT. Every one takes room in the record, so all are counted when the
+offsets of the function values and axis points are worked out, also those Nervus does not use."""
+_RESERVED_SIZES = {"BYTE": "UBYTE", "WORD": "UWORD", "LONG": "ULONG"}
+
+
 def _int_range(code: str) -> tuple[int, int]:
     bits = struct.calcsize(code) * 8
     return (-(1 << (bits - 1)), (1 << (bits - 1)) - 1) if code.islower() else (0, (1 << bits) - 1)
@@ -580,10 +595,11 @@ def parse_a2l(text: str) -> A2lFile:
         k = 1
         while k < len(a):
             key = a[k]
-            if key in ("FNC_VALUES", "AXIS_PTS_X", "AXIS_PTS_Y", "AXIS_PTS_Z", "NO_AXIS_PTS_X", "NO_AXIS_PTS_Y",
-                       "NO_AXIS_PTS_Z") and k + 2 < len(a):  # fmt: skip
-                extra = 2 if key.startswith(("FNC", "AXIS_PTS")) else 0
-                rl.items.append((_int(a[k + 1]), key, a[k + 2], a[k + 3 : k + 3 + extra]))
+            extra = _LAYOUT_ITEMS.get(key.rstrip("XYZ45") if key[-1:] in "XYZ45" and key not in _LAYOUT_ITEMS
+                                      else key)  # fmt: skip
+            if extra is not None and k + 2 < len(a) and re.fullmatch(r"\d+", a[k + 1]):
+                dtype = _RESERVED_SIZES.get(a[k + 2], a[k + 2]) if key == "RESERVED" else a[k + 2]
+                rl.items.append((_int(a[k + 1]), key, dtype, a[k + 3 : k + 3 + extra]))
                 k += 3 + extra
             elif key == "STATIC_RECORD_LAYOUT":
                 rl.static = True

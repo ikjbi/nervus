@@ -1,6 +1,170 @@
 {
   "created_at": "2026-11-29T20:04:50+00:00",
   "files": {
+    "src/nervus/a2l.py": {
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "AxisPts.decode",
+          "note": ""
+        },
+        {
+          "name": "Characteristic._layout",
+          "note": ""
+        },
+        {
+          "name": "Characteristic.decode",
+          "note": ""
+        },
+        {
+          "name": "Characteristic.encode",
+          "note": ""
+        },
+        {
+          "name": "CompuMethod.to_physical",
+          "note": ""
+        },
+        {
+          "name": "CompuMethod.to_raw",
+          "note": ""
+        },
+        {
+          "name": "parse",
+          "note": ""
+        },
+        {
+          "name": "parse_a2l",
+          "note": ""
+        }
+      ],
+      "hash": "4b3353b6a5660eb0e35a4ab30869dc2aa6f7e529",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T21:19:25+00:00",
+      "summary": "A2L parser and record decoding. Unused record-layout items were not counted in offsets. Fixed."
+    },
+    "src/nervus/can.py": {
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "CanSignal.bits",
+          "note": ""
+        },
+        {
+          "name": "CanSignal.segments",
+          "note": ""
+        },
+        {
+          "name": "dbc_variables",
+          "note": ""
+        },
+        {
+          "name": "pack",
+          "note": ""
+        },
+        {
+          "name": "raw_value",
+          "note": ""
+        },
+        {
+          "name": "unpack",
+          "note": ""
+        }
+      ],
+      "hash": "788b19131206a5d4aa977ef1f7fa6afec58061db",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T21:19:25+00:00",
+      "summary": "DBC loading and bit-exact pack/unpack; no issues found."
+    },
+    "src/nervus/canbus.py": {
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "CanBus._message",
+          "note": ""
+        },
+        {
+          "name": "CanBus._poll_hardware",
+          "note": ""
+        },
+        {
+          "name": "CanBus._run",
+          "note": ""
+        },
+        {
+          "name": "CanBus.delivered_between",
+          "note": ""
+        },
+        {
+          "name": "CanBus.send",
+          "note": ""
+        },
+        {
+          "name": "CanBus.write_asc",
+          "note": ""
+        },
+        {
+          "name": "frame_bits",
+          "note": ""
+        }
+      ],
+      "hash": "63ecb31cd37b112bd84f54b44966421509ff9314",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T21:19:25+00:00",
+      "summary": "Simulated bus. Extended IDs lost to hardware and logs; delivered_between quadratic. Fixed."
+    },
+    "src/nervus/gui/views/calibration.py": {
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "CalibrationWindow._acquire",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow._edited",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow._record",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow._restart_measurement",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.write_value",
+          "note": ""
+        }
+      ],
+      "hash": "bb88845d09a627f0f89bdf881f23c1fd0b2962a5",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T21:19:25+00:00",
+      "summary": "Calibration window: measurement, recording, editing. Relies on xcp/a2l fixes; no separate issue."
+    },
     "src/nervus/gui/views/data_inspector.py": {
       "commit": "b2e740d68171d1ff2ded1eb7f0a60cc49971e301",
       "dirty": true,
@@ -389,6 +553,33 @@
       "reviewed_at": "2026-11-29T20:57:55+00:00",
       "summary": "Midnight unwrap, vectorised columns, position columns, gaps option."
     },
+    "src/nervus/mdf.py": {
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "_channel_index",
+          "note": ""
+        },
+        {
+          "name": "read_mdf",
+          "note": ""
+        },
+        {
+          "name": "write_mdf",
+          "note": ""
+        }
+      ],
+      "hash": "d4303659f0b37a2f1e82e3bfe07ae6723a429b9d",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T21:19:25+00:00",
+      "summary": "MDF4 read/write via asammdf; no issues found."
+    },
     "src/nervus/obd.py": {
       "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
       "dirty": true,
@@ -475,6 +666,40 @@
       "review_count": 2,
       "reviewed_at": "2026-11-29T20:57:55+00:00",
       "summary": "RecordingInterruptedError with partial result; command resync; SerialTransport.discard/close."
+    },
+    "src/nervus/obd_can.py": {
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "CanObd.read",
+          "note": ""
+        },
+        {
+          "name": "CanObd.request",
+          "note": ""
+        },
+        {
+          "name": "_receive",
+          "note": ""
+        },
+        {
+          "name": "segment",
+          "note": ""
+        },
+        {
+          "name": "serve_can",
+          "note": ""
+        }
+      ],
+      "hash": "781c45a6a1867c9d71c4791d32061f46308a1d1d",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-11-29T21:26:31+00:00",
+      "summary": "formatting after the fix"
     },
     "src/nervus/obd_link.py": {
       "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
@@ -616,6 +841,116 @@
       "review_count": 1,
       "reviewed_at": "2026-11-29T20:57:55+00:00",
       "summary": "from_channels gaps option."
+    },
+    "src/nervus/vecu.py": {
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "ProcessMemory",
+          "note": ""
+        },
+        {
+          "name": "VirtualEcu.__init__",
+          "note": ""
+        },
+        {
+          "name": "VirtualEcu.start",
+          "note": ""
+        },
+        {
+          "name": "_Locked.handle",
+          "note": ""
+        }
+      ],
+      "hash": "543aadfd7a2e40c6ff537c1caeedee58c6b72feb",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T21:19:25+00:00",
+      "summary": "Virtual ECU over XCP; no issues found."
+    },
+    "src/nervus/xcp.py": {
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "CanTransport.request",
+          "note": ""
+        },
+        {
+          "name": "TcpTransport",
+          "note": ""
+        },
+        {
+          "name": "UdpTransport",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster._timestamp",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster.download",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster.read_daq",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster.start_daq",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster.upload",
+          "note": ""
+        },
+        {
+          "name": "XcpServer._command",
+          "note": ""
+        },
+        {
+          "name": "XcpServer._daq_command",
+          "note": ""
+        },
+        {
+          "name": "XcpServer.event",
+          "note": ""
+        },
+        {
+          "name": "XcpServer.handle",
+          "note": ""
+        },
+        {
+          "name": "_IpTransport._sort",
+          "note": ""
+        },
+        {
+          "name": "read_a2l",
+          "note": ""
+        },
+        {
+          "name": "serve_can",
+          "note": ""
+        },
+        {
+          "name": "serve_udp",
+          "note": ""
+        }
+      ],
+      "hash": "b7e8c6651bc1f714eae02f608011a15088dc967a",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T21:19:25+00:00",
+      "summary": "XCP slave/master and transports. DAQ time stamps wrapped and ignored byte order; event packets taken as answers; PID overflow. Fixed."
     }
   },
   "findings": [
@@ -805,6 +1140,125 @@
       "suggestion": "Start the loop thread after resolving, or call close() (and loop.close after stop) on every failure path.",
       "title": "Event-loop thread leaks when a BLE device is not found",
       "updated_at": "2026-11-29T20:57:55+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "created_at": "2026-11-29T21:19:25+00:00",
+      "detail": "IDENTIFICATION, SRC_ADDR_x, RIP_ADDR_x, OFFSET_x, RESERVED, AXIS_RESCALE_x take room in the record but were skipped, so axis points and values were read from the wrong bytes, and a calibration write changed the wrong bytes of the ECU's memory.",
+      "file": "src/nervus/a2l.py",
+      "function": "Characteristic._layout",
+      "id": "F-0012",
+      "line": 263,
+      "note": "fixed in the same change, with a regression test",
+      "resolved_at": "2026-11-29T21:19:25+00:00",
+      "severity": "high",
+      "status": "fixed",
+      "suggestion": "Parse every positioned item and count it in the layout.",
+      "title": "Record-layout items Nervus does not use were left out of the offsets",
+      "updated_at": "2026-11-29T21:19:25+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "created_at": "2026-11-29T21:19:25+00:00",
+      "detail": "The 32-bit microsecond time stamp was decoded little-endian always and not unwrapped: a long recording jumped back to 0, and a Motorola ECU's time stamps were garbage.",
+      "file": "src/nervus/xcp.py",
+      "function": "XcpMaster.read_daq",
+      "id": "F-0013",
+      "line": 743,
+      "note": "fixed in the same change, with a regression test",
+      "resolved_at": "2026-11-29T21:19:25+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Decode in byte_order and count wraps.",
+      "title": "DAQ time stamps wrap after 71.6 min and ignore the slave's byte order",
+      "updated_at": "2026-11-29T21:19:25+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "created_at": "2026-11-29T21:19:25+00:00",
+      "detail": "A slave's EV_ packet arriving while a command waited was returned as its answer, and _cmd raised an error for a command that succeeded.",
+      "file": "src/nervus/xcp.py",
+      "function": "CanTransport._keep",
+      "id": "F-0014",
+      "line": 421,
+      "note": "fixed in the same change, with a regression test",
+      "resolved_at": "2026-11-29T21:19:25+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Only 0xFF/0xFE are answers; keep events apart.",
+      "title": "Event (0xFD) and service (0xFC) packets taken as command answers",
+      "updated_at": "2026-11-29T21:19:25+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "created_at": "2026-11-29T21:19:25+00:00",
+      "detail": "is_extended_id=False for every frame to real hardware and in ASC/BLF logs: J1939 frames went out with a wrong identifier, and logs read back as 11-bit frames.",
+      "file": "src/nervus/canbus.py",
+      "function": "CanBus.send",
+      "id": "F-0015",
+      "line": 173,
+      "note": "fixed in the same change, with a regression test",
+      "resolved_at": "2026-11-29T21:19:25+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Carry an extended flag (default: id > 0x7FF) through frames, hardware and logs.",
+      "title": "Extended (29-bit) identifiers sent and logged as standard frames",
+      "updated_at": "2026-11-29T21:19:25+00:00"
+    },
+    {
+      "category": "performance",
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "created_at": "2026-11-29T21:19:25+00:00",
+      "detail": "Sorting the whole trace per call made simulations with a CAN Gateway or XCP Slave block quadratically slower over time.",
+      "file": "src/nervus/canbus.py",
+      "function": "CanBus.delivered_between",
+      "id": "F-0016",
+      "line": 235,
+      "note": "fixed in the same change, with a regression test",
+      "resolved_at": "2026-11-29T21:19:26+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Scan the trace backwards from its end.",
+      "title": "Gateway and XCP-slave blocks scan the whole trace every step",
+      "updated_at": "2026-11-29T21:19:26+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "created_at": "2026-11-29T21:19:25+00:00",
+      "detail": "Only the mode byte was checked, so a late 41 0C (rpm) answer was decoded as vehicle speed (26 km/h instead of 50).",
+      "file": "src/nervus/obd_can.py",
+      "function": "CanObd.request",
+      "id": "F-0017",
+      "line": 112,
+      "note": "fixed in the same change, with a regression test",
+      "resolved_at": "2026-11-29T21:19:26+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Drain waiting frames and check the PID echo.",
+      "title": "A late OBD answer is taken as the answer to the next request",
+      "updated_at": "2026-11-29T21:19:26+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "created_at": "2026-11-29T21:19:25+00:00",
+      "detail": "bytes([OK, first_pid]) raised ValueError for PIDs above 255, which handle() did not catch.",
+      "file": "src/nervus/xcp.py",
+      "function": "XcpServer._daq_command",
+      "id": "F-0018",
+      "line": 301,
+      "note": "fixed in the same change, with a regression test",
+      "resolved_at": "2026-11-29T21:19:26+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Answer ERR_MEMORY_OVERFLOW.",
+      "title": "More than 252 ODTs crash the slave's handler",
+      "updated_at": "2026-11-29T21:19:26+00:00"
     }
   ],
   "project": "nervus",
@@ -844,7 +1298,30 @@
         "bugs"
       ],
       "scope": "own changes: undo, find, swatches, drop"
+    },
+    {
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "date": "2026-11-29T21:19:25+00:00",
+      "files_reviewed": 8,
+      "findings_added": 7,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "batch 2: XCP, A2L, CAN, OBD over CAN, MDF, virtual ECU, Calibration window"
+    },
+    {
+      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "date": "2026-11-29T21:26:31+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "format-only re-record"
     }
   ],
-  "updated_at": "2026-11-29T21:14:02+00:00"
+  "updated_at": "2026-11-29T21:26:31+00:00"
 }

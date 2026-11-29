@@ -137,3 +137,31 @@ def test_simulate_command(capsys) -> None:  # type: ignore[no-untyped-def]
     assert _main(["simulate", str(model), "--fast", "--duration", "2"]) == 0
     out = capsys.readouterr().out
     assert "ELM327 on /dev/" in out and "done" in out
+
+
+def test_obd_over_can_skips_a_late_answer() -> None:
+    """An answer that comes after its time-out (here: an engine-speed answer sent late) must not be read as the
+    answer to the next request (vehicle speed)."""
+    pytest.importorskip("can")
+    import can
+
+    from nervus.obd_can import ECU_RESPONSE_ID, CanObd, _message
+
+    ecu_side = can.Bus(interface="virtual", channel="obd_late")
+    client = CanObd(can.Bus(interface="virtual", channel="obd_late"), timeout=0.3)
+    try:
+        ecu_side.send(_message(ECU_RESPONSE_ID, bytes([4, 0x41, 0x0C, 0x1A, 0xF8])))  # waiting before the request
+        replies = [bytes([4, 0x41, 0x0C, 0x1A, 0xF8]), bytes([3, 0x41, 0x0D, 50])]  # late rpm, then speed
+
+        def answer() -> None:
+            ecu_side.recv(1.0)  # the request
+            for r in replies:
+                ecu_side.send(_message(ECU_RESPONSE_ID, r))
+
+        import threading
+
+        threading.Thread(target=answer, daemon=True).start()
+        assert client.read(PIDS["speed"]) == 50.0
+    finally:
+        client.close()
+        ecu_side.shutdown()

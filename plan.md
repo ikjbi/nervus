@@ -375,7 +375,8 @@ tests/
       notes, two cursors and statistics, Fit, zoom box, wheel scrolls (⌘/Ctrl + wheel or pinch zooms), tall
       scrolling layout, plot order, normalised and log plots, x-y plots (gears, the GPS route), computed signals,
       signal styles, export of the visible data; fast with large logs
-- [x] Code review (`.code-review/`): the OBD links, the logs and the Data Inspector; every finding fixed
+- [x] Code review (`.code-review/`): the OBD links, the logs and the Data Inspector; XCP, A2L, CAN, OBD over CAN,
+      MDF, the virtual ECU and the Calibration window; every finding fixed with a regression test
 
 ## Future – Full ECU tooling (INCA-like): measure, calibrate, flash and diagnose a real ECU
 To look into later: what it takes to handle an ECU completely, as ETAS INCA (or Vector CANape) does, either inside

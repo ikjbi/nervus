@@ -89,12 +89,17 @@ def fd_frame_time(can_id: int, data: bytes, bitrate: float, data_bitrate: float)
     return nominal / bitrate + data_bits / data_bitrate
 
 
-def frame_bits(can_id: int, data: bytes) -> int:
-    """Number of bits of a standard (11-bit) data frame on the wire, including stuff bits and the 3-bit
-    inter-frame space."""
+def frame_bits(can_id: int, data: bytes, extended: bool | None = None) -> int:
+    """Number of bits of a data frame on the wire, including stuff bits and the 3-bit inter-frame space: a
+    standard (11-bit) frame, or an extended (29-bit) one (*extended*; by default for identifiers above 0x7FF)."""
+    extended = can_id > 0x7FF if extended is None else extended
     head = [0]  # SOF
-    head += [(can_id >> (10 - k)) & 1 for k in range(11)]
-    head += [0, 0, 0]  # RTR, IDE, r0
+    if extended:  # base identifier, SRR, IDE, identifier extension, RTR, r1, r0
+        head += [(can_id >> (28 - k)) & 1 for k in range(11)] + [1, 1]
+        head += [(can_id >> (17 - k)) & 1 for k in range(18)] + [0, 0, 0]
+    else:
+        head += [(can_id >> (10 - k)) & 1 for k in range(11)]
+        head += [0, 0, 0]  # RTR, IDE, r0
     n = len(data)
     head += [(n >> (3 - k)) & 1 for k in range(4)]
     for byte in data:
@@ -113,6 +118,7 @@ class _Pending:
     sender: str = field(compare=False, default="")
     sent: float = field(compare=False, default=0.0)
     fd: bool = field(compare=False, default=False)
+    extended: bool = field(compare=False, default=False)
 
 
 @dataclass
@@ -127,6 +133,8 @@ class Frame:
     sender: str = ""
     lost: bool = False
     fd: bool = False
+    extended: bool = False
+    """A 29-bit identifier (J1939 and other extended frames)."""
 
 
 @dataclass
@@ -170,23 +178,26 @@ class CanBus:
 
     # ------------------------------------------------------------------ sending and receiving
 
-    def send(self, t: float, can_id: int, data: bytes, sender: str = "", fd: bool = False) -> None:
-        """Queue a frame at time ``t`` (from a CAN Transmit block)."""
+    def send(self, t: float, can_id: int, data: bytes, sender: str = "", fd: bool = False,
+             extended: bool | None = None) -> None:  # fmt: skip
+        """Queue a frame at time ``t`` (from a CAN Transmit block). *extended*: a 29-bit identifier (by default
+        for identifiers above 0x7FF)."""
         self._touch(t)
         f = self._faults.get(can_id, {})
         if f.get("off"):
             return
+        extended = can_id > 0x7FF if extended is None else extended
         self._seq += 1
         heapq.heappush(
             self._queue,
-            _Pending(t + float(f.get("delay", 0.0)), can_id, self._seq, bytes(data), sender, t, fd or len(data) > 8),
-        )
+            _Pending(t + float(f.get("delay", 0.0)), can_id, self._seq, bytes(data), sender, t, fd or len(data) > 8,
+                     extended),
+        )  # fmt: skip
         if self.hardware is not None:
             import can
 
-            self.hardware.send(
-                can.Message(arbitration_id=can_id, data=bytes(data), is_extended_id=False, is_fd=fd or len(data) > 8)
-            )
+            self.hardware.send(can.Message(arbitration_id=can_id, data=bytes(data), is_extended_id=extended,
+                                           is_fd=fd or len(data) > 8))  # fmt: skip
 
     def _run(self, t: float) -> None:
         """Put frames on the wire until time ``t``: when the bus is idle, the lowest identifier among the
@@ -203,7 +214,7 @@ class CanBus:
             if win.fd:
                 duration = fd_frame_time(win.can_id, win.data, self.bitrate, self.data_bitrate)
             else:
-                duration = frame_bits(win.can_id, win.data) / self.bitrate
+                duration = frame_bits(win.can_id, win.data, win.extended) / self.bitrate
             f = self._faults.get(win.can_id, {})
             lost = bool(f.get("drop")) and _random(self.name, win.seq) < float(f["drop"])
             data = win.data
@@ -212,7 +223,7 @@ class CanBus:
                 flipped = bytearray(data)
                 flipped[bit // 8] ^= 1 << (bit % 8)
                 data = bytes(flipped)
-            frame = Frame(win.can_id, data, win.sent, start, start + duration, win.sender, lost, win.fd)
+            frame = Frame(win.can_id, data, win.sent, start, start + duration, win.sender, lost, win.fd, win.extended)
             self.trace.append(frame)
             if not lost:
                 self._deliver(frame)
@@ -238,7 +249,15 @@ class CanBus:
         self._run(t1)
         if self.hardware is not None:
             self._poll_hardware(t1)
-        return sorted((f for f in self.trace if not f.lost and t0 < f.end <= t1 + 1e-12), key=lambda f: f.end)
+        # The trace is in the order the frames started, and no frame lasts a second: only its end is looked at
+        # (a gateway asks at every step; going through the whole trace made long simulations ever slower).
+        found = []
+        for f in reversed(self.trace):
+            if f.start < t0 - 1.0:
+                break
+            if not f.lost and t0 < f.end <= t1 + 1e-12:
+                found.append(f)
+        return sorted(found, key=lambda f: f.end)
 
     def connect_hardware(self, interface: str, channel: str, bitrate: float | None = None) -> None:
         """Back the bus with a real CAN interface through python-can (``socketcan``, ``pcan``, ``kvaser``,
@@ -269,7 +288,8 @@ class CanBus:
             # Stamped just after the poll: whichever block polled, the frame belongs to the next time window,
             # so a block that already ran at this instant still sees it at its next sample.
             ts = t + 1e-9
-            frame = Frame(msg.arbitration_id, bytes(msg.data), ts, ts, ts, "hardware", fd=bool(msg.is_fd))
+            frame = Frame(msg.arbitration_id, bytes(msg.data), ts, ts, ts, "hardware", fd=bool(msg.is_fd),
+                          extended=bool(msg.is_extended_id))  # fmt: skip
             self.trace.append(frame)
             self._deliver(frame)
 
@@ -301,7 +321,8 @@ class CanBus:
             if f.lost:
                 continue
             data = " ".join(f"{b:02X}" for b in f.data)
-            lines.append(f"{f.end:12.6f} {channel}  {f.can_id:X}             Rx   d {len(f.data)} {data}")
+            ident = f"{f.can_id:X}x" if f.extended else f"{f.can_id:X}"  # ASC marks extended identifiers with x
+            lines.append(f"{f.end:12.6f} {channel}  {ident:<15s} Rx   d {len(f.data)} {data}")
         p = Path(path)
         p.write_text("\n".join(lines) + "\n", encoding="ascii")
         return p
@@ -320,7 +341,7 @@ class CanBus:
     def _message(f: Frame, channel: int) -> Any:
         import can
 
-        return can.Message(timestamp=f.end, arbitration_id=f.can_id, data=f.data, is_extended_id=False,
+        return can.Message(timestamp=f.end, arbitration_id=f.can_id, data=f.data, is_extended_id=f.extended,
                            channel=channel, is_fd=f.fd, bitrate_switch=f.fd)  # fmt: skip
 
 
