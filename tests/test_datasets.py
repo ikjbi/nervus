@@ -169,3 +169,58 @@ def test_command_line(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     assert read_dcm(tmp_path / "m.dcm")["idle_rpm"].values == 850.0
     assert _main(["info", str(image)]) == 0 and "12288 bytes" in capsys.readouterr().out
     assert _main(["read", str(image), "--a2l", str(tmp_path / "missing.a2l"), "--out", "x.dcm"]) == 2
+
+
+CDF = """<?xml version="1.0" encoding="UTF-8"?>
+<MSRSW><SHORT-NAME>x</SHORT-NAME><CATEGORY>CDF20</CATEGORY><SW-SYSTEMS><SW-SYSTEM><SHORT-NAME>ECU</SHORT-NAME>
+<SW-INSTANCE-SPEC><SW-INSTANCE-TREE><SHORT-NAME>t</SHORT-NAME><CATEGORY>NO_VCD</CATEGORY>
+<SW-INSTANCE><SHORT-NAME>idle_rpm</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+  <SW-VALUE-CONT><UNIT-DISPLAY-NAME>rpm</UNIT-DISPLAY-NAME><SW-VALUES-PHYS><V>850</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+</SW-INSTANCE>
+<SW-INSTANCE><SHORT-NAME>gear_default</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+  <SW-VALUE-CONT><SW-VALUES-PHYS><VT>D</VT></SW-VALUES-PHYS></SW-VALUE-CONT></SW-INSTANCE>
+<SW-INSTANCE><SHORT-NAME>spark</SHORT-NAME><CATEGORY>MAP</CATEGORY>
+  <SW-VALUE-CONT><SW-VALUES-PHYS><VG><V>1</V><V>2</V></VG><VG><V>3</V><V>4</V></VG><VG><V>5</V><V>6</V></VG>
+  </SW-VALUES-PHYS></SW-VALUE-CONT>
+  <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY><SW-VALUES-PHYS><V>1000</V><V>2000</V><V>3000</V>
+  </SW-VALUES-PHYS></SW-AXIS-CONT><SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY><SW-VALUES-PHYS><V>0</V><V>50</V>
+  </SW-VALUES-PHYS></SW-AXIS-CONT></SW-AXIS-CONTS></SW-INSTANCE>
+</SW-INSTANCE-TREE></SW-INSTANCE-SPEC></SW-SYSTEM></SW-SYSTEMS></MSRSW>
+"""
+
+
+def test_cdf_read_write(tmp_path: Path) -> None:
+    from nervus.datasets import cdf_text, parse_cdf, read_data_file, write_data_file
+
+    data = parse_cdf(CDF)
+    assert data["idle_rpm"].values == 850.0 and data["idle_rpm"].unit == "rpm"
+    assert data["gear_default"].text == "D"
+    assert data["spark"].values == [[1, 2], [3, 4], [5, 6]] and data["spark"].axes == [[1000, 2000, 3000], [0, 50]]
+    full = parse_dcm(DCM)
+    again = parse_cdf(cdf_text(full))
+    assert compare(full, again) == [] and again["spark"].values == full["spark"].values
+    assert again["version"].values == "v1.2" and again["gear_default"].text == "D"
+    # DCM <-> CDF by the file suffix
+    write_data_file(full, tmp_path / "a.cdfx")
+    write_data_file(read_data_file(tmp_path / "a.cdfx"), tmp_path / "b.dcm")
+    assert compare(full, read_data_file(tmp_path / "b.dcm")) == []
+    with pytest.raises(DataSetError, match="not a CDF file"):
+        parse_cdf("<MSRSW>")
+
+
+def test_cdf_from_an_image_and_the_command_line(tmp_path: Path) -> None:
+    a2l_path = tmp_path / "ecu.a2l"
+    a2l_path.write_text(A2L)
+    image = MemoryImage([(0, bytes(ecu_memory()))]).save(tmp_path / "ecu.hex")
+    assert _main(["read", str(image), "--a2l", str(a2l_path), "--out", str(tmp_path / "ecu.cdfx")]) == 0
+    assert "<CATEGORY>MAP</CATEGORY>" in (tmp_path / "ecu.cdfx").read_text()
+    assert _main(["compare", str(tmp_path / "ecu.cdfx"), str(image), "--a2l", str(a2l_path)]) == 0
+
+
+def test_convert_dcm_and_cdf(tmp_path: Path) -> None:
+    (tmp_path / "a.dcm").write_text(DCM)
+    assert _main(["convert", str(tmp_path / "a.dcm"), str(tmp_path / "a.cdfx")]) == 0
+    assert compare(parse_dcm(DCM), read_dcm(tmp_path / "a.dcm")) == []
+    from nervus.datasets import read_cdf
+
+    assert compare(parse_dcm(DCM), read_cdf(tmp_path / "a.cdfx")) == []

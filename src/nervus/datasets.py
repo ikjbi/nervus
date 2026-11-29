@@ -1,10 +1,10 @@
-"""Calibration data sets: memory images (Intel HEX, Motorola S-records) and calibration files (DAMOS DCM).
+"""Calibration data sets: memory images (Intel HEX, Motorola S-records) and calibration files (DAMOS DCM, ASAM CDF).
 
 An ECU's calibration lives in its memory. A **memory image** is that memory as a file: Intel HEX (``.hex``) or
 Motorola S-records (``.s19``, ``.s28``, ``.s37``, ``.srec``), as a compiler writes it and a flashing tool loads it.
 A **data set** is the same calibration by name: every characteristic with its physical values and axis points,
-as INCA and CANape save it in a **DCM** file (DAMOS, ``.dcm``). The A2L file connects the two: where each
-characteristic is in memory and how its bytes become values::
+as INCA and CANape save it in a **DCM** file (DAMOS, ``.dcm``) or a **CDF** file (ASAM CDF 2.0, XML,
+``.cdfx``). The A2L file connects the two: where each characteristic is in memory and how its bytes become values::
 
     from nervus.a2l import load_a2l
     from nervus.datasets import MemoryImage, read_dcm, write_dcm, from_image, apply, compare
@@ -654,11 +654,154 @@ def write_dcm(data: DataSet, path: str | Path, comment: str = "written by Nervus
     return p
 
 
-def load_data(path: str | Path, a2l: Any = None) -> DataSet:
-    """A data set from a DCM file, or from a memory image (HEX, S-records) with its A2L file."""
+# ---------------------------------------------------------------------------------------------- CDF files
+
+
+def read_cdf(path: str | Path) -> DataSet:
+    """An ASAM CDF 2.0 file (``.cdfx``, XML): VALUE (also a text: a verbal value), VAL_BLK, CURVE, MAP, ASCII and
+    axis points (COM_AXIS, CURVE_AXIS, RES_AXIS)."""
+    return parse_cdf(Path(path).read_bytes())
+
+
+def parse_cdf(xml: str | bytes) -> DataSet:
+    from xml.etree import ElementTree as ET
+
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError as exc:
+        raise DataSetError(f"not a CDF file: {exc}") from exc
+    out: DataSet = {}
+    for inst in root.iter("SW-INSTANCE"):
+        name = (inst.findtext("SHORT-NAME") or "").strip()
+        category = (inst.findtext("CATEGORY") or "VALUE").strip().upper()
+        if not name:
+            continue
+        cont = inst.find("SW-VALUE-CONT")
+        unit = (cont.findtext("UNIT-DISPLAY-NAME") if cont is not None else "") or ""
+        phys = cont.find("SW-VALUES-PHYS") if cont is not None else None
+        axes, axis_units = [], []
+        for ax in inst.iter("SW-AXIS-CONT"):
+            axes.append(_cdf_numbers(ax.find("SW-VALUES-PHYS")))
+            axis_units.append(ax.findtext("UNIT-DISPLAY-NAME") or "")
+        description = (inst.findtext("LONG-NAME") or "").strip()
+        texts = [t.text or "" for t in phys.iter("VT")] if phys is not None else []
+        try:
+            if category in ("VALUE", "DEPENDENT_VALUE", "BOOLEAN"):
+                numbers = _cdf_numbers(phys)
+                value = Value("VALUE", numbers[0] if numbers else math.nan, [], unit, [], description,
+                              texts[0] if texts and not numbers else None)  # fmt: skip
+            elif category == "ASCII":
+                value = Value("ASCII", texts[0] if texts else "", [], unit, [], description)
+            elif category in ("VAL_BLK", "VALUE_ARRAY"):
+                value = Value("VAL_BLK", _cdf_numbers(phys), [], unit, [], description)
+            elif category in ("CURVE", "FIX_CURVE", "COM_CURVE"):
+                value = Value("CURVE", _cdf_numbers(phys), axes[:1], unit, axis_units[:1], description)
+            elif category in ("MAP", "FIX_MAP", "COM_MAP"):
+                groups = [_cdf_numbers(vg) for vg in phys.findall("VG")] if phys is not None else []
+                value = Value("MAP", groups, axes[:2], unit, axis_units[:2], description)
+            elif category in ("COM_AXIS", "CURVE_AXIS", "RES_AXIS", "AXIS_PTS"):
+                points = _cdf_numbers(phys) or (axes[0] if axes else [])
+                value = Value("AXIS_PTS", points, [], unit or (axis_units[0] if axis_units else ""), [], description)
+            else:
+                continue  # CUBOID, CUBE_4, ...: not used by Nervus
+        except (ValueError, TypeError) as exc:
+            raise DataSetError(f"CDF: {name}: {exc}") from exc
+        out[name] = value
+    return out
+
+
+def _cdf_numbers(el: Any) -> list[float]:
+    """The numbers in an element (its V children, in order, also inside VG groups)."""
+    if el is None:
+        return []
+    return [float((v.text or "").strip()) for v in el.iter("V") if (v.text or "").strip()]
+
+
+def cdf_text(data: DataSet, name: str = "nervus") -> str:
+    """A data set as an ASAM CDF 2.0 file."""
+    from xml.sax.saxutils import escape
+
+    def vs(values: Sequence[float], pad: str) -> str:
+        return "".join(f"{pad}<V>{_num(float(x))}</V>\n" for x in values)
+
+    def axis(points: Sequence[float], unit: str, pad: str) -> str:
+        return (f"{pad}<SW-AXIS-CONT>\n{pad}  <CATEGORY>STD_AXIS</CATEGORY>\n"
+                f"{pad}  <UNIT-DISPLAY-NAME>{escape(unit)}</UNIT-DISPLAY-NAME>\n{pad}  <SW-VALUES-PHYS>\n"
+                + vs(points, pad + "    ") + f"{pad}  </SW-VALUES-PHYS>\n{pad}</SW-AXIS-CONT>\n")  # fmt: skip
+
+    categories = {"VALUE": "VALUE", "VAL_BLK": "VALUE_ARRAY", "CURVE": "CURVE", "MAP": "MAP", "ASCII": "ASCII",
+                  "AXIS_PTS": "COM_AXIS"}  # fmt: skip
+    pad = "            "
+    parts = []
+    for key, v in data.items():
+        category = categories.get(v.kind)
+        if category is None:
+            continue
+        body = f"{pad}<SW-INSTANCE>\n{pad}  <SHORT-NAME>{escape(key)}</SHORT-NAME>\n"
+        if v.description:
+            body += f"{pad}  <LONG-NAME>{escape(v.description)}</LONG-NAME>\n"
+        body += f"{pad}  <CATEGORY>{category}</CATEGORY>\n"
+        if v.kind == "VAL_BLK":
+            body += f"{pad}  <SW-ARRAYSIZE><V>{len(v.values)}</V></SW-ARRAYSIZE>\n"
+        body += f"{pad}  <SW-VALUE-CONT>\n{pad}    <UNIT-DISPLAY-NAME>{escape(v.unit)}</UNIT-DISPLAY-NAME>\n"
+        body += f"{pad}    <SW-VALUES-PHYS>\n"
+        if v.kind == "ASCII" or (v.kind == "VALUE" and v.text):
+            body += f"{pad}      <VT>{escape(str(v.text if v.kind == 'VALUE' else v.values))}</VT>\n"
+        elif v.kind == "VALUE":
+            body += vs([float(v.values)], pad + "      ")
+        elif v.kind == "MAP":
+            for row in v.values:  # one group per x axis point: values[x][y]
+                body += f"{pad}      <VG>\n" + vs(row, pad + "        ") + f"{pad}      </VG>\n"
+        else:
+            body += vs(v.values, pad + "      ")
+        body += f"{pad}    </SW-VALUES-PHYS>\n{pad}  </SW-VALUE-CONT>\n"
+        if v.kind in ("CURVE", "MAP") and v.axes:
+            units = list(v.axis_units) + [""] * len(v.axes)
+            body += (
+                f"{pad}  <SW-AXIS-CONTS>\n"
+                + "".join(axis(ax, units[k], pad + "    ") for k, ax in enumerate(v.axes))
+                + f"{pad}  </SW-AXIS-CONTS>\n"
+            )
+        parts.append(body + f"{pad}</SW-INSTANCE>\n")
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<!DOCTYPE MSRSW PUBLIC "-//ASAM//DTD CALIBRATION DATA FORMAT:V2.0.0:LAI:IAI:XML:CDF200.XSD//EN" '
+        '"cdf_v2.0.0.sl.dtd">\n'
+        f"<MSRSW>\n  <SHORT-NAME>{escape(name)}</SHORT-NAME>\n  <CATEGORY>CDF20</CATEGORY>\n  <SW-SYSTEMS>\n"
+        f"    <SW-SYSTEM>\n      <SHORT-NAME>{escape(name)}</SHORT-NAME>\n      <SW-INSTANCE-SPEC>\n"
+        "        <SW-INSTANCE-TREE>\n          <SHORT-NAME>written by Nervus</SHORT-NAME>\n"
+        "          <CATEGORY>NO_VCD</CATEGORY>\n"
+        + "".join(parts)
+        + "        </SW-INSTANCE-TREE>\n      </SW-INSTANCE-SPEC>\n    </SW-SYSTEM>\n  </SW-SYSTEMS>\n</MSRSW>\n"
+    )
+
+
+def write_cdf(data: DataSet, path: str | Path, name: str = "nervus") -> Path:
     p = Path(path)
-    if p.suffix.lower() == ".dcm":
-        return read_dcm(p)
+    p.write_text(cdf_text(data, name), encoding="utf-8")
+    return p
+
+
+CDF_SUFFIXES = (".cdfx", ".cdf")
+
+
+def read_data_file(path: str | Path) -> DataSet:
+    """A DCM or CDF data set, by its suffix."""
+    return read_cdf(path) if Path(path).suffix.lower() in CDF_SUFFIXES else read_dcm(path)
+
+
+def write_data_file(data: DataSet, path: str | Path, comment: str = "written by Nervus") -> Path:
+    """A data set as DCM or CDF, by the suffix of *path*."""
+    if Path(path).suffix.lower() in CDF_SUFFIXES:
+        return write_cdf(data, path)
+    return write_dcm(data, path, comment)
+
+
+def load_data(path: str | Path, a2l: Any = None) -> DataSet:
+    """A data set from a DCM or CDF file, or from a memory image (HEX, S-records) with its A2L file."""
+    p = Path(path)
+    if p.suffix.lower() in (".dcm", *CDF_SUFFIXES):
+        return read_data_file(p)
     if a2l is None:
         raise DataSetError(f"{p.name}: reading values from a memory image needs the A2L file (--a2l)")
     return from_image(MemoryImage.load(p), a2l)
@@ -673,21 +816,21 @@ def _main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m nervus.datasets", description="Calibration data sets: HEX, "
                                  "S-records and DCM files.")  # fmt: skip
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("info", help="what a HEX, S-record or DCM file contains")
+    p = sub.add_parser("info", help="what a HEX, S-record, DCM or CDF file contains")
     p.add_argument("file")
-    p = sub.add_parser("convert", help="a memory image to the other format (HEX <-> S-records)")
+    p = sub.add_parser("convert", help="HEX <-> S-records, or DCM <-> CDF")
     p.add_argument("source")
     p.add_argument("target")
-    p = sub.add_parser("read", help="the data set in a memory image, as a DCM file")
+    p = sub.add_parser("read", help="the data set in a memory image, as a DCM or CDF file")
     p.add_argument("image")
     p.add_argument("--a2l", required=True)
-    p.add_argument("--out", required=True, help="the DCM file to write")
-    p = sub.add_parser("write", help="write a DCM data set into a memory image")
+    p.add_argument("--out", required=True, help="the data set to write: .dcm or .cdfx")
+    p = sub.add_parser("write", help="write a DCM or CDF data set into a memory image")
     p.add_argument("image")
     p.add_argument("dcm")
     p.add_argument("--a2l", required=True)
     p.add_argument("--out", required=True, help="the new image (.hex or .s19)")
-    p = sub.add_parser("compare", help="what differs between two data sets (DCM, or images with --a2l)")
+    p = sub.add_parser("compare", help="what differs between two data sets (DCM, CDF, or images with --a2l)")
     p.add_argument("first")
     p.add_argument("second")
     p.add_argument("--a2l")
@@ -700,8 +843,8 @@ def _main(argv: Sequence[str] | None = None) -> int:
     args = ap.parse_args(argv)
     try:
         if args.cmd == "info":
-            if Path(args.file).suffix.lower() == ".dcm":
-                data = read_dcm(args.file)
+            if Path(args.file).suffix.lower() in (".dcm", *CDF_SUFFIXES):
+                data = read_data_file(args.file)
                 for name, v in data.items():
                     print(f"{v.kind:9s} {name}")
                 print(f"{len(data)} characteristics")
@@ -711,14 +854,17 @@ def _main(argv: Sequence[str] | None = None) -> int:
                     print(f"0x{a:08X} .. 0x{a + len(d) - 1:08X}  {len(d)} bytes")
                 print(f"{img.size} bytes" + (f", start 0x{img.start:X}" if img.start is not None else ""))
         elif args.cmd == "convert":
-            MemoryImage.load(args.source).save(args.target)
+            if Path(args.source).suffix.lower() in (".dcm", *CDF_SUFFIXES):  # a data set: DCM <-> CDF
+                write_data_file(read_data_file(args.source), args.target)
+            else:
+                MemoryImage.load(args.source).save(args.target)
         elif args.cmd == "read":
             data = from_image(MemoryImage.load(args.image), load_a2l(args.a2l))
-            write_dcm(data, args.out)
+            write_data_file(data, args.out)
             print(f"{len(data)} characteristics written to {args.out}")
         elif args.cmd == "write":
             img = MemoryImage.load(args.image)
-            res = apply(img, load_a2l(args.a2l), read_dcm(args.dcm))
+            res = apply(img, load_a2l(args.a2l), read_data_file(args.dcm))
             img.save(args.out)
             print(f"written: {len(res.written)}")
             for title, names in (("not in the A2L file", res.unknown), ("outside the A2L limits, not written",
@@ -736,7 +882,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
             return 1 if diffs else 0
         else:
             chosen = [n.strip() for n in args.names.split(",")] if args.names else None
-            write_dcm(merge(read_dcm(args.first), read_dcm(args.second), chosen), args.out)
+            write_data_file(merge(read_data_file(args.first), read_data_file(args.second), chosen), args.out)
     except (DataSetError, NervusError, OSError) as exc:
         print(f"error: {exc}")
         return 2

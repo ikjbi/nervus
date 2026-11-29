@@ -396,7 +396,8 @@ and a command-line XCP tool, A2L export, MDF4 files, CAN with DBC files and OBD-
       (switch between them live)
 - [x] Data sets: read and write HEX/S19 files and DCM calibration files; compare and merge two data sets; save
       and load them in the Calibration window (`nervus.datasets`)
-- [ ] Data sets: CDF/CDFX files; a history of changes (who changed what and why)
+- [x] Data sets: CDF 2.0 (`.cdfx`) files
+- [ ] Data sets: a history of changes (who changed what and why)
 - [x] Flashing over UDS (ISO 14229) and the ECU's bootloader: program, verify, checksums (a simulated bootloader too)
 - [x] A Diagnostics (UDS) window: codes, data, sessions, seed and key, flashing
 - [x] Diagnostics over UDS on CAN (`nervus.uds`): sessions, security access, read/write data by identifier, trouble

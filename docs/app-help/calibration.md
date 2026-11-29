@@ -61,13 +61,15 @@ puts the safe calibration back in one click (it cannot be changed); switching ba
 ## Data sets
 
 A **data set** is a whole calibration by name: every characteristic with its values and axis points. Nervus
-reads and writes them as **DCM** files (DAMOS, the format INCA and CANape save calibrations in), and the memory of
+reads and writes them as **DCM** files (DAMOS) and **CDF** files (ASAM CDF 2.0, XML, `.cdfx`), the formats INCA and
+CANape save calibrations in, and the memory of
 an ECU as a **memory image**: **Intel HEX** (`.hex`) or **Motorola S-records** (`.s19`, `.s28`, `.s37`), as a
 compiler writes it and a flashing tool loads it. The A2L file connects the two.
 
-- **Save data set…** reads every characteristic from the ECU and saves them as a DCM file: the calibration you
+- **Save data set…** reads every characteristic from the ECU and saves them as a DCM or CDF file (by the name you
+  give it): the calibration you
   worked out on the bench, for a colleague, for the next day, or for version control.
-- **Load data set…** reads a DCM file, compares it with the ECU and lists what differs. Say *Yes* and Nervus
+- **Load data set…** reads a DCM or CDF file, compares it with the ECU and lists what differs. Say *Yes* and Nervus
   writes those characteristics, each only if all its values are within the limits of the A2L file and in a
   calibration memory segment; every write goes into the write log.
 
@@ -89,16 +91,21 @@ image.save("ecu_tuned.hex")
 
 ```sh
 python -m nervus.datasets info ecu.hex                          # the memory in the image
-python -m nervus.datasets convert ecu.hex ecu.s19               # HEX <-> S-records
+python -m nervus.datasets convert ecu.hex ecu.s19               # HEX <-> S-records (DCM <-> CDF too)
 python -m nervus.datasets read ecu.hex --a2l ecu.a2l --out ecu.dcm
 python -m nervus.datasets write ecu.hex tuned.dcm --a2l ecu.a2l --out ecu_tuned.hex
 python -m nervus.datasets compare ecu.dcm tuned.dcm             # or two images, with --a2l
 python -m nervus.datasets merge ecu.dcm tuned.dcm --names idle_rpm,spark --out merged.dcm
+python -m nervus.datasets convert ecu.dcm ecu.cdfx                            # DCM <-> CDF
 ```
+
+Wherever a data set is read or written, the suffix chooses the format: `.dcm` for DCM, `.cdfx` (or `.cdf`) for
+CDF. In Python: `read_data_file(path)`, `write_data_file(data, path)`, or `read_cdf`/`write_cdf`.
 
 DCM files with `FESTWERT` (also verbal values, `TEXT "Drive"`), `FESTWERTEBLOCK`, `KENNLINIE`, `KENNFELD`
 (also the `FEST` and `GRUPPEN` kinds), `STUETZSTELLENVERTEILUNG` and `TEXTSTRING` are read. A characteristic's
-axis points are taken from the ECU's memory; if the data set has other ones, Nervus says so.
+axis points are taken from the ECU's memory; if the data set has other ones, Nervus says so. CDF files with the
+categories `VALUE` (also a text), `VALUE_ARRAY`/`VAL_BLK`, `CURVE`, `MAP`, `ASCII` and `COM_AXIS` are read.
 
 ## A2L files
 

@@ -38,6 +38,7 @@ from nervus.sim.result import SimResult
 TARGETS = ("Virtual ECU of this model", "XCP on UDP", "XCP on TCP", "XCP on CAN")
 WINDOW = 10.0
 """Seconds of measurement shown in the plot."""
+DATA_SET_FILTER = "Data sets (*.dcm *.cdfx *.cdf);;DCM (DAMOS) (*.dcm);;CDF 2.0 (*.cdfx *.cdf)"
 
 
 def load_seed_key(path: str) -> Callable[[bytes], bytes]:
@@ -95,9 +96,11 @@ class CalibrationWindow(QWidget):
         self.record_btn.setCheckable(True)
         self.record_btn.setEnabled(False)
         self.save_set_btn = QPushButton("Save data set…")
-        self.save_set_btn.setToolTip("Read every characteristic from the ECU and save them as a DCM file")
+        self.save_set_btn.setToolTip("Read every characteristic from the ECU and save them as a DCM or CDF file")
         self.load_set_btn = QPushButton("Load data set…")
-        self.load_set_btn.setToolTip("Compare a DCM file with the ECU, and write what differs (within the A2L limits)")
+        self.load_set_btn.setToolTip(
+            "Compare a DCM or CDF file with the ECU, and write what differs (within the A2L limits)"
+        )
         for b in (self.save_set_btn, self.load_set_btn):
             b.setEnabled(False)
         self.save_set_btn.clicked.connect(self._save_data_set)
@@ -672,20 +675,20 @@ class CalibrationWindow(QWidget):
         return from_image(_EcuMemory(self), self.a2l)
 
     def save_data_set(self, path: str) -> int:
-        from nervus.datasets import write_dcm
+        from nervus.datasets import write_data_file
 
         data = self.data_set()
-        write_dcm(data, path, f"read from the ECU by Nervus, {time.strftime('%Y-%m-%d %H:%M')}")
+        write_data_file(data, path, f"read from the ECU by Nervus, {time.strftime('%Y-%m-%d %H:%M')}")
         self._log(f"data set saved: {Path(path).name} ({len(data)} characteristics)")
         return len(data)
 
     def load_data_set(self, path: str, confirm: bool = True) -> Any:
-        """Write the characteristics of a DCM file that differ from the ECU's (each within its A2L limits).
+        """Write the characteristics of a DCM or CDF file that differ from the ECU's (each within its A2L limits).
         Returns what :func:`nervus.datasets.apply` did, or None if nothing differs or the user said no."""
-        from nervus.datasets import apply, compare, read_dcm
+        from nervus.datasets import apply, compare, read_data_file
 
         assert self.a2l is not None
-        wanted = read_dcm(path)
+        wanted = read_data_file(path)
         now = self.data_set()
         diffs = [d for d in compare(now, wanted, 1e-9) if d.what in ("values", "text", "axes")]
         if not diffs:
@@ -709,7 +712,7 @@ class CalibrationWindow(QWidget):
         return res
 
     def _save_data_set(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Save data set", "ecu.dcm", "DCM files (*.dcm)")
+        path, _ = QFileDialog.getSaveFileName(self, "Save data set", "ecu.dcm", DATA_SET_FILTER)
         if path:
             try:
                 self.save_data_set(path)
@@ -717,7 +720,7 @@ class CalibrationWindow(QWidget):
                 QMessageBox.warning(self, "Save data set", str(exc))
 
     def _load_data_set(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Load data set", "", "DCM files (*.dcm)")
+        path, _ = QFileDialog.getOpenFileName(self, "Load data set", "", DATA_SET_FILTER)
         if path:
             try:
                 self.load_data_set(path)

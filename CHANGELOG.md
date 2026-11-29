@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **CDF 2.0 data sets** (`.cdfx`, ASAM, XML) besides DCM: read and written by `nervus.datasets`
+  (`read_cdf`, `write_cdf`, or `read_data_file`/`write_data_file` by the suffix), by every
+  `python -m nervus.datasets` command, and by the Calibration window's *Save* and *Load data set*.
 - **Flashing over UDS**: `UdsClient.flash(image)` programs an Intel HEX or S-record image through the ECU's
   bootloader (programming session, security access, erase, download in blocks, CRC-32 check, dependency check,
   reset), `python -m nervus.uds flash image.s19`; the simulated UDS ECU has a bootloader and flash memory.

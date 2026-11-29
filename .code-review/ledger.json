@@ -131,7 +131,7 @@
       "summary": "Simulated bus. Extended IDs lost to hardware and logs; delivered_between quadratic. Fixed."
     },
     "src/nervus/datasets.py": {
-      "commit": "45f924380bd7b492c97f6357e6742598a5ce6e86",
+      "commit": "49d4780c889c9de2e03278db807e98f5186749bc",
       "dirty": true,
       "focus": [
         "bugs"
@@ -166,6 +166,10 @@
           "note": ""
         },
         {
+          "name": "cdf_text",
+          "note": ""
+        },
+        {
           "name": "compare",
           "note": ""
         },
@@ -178,18 +182,34 @@
           "note": ""
         },
         {
+          "name": "load_data",
+          "note": ""
+        },
+        {
+          "name": "parse_cdf",
+          "note": ""
+        },
+        {
           "name": "parse_dcm",
+          "note": ""
+        },
+        {
+          "name": "read_data_file",
+          "note": ""
+        },
+        {
+          "name": "write_data_file",
           "note": ""
         }
       ],
-      "hash": "9116eec3d1b090d718367ab488f11e05791ed33d",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T21:31:42+00:00",
-      "summary": "New: HEX/S-record images, DCM, from_image/apply/compare/merge, CLI. Self-reviewed with tests (found and fixed a tokenizer bug)."
+      "hash": "32efffab2c152e29d83a9c6d7af34419986882ea",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-11-29T22:36:07+00:00",
+      "summary": "CDF 2.0 read/write, suffix dispatch, convert for data sets."
     },
     "src/nervus/gui/views/calibration.py": {
-      "commit": "45f924380bd7b492c97f6357e6742598a5ce6e86",
+      "commit": "49d4780c889c9de2e03278db807e98f5186749bc",
       "dirty": true,
       "focus": [
         "bugs"
@@ -228,11 +248,11 @@
           "note": ""
         }
       ],
-      "hash": "01081f18094b82289e4fe2501d48352b6f5d0f3a",
+      "hash": "4ded8e773703f8ef7976c05b161f50418f127089",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-29T21:31:42+00:00",
-      "summary": "Save/Load data set, _EcuMemory adapter."
+      "review_count": 3,
+      "reviewed_at": "2026-11-29T22:36:07+00:00",
+      "summary": "Save/Load data set accept CDF."
     },
     "src/nervus/gui/views/data_inspector.py": {
       "commit": "b2e740d68171d1ff2ded1eb7f0a60cc49971e301",
@@ -1883,7 +1903,18 @@
         "bugs"
       ],
       "scope": "own new code: UDS flashing, Diagnostics window; thread quit fix"
+    },
+    {
+      "commit": "49d4780c889c9de2e03278db807e98f5186749bc",
+      "date": "2026-11-29T22:36:07+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "own new code: CDF data sets"
     }
   ],
-  "updated_at": "2026-11-29T22:26:59+00:00"
+  "updated_at": "2026-11-29T22:36:07+00:00"
 }

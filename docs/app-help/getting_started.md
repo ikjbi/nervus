@@ -38,7 +38,7 @@ Every feature has a page in this Help window (the list on the left):
 | Analysis | linearisation, trim, Bode, margins | [Linear analysis](analysis.md) |
 | Vehicle networks | CAN with DBC files, gateways, E2E; OBD-II live data and trouble codes (USB, Bluetooth, WiFi) | [CAN communication](can.md), [OBD-II live data](obd.md) |
 | Diagnostics | Diagnostics (UDS) window: trouble codes with status, data by identifier, sessions, flashing HEX/S-record images; a simulated ECU | [Diagnostics over UDS](uds.md) |
-| Calibration | Calibration window: any ECU's A2L file, XCP on CAN and Ethernet, DAQ, values, curves and maps, reference page, recording, data sets (DCM, HEX, S-records), a virtual ECU | [Measurement and calibration](calibration.md) |
+| Calibration | Calibration window: any ECU's A2L file, XCP on CAN and Ethernet, DAQ, values, curves and maps, reference page, recording, data sets (DCM, CDF, HEX, S-records), a virtual ECU | [Measurement and calibration](calibration.md) |
 | Simulink users | how Simulink names map to Nervus; importing `.slx`/`.mdl` models and Stateflow charts | [Coming from Simulink](coming_from_simulink.md) |
 | Files | what is stored in a `.nervus` file | [Model files](model_files.md) |
 
