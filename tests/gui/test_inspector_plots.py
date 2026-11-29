@@ -407,3 +407,24 @@ def test_the_drive_example_opens_in_the_data_inspector(window) -> None:  # type:
     assert [r.label for r in window.sim_model.runs] == ["obd_scanner_log.csv"]
     assert len(insp.plot_items) == 4 and "Gear ratio" in insp.checked_signals()
     assert insp.project.plots[3].x_signal == "Vehicle speed"
+
+
+def test_histogram_plots(insp) -> None:  # type: ignore[no-untyped-def]
+    insp.plot_signals([["Fordonshastighet"], ["Motor RPM"]])
+    insp.set_active(1)
+    insp.tool_buttons["histogram"].click()
+    assert insp.project.plots[1].histogram == 30 and not insp.project.plots[1].over_time
+    curve = insp.plot_items[1].listDataItems()[0]
+    assert curve.opts["stepMode"] == "center" and sum(curve.yData) == pytest.approx(2.0)  # 4 samples of 0.5 s
+    assert insp.plot_items[1].getAxis("left").labelText == "time (s)"
+    assert insp.plot_items[1].getAxis("bottom").labelText == "rpm"
+    insp.set_cursor_b(True)
+    for c in insp._cursors:
+        c.setValue(0.0 if c.cursor == "A" else 0.75)
+    insp.refresh()  # between the cursors only: the samples at 0 and 0.5 s
+    assert sum(insp.plot_items[1].listDataItems()[0].yData) == pytest.approx(1.0)
+    dlg = insp.plot_settings(1)
+    assert dlg.histogram.isChecked() and dlg.bins.value() == 30
+    dlg.histogram.setChecked(False)
+    dlg.accept()
+    assert insp.project.plots[1].histogram == 0 and not insp.tool_buttons["histogram"].isChecked()

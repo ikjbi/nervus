@@ -47,6 +47,7 @@ Signals you tick go to the **active plot**, the one with the blue frame. Click a
 | **Split** | one plot per signal |
 | **By unit** | one plot per unit: rpm in one, km/h in another, °C in a third |
 | **Normalise** | scales every signal of the active plot from 0 (its minimum) to 1 (its maximum), to compare the shapes of signals with different units; the cursor still shows the real values |
+| **Histogram** | draws the active plot as a histogram: how many seconds each signal spent at each value (between the cursors, if both are shown); the number of bins is in **Settings…** |
 
 Right-click a signal to move it to another plot or to a new one. A plot's own lines, zones and notes move with
 it when you split or join plots; nothing is copied or lost.
@@ -114,10 +115,20 @@ names, styles and computed signals (not zooming: use **Fit**).
   maximum, mean and standard deviation between the cursors (or, without them, in the time you see). Right-click
   it ▸ *Copy* (or ⌘C / Ctrl+C) to paste it into a spreadsheet.
 
+## Histograms
+
+How long was the engine at each speed, the car at each speed, the coolant at each temperature? **Histogram**
+turns the active plot into one: the values are divided into ranges (bins), and each bar is the time spent in
+its range, in seconds. Every sample counts for the time until the next one, so values logged now and then still
+get the right time, and gaps where nothing was logged count for nothing. With both cursors shown, only the time
+between them counts: the histogram of one stretch of the drive.
+
+![The example drive: time at each engine speed and at each vehicle speed](images/data-inspector-histogram.png)
+
 ## Plot settings
 
 **Settings…** (or right-click a plot ▸ *Plot settings…*) sets the active plot's title, its y-axis label and
-range (automatic, or fixed from–to), *normalised*, a *logarithmic* y axis, the time axis label, what the x axis
+range (automatic, or fixed from–to), *normalised*, a *logarithmic* y axis, a *histogram* and its bins, the time axis label, what the x axis
 is (time, or a signal), and its lines, zones and notes.
 
 ## Styles

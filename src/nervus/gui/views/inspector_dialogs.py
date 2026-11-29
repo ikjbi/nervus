@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -498,6 +499,12 @@ class PlotSettingsDialog(QDialog):
         self.normalized.setChecked(plot.normalized)
         self.log_y = QCheckBox("Logarithmic y axis")
         self.log_y.setChecked(plot.log_y)
+        self.histogram = QCheckBox("Histogram: how long each signal was at each value, in")
+        self.histogram.setChecked(bool(plot.histogram))
+        self.bins = QSpinBox()
+        self.bins.setRange(2, 500)
+        self.bins.setValue(plot.histogram or 30)
+        self.bins.setSuffix(" bins")
         self.x_signal = QComboBox()
         self.x_signal.addItem("Time", "")
         for n in inspector.all_signal_names():
@@ -553,6 +560,11 @@ class PlotSettingsDialog(QDialog):
         form.addRow("Y range", yrange)
         form.addRow("", self.normalized)
         form.addRow("", self.log_y)
+        hist = QHBoxLayout()
+        hist.addWidget(self.histogram)
+        hist.addWidget(self.bins)
+        hist.addStretch(1)
+        form.addRow("", hist)
         form.addRow("X axis", self.x_signal)
         form.addRow("Time axis label", self.xlabel)
         layout = QVBoxLayout(self)
@@ -640,6 +652,7 @@ class PlotSettingsDialog(QDialog):
         else:
             plot.ymin, plot.ymax = self.ymin.value(), self.ymax.value()
         plot.normalized, plot.log_y = self.normalized.isChecked(), self.log_y.isChecked()
+        plot.histogram = self.bins.value() if self.histogram.isChecked() else 0
         plot.x_signal = str(self.x_signal.currentData() or "")
         own: list[RefLine] = []
         shared: list[RefLine] = []

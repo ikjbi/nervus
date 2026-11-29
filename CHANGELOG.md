@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Data Inspector **histograms**: a plot shows how many seconds each signal spent at each value (time-weighted,
+  so unevenly logged values count right; between the cursors if both are shown); `time_histogram()` in
+  `nervus.inspector_project`.
 - **CDF 2.0 data sets** (`.cdfx`, ASAM, XML) besides DCM: read and written by `nervus.datasets`
   (`read_cdf`, `write_cdf`, or `read_data_file`/`write_data_file` by the suffix), by every
   `python -m nervus.datasets` command, and by the Calibration window's *Save* and *Load data set*.

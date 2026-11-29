@@ -120,6 +120,13 @@ class Plot:
     normalized: bool = False
     """Every signal scaled to 0..1 (its minimum to its maximum), to compare shapes of different units."""
     log_y: bool = False
+    histogram: int = 0
+    """A histogram with this many bins instead of a curve: how long each signal was at each value (0: off)."""
+
+    @property
+    def over_time(self) -> bool:
+        """Drawn against time (not against another signal, not a histogram)."""
+        return not self.x_signal and not self.histogram
 
 
 @dataclass
@@ -568,3 +575,25 @@ def stretches(t: np.ndarray, condition: np.ndarray, min_duration: float = 0.0) -
     edges = np.diff(np.concatenate(([0], on.astype(np.int8), [0])))
     starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1) - 1
     return [(float(t[a]), float(t[b])) for a, b in zip(starts, ends, strict=True) if t[b] - t[a] >= min_duration]
+
+
+def time_histogram(t: np.ndarray, y: np.ndarray, bins: int = 30, lo: float | None = None,
+                   hi: float | None = None) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+    """How many seconds a signal spent in each of *bins* equal ranges of its values: (bin edges, seconds). Each
+    sample counts for the time until the next one (the last for the usual interval), so a value logged
+    unevenly still gets the right time; samples that are NaN (not logged) count for nothing."""
+    t = np.asarray(t, dtype=float)
+    y = np.asarray(y, dtype=float)
+    if len(t) < 2:
+        return np.array([0.0, 1.0]), np.zeros(1)
+    dt = np.diff(t)
+    weight = np.concatenate((dt, [float(np.median(dt))]))
+    ok = np.isfinite(y) & np.isfinite(weight)
+    if not ok.any():
+        return np.array([0.0, 1.0]), np.zeros(1)
+    lo = float(np.min(y[ok])) if lo is None else lo
+    hi = float(np.max(y[ok])) if hi is None else hi
+    if hi <= lo:
+        lo, hi = lo - 0.5, hi + 0.5
+    seconds, edges = np.histogram(y[ok], bins=max(1, int(bins)), range=(lo, hi), weights=weight[ok])
+    return edges, seconds

@@ -144,3 +144,14 @@ def test_file_with_relative_paths(tmp_path: Path) -> None:
         Path("/elsewhere/run.nervres").resolve()
     )
     assert back.plots == p.plots and back.renames == p.renames and back.xlabel == "time of day" and back.difference
+
+
+def test_time_histogram() -> None:
+    from nervus.inspector_project import time_histogram
+
+    t = np.array([0.0, 1.0, 2.0, 3.0, 13.0, 14.0])  # the 4th sample is held for 10 s
+    y = np.array([1.0, 1.0, 2.0, 3.0, 3.0, np.nan])
+    edges, seconds = time_histogram(t, y, bins=3, lo=0.5, hi=3.5)
+    assert list(edges) == [0.5, 1.5, 2.5, 3.5] and list(seconds) == [2.0, 1.0, 11.0]
+    edges, seconds = time_histogram(np.array([0.0]), np.array([1.0]))
+    assert seconds.sum() == 0

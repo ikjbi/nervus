@@ -110,7 +110,9 @@ faster than 50 km/h from 25.5 s to 93.0 s
 2. **Fuel**: if your log has the fuel rate (L/h), compute the consumption in L/100 km:
    `where({Vehicle speed} > 5, {Fuel rate} / {Vehicle speed} * 100, nan)`.
 3. **Undo**: press **By unit**, then ↶ (⌘Z / Ctrl+Z): every change of the plots, lines and names can be undone.
-4. **Normalise**: put engine speed and coolant in one plot and press **Normalise**: both from 0 to 1, to compare
+4. **Histogram**: put engine speed in a plot of its own and press **Histogram**: the time the engine spent at
+   each speed. The cruise at 70 km/h shows as one high bar near 1 800 rpm.
+5. **Normalise**: put engine speed and coolant in one plot and press **Normalise**: both from 0 to 1, to compare
    their shapes.
 
 ## Next

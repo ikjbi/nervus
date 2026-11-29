@@ -63,6 +63,7 @@ from nervus.inspector_project import (
     Style,
     Zone,
     evaluate,
+    time_histogram,
 )
 from nervus.sim import SimResult
 from nervus.testing import compare_results
@@ -268,6 +269,8 @@ class DataInspector(QWidget):
                 ("tall", "Scroll", "Give every plot its own height and scroll down to the others, instead of "
                                    "squeezing them all into the window"),
                 ("normalize", "Normalise", "Scale the signals of the active plot from 0 to 1 to compare their shapes"),
+                ("histogram", "Histogram", "The active plot as a histogram: how long each signal was at each value "
+                                           "(between the cursors, if both are shown)"),
             ),
             (
                 ("hline", "— Line…", "A horizontal line at a value (a limit, a target): text, style, colour, which plots"),
@@ -305,7 +308,7 @@ class DataInspector(QWidget):
                 tools.addWidget(tool)
             tools.addStretch(1)
             tool_rows.append(tools)
-        for key in ("cursor", "cursor2", "stats", "zoombox", "wheel", "tall", "normalize"):
+        for key in ("cursor", "cursor2", "stats", "zoombox", "wheel", "tall", "normalize", "histogram"):
             self.tool_buttons[key].setCheckable(True)
         self.plot_height_box = QSpinBox()
         self.plot_height_box.setRange(80, 2000)
@@ -392,6 +395,7 @@ class DataInspector(QWidget):
         tb["wheel"].toggled.connect(self.set_wheel_zoom)
         tb["tall"].toggled.connect(self.set_tall)
         tb["normalize"].toggled.connect(self.set_normalized)
+        tb["histogram"].toggled.connect(lambda on: self.set_histogram(30 if on else 0))
         self.plot_height_box.valueChanged.connect(self._set_plot_height)
         tb["hline"].clicked.connect(lambda: self.line_dialog(False))
         tb["vline"].clicked.connect(lambda: self.line_dialog(True))
@@ -804,10 +808,12 @@ class DataInspector(QWidget):
             item.vb.setBorder(pg.mkPen(t.accent, width=2) if many and k == self.active else None)
 
     def _sync_buttons(self) -> None:
-        tb = self.tool_buttons["normalize"]
-        tb.blockSignals(True)
-        tb.setChecked(self.project.plots[self.active].normalized if self.project.plots else False)
-        tb.blockSignals(False)
+        plot = self.project.plots[self.active] if self.project.plots else Plot()
+        for key, on in (("normalize", plot.normalized), ("histogram", bool(plot.histogram))):
+            tb = self.tool_buttons[key]
+            tb.blockSignals(True)
+            tb.setChecked(on)
+            tb.blockSignals(False)
 
     @property
     def plot(self) -> pg.PlotItem:
@@ -822,7 +828,7 @@ class DataInspector(QWidget):
     # ------------------------------------------------------------------ view: fit, zoom, scroll
 
     def _time_plots(self) -> list[pg.PlotItem]:
-        return [item for item, p in zip(self.plot_items, self.project.plots, strict=False) if not p.x_signal]
+        return [item for item, p in zip(self.plot_items, self.project.plots, strict=False) if p.over_time]
 
     def fit(self) -> None:
         """Show everything in every plot (fixed y ranges stay)."""
@@ -901,6 +907,11 @@ class DataInspector(QWidget):
     def set_normalized(self, on: bool, index: int | None = None) -> None:
         """Scale the signals of a plot (the active one) from 0 to 1."""
         self.project.plots[self.active if index is None else index].normalized = on
+        self.changed()
+
+    def set_histogram(self, bins: int, index: int | None = None) -> None:
+        """Draw a plot (the active one) as a histogram with *bins* bins (0: as curves again)."""
+        self.project.plots[self.active if index is None else index].histogram = max(0, int(bins))
         self.changed()
 
     def _range_changed_by_user(self, vb: pg.ViewBox) -> None:
@@ -1200,7 +1211,12 @@ class DataInspector(QWidget):
                             lo, hi = float(finite.min()), float(finite.max())
                             y = (y - lo) / (hi - lo) if hi > lo else y - lo
                     x = t
-                    if plot.x_signal:
+                    if plot.histogram and self.cursor_t is not None and self.cursor_b is not None:
+                        a, b = sorted((self.cursor_t, self.cursor_b))
+                        inside = (t >= a) & (t <= b)
+                        out.append((k, run, shown, t[inside], y[inside]))
+                        continue
+                    if plot.x_signal and not plot.histogram:
                         xv = self.values(run, plot.x_signal)
                         if xv is None:
                             continue
@@ -1251,12 +1267,12 @@ class DataInspector(QWidget):
         for k, plot in enumerate(project.plots):
             item = self.plot_items[k]
             vb = item.vb
-            vb.index, vb.xy = k, bool(plot.x_signal)
+            vb.index, vb.xy = k, not plot.over_time
             item.clear()
             item.setTitle(None)
             # x-y: the x values are not in order, which clipping and downsampling assume
-            item.setClipToView(not plot.x_signal)
-            item.setDownsampling(auto=not plot.x_signal, mode="peak")
+            item.setClipToView(plot.over_time)
+            item.setDownsampling(auto=plot.over_time, mode="peak")
             legend = item.legend
             legend.clear()
             for axis in ("left", "bottom"):
@@ -1292,13 +1308,21 @@ class DataInspector(QWidget):
                 if style.markers or style.line == "none" or (plot.x_signal and len(xs) < 3000):
                     kwargs.update(symbol="o", symbolSize=4 if style.line != "none" else 5, symbolPen=None,
                                   symbolBrush=pg.mkBrush(color))  # fmt: skip
-                if plot.x_signal:
+                if plot.histogram:
+                    edges, seconds = time_histogram(xs, y, plot.histogram)
+                    fill = QColor(color)
+                    fill.setAlpha(90)
+                    item.plot(edges, seconds, stepMode="center", fillLevel=0, brush=pg.mkBrush(fill),
+                              pen=pg.mkPen(color, width=1.5), name=label)  # fmt: skip
+                elif plot.x_signal:
                     kwargs["pen"] = pen if style.line != "solid" or style.color else pg.mkPen(color, width=1)
                     item.plot(xs, y, **kwargs)
                 else:
                     item.plot(xs, y, **kwargs)
             legend.setVisible(bool(mine) and (len(mine) > 1 or n > 1))
-            if plot.normalized:
+            if plot.histogram:
+                ylabel = plot.ylabel or "time (s)"
+            elif plot.normalized:
                 ylabel = plot.ylabel or "normalised (0–1)"
             else:
                 ylabel = plot.ylabel or (next(iter(units)) if len(units) == 1 else "")
@@ -1311,21 +1335,24 @@ class DataInspector(QWidget):
             else:
                 item.enableAutoRange(y=True)
                 vb.setAutoVisible(y=True)
-            own = [(x, False) for x in plot.zones] + ([(x, True) for x in project.zones] if not plot.x_signal else [])
+            own = [(x, False) for x in plot.zones] + ([(x, True) for x in project.zones] if plot.over_time else [])
             for zone, shared in own:
                 self._draw_zone(item, zone, t, label=k == 0 or not shared or not zone.vertical)
-            lines = [(x, False) for x in plot.lines] + ([(x, True) for x in project.lines] if not plot.x_signal else [])
+            lines = [(x, False) for x in plot.lines] + ([(x, True) for x in project.lines] if plot.over_time else [])
             for line, shared in lines:
                 self._draw_line(item, line, t, label=k == 0 or not shared or not line.vertical)  # a time's label once
             for note in plot.notes:
                 self._draw_note(item, note, t)
-            if plot.x_signal:
-                item.setLabel("bottom", plot.x_signal + self._x_unit(plot.x_signal))
+            if not plot.over_time:
+                if plot.histogram:
+                    item.setLabel("bottom", " / ".join(sorted(u for u in units if u)) or "value")
+                else:
+                    item.setLabel("bottom", plot.x_signal + self._x_unit(plot.x_signal))
                 item.getAxis("bottom").setStyle(showValues=True)
                 item.setXLink(None)
                 item.enableAutoRange(x=True)
             else:
-                last_time = all(p.x_signal for p in project.plots[k + 1 :])
+                last_time = all(not p.over_time for p in project.plots[k + 1 :])
                 item.getAxis("bottom").setStyle(showValues=last_time)
                 item.setLabel("bottom", (project.xlabel or "time") if last_time else None,
                               units=None if project.xlabel or not last_time else "s")  # fmt: skip
@@ -1347,7 +1374,7 @@ class DataInspector(QWidget):
                     cur.sigPositionChanged.connect(self._move_cursor)
                     item.addItem(cur, ignoreBounds=True)
                     self._cursors.append(cur)
-            if plot.x_signal and self.cursor_t is not None:
+            if plot.x_signal and not plot.histogram and self.cursor_t is not None:
                 self._add_markers(item, k)
         if first_time is not None:
             if project.xrange is not None:

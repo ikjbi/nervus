@@ -38,7 +38,8 @@
       "notes": [],
       "x_signal": "",
       "normalized": false,
-      "log_y": false
+      "log_y": false,
+      "histogram": 0
     },
     {
       "signals": [
@@ -54,7 +55,8 @@
       "notes": [],
       "x_signal": "",
       "normalized": true,
-      "log_y": false
+      "log_y": false,
+      "histogram": 0
     },
     {
       "signals": [
@@ -78,7 +80,8 @@
       "notes": [],
       "x_signal": "",
       "normalized": false,
-      "log_y": false
+      "log_y": false,
+      "histogram": 0
     },
     {
       "signals": [
@@ -93,7 +96,8 @@
       "notes": [],
       "x_signal": "Vehicle speed",
       "normalized": false,
-      "log_y": false
+      "log_y": false,
+      "histogram": 0
     }
   ],
   "xlabel": "",

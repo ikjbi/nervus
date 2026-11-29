@@ -568,6 +568,17 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     find.resize(560, 360)
     grab(find, "drive-log-find.png")
     find.close()
+    inspector.set_cursor(False)
+    inspector.show_stats(False)
+    inspector.plot_signals([["Engine RPM"], ["Vehicle speed"]])
+    for k in (0, 1):
+        inspector.set_histogram(20, k)
+    inspector.project.plots[0].title = "Time at each engine speed"
+    inspector.project.plots[1].title = "Time at each vehicle speed"
+    inspector.changed()
+    inspector.resize(1100, 640)
+    grab(inspector, "data-inspector-histogram.png")
+    inspector.resize(1300, 900)
     derived = inspector.derived_dialog(inspector.project.derived_named("Acceleration"))
     derived.resize(640, 330)
     grab(derived, "drive-log-compute.png")

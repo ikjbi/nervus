@@ -255,7 +255,7 @@
       "summary": "Save/Load data set accept CDF."
     },
     "src/nervus/gui/views/data_inspector.py": {
-      "commit": "b2e740d68171d1ff2ded1eb7f0a60cc49971e301",
+      "commit": "9c9befca881f491d51d3d585959fd0f5bab3fd45",
       "dirty": true,
       "focus": [
         "bugs"
@@ -342,6 +342,10 @@
           "note": ""
         },
         {
+          "name": "DataInspector.set_histogram",
+          "note": ""
+        },
+        {
           "name": "DataInspector.snapshot",
           "note": ""
         },
@@ -358,14 +362,14 @@
           "note": ""
         }
       ],
-      "hash": "1903d8cae0b54cdc727f8c75ea8c1ae2070535e1",
+      "hash": "a1c095cdf3f9b8da2ebf1c3a7f53ae12bb2d9b92",
       "mode": "diff",
-      "review_count": 3,
-      "reviewed_at": "2026-11-29T21:14:02+00:00",
-      "summary": "undo/redo snapshots, find, swatches, copy, drop; label braces escaped."
+      "review_count": 4,
+      "reviewed_at": "2026-11-29T22:45:03+00:00",
+      "summary": "Histogram plots, over_time instead of x_signal checks."
     },
     "src/nervus/gui/views/inspector_dialogs.py": {
-      "commit": "b2e740d68171d1ff2ded1eb7f0a60cc49971e301",
+      "commit": "9c9befca881f491d51d3d585959fd0f5bab3fd45",
       "dirty": true,
       "focus": [
         "bugs"
@@ -396,11 +400,11 @@
           "note": ""
         }
       ],
-      "hash": "6efa29a2d77d3822238da0673948e3df68229765",
+      "hash": "72660396e5788cbe7514626bb0fbae5b188ccd77",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-29T21:14:02+00:00",
-      "summary": "FindDialog."
+      "review_count": 3,
+      "reviewed_at": "2026-11-29T22:45:03+00:00",
+      "summary": "Histogram in plot settings."
     },
     "src/nervus/gui/views/obd_dialog.py": {
       "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
@@ -528,7 +532,7 @@
       "summary": "New Diagnostics (UDS) window."
     },
     "src/nervus/inspector_project.py": {
-      "commit": "b2e740d68171d1ff2ded1eb7f0a60cc49971e301",
+      "commit": "9c9befca881f491d51d3d585959fd0f5bab3fd45",
       "dirty": true,
       "focus": [
         "bugs"
@@ -579,6 +583,10 @@
           "note": ""
         },
         {
+          "name": "Plot.over_time",
+          "note": ""
+        },
+        {
           "name": "_relative",
           "note": ""
         },
@@ -601,13 +609,17 @@
         {
           "name": "stretches",
           "note": ""
+        },
+        {
+          "name": "time_histogram",
+          "note": ""
         }
       ],
-      "hash": "8f13d33b9fe1b5e866f5c9c22fd85fabb95573c0",
+      "hash": "0970f9de252a760546e503ab5317e73ceeb6d493",
       "mode": "diff",
-      "review_count": 3,
-      "reviewed_at": "2026-11-29T21:14:02+00:00",
-      "summary": "stretches()."
+      "review_count": 4,
+      "reviewed_at": "2026-11-29T22:45:03+00:00",
+      "summary": "Plot.histogram, over_time, time_histogram."
     },
     "src/nervus/logs.py": {
       "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
@@ -1914,7 +1926,18 @@
         "bugs"
       ],
       "scope": "own new code: CDF data sets"
+    },
+    {
+      "commit": "9c9befca881f491d51d3d585959fd0f5bab3fd45",
+      "date": "2026-11-29T22:45:03+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "own new code: histograms"
     }
   ],
-  "updated_at": "2026-11-29T22:36:07+00:00"
+  "updated_at": "2026-11-29T22:45:03+00:00"
 }
