@@ -42,6 +42,7 @@ nav:
       - Physical modelling: physical.md
       - CAN communication: can.md
       - OBD-II live data: obd.md
+      - Diagnostics over UDS: uds.md
       - Measurement and calibration: calibration.md
       - Linear analysis: analysis.md
       - C code generation: codegen.md
@@ -62,6 +63,7 @@ nav:
           - Physical modelling: app-help/physical.md
           - CAN communication: app-help/can.md
           - OBD-II live data: app-help/obd.md
+          - Diagnostics over UDS: app-help/uds.md
           - Measurement and calibration: app-help/calibration.md
           - Linear analysis: app-help/analysis.md
           - C code generation: app-help/codegen.md

@@ -396,7 +396,9 @@ and a command-line XCP tool, A2L export, MDF4 files, CAN with DBC files and OBD-
       and load them in the Calibration window (`nervus.datasets`)
 - [ ] Data sets: CDF/CDFX files; a history of changes (who changed what and why)
 - [ ] Flashing over UDS (ISO 14229) and the ECU's bootloader: program, verify, checksums
-- [ ] Diagnostics over UDS/KWP2000: read and clear trouble codes, read data by identifier, routines
+- [x] Diagnostics over UDS on CAN (`nervus.uds`): sessions, security access, read/write data by identifier, trouble
+      codes with status, clear, routines, reset, ISO-TP both ways, response pending; a simulated UDS ECU; CLI
+- [ ] Diagnostics: KWP2000; freeze frames (snapshot records) over UDS; a diagnostics window in the app
 - [ ] Experiments saved as files (the windows, the variables, the layout), and scripting (Python)
 - [x] A virtual ECU (the generated code with an XCP slave on its memory) to try the tool without hardware
 - [ ] Existing open-source pieces to evaluate: pyxcp, asammdf, python-can, cantools, canmatrix, udsoncan, pya2l

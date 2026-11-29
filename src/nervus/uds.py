@@ -1,0 +1,576 @@
+"""Diagnostics over UDS (ISO 14229) on CAN (ISO-TP, ISO 15765-2): what a workshop tester does with an ECU.
+
+OBD-II (:mod:`nervus.obd`) is the small, standard part every car must answer. **UDS** is what the manufacturers'
+testers use: diagnostic sessions, security access, reading and writing data by identifier (the VIN, part
+numbers, software versions, calibration values), all trouble codes with their status, clearing them, starting
+routines (a self-test, an actuator test), and resetting the ECU::
+
+    from nervus.uds import UdsClient, CanTransport
+    import can
+    ecu = UdsClient(CanTransport(can.Bus(interface="pcan", channel="PCAN_USBBUS1", bitrate=500000),
+                                 tx_id=0x7E0, rx_id=0x7E8))
+    ecu.session(EXTENDED)
+    ecu.read_did(0xF190)                     # b'WVWZZZ1KZAW123456' (the VIN)
+    for dtc in ecu.dtcs():                   # P0171-00 confirmed, pending  System too lean (bank 1)
+        print(dtc)
+    ecu.unlock(lambda seed: my_key(seed))    # the key function comes from the ECU's supplier
+    ecu.clear_dtcs()
+
+:class:`UdsServer` is a simulated ECU that answers UDS: it serves a :class:`nervus.obd_sim.SimulatedEcu` (the
+OBD Responder block of a model publishes into one), so the trouble codes a model's Diagnostic Monitors set can be
+read with UDS as well as OBD-II. ``python -m nervus.uds simulate`` puts one on a CAN bus.
+
+Reading is always allowed. Writing data, clearing codes, routines and resets change the ECU: do them on a bench or
+a test vehicle, never on a car in traffic.
+"""
+
+from __future__ import annotations
+
+import argparse
+import threading
+import time
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+from nervus.core.errors import NervusError, install_hint
+from nervus.obd import describe_dtc
+
+# sessions
+DEFAULT, PROGRAMMING, EXTENDED = 0x01, 0x02, 0x03
+SESSIONS = {DEFAULT: "default", PROGRAMMING: "programming", EXTENDED: "extended"}
+
+# services
+SESSION_CONTROL, ECU_RESET, CLEAR_DTC, READ_DTC, READ_DID, SECURITY_ACCESS = 0x10, 0x11, 0x14, 0x19, 0x22, 0x27
+WRITE_DID, ROUTINE_CONTROL, TESTER_PRESENT = 0x2E, 0x31, 0x3E
+
+NRC = {
+    0x10: "general reject", 0x11: "service not supported", 0x12: "sub-function not supported",
+    0x13: "incorrect message length or invalid format", 0x14: "response too long", 0x21: "busy, repeat request",
+    0x22: "conditions not correct", 0x24: "request sequence error", 0x31: "request out of range",
+    0x33: "security access denied", 0x35: "invalid key", 0x36: "exceeded number of attempts",
+    0x37: "required time delay not expired", 0x72: "general programming failure",
+    0x78: "response pending", 0x7E: "sub-function not supported in active session",
+    0x7F: "service not supported in active session",
+}  # fmt: skip
+"""Negative response codes (ISO 14229-1)."""
+
+DIDS = {
+    0xF186: "active diagnostic session", 0xF187: "spare part number", 0xF188: "ECU software number",
+    0xF189: "ECU software version", 0xF18A: "system supplier", 0xF18B: "ECU manufacturing date",
+    0xF18C: "ECU serial number", 0xF190: "VIN", 0xF191: "ECU hardware number", 0xF192: "supplier hardware number",
+    0xF193: "supplier hardware version", 0xF194: "supplier software number", 0xF195: "supplier software version",
+    0xF197: "system name", 0xF19E: "ODX file",
+}  # fmt: skip
+"""Standard data identifiers (ISO 14229-1 annex C). 0xF400..0xF4FF are the OBD-II PIDs (0xF40C: engine speed)."""
+
+STATUS_BITS = ("test failed", "failed this cycle", "pending", "confirmed", "not completed since clear",
+               "failed since clear", "not completed this cycle", "warning indicator")  # fmt: skip
+"""The DTC status bits, from bit 0."""
+
+
+class UdsError(NervusError):
+    """A negative response from the ECU (``code`` is the NRC), or no response."""
+
+    def __init__(self, message: str, code: int | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class Dtc:
+    """A trouble code: 3 bytes (the SAE J2012 code and a failure type) and its status byte."""
+
+    raw: int
+    status: int
+
+    @property
+    def code(self) -> str:
+        """``P0171-00``: the code as a scan tool shows it, with the failure type byte."""
+        from nervus.obd import decode_dtc
+
+        return f"{decode_dtc(bytes([self.raw >> 16, (self.raw >> 8) & 0xFF]))}-{self.raw & 0xFF:02X}"
+
+    @property
+    def flags(self) -> list[str]:
+        return [name for k, name in enumerate(STATUS_BITS) if self.status >> k & 1]
+
+    def __str__(self) -> str:
+        shown = [f for f in self.flags if f in ("confirmed", "pending", "test failed", "warning indicator")]
+        return f"{self.code} {', '.join(shown) or 'stored'}  {describe_dtc(self.code[:5])}"
+
+
+# ------------------------------------------------------------------------------------------------- transports
+
+
+class Transport(Protocol):
+    def request(self, payload: bytes, timeout: float) -> bytes | None: ...
+
+
+class CanTransport:
+    """UDS on CAN with ISO-TP: requests of any length (first frame, flow control, consecutive frames), and
+    answers of any length. *tx_id* is where the tester sends (physical addressing, e.g. 0x7E0 for the engine
+    ECU); *rx_id* where the ECU answers (0x7E8). Frames are padded with 0xCC to 8 bytes."""
+
+    def __init__(self, bus: Any, tx_id: int = 0x7E0, rx_id: int = 0x7E8, padding: int = 0xCC) -> None:
+        self.bus, self.tx_id, self.rx_id, self.padding = bus, tx_id, rx_id, padding
+
+    def _send_frame(self, can_id: int, data: bytes) -> None:
+        import can
+
+        self.bus.send(can.Message(arbitration_id=can_id, data=data.ljust(8, bytes([self.padding])),
+                                  is_extended_id=can_id > 0x7FF))  # fmt: skip
+
+    def request(self, payload: bytes, timeout: float) -> bytes | None:
+        while self.bus.recv(timeout=0.0) is not None:  # late frames of an earlier exchange
+            pass
+        send_isotp(self.bus, self.tx_id, self.rx_id, payload, self._send_frame, timeout)
+        return receive_isotp(self.bus, self.rx_id, self.tx_id, timeout, self._send_frame)
+
+
+def send_isotp(bus: Any, tx_id: int, fc_id: int, payload: bytes, send: Callable[[int, bytes], None],
+               timeout: float = 1.0) -> None:  # fmt: skip
+    """Send an ISO-TP message: a single frame, or a first frame and consecutive frames as the receiver's flow
+    control allows (block size, minimum separation time)."""
+    n = len(payload)
+    if n <= 7:
+        send(tx_id, bytes([n]) + payload)
+        return
+    if n > 0xFFF:
+        raise UdsError(f"a message of {n} bytes is longer than ISO-TP's 4095")
+    send(tx_id, bytes([0x10 | (n >> 8), n & 0xFF]) + payload[:6])
+    k, seq = 6, 1
+    while k < n:
+        block, st_min = _flow_control(bus, fc_id, timeout)
+        sent = 0
+        while k < n and (block == 0 or sent < block):
+            send(tx_id, bytes([0x20 | (seq & 0xF)]) + payload[k : k + 7])
+            k, seq, sent = k + 7, seq + 1, sent + 1
+            if st_min and k < n:
+                time.sleep(st_min)
+
+
+def _flow_control(bus: Any, fc_id: int, timeout: float) -> tuple[int, float]:
+    deadline = time.monotonic() + timeout
+    while (left := deadline - time.monotonic()) > 0:
+        msg = bus.recv(timeout=left)
+        if msg is None or msg.arbitration_id != fc_id or not msg.data or msg.data[0] >> 4 != 3:
+            continue
+        flag, block, st = msg.data[0] & 0xF, msg.data[1], msg.data[2]
+        if flag == 1:  # wait
+            deadline = time.monotonic() + timeout
+            continue
+        if flag == 2:
+            raise UdsError("ISO-TP: the receiver has no room for the message (overflow)")
+        st_min = st / 1000 if st <= 0x7F else (st - 0xF0) / 10000 if 0xF1 <= st <= 0xF9 else 0.127
+        return block, st_min
+    raise UdsError("ISO-TP: no flow control from the receiver")
+
+
+def receive_isotp(bus: Any, rx_id: int, fc_id: int, timeout: float,
+                  send: Callable[[int, bytes], None]) -> bytes | None:  # fmt: skip
+    """One ISO-TP message from *rx_id* (None after *timeout*); the flow control frame goes to *fc_id*."""
+    deadline = time.monotonic() + timeout
+    data, length, expected = b"", 0, 1
+    while (left := deadline - time.monotonic()) > 0:
+        msg = bus.recv(timeout=left)
+        if msg is None or msg.arbitration_id != rx_id or not msg.data:
+            continue
+        frame = bytes(msg.data)
+        kind = frame[0] >> 4
+        if kind == 0:
+            n = frame[0] & 0xF
+            return frame[1 : 1 + n]
+        if kind == 1:
+            length = ((frame[0] & 0xF) << 8) | frame[1]
+            data, expected = frame[2:8], 1
+            send(fc_id, bytes([0x30, 0x00, 0x00]))  # continue, no block limit, no separation time
+        elif kind == 2 and length:
+            if frame[0] & 0xF != expected & 0xF:
+                raise UdsError("ISO-TP: a consecutive frame was lost")
+            data += frame[1:8]
+            expected += 1
+            if len(data) >= length:
+                return data[:length]
+    return None
+
+
+class DirectTransport:
+    """A :class:`UdsServer` in the same process (tests, examples)."""
+
+    def __init__(self, server: UdsServer) -> None:
+        self.server = server
+
+    def request(self, payload: bytes, timeout: float) -> bytes | None:
+        return self.server.handle(payload)
+
+
+# ------------------------------------------------------------------------------------------------- client
+
+
+class UdsClient:
+    """A UDS tester: each method sends one service and returns the answer's data (or raises :class:`UdsError`).
+    A *response pending* answer (NRC 0x78) is waited for, up to *pending_timeout* seconds."""
+
+    def __init__(self, transport: Transport, timeout: float = 1.0, pending_timeout: float = 5.0) -> None:
+        self.transport, self.timeout, self.pending_timeout = transport, timeout, pending_timeout
+
+    def request(self, payload: bytes) -> bytes:
+        """Send a request; the positive answer (its first byte is the service + 0x40)."""
+        sid = payload[0]
+        answer = self.transport.request(bytes(payload), self.timeout)
+        deadline = time.monotonic() + self.pending_timeout
+        while answer is not None and len(answer) >= 3 and answer[0] == 0x7F and answer[2] == 0x78:
+            if time.monotonic() > deadline:
+                raise UdsError(f"service 0x{sid:02X}: still pending after {self.pending_timeout:g} s", 0x78)
+            answer = self._wait()
+        if answer is None:
+            raise UdsError(f"service 0x{sid:02X}: no answer from the ECU")
+        if answer[0] == 0x7F:
+            code = answer[2] if len(answer) > 2 else 0
+            raise UdsError(f"service 0x{sid:02X}: {NRC.get(code, f'negative response 0x{code:02X}')}", code)
+        if answer[0] != sid + 0x40:
+            raise UdsError(f"service 0x{sid:02X}: unexpected answer {answer.hex(' ')}")
+        return answer
+
+    def _wait(self) -> bytes | None:
+        """The answer that follows *response pending*, without sending again."""
+        bus = getattr(self.transport, "bus", None)
+        if bus is None:
+            return self.transport.request(b"", self.timeout)
+        t = self.transport
+        return receive_isotp(bus, t.rx_id, t.tx_id, self.pending_timeout, t._send_frame)  # type: ignore[attr-defined]
+
+    # ---- services
+
+    def session(self, kind: int = DEFAULT) -> dict[str, float]:
+        """Change the diagnostic session; the ECU's timing (P2, P2* in seconds)."""
+        a = self.request(bytes([SESSION_CONTROL, kind]))
+        if len(a) >= 6:
+            return {"p2": int.from_bytes(a[2:4], "big") / 1000, "p2_star": int.from_bytes(a[4:6], "big") / 100}
+        return {}
+
+    def tester_present(self) -> None:
+        self.request(bytes([TESTER_PRESENT, 0x00]))
+
+    def reset(self, kind: int = 0x01) -> None:
+        """Reset the ECU (1: hard reset, 3: soft reset)."""
+        self.request(bytes([ECU_RESET, kind]))
+
+    def unlock(self, seed_key: Callable[[bytes], bytes], level: int = 0x01) -> None:
+        """Security access: ask for a seed (odd *level*), send ``seed_key(seed)``. A seed of zeros means the
+        level is already unlocked."""
+        seed = self.request(bytes([SECURITY_ACCESS, level]))[2:]
+        if not any(seed):
+            return
+        self.request(bytes([SECURITY_ACCESS, level + 1]) + bytes(seed_key(bytes(seed))))
+
+    def read_did(self, did: int) -> bytes:
+        """Read data by identifier (``0xF190``: the VIN)."""
+        a = self.request(bytes([READ_DID, did >> 8, did & 0xFF]))
+        if a[1:3] != bytes([did >> 8, did & 0xFF]):
+            raise UdsError(f"read 0x{did:04X}: the answer is for 0x{a[1]:02X}{a[2]:02X}")
+        return a[3:]
+
+    def write_did(self, did: int, data: bytes) -> None:
+        self.request(bytes([WRITE_DID, did >> 8, did & 0xFF]) + bytes(data))
+
+    def vin(self) -> str:
+        return self.read_did(0xF190).decode("ascii", errors="replace").strip("\0 ")
+
+    def dtc_count(self, mask: int = 0xFF) -> int:
+        a = self.request(bytes([READ_DTC, 0x01, mask]))
+        return int.from_bytes(a[4:6], "big")
+
+    def dtcs(self, mask: int = 0xFF) -> list[Dtc]:
+        """The trouble codes whose status has any bit of *mask* (0xFF: every stored code; 0x08: confirmed)."""
+        a = self.request(bytes([READ_DTC, 0x02, mask]))
+        body = a[3:]
+        return [Dtc(int.from_bytes(body[k : k + 3], "big"), body[k + 3]) for k in range(0, len(body) - 3, 4)]
+
+    def clear_dtcs(self, group: int = 0xFFFFFF) -> None:
+        """Clear the trouble codes (every group: 0xFFFFFF)."""
+        self.request(bytes([CLEAR_DTC]) + group.to_bytes(3, "big"))
+
+    def routine(self, rid: int, control: int = 0x01, data: bytes = b"") -> bytes:
+        """Start (1), stop (2) or ask the result of (3) a routine; its answer data."""
+        a = self.request(bytes([ROUTINE_CONTROL, control, rid >> 8, rid & 0xFF]) + bytes(data))
+        return a[4:]
+
+
+# ------------------------------------------------------------------------------------------------- server
+
+
+@dataclass
+class UdsServer:
+    """A simulated ECU that answers UDS. Trouble codes and OBD values come from *ecu* (a
+    :class:`nervus.obd_sim.SimulatedEcu`, as an OBD Responder block fills it); *dids* are further data
+    identifiers (bytes, or a function returning bytes); *writable* the ones a tester may write (in the extended
+    session, after security access if *seed_key* is given); *routines* routine identifier -> function(data) ->
+    result bytes. Clearing codes and routines need the extended session."""
+
+    ecu: Any = None
+    dids: dict[int, bytes | Callable[[], bytes]] = field(default_factory=dict)
+    writable: set[int] = field(default_factory=set)
+    routines: dict[int, Callable[[bytes], bytes]] = field(default_factory=dict)
+    seed_key: Callable[[bytes], bytes] | None = None
+    session: int = DEFAULT
+    unlocked: bool = False
+    resets: int = 0
+    _seed: bytes = b""
+    _attempts: int = 0
+
+    def handle(self, req: bytes) -> bytes | None:
+        if not req:
+            return None
+        sid = req[0]
+        try:
+            answer = self._service(sid, bytes(req))
+        except _NegativeResponseError as neg:
+            return bytes([0x7F, sid, neg.code])
+        except (IndexError, ValueError):
+            return bytes([0x7F, sid, 0x13])
+        return answer
+
+    def _service(self, sid: int, req: bytes) -> bytes | None:
+        if sid == SESSION_CONTROL:
+            kind = req[1] & 0x7F
+            if kind not in SESSIONS:
+                raise _NegativeResponseError(0x12)
+            self.session, self.unlocked = kind, False
+            return None if req[1] & 0x80 else bytes([0x50, kind, 0x00, 0x32, 0x01, 0xF4])  # P2 50 ms, P2* 5 s
+        if sid == TESTER_PRESENT:
+            return None if req[1] & 0x80 else bytes([0x7E, 0x00])
+        if sid == ECU_RESET:
+            self.resets += 1
+            self.session, self.unlocked = DEFAULT, False
+            return bytes([0x51, req[1]])
+        if sid == READ_DID:
+            out = bytearray([0x62])
+            for k in range(1, len(req) - 1, 2):
+                did = int.from_bytes(req[k : k + 2], "big")
+                out += req[k : k + 2] + self._did(did)
+            if len(out) == 1:
+                raise _NegativeResponseError(0x13)
+            return bytes(out)
+        if sid == WRITE_DID:
+            did = int.from_bytes(req[1:3], "big")
+            if did not in self.writable:
+                raise _NegativeResponseError(0x31)
+            self._need_extended(secure=True)
+            self.dids[did] = bytes(req[3:])
+            return bytes([0x6E]) + req[1:3]
+        if sid == SECURITY_ACCESS:
+            return self._security(req)
+        if sid == READ_DTC:
+            return self._read_dtc(req)
+        if sid == CLEAR_DTC:
+            self._need_extended()
+            if self.ecu is not None:
+                self.ecu.request(bytes([0x04]))  # as OBD mode 04: the model sees the clear request
+            return bytes([0x54])
+        if sid == ROUTINE_CONTROL:
+            rid = int.from_bytes(req[2:4], "big")
+            if rid not in self.routines:
+                raise _NegativeResponseError(0x31)
+            self._need_extended(secure=True)
+            return bytes([0x71, req[1]]) + req[2:4] + self.routines[rid](bytes(req[4:]))
+        raise _NegativeResponseError(0x11)
+
+    def _need_extended(self, secure: bool = False) -> None:
+        if self.session != EXTENDED:
+            raise _NegativeResponseError(0x7F)
+        if secure and self.seed_key is not None and not self.unlocked:
+            raise _NegativeResponseError(0x33)
+
+    def _did(self, did: int) -> bytes:
+        if did == 0xF186:
+            return bytes([self.session])
+        if did == 0xF190 and self.ecu is not None and did not in self.dids:
+            return self.ecu.vin.encode("ascii")[:17].ljust(17, b"0")
+        if 0xF400 <= did <= 0xF4FF and self.ecu is not None:  # the OBD-II PIDs
+            answer = self.ecu.request(bytes([0x01, did & 0xFF]))
+            if answer is None:
+                raise _NegativeResponseError(0x31)
+            return answer[2:]
+        value = self.dids.get(did)
+        if value is None:
+            raise _NegativeResponseError(0x31)
+        return value() if callable(value) else bytes(value)
+
+    def _security(self, req: bytes) -> bytes:
+        level = req[1]
+        if level % 2:  # request seed
+            if self.seed_key is None or self.unlocked:
+                return bytes([0x67, level, 0, 0, 0, 0])
+            self._seed = bytes((int(time.monotonic() * 1e6) >> (8 * k)) & 0xFF or 1 for k in range(4))
+            return bytes([0x67, level]) + self._seed
+        if not self._seed or self.seed_key is None:
+            raise _NegativeResponseError(0x24)
+        if bytes(req[2:]) != self.seed_key(self._seed):
+            self._attempts += 1
+            self._seed = b""
+            raise _NegativeResponseError(0x36 if self._attempts >= 3 else 0x35)
+        self.unlocked, self._seed, self._attempts = True, b"", 0
+        return bytes([0x67, level])
+
+    def _codes(self) -> list[tuple[int, int]]:
+        if self.ecu is None:
+            return []
+        from nervus.obd_sim import encode_dtc
+
+        return [(int.from_bytes(encode_dtc(code), "big") << 8, status) for code, status in self.ecu.dtcs.items()]
+
+    def _read_dtc(self, req: bytes) -> bytes:
+        sub = req[1]
+        if sub not in (0x01, 0x02, 0x0A):
+            raise _NegativeResponseError(0x12)
+        mask = req[2] if sub != 0x0A else 0xFF
+        found = [(raw, st) for raw, st in self._codes() if st & mask or sub == 0x0A]
+        available = 0xFF
+        if sub == 0x01:  # the number of codes
+            return bytes([0x59, 0x01, available, 0x01]) + len(found).to_bytes(2, "big")
+        return bytes([0x59, sub, available]) + b"".join(raw.to_bytes(3, "big") + bytes([st]) for raw, st in found)
+
+
+class _NegativeResponseError(Exception):
+    def __init__(self, code: int) -> None:
+        super().__init__(NRC.get(code, hex(code)))
+        self.code = code
+
+
+def serve_can(server: UdsServer, bus: Any, rx_id: int = 0x7E0, tx_id: int = 0x7E8,
+              functional_id: int = 0x7DF) -> Callable[[], None]:  # fmt: skip
+    """Answer UDS requests on a python-can bus in a thread (physical requests on *rx_id* and functional ones on
+    *functional_id*, answers on *tx_id*). Returns a function that stops it."""
+    import can
+
+    stop = threading.Event()
+
+    def send(can_id: int, data: bytes) -> None:
+        bus.send(can.Message(arbitration_id=can_id, data=data.ljust(8, b"\xcc"), is_extended_id=can_id > 0x7FF))
+
+    def loop() -> None:
+        while not stop.is_set():
+            msg = bus.recv(timeout=0.05)
+            if msg is None or msg.arbitration_id not in (rx_id, functional_id) or not msg.data:
+                continue
+            frame = bytes(msg.data)
+            kind = frame[0] >> 4
+            if kind == 0:
+                req = frame[1 : 1 + (frame[0] & 0xF)]
+            elif kind == 1 and msg.arbitration_id == rx_id:  # a long request: flow control, then the rest
+                length = ((frame[0] & 0xF) << 8) | frame[1]
+                send(tx_id, bytes([0x30, 0x00, 0x00]))
+                rest = b""
+                deadline = time.monotonic() + 1.0
+                while len(rest) < length - 6 and time.monotonic() < deadline:
+                    m = bus.recv(timeout=0.1)
+                    if m is not None and m.arbitration_id == rx_id and m.data and m.data[0] >> 4 == 2:
+                        rest += bytes(m.data[1:8])
+                req = (frame[2:8] + rest)[:length]
+            else:
+                continue
+            answer = server.handle(req)
+            if answer is not None:
+                try:
+                    send_isotp(bus, tx_id, rx_id, answer, send)
+                except UdsError:
+                    continue  # the tester went away
+
+    thread = threading.Thread(target=loop, name="uds-can", daemon=True)
+    thread.start()
+
+    def stop_serving() -> None:
+        stop.set()
+        thread.join(timeout=1.0)
+
+    return stop_serving
+
+
+# ------------------------------------------------------------------------------------------------- command line
+
+
+def _parse_did(text: str) -> int:
+    return int(text, 16) if not text.lower().startswith("0x") else int(text, 0)
+
+
+def _main(argv: Sequence[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m nervus.uds", description="Diagnostics over UDS on CAN.")
+    ap.add_argument("--interface", default="socketcan", help="python-can interface (pcan, kvaser, socketcan, ...)")
+    ap.add_argument("--channel", default=None, help="CAN channel, e.g. can0 or PCAN_USBBUS1")
+    ap.add_argument("--bitrate", type=int, default=500000)
+    ap.add_argument("--tx", type=lambda s: int(s, 16), default=0x7E0, help="request identifier (hex, default 7E0)")
+    ap.add_argument("--rx", type=lambda s: int(s, 16), default=0x7E8, help="answer identifier (hex, default 7E8)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("info", help="the ECU's identification (VIN, part and software numbers)")
+    sub.add_parser("dtc", help="the trouble codes with their status")
+    sub.add_parser("clear", help="clear the trouble codes (extended session)")
+    rd = sub.add_parser("read", help="read data identifiers, e.g. F190 F195")
+    rd.add_argument("dids", nargs="+")
+    sm = sub.add_parser("simulate", help="answer UDS on the bus as a simulated ECU (until Ctrl+C)")
+    sm.add_argument("--vin", default="NERVUS0SIMULATED0")
+    args = ap.parse_args(argv)
+    try:
+        import can
+    except ImportError:
+        print(f"UDS on CAN needs python-can: {install_hint('can')}")
+        return 2
+    kwargs: dict[str, Any] = {"interface": args.interface}
+    if args.channel is not None:
+        kwargs["channel"] = args.channel
+    if args.interface != "virtual":
+        kwargs["bitrate"] = args.bitrate
+    bus = can.Bus(**kwargs)
+    try:
+        if args.cmd == "simulate":
+            from nervus.obd_sim import SimulatedEcu
+
+            stop = serve_can(UdsServer(SimulatedEcu({"rpm": 800.0, "speed": 0.0}, {"P0171": 0x2F}, args.vin),
+                                       dids={0xF195: b"nervus-1.0"}), bus, args.tx, args.rx)  # fmt: skip
+            print(f"simulated UDS ECU on {args.interface} {args.channel or ''}: requests 0x{args.tx:X}, answers "
+                  f"0x{args.rx:X}; Ctrl+C stops")  # fmt: skip
+            try:
+                while True:
+                    time.sleep(1.0)
+            except KeyboardInterrupt:
+                stop()
+            return 0
+        ecu = UdsClient(CanTransport(bus, args.tx, args.rx))
+        if args.cmd == "info":
+            for did in (0xF190, 0xF187, 0xF188, 0xF189, 0xF191, 0xF195, 0xF18C):
+                try:
+                    data = ecu.read_did(did)
+                except UdsError:
+                    continue
+                print(f"{DIDS[did]:28s} {_show(data)}")
+        elif args.cmd == "dtc":
+            codes = ecu.dtcs()
+            for d in codes:
+                print(d)
+            print(f"{len(codes)} trouble codes")
+        elif args.cmd == "clear":
+            ecu.session(EXTENDED)
+            ecu.clear_dtcs()
+            print("cleared")
+        else:
+            for text in args.dids:
+                did = _parse_did(text)
+                print(f"{did:04X} {DIDS.get(did, '')}: {_show(ecu.read_did(did))}")
+    except UdsError as exc:
+        print(f"error: {exc}")
+        return 1
+    finally:
+        bus.shutdown()
+    return 0
+
+
+def _show(data: bytes) -> str:
+    """Printable text (three characters or more) as text, other bytes as hex."""
+    if len(data.rstrip(b"\0")) >= 3 and all(32 <= b < 127 for b in data.rstrip(b"\0")):
+        return data.rstrip(b"\0").decode("ascii")
+    return data.hex(" ").upper()
+
+
+if __name__ == "__main__":
+    raise SystemExit(_main())

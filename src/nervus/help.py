@@ -158,6 +158,7 @@ SHARED_PAGES = {
     "physical.md": "physical.md",
     "statecharts.md": "statecharts.md",
     "tutorials/index.md": "tutorials.md",
+    "uds.md": "uds.md",
 }
 """Pages written for GitHub (docs/...) and converted for the in-app help by ``scripts/gen_block_reference.py``.
 Edit the docs version; the app version is generated."""

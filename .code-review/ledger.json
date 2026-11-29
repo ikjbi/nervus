@@ -911,6 +911,68 @@
       "reviewed_at": "2026-11-29T20:57:55+00:00",
       "summary": "from_channels gaps option."
     },
+    "src/nervus/uds.py": {
+      "commit": "add1ec947cd6242ccae6156852080a8cc06f8539",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "CanTransport.request",
+          "note": ""
+        },
+        {
+          "name": "UdsClient.dtcs",
+          "note": ""
+        },
+        {
+          "name": "UdsClient.request",
+          "note": ""
+        },
+        {
+          "name": "UdsClient.unlock",
+          "note": ""
+        },
+        {
+          "name": "UdsServer._read_dtc",
+          "note": ""
+        },
+        {
+          "name": "UdsServer._security",
+          "note": ""
+        },
+        {
+          "name": "UdsServer._service",
+          "note": ""
+        },
+        {
+          "name": "_flow_control",
+          "note": ""
+        },
+        {
+          "name": "_main",
+          "note": ""
+        },
+        {
+          "name": "receive_isotp",
+          "note": ""
+        },
+        {
+          "name": "send_isotp",
+          "note": ""
+        },
+        {
+          "name": "serve_can",
+          "note": ""
+        }
+      ],
+      "hash": "b7008cfed75c85c56cc3bad3cdd4af713ecbe889",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T21:41:51+00:00",
+      "summary": "New: UDS client, ISO-TP both ways, simulated server, CLI. Self-reviewed with tests."
+    },
     "src/nervus/vecu.py": {
       "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
       "dirty": false,
@@ -1401,7 +1463,18 @@
         "bugs"
       ],
       "scope": "own new code: data sets"
+    },
+    {
+      "commit": "add1ec947cd6242ccae6156852080a8cc06f8539",
+      "date": "2026-11-29T21:41:51+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "own new code: UDS"
     }
   ],
-  "updated_at": "2026-11-29T21:31:42+00:00"
+  "updated_at": "2026-11-29T21:41:51+00:00"
 }

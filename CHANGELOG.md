@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Diagnostics over UDS** (ISO 14229, `nervus.uds`): a tester for any ECU on CAN through python-can: diagnostic
+  sessions, security access (seed and key), read and write data by identifier (VIN, part and software numbers,
+  the OBD-II PIDs as F4xx), trouble codes with their status, clearing them, routines, ECU reset; ISO-TP in both
+  directions (long requests and answers, flow control, block size, separation time) and *response pending*.
+  A simulated UDS ECU serves a model's OBD Responder, so its Diagnostic Monitors' codes can be read with UDS
+  too. `python -m nervus.uds info|dtc|clear|read|simulate`. New page: Diagnostics over UDS.
 - **Calibration data sets** (`nervus.datasets`): memory images in **Intel HEX** and **Motorola S-records**
   (read, write, convert, compare), **DCM** files (DAMOS: values, blocks, curves, maps, axis points, texts),
   the data set in an image read and written by its A2L file (values outside the A2L limits are not written),

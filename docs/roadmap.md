@@ -64,7 +64,8 @@ A2L export, Simulink `.slx` import, 33 tutorials. [Changelog](https://github.com
 - **Flashing** over UDS (ISO 14229) through the ECU's bootloader: program, verify, checksums, and back to a known
   software if something goes wrong.
 - **Diagnostics** over UDS and KWP2000: read and clear trouble codes with their freeze frames, read data by identifier,
-  run routines.
+  run routines. *Done:* [UDS on CAN](uds.md) from Python and the command line, with a simulated
+  ECU; *open:* KWP2000, freeze frames, a window in the app.
 
 ## 0.9: release candidate
 
