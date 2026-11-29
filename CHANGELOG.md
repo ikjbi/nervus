@@ -71,6 +71,10 @@ All notable changes to this project are documented here. The format follows
 - CAN: extended (29-bit, J1939) identifiers are sent as extended frames to real interfaces and marked so in ASC
   and BLF logs, and their frames take their real time on the simulated bus; models with a CAN Gateway or an XCP
   Slave block no longer get slower the longer they run.
+- Stateflow import: in charts written in C action language, `%` is the remainder again (it was cut off as a
+  MATLAB comment); a C `^` (bitwise XOR) is reported.
+- Simulink import: a masked subsystem's parameter no longer hides a workspace variable of the same name used
+  outside it (the variable was not created, and the model did not run).
 - OBD-II over CAN: a late answer is no longer read as the answer to the next request (an engine-speed byte shown
   as vehicle speed).
 

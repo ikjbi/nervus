@@ -911,6 +911,110 @@
       "reviewed_at": "2026-11-29T20:57:55+00:00",
       "summary": "from_channels gaps option."
     },
+    "src/nervus/simulink.py": {
+      "commit": "8c79695651525a7c5110a64ad3c3ba3512744d45",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_MdlArchive._convert",
+          "note": ""
+        },
+        {
+          "name": "_build",
+          "note": ""
+        },
+        {
+          "name": "_chart_xml",
+          "note": ""
+        },
+        {
+          "name": "_connect",
+          "note": ""
+        },
+        {
+          "name": "_make",
+          "note": ""
+        },
+        {
+          "name": "_parse_mdl",
+          "note": ""
+        },
+        {
+          "name": "_read",
+          "note": ""
+        },
+        {
+          "name": "_settings",
+          "note": ""
+        },
+        {
+          "name": "matlab_expr",
+          "note": ""
+        }
+      ],
+      "hash": "1931fa952b64774c3f3247a0e063f0f02aa4e1a4",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T22:05:51+00:00",
+      "summary": "Simulink .slx/.mdl import. A mask parameter hid a workspace variable of the same name. Fixed."
+    },
+    "src/nervus/stateflow.py": {
+      "commit": "8c79695651525a7c5110a64ad3c3ba3512744d45",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_convert",
+          "note": ""
+        },
+        {
+          "name": "_layout",
+          "note": ""
+        },
+        {
+          "name": "_state_label",
+          "note": ""
+        },
+        {
+          "name": "_strip_comments",
+          "note": ""
+        },
+        {
+          "name": "_temporal",
+          "note": ""
+        },
+        {
+          "name": "_transition_label",
+          "note": ""
+        },
+        {
+          "name": "_within",
+          "note": ""
+        },
+        {
+          "name": "actions",
+          "note": ""
+        },
+        {
+          "name": "convert_chart",
+          "note": ""
+        },
+        {
+          "name": "expression",
+          "note": ""
+        }
+      ],
+      "hash": "df1189ee30e7114465fe6d08258148c90fdcdebb",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-29T22:05:51+00:00",
+      "summary": "Stateflow chart conversion. % stripped as a comment in C-language charts. Fixed."
+    },
     "src/nervus/uds.py": {
       "commit": "add1ec947cd6242ccae6156852080a8cc06f8539",
       "dirty": true,
@@ -1390,6 +1494,40 @@
       "suggestion": "Answer ERR_MEMORY_OVERFLOW.",
       "title": "More than 252 ODTs crash the slave's handler",
       "updated_at": "2026-11-29T21:19:26+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "8c79695651525a7c5110a64ad3c3ba3512744d45",
+      "created_at": "2026-11-29T22:05:51+00:00",
+      "detail": "Comments were stripped at '%' and '//' for every chart, but '%' is the remainder operator in C action language: 'n = (n + 1) % 3' became 'n = (n + 1)', silently changing the chart's behaviour.",
+      "file": "src/nervus/stateflow.py",
+      "function": "_strip_comments",
+      "id": "F-0019",
+      "line": 97,
+      "note": "fixed with a regression test",
+      "resolved_at": "2026-11-29T22:05:51+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Read actionLanguage (2 = MATLAB) and treat '%' as a comment only in MATLAB charts.",
+      "title": "'%' (the remainder) cut off as a comment in C-language charts",
+      "updated_at": "2026-11-29T22:05:51+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "8c79695651525a7c5110a64ad3c3ba3512744d45",
+      "created_at": "2026-11-29T22:05:51+00:00",
+      "detail": "used -= set(sub.mask) removed the names from every variable used so far, also outside the subsystem: an outer block using K beside a masked subsystem with a parameter K left K undefined, and the model failed to run.",
+      "file": "src/nervus/simulink.py",
+      "function": "_build",
+      "id": "F-0020",
+      "line": 443,
+      "note": "fixed with a regression test",
+      "resolved_at": "2026-11-29T22:05:52+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Collect the subsystem's names separately and subtract the mask there.",
+      "title": "A mask parameter hides a workspace variable of the same name",
+      "updated_at": "2026-11-29T22:05:52+00:00"
     }
   ],
   "project": "nervus",
@@ -1474,7 +1612,18 @@
         "bugs"
       ],
       "scope": "own new code: UDS"
+    },
+    {
+      "commit": "8c79695651525a7c5110a64ad3c3ba3512744d45",
+      "date": "2026-11-29T22:05:51+00:00",
+      "files_reviewed": 2,
+      "findings_added": 2,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "batch 3: Simulink and Stateflow import"
     }
   ],
-  "updated_at": "2026-11-29T21:41:51+00:00"
+  "updated_at": "2026-11-29T22:05:52+00:00"
 }

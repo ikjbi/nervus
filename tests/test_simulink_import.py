@@ -357,3 +357,16 @@ def test_settings_that_are_not_imported_are_reported(tmp_path: Path) -> None:
     assert "acc: output limits not imported" in report
     assert "map: extrapolation '(Simulink default)' not imported" in report
     assert "clipped:" not in report
+
+
+def test_a_mask_parameter_does_not_hide_a_workspace_variable_of_the_same_name(tmp_path: Path) -> None:
+    """The outer gain uses the workspace variable K; the masked subsystem has its own parameter K. K must still be
+    created in the model workspace (it used to be dropped, and the model did not run)."""
+    from nervus.simulink import read_model
+
+    path = tmp_path / "loop.mdl"
+    path.write_text(MDL.replace('Gain                    "K"\n      "p"', 'Gain                    "K"'))
+    d = read_model(path)
+    assert d.block("Controller_Gain").param_source("gain") == "K"
+    assert "K" in d.workspace and "K" in d.meta["simulink_report"]
+    assert d.block("Scaled").mask["K"] == 4.0

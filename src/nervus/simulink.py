@@ -438,9 +438,10 @@ def _build(archive: Any, system: ET.Element, d: Diagram, path: str, report: Impo
                         f"{path}{name}: the subsystem contains itself ({ref_name}); the .slx file is damaged"
                     )
                 archive.open_refs.add(ref_name)
-                _build(archive, archive.system(ref_name), inner, f"{path}{name}/", report, used)
+                inner_used: set[str] = set()
+                _build(archive, archive.system(ref_name), inner, f"{path}{name}/", report, inner_used)
                 archive.open_refs.discard(ref_name)
-                used -= set(sub.mask)  # the mask's own parameters
+                used |= inner_used - set(sub.mask)  # inside, the mask's own parameters are not workspace variables
         else:
             try:
                 block = _make(btype, p, p.get("SourceBlock", ""))

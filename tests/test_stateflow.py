@@ -227,3 +227,11 @@ def test_hierarchy_names_history_and_notes() -> None:
     assert "renamed to 'B_On'" in notes and "function 'helper'" in notes and "input event" in notes
     assert "inner transition" in notes  # B -> B_Off (B contains B_Off)
     parse_chart(text)
+
+
+def test_percent_is_a_comment_in_matlab_and_the_remainder_in_c() -> None:
+    body = _state(1, "A\nen: n = (n + 1) % 3;") + _tr(10, None, 1) + _data("n", "OUTPUT_DATA")
+    c = convert_chart(_chart(body)).definition  # no actionLanguage: C
+    assert "entry: n = (n + 1) % 3" in c
+    matlab = convert_chart(_chart(body, '<P Name="actionLanguage">2</P>')).definition
+    assert "entry: n = (n + 1)" in matlab and "% 3" not in matlab

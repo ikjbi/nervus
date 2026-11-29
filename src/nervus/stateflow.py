@@ -94,9 +94,15 @@ def _numbers(text: str) -> list[float]:
 # ---------------------------------------------------------------------------- expressions and actions
 
 
+_C_LANGUAGE = [False]
+"""Whether the chart being converted uses C action language (``%`` is then the remainder, not a comment, and ``^``
+is the bitwise XOR, not a power). Set by :func:`convert_chart`."""
+
+
 def _strip_comments(text: str) -> str:
     text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return "\n".join(re.split(r"%|//", line, maxsplit=1)[0] for line in text.splitlines())
+    comment = r"//" if _C_LANGUAGE[0] else r"%|//"
+    return "\n".join(re.split(comment, line, maxsplit=1)[0] for line in text.splitlines())
 
 
 def _split_top(text: str, seps: str) -> list[str]:
@@ -171,6 +177,8 @@ def expression(text: str, notes: list[str], where: str) -> str:
     s = re.sub(r"~(?!=)", " not ", s)
     s = re.sub(r"(?<![=!<>])&(?!&)", " and ", s)
     s = re.sub(r"(?<!\|)\|(?!\|)", " or ", s)
+    if _C_LANGUAGE[0] and "^" in s:
+        notes.append(f"{where}: the bitwise XOR '^' of C is not supported (computed as a power)")
     s = s.replace("^", "**").replace(".*", "*").replace("./", "/")
     s = re.sub(r"\bmod\s*\(", "_mod(", s)
     while "_mod(" in s:  # mod(a, b) -> ((a) % (b)), as MATLAB's mod (the sign of b)
@@ -286,6 +294,15 @@ def convert_chart(xml: str | bytes, name: str = "chart") -> ChartImport:
     root = ET.fromstring(xml)
     if root.tag != "chart":
         raise NervusError("not a Stateflow chart")
+    # actionLanguage: 2 is MATLAB; 1, or none (the default of older charts), is C
+    _C_LANGUAGE[0] = _p(root, "actionLanguage", "1").strip() != "2"
+    try:
+        return _convert(root, name)
+    finally:
+        _C_LANGUAGE[0] = False
+
+
+def _convert(root: ET.Element, name: str) -> ChartImport:
     chart_name = _p(root, "name", name)
     notes: list[str] = []
     sample = _p(root, "sampleTime", "-1").strip()
