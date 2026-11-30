@@ -1463,6 +1463,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="A real bus: the CAN Monitor">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#checking-an-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking an interface
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6047,6 +6064,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="A real bus: the CAN Monitor">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#checking-an-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking an interface
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6292,6 +6326,11 @@ once more. Frames you send reach every ECU on the bus and can change how the veh
 bench or with the vehicle standing still, never while driving.</p>
 <p>In Python, <code>nervus.can_monitor.BusMonitor</code> keeps the same statistics from frames you give it (for example from
 <code>can.Bus.recv()</code> or a log), and <code>replay(bus, "drive.blf", stop_event)</code> sends a log.</p>
+<h3 id="checking-an-interface">Checking an interface<a class="headerlink" href="#checking-an-interface" title="Permanent link">&para;</a></h3>
+<p><code>uv run python -m nervus.hwcheck can --interface pcan --channel PCAN_USBBUS1 --bitrate 500000</code> listens for
+5 s (it sends nothing) and reports the frames, the identifiers, the fastest messages, the bus load and the error
+frames, with a report file to keep or to send. No frames usually means the wrong bitrate, a bus that is asleep
+(ignition off) or the wiring (CAN H, CAN L and ground).</p>
 <h2 id="pack-and-unpack-in-python">Pack and unpack in Python<a class="headerlink" href="#pack-and-unpack-in-python" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.can</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dbc</span><span class="p">,</span> <span class="n">pack</span><span class="p">,</span> <span class="n">unpack</span>
 

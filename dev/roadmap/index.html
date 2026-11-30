@@ -6223,7 +6223,8 @@ have it. The priorities:</p>
 <ol>
 <li><strong>Try it on real hardware.</strong> Bluetooth LE and WiFi OBD adapters, a CAN interface on a real car, and an XCP ECU
    or board. Nothing else gives as much confidence, and the wireless links have only run against the simulated
-   car. (P1)</li>
+   car. (P1) <em>Ready to try:</em> <code>python -m nervus.hwcheck</code> checks an adapter or an interface and writes a
+   report (<a href="../hardware/#tell-us-what-works">Hardware</a>); the tests themselves need the hardware.</li>
 <li><strong>A live CAN monitor and transmit window for a real bus.</strong> Today the CAN trace shows only simulations. This is
    the first thing a CAN user looks for. (P1) <em>Done:</em> Tools → CAN Monitor.</li>
 <li><strong>Manufacturer PIDs (mode 22) with user-defined formulas.</strong> Gear, oil temperature, DPF soot and the battery's

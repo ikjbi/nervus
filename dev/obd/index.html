@@ -722,6 +722,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#checking-an-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking an adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-from-the-command-line" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5870,6 +5881,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#checking-an-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking an adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-from-the-command-line" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6072,6 +6094,16 @@ Started from a terminal (<code>uv run nervus</code>), the terminal is asked: Ter
 System Settings ▸ Privacy &amp; Security ▸ Bluetooth. Some apps cannot have Bluetooth at all (the terminal of
 some editors); Nervus then says so instead of scanning, and you start it from Terminal or use the app.</p>
 </div>
+<h2 id="checking-an-adapter">Checking an adapter<a class="headerlink" href="#checking-an-adapter" title="Permanent link">&para;</a></h2>
+<p>Before a drive, check the adapter with the car (ignition on):</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.hwcheck<span class="w"> </span>obd<span class="w"> </span>--ble<span class="w"> </span>vLinker<span class="w">          </span><span class="c1"># or --port /dev/cu.OBDII, or --wifi</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.hwcheck<span class="w"> </span>obd<span class="w"> </span>--port<span class="w"> </span>COM5<span class="w"> </span>--custom<span class="w"> </span>my_car.nervpid
+</code></pre></div>
+<p>It connects, asks the adapter what it is and the car which PIDs it reports, measures how fast one PID and a sweep
+over all of them are answered (and whether the car takes several PIDs per request), counts the trouble codes,
+reads the VIN, and tries your manufacturer PIDs. Every step says whether it worked; a report
+(<code>hwcheck-&lt;date&gt;.md</code>) is written next to you. It leaves out the VIN and the codes themselves, so it can be sent
+with a bug report as it is. Only read requests are sent.</p>
 <h2 id="reading-from-the-command-line">Reading from the command line<a class="headerlink" href="#reading-from-the-command-line" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>obd<span class="w">          </span><span class="c1"># installs pyserial and bleak</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>pids<span class="w">                                 </span><span class="c1"># PIDs Nervus can decode</span>
