@@ -32,6 +32,10 @@ All notable changes to this project are documented here. The format follows
 - **Manufacturer PIDs** (mode 22 and 21) in the OBD recorder: the request, the ECU (header) and a Torque-style
   formula (`(A*256+B)/10`, `signed(A)`, `{A:7}`), imported from Torque's custom PID files or written by hand,
   tested against the car, and recorded like the standard PIDs; `record --custom`, `nervus.obd_custom`.
+- **CAN Monitor** (Tools): a real CAN bus live through python-can: one row per identifier with its data (changed
+  bytes highlighted), count and cycle time; a trace; DBC signals decoded, plotted and on a dashboard; frames sent
+  once or periodically (also from DBC messages); a log replayed onto the bus; recording to BLF, ASC, candump, CSV
+  or MF4; ID filters, bus load and error frames. *Listen only* until you untick it (`nervus.can_monitor`).
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

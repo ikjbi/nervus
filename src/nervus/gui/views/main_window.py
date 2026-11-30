@@ -323,6 +323,12 @@ class MainWindow(QMainWindow):
         self.act_can_trace = self._action(
             "CAN Bus &Trace…", self.show_can_trace, None, "Frames on the simulated CAN buses of the last run"
         )
+        self.act_can_monitor = self._action(
+            "CAN &Monitor…",
+            self.show_can_monitor,
+            None,
+            "A real CAN bus live: every identifier, DBC signals, sending, replaying and recording",
+        )
         self.act_sweep = self._action(
             "Parameter &Sweep / Monte Carlo…",
             self.show_sweep,
@@ -414,6 +420,7 @@ class MainWindow(QMainWindow):
         m.addAction(self.act_obd)
         m.addAction(self.act_uds)
         m.addAction(self.act_open_log)
+        m.addAction(self.act_can_monitor)
         m.addAction(self.act_can_trace)
         m = mb.addMenu("&Code")
         m.addAction(self.act_codegen)
@@ -575,6 +582,15 @@ class MainWindow(QMainWindow):
         self._calibration.show()
         self._calibration.raise_()
         return self._calibration
+
+    def show_can_monitor(self) -> Any:
+        from nervus.gui.views.can_monitor import CanMonitorWindow
+
+        if getattr(self, "_can_monitor", None) is None:
+            self._can_monitor = CanMonitorWindow(self)
+        self._can_monitor.show()
+        self._can_monitor.raise_()
+        return self._can_monitor
 
     def show_can_trace(self) -> CanTraceDialog:
         dlg = CanTraceDialog(self.diagram_model.root, self)

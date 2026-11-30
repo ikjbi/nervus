@@ -399,6 +399,63 @@ def about_shots(win) -> None:  # type: ignore[no-untyped-def]
     dlg.close()
 
 
+def can_monitor_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The CAN Monitor on a virtual bus carrying the messages of examples/data/chassis.dbc and an OBD answer."""
+    import threading
+
+    import can
+
+    from nervus.can import load_dbc, pack
+
+    dbc = ROOT / "examples" / "data" / "chassis.dbc"
+    msgs = load_dbc(dbc)
+    car = can.Bus(interface="virtual", channel="shots_monitor")
+    mon = win.show_can_monitor()
+    mon.resize(1250, 700)
+    mon.interface.setCurrentText("virtual")
+    mon.channel.setText("bench")
+    assert mon.connect_bus(can.Bus(interface="virtual", channel="shots_monitor"))
+    mon.load_dbc(str(dbc))
+    stop = threading.Event()
+
+    def drive() -> None:
+        k = 0
+        while not stop.is_set():
+            gear = 2 + (k // 40) % 3
+            for m, values in ((msgs["TransmissionStatus"], {"CurrentGear": gear, "GearSelector": 4,
+                                                             "OutputSpeed": 1200 + 15 * (k % 40)}),
+                              (msgs["Diagnostics"], {"Page": 0, "OilTemp": 92, "BatteryVoltage": 14.1})):  # fmt: skip
+                car.send(can.Message(arbitration_id=m.frame_id, data=bytes(int(x) for x in pack(m, values)),
+                                     is_extended_id=m.is_extended))  # fmt: skip
+            if k % 5 == 0:
+                car.send(can.Message(arbitration_id=0x7E8, data=bytes([3, 0x41, 0x0D, 40 + k % 30, 0, 0, 0, 0]),
+                                     is_extended_id=False))  # fmt: skip
+            k += 1
+            time.sleep(0.02)
+
+    thread = threading.Thread(target=drive, daemon=True)
+    thread.start()
+    end = time.monotonic() + 2.5
+    while time.monotonic() < end:
+        QApplication.processEvents()
+        time.sleep(0.03)
+    mon.table.selectRow(1)
+    for k in range(mon.signal_list.count()):
+        if mon.signal_list.item(k).data(Qt.ItemDataRole.UserRole) == "OutputSpeed":
+            mon.signal_list.item(k).setCheckState(Qt.CheckState.Checked)
+    end = time.monotonic() + 0.6
+    while time.monotonic() < end:
+        QApplication.processEvents()
+        time.sleep(0.03)
+    grab(mon, "can-monitor.png")
+    shutil.copy(OUT / "can-monitor.png", ROOT / "src" / "nervus" / "gui" / "resources" / "figures" / "can-monitor.png")
+    stop.set()
+    thread.join()
+    mon.disconnect_bus()
+    car.shutdown()
+    mon.close()
+
+
 def pid_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The manufacturer PID editor with two made-up PIDs, tested against a simulated car."""
     from nervus.obd import Elm327
@@ -788,6 +845,7 @@ def main() -> None:
         ["uds"],
         ["dashboard"],
         ["pids"],
+        ["canmonitor"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -801,7 +859,7 @@ def main() -> None:
                  "settings": settings_shots, "calibration": calibration_shots,
                  "board": board_shots, "stateflow": stateflow_shots,
                  "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots,
-                 "pids": pid_shots}  # fmt: skip
+                 "pids": pid_shots, "canmonitor": can_monitor_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

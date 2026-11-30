@@ -67,7 +67,7 @@ The marks are a starting point for planning, not decisions.
    or board. Nothing else gives as much confidence, and the wireless links have only run against the simulated
    car. (P1)
 2. **A live CAN monitor and transmit window for a real bus.** Today the CAN trace shows only simulations. This is
-   the first thing a CAN user looks for. (P1)
+   the first thing a CAN user looks for. (P1) *Done:* Tools → CAN Monitor.
 3. **Manufacturer PIDs (mode 22) with user-defined formulas.** Gear, oil temperature, DPF soot and the battery's
    state of charge are only there. This is the main reason people use Torque and Car Scanner. (P1) *Done:* the
    editor, Torque files, mode 22 and 21 over an ELM327 and CAN.
@@ -219,9 +219,9 @@ What exists:
   - the signals decoded with a DBC file;
   - pause, filters and a search.
 
-  This is what PCAN-View, CanKing, SavvyCAN and CANalyzer's trace do. (P1)
+  This is what PCAN-View, CanKing, SavvyCAN and CANalyzer's trace do. (P1) *Done:* the CAN Monitor.
 - **Signals from a real bus in the plots and dashboards**, live, by DBC name, like CANalyzer's graphics window
-  and SavvyCAN. (P1)
+  and SavvyCAN. (P1) *Done* (in the CAN Monitor).
 
 **Missing**
 
@@ -230,11 +230,11 @@ What exists:
   - counters and checksums filled in;
   - a list of frames that can be saved.
 
-  (PCAN-View, CanKing, CANalyzer's IG block.) (P1)
+  (PCAN-View, CanKing, CANalyzer's IG block.) (P1) *Done.*
 - **Recording a real bus** to BLF, ASC or MDF4, with the triggers and pre-trigger time the recorder already has,
-  and **replaying** a log onto a bus with its timing (SavvyCAN, CANalyzer, `canplayer`). (P1)
+  and **replaying** a log onto a bus with its timing (SavvyCAN, CANalyzer, `canplayer`). (P1) *Done.*
 - **Bus statistics:** the load, frames per second, error frames, the error counters and bus-off, with an error
-  frame view (PCAN-View, CANalyzer). (P1)
+  frame view (PCAN-View, CANalyzer). (P1) *Done, except the error counters and bus-off state.*
 - **Reverse engineering, for cars without a DBC file:**
   - a view of which bits change;
   - finding the signal that follows an action ("press the brake now");

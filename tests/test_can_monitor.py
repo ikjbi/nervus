@@ -1,0 +1,74 @@
+import threading
+
+import pytest
+
+from nervus.can import load_dbc, pack
+from nervus.can_monitor import BusMonitor, Transmit, frame_bits, parse_data, parse_filter, replay
+
+DBC = "examples/data/chassis.dbc"
+
+
+def test_frames_per_identifier() -> None:
+    mon = BusMonitor(bitrate=500_000)
+    for k in range(5):
+        mon.feed(0.1 * k, 0x100, False, bytes([1, 2, k]))
+        mon.feed(0.1 * k + 0.05, 0x18DAF110, True, bytes([9]))
+    mon.feed(0.5, 0, False, b"", error=True)
+    rows = mon.rows()
+    assert [r.label for r in rows] == ["100", "18DAF110"]  # standard identifiers first
+    first = rows[0]
+    assert first.count == 5 and first.cycle == pytest.approx(0.1) and first.data == bytes([1, 2, 4])
+    assert first.changed[0] == -float("inf") and first.changed[2] == pytest.approx(0.4)  # only byte 2 changes
+    assert mon.errors == 1 and len(mon.trace) == 10
+    assert mon.load() == pytest.approx(5 * (frame_bits(3, False) + frame_bits(1, True)) / 500_000, rel=0.3)
+    assert mon.rows(parse_filter("!100")) == [rows[1]]
+    mon.clear()
+    assert not mon.rows() and mon.errors == 0
+
+
+def test_filters_and_data() -> None:
+    keep = parse_filter("7E8-7EF, 100, 18DA*, !7EA")
+    assert [i for i in (0x7E8, 0x7EA, 0x7EF, 0x100, 0x101, 0x18DAF110) if keep(i)] == [0x7E8, 0x7EF, 0x100, 0x18DAF110]
+    assert parse_filter("")(0x123)
+    with pytest.raises(ValueError):
+        parse_filter("xyz")
+    assert parse_data("01 02 0a") == parse_data("01020A") == parse_data("01-02-0A") == bytes([1, 2, 10])
+    with pytest.raises(ValueError):
+        parse_data("123")
+
+
+def test_decoding_with_a_dbc_file() -> None:
+    pytest.importorskip("cantools")
+    msgs = load_dbc(DBC)
+    mon = BusMonitor(msgs)
+    status = msgs["TransmissionStatus"]
+    data = bytes(int(x) for x in pack(status, {"CurrentGear": 3, "OutputSpeed": 1500}))
+    mon.watch(["CurrentGear"])
+    mon.feed(1.0, status.frame_id, False, data)
+    mon.feed(1.1, status.frame_id, False, data)
+    decoded = mon.decode(status.frame_id, False, data)
+    assert decoded["CurrentGear"][0] == 3 and decoded["OutputSpeed"][:2] == (1500, "rpm")
+    assert mon.values["OutputSpeed"] == (1.1, 1500) and list(mon.history["CurrentGear"][1]) == [3, 3]
+    assert mon.rows()[0].name == "TransmissionStatus"
+    assert ("OilTemp", "degC") in mon.signals()
+
+
+def test_send_replay_and_record_on_a_virtual_bus(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    can = pytest.importorskip("can")
+    log = tmp_path / "drive.asc"
+    with can.Bus(interface="virtual", channel="mon_rec") as tx, can.Bus(interface="virtual", channel="mon_rec") as rx:
+        logger = can.Logger(str(log))
+        seen = can.BufferedReader()
+        notifier = can.Notifier(rx, [logger, seen])
+        for k in range(3):
+            tx.send(Transmit(0x123, bytes([k, 1])).frame())
+        tx.send(Transmit(0x18DAF110, bytes(range(12)), extended=True).frame())  # 12 bytes: CAN FD
+        assert all(seen.get_message(1.0) is not None for _ in range(4))
+        notifier.stop()
+        logger.stop()
+    assert log.read_text().count(" 123 ") >= 3
+    with can.Bus(interface="virtual", channel="mon_play") as tx, can.Bus(interface="virtual", channel="mon_play") as rx:
+        got = []
+        assert replay(tx, log, threading.Event(), speed=50.0, on_frame=got.append) == 4
+        frames = [rx.recv(0.5) for _ in range(4)]
+        assert [f.arbitration_id for f in frames] == [0x123, 0x123, 0x123, 0x18DAF110] and len(got) == 4
