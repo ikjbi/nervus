@@ -1455,6 +1455,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-real-bus-the-can-monitor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A real bus: the CAN Monitor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pack-and-unpack-in-python" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6028,6 +6039,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-real-bus-the-can-monitor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A real bus: the CAN Monitor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pack-and-unpack-in-python" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6207,7 +6229,8 @@ you do not model (every sender in the DBC file if empty) at their cycle times, w
 <em>values</em> (e.g. <code>VehicleSpeed=50</code>). <strong>CAN Gateway</strong> routes identifiers from one bus to another, as the
 central gateway does between powertrain and body CAN; it adds up to one task period of latency.</p>
 <h3 id="trace-and-log-files">Trace and log files<a class="headerlink" href="#trace-and-log-files" title="Permanent link">&para;</a></h3>
-<p><strong>Tools ▸ CAN Bus Trace</strong> lists every frame of the last simulation: time, identifier, message, sender,
+<p><strong>Tools ▸ CAN Bus Trace</strong> lists every frame of the last simulation (for a real bus, see
+<a href="#a-real-bus-the-can-monitor">the CAN Monitor</a>): time, identifier, message, sender,
 bytes and the decoded signals, with the bus load. Export to <strong>ASC</strong> (text) or <strong>BLF</strong> (binary), the Vector
 log formats that CANalyzer, CANoe, SavvyCAN and python-can read. In Python:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.canbus</span><span class="w"> </span><span class="kn">import</span> <span class="n">bus</span>
@@ -6223,6 +6246,52 @@ and the vendor driver) and <em>channel</em> (e.g. <code>can0</code> or <code>PCA
 out on the interface, and frames from it reach the CAN Receive blocks. With real-time pacing
 (Simulation ▸ Settings) the model can act as the rest of the car for a real ECU on the bench (HIL-style).</p>
 <p>See the tutorial <em>a vehicle network (CAN)</em> in the help contents.</p>
+<h2 id="a-real-bus-the-can-monitor">A real bus: the CAN Monitor<a class="headerlink" href="#a-real-bus-the-can-monitor" title="Permanent link">&para;</a></h2>
+<p><strong>Tools → CAN Monitor…</strong> shows a real CAN bus live, like PCAN-View, CanKing or SavvyCAN. Choose the interface
+(python-can: <code>socketcan</code>, <code>pcan</code>, <code>kvaser</code>, <code>vector</code>, <code>slcan</code>, <code>gs_usb</code> for candleLight and CANable, …), the
+channel and the bitrate (most cars 500 kbit/s; trucks 250), and press <strong>Connect</strong>. A <strong>DBC file…</strong> decodes the
+frames.</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Monitor</strong></td>
+<td>one row per identifier: the message's name (from the DBC file), the data bytes (a byte that changed in the last second is highlighted), how many frames came and the cycle time. Select a row to see its signals decoded beside it.</td>
+</tr>
+<tr>
+<td><strong>Trace</strong></td>
+<td>every frame as it came: time, direction, identifier, length, bytes</td>
+</tr>
+<tr>
+<td><strong>Signals</strong></td>
+<td>tick DBC signals to plot them live (the last 30 s)</td>
+</tr>
+<tr>
+<td><strong>Dashboard</strong></td>
+<td>DBC signals as gauges, bars and numbers, as in the <a href="../dashboard/">OBD recorder</a></td>
+</tr>
+<tr>
+<td><strong>Transmit</strong></td>
+<td>frames to send: identifier, data in hex, a period. <em>From DBC ▾</em> starts from a message with its signals' start values. <strong>Send once</strong> sends the selected rows, <strong>Send periodically</strong> every row with a period until pressed again, and <strong>Replay a log…</strong> sends a recorded log (BLF, ASC, TRC, candump) with its timing.</td>
+</tr>
+</tbody>
+</table>
+<p>Under the tabs: <strong>Pause</strong>, a <strong>filter</strong> of identifiers (<code>7E8-7EF, 100, 18DA*</code>, and <code>!200</code> to hide one),
+<strong>Clear</strong>, and <strong>● Record…</strong>, which writes every frame to a BLF, ASC, candump, CSV or MF4 file; open it with
+<em>Tools → Open Vehicle Log</em> and the DBC file to look at the signals in the Data Inspector. The status line gives
+the frames per second, the bus load (an estimate without bit stuffing) and the error frames.</p>
+<p><img alt="The CAN Monitor on a bus with the chassis.dbc messages and an OBD answer; the highlighted bytes changed in the last second" src="../../images/can-monitor.png" /></p>
+<p><strong>Listen only</strong> is on when the window opens: Nervus then never sends, and asks the interface not to acknowledge
+frames where it can (<code>PASSIVE</code>, e.g. PEAK). Untick it to send or replay; the first frame after connecting asks
+once more. Frames you send reach every ECU on the bus and can change how the vehicle behaves: send only on a
+bench or with the vehicle standing still, never while driving.</p>
+<p>In Python, <code>nervus.can_monitor.BusMonitor</code> keeps the same statistics from frames you give it (for example from
+<code>can.Bus.recv()</code> or a log), and <code>replay(bus, "drive.blf", stop_event)</code> sends a log.</p>
 <h2 id="pack-and-unpack-in-python">Pack and unpack in Python<a class="headerlink" href="#pack-and-unpack-in-python" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.can</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dbc</span><span class="p">,</span> <span class="n">pack</span><span class="p">,</span> <span class="n">unpack</span>
 
