@@ -156,6 +156,32 @@
       "reviewed_at": "2026-11-29T21:19:25+00:00",
       "summary": "Simulated bus. Extended IDs lost to hardware and logs; delivered_between quadratic. Fixed."
     },
+    "src/nervus/dashboard.py": {
+      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Dashboard.load",
+          "note": ""
+        },
+        {
+          "name": "Instrument.level",
+          "note": ""
+        },
+        {
+          "name": "suggest",
+          "note": ""
+        }
+      ],
+      "hash": "ad7bf185e3dc7e5372ba97d0a54f2a2c3baaf500",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-30T11:56:18+00:00",
+      "summary": "Instrument levels (up/down limits), suggest, .nervdash IO."
+    },
     "src/nervus/datasets.py": {
       "commit": "49d4780c889c9de2e03278db807e98f5186749bc",
       "dirty": true,
@@ -257,7 +283,7 @@
       "summary": "Trust check on open."
     },
     "src/nervus/gui/views/calibration.py": {
-      "commit": "49d4780c889c9de2e03278db807e98f5186749bc",
+      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
       "dirty": true,
       "focus": [
         "bugs"
@@ -296,11 +322,37 @@
           "note": ""
         }
       ],
-      "hash": "4ded8e773703f8ef7976c05b161f50418f127089",
+      "hash": "36d0dd4860e555dc9f557ac4adcfd5363b0388e8",
       "mode": "diff",
-      "review_count": 3,
-      "reviewed_at": "2026-11-29T22:36:07+00:00",
-      "summary": "Save/Load data set accept CDF."
+      "review_count": 4,
+      "reviewed_at": "2026-11-30T11:56:18+00:00",
+      "summary": "Dashboard tab, trigger gate per acquisition tick, recordings from t = 0 with clock time."
+    },
+    "src/nervus/gui/views/dashboard.py": {
+      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "DashboardWidget.rebuild",
+          "note": ""
+        },
+        {
+          "name": "InstrumentDialog.instrument",
+          "note": ""
+        },
+        {
+          "name": "InstrumentWidget._gauge",
+          "note": ""
+        }
+      ],
+      "hash": "355cfad91be73172688deb9225b6c6bf9cca5ca4",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-30T11:56:18+00:00",
+      "summary": "Painted instruments, dialog, grid widget."
     },
     "src/nervus/gui/views/data_inspector.py": {
       "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
@@ -587,7 +639,7 @@
       "summary": "PDF report via QTextDocument and QPdfWriter."
     },
     "src/nervus/gui/views/obd_dialog.py": {
-      "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
+      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
       "dirty": true,
       "focus": [
         "bugs"
@@ -619,6 +671,10 @@
         },
         {
           "name": "ObdRecordDialog._open",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog._refresh_plots",
           "note": ""
         },
         {
@@ -658,11 +714,11 @@
           "note": ""
         }
       ],
-      "hash": "825796d36857c03cfae7bba10cedc674c2ce41c6",
+      "hash": "b5f0ea7391e8a671434d7a81647a42ff21885e49",
       "mode": "diff",
-      "review_count": 3,
-      "reviewed_at": "2026-11-29T22:26:58+00:00",
-      "summary": "Thread quit connected directly (closing while recording no longer waits 30 s)."
+      "review_count": 4,
+      "reviewed_at": "2026-11-30T11:56:18+00:00",
+      "summary": "Dashboard tab, trigger row."
     },
     "src/nervus/gui/views/sweep_dialog.py": {
       "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
@@ -712,7 +768,7 @@
       "summary": "New Diagnostics (UDS) window."
     },
     "src/nervus/inspector_project.py": {
-      "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
+      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
       "dirty": true,
       "focus": [
         "bugs"
@@ -803,11 +859,11 @@
           "note": ""
         }
       ],
-      "hash": "bb734343193e29bfe5aad3d6cda3c360875845a5",
+      "hash": "dea8144a1bdec4a7ee3941071575619ad2d2ad02",
       "mode": "diff",
-      "review_count": 6,
-      "reviewed_at": "2026-11-30T11:15:19+00:00",
-      "summary": "Plot.right; estimate_gears (edge-bin peak bug fixed with a test)."
+      "review_count": 7,
+      "reviewed_at": "2026-11-30T11:56:18+00:00",
+      "summary": "and/or/not in evaluate."
     },
     "src/nervus/logs.py": {
       "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
@@ -923,11 +979,10 @@
       "summary": "MDF4 read/write via asammdf; no issues found."
     },
     "src/nervus/obd.py": {
-      "commit": "4626c17182bca6f4f331c54efc80f40982575074",
+      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
       "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -1015,11 +1070,11 @@
           "note": ""
         }
       ],
-      "hash": "774f15e002c2f355ef1ea2fef6b4e4603707a39c",
+      "hash": "a0fb076d35324f1a74dd99f10feef77539ffbfda",
       "mode": "diff",
-      "review_count": 5,
-      "reviewed_at": "2026-11-30T04:47:53+00:00",
-      "summary": "read_many with fallback, _multi_values, record uses read_many."
+      "review_count": 6,
+      "reviewed_at": "2026-11-30T11:56:18+00:00",
+      "summary": "record(trigger=), duration from the start, start_of_day."
     },
     "src/nervus/obd_can.py": {
       "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
@@ -1455,6 +1510,32 @@
       "review_count": 1,
       "reviewed_at": "2026-11-29T22:05:51+00:00",
       "summary": "Stateflow chart conversion. % stripped as a comment in C-language charts. Fixed."
+    },
+    "src/nervus/triggers.py": {
+      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Trigger.check",
+          "note": ""
+        },
+        {
+          "name": "TriggerGate.feed",
+          "note": ""
+        },
+        {
+          "name": "holds",
+          "note": ""
+        }
+      ],
+      "hash": "66404fd997794b9bc2b9782eaa60d6c7f8ac6d41",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-30T11:56:18+00:00",
+      "summary": "Trigger, holds, TriggerGate; lead-up trimmed at the start (off-by-one fixed with a test)."
     },
     "src/nervus/uds.py": {
       "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
@@ -2255,7 +2336,18 @@
         "bugs"
       ],
       "scope": "Data Inspector: right axis, time of day, gear, report"
+    },
+    {
+      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
+      "date": "2026-11-30T11:56:18+00:00",
+      "files_reviewed": 7,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "Dashboards and recording triggers"
     }
   ],
-  "updated_at": "2026-11-30T11:15:19+00:00"
+  "updated_at": "2026-11-30T11:56:18+00:00"
 }

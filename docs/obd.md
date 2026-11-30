@@ -81,6 +81,10 @@ the car does not report are greyed out. Tick the PIDs, set a duration (or record
 interval, and press **Record**. Each PID gets its own plot while it records. Afterwards, **Save…** writes a
 `.nervres` or `.csv` file and **Open in Data Inspector** adds the drive as a run, to compare with a simulation.
 
+The **Dashboard** tab shows the values as gauges, bars, numbers, lamps and texts, with warning and alarm limits,
+and the **Trigger** row records only what you want: from `throttle > 90` to `throttle < 20`, with the seconds
+before. See [Dashboards and recording triggers](dashboard.md).
+
 **How fast?** Each answer takes the adapter and the car some tens of milliseconds. Cars with CAN (most cars since
 2008) answer up to six PIDs in one request, and Nervus asks them that way, so a sweep over six values takes about
 as long as one value; older cars (K-line) are asked one PID at a time. If the drive goes away during a recording

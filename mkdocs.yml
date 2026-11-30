@@ -44,6 +44,7 @@ nav:
       - OBD-II live data: obd.md
       - Diagnostics over UDS: uds.md
       - Measurement and calibration: calibration.md
+      - Dashboards and recording triggers: dashboard.md
       - Linear analysis: analysis.md
       - C code generation: codegen.md
       - Development boards: boards.md
@@ -65,6 +66,7 @@ nav:
           - OBD-II live data: app-help/obd.md
           - Diagnostics over UDS: app-help/uds.md
           - Measurement and calibration: app-help/calibration.md
+          - Dashboards and recording triggers: app-help/dashboard.md
           - Linear analysis: app-help/analysis.md
           - C code generation: app-help/codegen.md
           - Development boards: app-help/boards.md

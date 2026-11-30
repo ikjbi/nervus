@@ -13,6 +13,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QComboBox,
+    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -25,6 +26,7 @@ from PySide6.QtWidgets import (
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -33,7 +35,9 @@ from PySide6.QtWidgets import (
 
 from nervus.a2l import A2lError, A2lFile, Characteristic, Measurement, load_a2l
 from nervus.gui.theme import Theme, ThemeManager, current_theme
+from nervus.gui.views.dashboard import DashboardWidget
 from nervus.sim.result import SimResult
+from nervus.triggers import Trigger, TriggerGate
 
 TARGETS = ("Virtual ECU of this model", "XCP on UDP", "XCP on TCP", "XCP on CAN")
 WINDOW = 10.0
@@ -74,6 +78,7 @@ class CalibrationWindow(QWidget):
         self._loading = False
         self.t0 = time.monotonic()
         self.log: list[str] = []
+        self.gate: TriggerGate | None = None
 
         # connection ---------------------------------------------------------------------------------------
         self.target = QComboBox()
@@ -123,6 +128,29 @@ class CalibrationWindow(QWidget):
         row2.addWidget(self.save_set_btn)
         row2.addWidget(self.load_set_btn)
         form.addRow("", row2)
+        self.start_when = QLineEdit()
+        self.start_when.setPlaceholderText("at once (e.g. nEng > 3000)")
+        self.start_when.setToolTip("Record from when this holds, written with the measurements' names like a computed "
+                                   "signal: nEng > 3000, {Engine speed} > 3000 and tCoolant > 80")  # fmt: skip
+        self.stop_when = QLineEdit()
+        self.stop_when.setPlaceholderText("with Stop recording")
+        self.stop_when.setToolTip("Stop recording when this holds (after the start)")
+        self.before = QDoubleSpinBox()
+        self.before.setRange(0.0, 600.0)
+        self.before.setSuffix(" s before")
+        self.before.setToolTip("Keep this many seconds from before the start condition held")
+        self.after = QDoubleSpinBox()
+        self.after.setRange(0.0, 600.0)
+        self.after.setSuffix(" s after")
+        self.after.setToolTip("Go on recording this many seconds after the stop condition held")
+        trig = QHBoxLayout()
+        trig.addWidget(QLabel("start when"))
+        trig.addWidget(self.start_when, 2)
+        trig.addWidget(self.before)
+        trig.addWidget(QLabel("stop when"))
+        trig.addWidget(self.stop_when, 2)
+        trig.addWidget(self.after)
+        form.addRow("Trigger", trig)
 
         # variables ----------------------------------------------------------------------------------------
         self.filter = QLineEdit()
@@ -177,8 +205,12 @@ class CalibrationWindow(QWidget):
         ev.addWidget(QLabel("<b>Write log</b>"))
         ev.addWidget(self.writes)
 
+        self.dashboard = DashboardWidget()
+        self.views = QTabWidget()
+        self.views.addTab(self.plot, "Plot")
+        self.views.addTab(self.dashboard, "Dashboard")
         meas = QSplitter()
-        meas.addWidget(self.plot)
+        meas.addWidget(self.views)
         meas.addWidget(self.values)
         meas.setSizes([650, 300])
         right = QSplitter(Qt.Orientation.Vertical)
@@ -458,6 +490,9 @@ class CalibrationWindow(QWidget):
         return DaqSignal(m.name, m.address, m.size(), decode)
 
     def _restart_measurement(self) -> None:
+        a2l = self.a2l
+        self.dashboard.set_signals([(n, a2l.measurements[n].unit if a2l and n in a2l.measurements else "")
+                                    for n in self.watched])  # fmt: skip
         self.values.setRowCount(len(self.watched))
         for r, name in enumerate(self.watched):
             m = self.a2l.measurements[name] if self.a2l else None
@@ -495,10 +530,24 @@ class CalibrationWindow(QWidget):
             for t, v in samples:
                 ts.append(t)
                 vs.append(v)
-            if self.recording is not None:
-                rt, rv = self.recording.setdefault(name, ([], []))
-                rt.extend(t for t, _v in samples)
-                rv.extend(v for _t, v in samples)
+        latest = {name: vs[-1] for name, (_ts, vs) in self.data.items() if vs}
+        self.dashboard.set_values(latest)
+        if self.recording is not None and self.gate is not None:
+            try:
+                kept = self.gate.feed(now, latest, new)
+            except ValueError as exc:  # a measurement of the condition is not measured any more
+                kept = []
+                self.status.setText(f"Trigger: {exc}")
+            for _t, batch in kept:
+                for name, samples in batch.items():
+                    rt, rv = self.recording.setdefault(name, ([], []))
+                    rt.extend(t for t, _v in samples)
+                    rv.extend(v for _t, v in samples)
+            if self.gate.waiting:
+                self.status.setText(f"Recording waits until {self.gate.trigger.start.strip()}")
+            elif self.gate.done:
+                self.status.setText(f"Recording stopped: {self.gate.trigger.stop.strip()}")
+                self.record_btn.setChecked(False)  # stops and saves, as the button does
         self._refresh_plot()
 
     def _refresh_plot(self) -> None:
@@ -521,17 +570,35 @@ class CalibrationWindow(QWidget):
 
     def _record(self, on: bool) -> None:
         if on:
+            trigger = self.trigger()
+            try:
+                trigger.check(self.watched)
+            except ValueError as exc:
+                self.status.setText(f"Trigger: {exc}")
+                self.record_btn.blockSignals(True)
+                self.record_btn.setChecked(False)
+                self.record_btn.blockSignals(False)
+                return
+            self.gate = TriggerGate(trigger)
             self.recording = {}
             self.record_btn.setText("■ Stop recording")
+            self.dashboard.reset_peaks()
+            if trigger.start.strip():
+                self.status.setText(f"Recording waits until {trigger.start.strip()}")
             return
         self.record_btn.setText("● Record")
         rec, self.recording = self.recording, None
+        self.gate = None
         if not rec or not any(ts for ts, _v in rec.values()):
             return
         assert self.a2l is not None
         units = {n: self.a2l.measurements[n].unit for n in rec if n in self.a2l.measurements}
-        result = SimResult.from_channels({n: (np.array(ts), np.array(vs)) for n, (ts, vs) in rec.items() if ts},
+        first = min(ts[0] for ts, _v in rec.values() if ts)  # the recording starts at t = 0 ...
+        result = SimResult.from_channels({n: (np.array(ts) - first, np.array(vs)) for n, (ts, vs) in rec.items() if ts},
                                          units=units)  # fmt: skip
+        now = time.localtime()
+        day = now.tm_hour * 3600 + now.tm_min * 60 + now.tm_sec - (time.monotonic() - self.t0)
+        result.start_of_day = (day + first) % 86400  # ... which was at this time of day
         self.last_recording = result
         sim = getattr(self.main, "sim_model", None)
         if sim is not None:
@@ -545,6 +612,11 @@ class CalibrationWindow(QWidget):
                 from nervus.mdf import write_mdf
 
                 write_mdf(result, path, units=units, comment="Nervus calibration recording")
+
+    def trigger(self) -> Trigger:
+        """The recording trigger set in the window (empty: record from Record to Stop recording)."""
+        return Trigger(self.start_when.text().strip(), self.stop_when.text().strip(), self.before.value(),
+                       self.after.value())  # fmt: skip
 
     # calibration ----------------------------------------------------------------------------------------------
 

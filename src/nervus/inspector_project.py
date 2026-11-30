@@ -584,6 +584,13 @@ def evaluate(expression: str, t: np.ndarray, signal: Callable[[str], np.ndarray 
             if node.id in _CONSTANTS:
                 return _CONSTANTS[node.id]
             return value(node.id)
+        if isinstance(node, ast.BoolOp):  # and / or, value by value: 1 or 0
+            parts = [np.asarray(ev(v), dtype=float) for v in node.values]
+            truth = [np.nan_to_num(v, nan=0.0) != 0 for v in parts]
+            joined = np.logical_and.reduce(truth) if isinstance(node.op, ast.And) else np.logical_or.reduce(truth)
+            return np.asarray(joined, dtype=float)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+            return np.asarray(np.nan_to_num(np.asarray(ev(node.operand), dtype=float), nan=0.0) == 0, dtype=float)
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
             v = ev(node.operand)
             return -v if isinstance(node.op, ast.USub) else v

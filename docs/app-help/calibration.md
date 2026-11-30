@@ -41,6 +41,10 @@ them in turn (**polling**); the status line says which.
 [Data Inspector](testing.md#data-inspector), next to simulations, and can be saved as **MDF4** (for INCA,
 CANape and other tools) or as a Nervus result.
 
+The **Dashboard** tab next to the plot shows the measurements as gauges, bars, numbers, lamps and state texts,
+with the limits of the A2L file; the **Trigger** row starts and stops a recording by itself
+(`{nEng} > 3000`). See [Dashboards and recording triggers](dashboard.md).
+
 ## Calibrate
 
 Click a characteristic to read it from the ECU:

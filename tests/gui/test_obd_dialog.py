@@ -131,3 +131,58 @@ def test_closing_while_recording_does_not_hang(window, qtbot) -> None:  # type: 
     t0 = time.monotonic()
     dlg.close()  # stops the recording and waits for it
     assert time.monotonic() - t0 < 5.0  # it used to wait 30 s: the thread's quit was queued behind the wait
+
+
+def test_dashboard_and_a_triggered_recording(window, qtbot, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import threading
+    import time
+
+    from nervus.dashboard import Dashboard, Instrument
+
+    car = SimulatedEcu({"rpm": 900.0, "speed": 0.0, "coolant_temp": 80.0})
+    dlg = window.show_obd()
+    assert dlg.connect_car(Elm327(car))
+    dlg.interval.setValue(0.02)
+    # the dashboard: one instrument for each ticked PID, fed with the live values
+    dash = dlg.dashboard
+    assert [n for n, _u in dash.available] == dlg.chosen_pids()
+    dash.suggest()
+    assert [i.signal for i in dash.dashboard.instruments] == dlg.chosen_pids() and len(dash.widgets) == 3
+    dash.add_instrument(Instrument("rpm", "number", "Engine"))
+    dash.move_instrument(3, -1)
+    assert dash.dashboard.instruments[2].title == "Engine"
+    dash._set_kind(2, "lamp")
+    dash.remove_instrument(2)
+    dash.columns.setValue(2)
+    assert dash.dashboard.columns == 2 and len(dash.widgets) == 3
+    dash.dashboard.save(tmp_path / "d.nervdash")
+    dash.set_dashboard(Dashboard.load(tmp_path / "d.nervdash"))
+    # a bad trigger is refused; a good one keeps only the stretch it describes
+    dlg.start_when.setText("oil_temp > 90")
+    assert not dlg.start() and "oil_temp" in dlg.status.text()
+    dlg.start_when.setText("rpm > 3000")
+    dlg.stop_when.setText("rpm < 2000")
+    stop = threading.Event()
+
+    def drive() -> None:
+        t0 = time.monotonic()
+        while not stop.is_set():
+            x = time.monotonic() - t0
+            car.update({"rpm": 900 + 6000 * x if x < 0.6 else 1500, "speed": 100 * x})
+            time.sleep(0.01)
+
+    threading.Thread(target=drive, daemon=True).start()
+    try:
+        assert dlg.start()
+        qtbot.waitUntil(lambda: dlg.recording is not None, timeout=10000)
+    finally:
+        stop.set()
+    rec = dlg.recording
+    assert rec["rpm"][0] > 3000 and rec["rpm"][-1] < 2000 and rec.t[0] == 0.0
+    rpm = next(w for w in dash.widgets if w.instrument.signal == "rpm")
+    assert rpm.peak is not None and rpm.peak > 3000
+    qtbot.waitUntil(lambda: dash.widgets[0].value is not None, timeout=2000)
+    dash.grab()  # paints every instrument
+    dash.reset_peaks()
+    assert rpm.peak is None
+    dlg.close()

@@ -26,12 +26,15 @@ import argparse
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
 
 from nervus.core.errors import install_hint
 from nervus.sim.result import SimResult, SimStats
+
+if TYPE_CHECKING:
+    from nervus.triggers import Trigger
 
 
 @dataclass(frozen=True)
@@ -446,12 +449,25 @@ def record(
     sleep: Callable[[float], None] = time.sleep,
     on_sample: Callable[[float, dict[str, float]], None] | None = None,
     should_stop: Callable[[], bool] | None = None,
+    trigger: Trigger | None = None,
 ) -> SimResult:
     """Poll ``pids`` (names from :data:`PIDS`) for ``duration`` seconds into a result.
 
     Each signal is named after its PID (``rpm``, ``speed``, ...). Missing answers are stored as NaN. The time
     axis is the time each sweep over all PIDs started. ``duration`` 0 records until ``should_stop()`` is true.
+    With a *trigger* (see :mod:`nervus.triggers`), only the samples from its start (and its seconds before) to
+    its stop are kept, and ``duration`` counts from the start; ``on_sample`` still sees every sample. The
+    result's ``start_of_day`` is the clock time of its t = 0.
     """
+    from datetime import datetime
+
+    from nervus.triggers import TriggerGate
+
+    gate = TriggerGate(trigger)
+    if trigger is not None:
+        trigger.check(pids)
+    wall = datetime.now()
+    wall_day = wall.hour * 3600 + wall.minute * 60 + wall.second + wall.microsecond / 1e6
     chosen = [PIDS[p] for p in pids]
     unsupported = [p.name for p in chosen if elm.supported and p.pid not in elm.supported]
     if unsupported:
@@ -461,24 +477,35 @@ def record(
     rows: list[list[float]] = []
 
     def result() -> SimResult:
+        if times and times[0] != 0.0 and gate.trigger.start.strip():  # triggered: t = 0 at its first kept sample
+            first = times[0]
+            times[:] = [x - first for x in times]
+            nonlocal wall_day
+            wall_day += first
         data = np.array(rows, dtype=float).reshape(len(times), len(chosen))
         signals = {f"{p.name}:0": data[:, k : k + 1] for k, p in enumerate(chosen)}
         units = {f"{p.name}:0": p.unit for p in chosen}
         stats = SimStats("obd", None, len(times), len(times), float(times[-1]) if times else 0.0)
-        return SimResult(np.array(times), signals, {}, {}, stats, units=units)
+        return SimResult(np.array(times), signals, {}, {}, stats, units=units, start_of_day=wall_day % 86400)
 
     try:
         while True:
             now = clock() - t0
-            if (duration > 0 and now > duration) or (should_stop is not None and should_stop()):
+            begun = 0.0 if gate.started is None else gate.started
+            if (duration > 0 and gate.started is not None and now - begun > duration) or (
+                should_stop is not None and should_stop()
+            ):
                 break
             many = getattr(elm, "read_many", None)
             read = many(chosen) if callable(many) else {p.name: elm.read(p) for p in chosen}
             values = {p.name: (np.nan if read.get(p.name) is None else float(read[p.name])) for p in chosen}  # type: ignore[arg-type]
-            times.append(now)
-            rows.append([values[p.name] for p in chosen])
+            for at, row in gate.feed(now, values, [values[p.name] for p in chosen]):
+                times.append(at)
+                rows.append(row)
             if on_sample is not None:
                 on_sample(now, values)
+            if gate.done:
+                break
             if interval > 0:
                 sleep(max(0.0, interval - (clock() - t0 - now)))
     except Exception as exc:  # the adapter went away (engine off, out of range): keep what was recorded

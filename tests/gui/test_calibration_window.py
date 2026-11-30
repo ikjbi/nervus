@@ -40,6 +40,20 @@ def test_measure_calibrate_and_record(window, qtbot, monkeypatch) -> None:  # ty
     cal.record_btn.setChecked(False)
     assert "ECU_B.error" in cal.last_recording.names()
     assert window.sim_model.runs[-1].label.startswith("ECU recording")
+    # a triggered recording stops by itself, and the dashboard shows the measurements
+    cal.start_when.setText("{ECU_B.error} > -1e9")
+    cal.stop_when.setText("t > 0")
+    cal.after.setValue(0.3)
+    cal.record_btn.setChecked(True)
+    qtbot.waitUntil(lambda: not cal.record_btn.isChecked(), timeout=5000)
+    assert "Recording stopped" in cal.status.text()
+    assert cal.last_recording.t[0] == 0.0 and cal.last_recording.start_of_day is not None
+    cal.dashboard.suggest()
+    assert [i.signal for i in cal.dashboard.dashboard.instruments] == ["ECU_B.error", "ECU_B.throttle_pi"]
+    qtbot.waitUntil(lambda: cal.dashboard.widgets[0].value is not None, timeout=3000)
+    cal.start_when.setText("{nothing} > 1")
+    cal.record_btn.setChecked(True)
+    assert not cal.record_btn.isChecked() and "nothing" in cal.status.text()
     cal.disconnect_ecu()
     assert cal.vecu is None and cal.master is None
 

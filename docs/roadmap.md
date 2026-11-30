@@ -53,7 +53,8 @@ A2L export, Simulink `.slx` import, 33 tutorials. [Changelog](https://github.com
 - The same windows work against the model (simulation), the development board and a production ECU.
 - *Done in 0.3:* the [Calibration window](calibration.md) with A2L import of any ECU, the XCP master on CAN,
   CAN FD, UDP and TCP with DAQ lists, seed and key, working and reference pages, value/curve/map editors,
-  recording to MDF4, and a virtual ECU. *Still open:* CCP, 3-D map views, bar and state displays, triggers.
+  recording to MDF4, and a virtual ECU. *Since 0.3.6:* [dashboards and recording triggers](dashboard.md).
+  *Still open:* CCP, 3-D map views.
 
 ## 0.7 and 0.8: data sets, flashing and diagnostics
 

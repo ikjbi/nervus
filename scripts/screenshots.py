@@ -399,6 +399,54 @@ def about_shots(win) -> None:  # type: ignore[no-untyped-def]
     dlg.close()
 
 
+def dashboard_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The OBD recorder's dashboard during a triggered recording from a simulated car speeding up."""
+    import threading
+
+    from nervus.obd import Elm327
+    from nervus.obd_sim import SimulatedEcu
+
+    car = SimulatedEcu({"rpm": 900.0, "speed": 0.0, "coolant_temp": 88.0, "throttle": 15.0,
+                        "module_voltage": 14.1, "engine_load": 20.0})  # fmt: skip
+    dlg = win.show_obd()
+    dlg.resize(1050, 980)
+    dlg.source.setCurrentIndex(dlg.source.count() - 1)  # a simulated ECU (connected to directly below)
+    assert dlg.connect_car(Elm327(car))
+    for k in range(dlg.pid_list.count()):  # every value the car has
+        item = dlg.pid_list.item(k)
+        if item.data(Qt.ItemDataRole.UserRole) in car.values:
+            item.setCheckState(Qt.CheckState.Checked)
+    dlg.interval.setValue(0.05)
+    dlg.start_when.setText("throttle > 60")
+    dlg.before.setValue(2.0)
+    dlg.stop_when.setText("throttle < 20")
+    dlg.views.setCurrentIndex(1)
+    dlg.dashboard.suggest()
+    stop = threading.Event()
+
+    def drive() -> None:
+        t0 = time.time()
+        while not stop.is_set():
+            x = time.time() - t0
+            pull = 1.0 < x < 5.0
+            car.update({"rpm": 900 + 1300 * (x - 1) if pull else 1500, "speed": min(130.0, 24 * max(0.0, x - 1)),
+                        "throttle": 85.0 if pull else 12.0, "engine_load": 78.0 if pull else 22.0,
+                        "coolant_temp": 88 + 4 * x})  # fmt: skip
+            time.sleep(0.02)
+
+    threading.Thread(target=drive, daemon=True).start()
+    assert dlg.start(), dlg.status.text()
+    start = time.time()
+    while time.time() < start + 4.6:
+        QApplication.processEvents()
+        time.sleep(0.02)
+    grab(dlg, "dashboard.png")
+    stop.set()
+    dlg._stop.set()
+    dlg.wait()
+    dlg.close()
+
+
 def calibration_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The Calibration window, measuring and calibrating the virtual ECU of examples/throttle_ecu.nervus."""
     import time
@@ -674,6 +722,7 @@ def main() -> None:
         ["stateflow"],
         ["inspector"],
         ["uds"],
+        ["dashboard"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -686,7 +735,7 @@ def main() -> None:
                  "signals": signal_shots, "about": about_shots, "log": log_shots,
                  "settings": settings_shots, "calibration": calibration_shots,
                  "board": board_shots, "stateflow": stateflow_shots,
-                 "inspector": inspector_shots, "uds": uds_shots}  # fmt: skip
+                 "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

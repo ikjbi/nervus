@@ -22,14 +22,17 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QPushButton,
     QStackedWidget,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from nervus.gui.models.simulation_model import SimulationModel
 from nervus.gui.theme import current_theme
+from nervus.gui.views.dashboard import DashboardWidget
 from nervus.obd import PIDS, Elm327, RecordingInterruptedError, record
 from nervus.sim import SimResult
+from nervus.triggers import Trigger, holds
 
 ELM327 = "ELM327: USB or Bluetooth (serial port)"
 BLE = "ELM327: Bluetooth LE (e.g. iPhone adapters)"
@@ -97,9 +100,11 @@ class _Recorder(QObject):
     failed = Signal(str)
     interrupted = Signal(object, str)  # what was recorded, why it stopped
 
-    def __init__(self, client: Any, pids: list[str], duration: float, interval: float, stop: threading.Event) -> None:
+    def __init__(self, client: Any, pids: list[str], duration: float, interval: float, stop: threading.Event,
+                 trigger: Trigger | None = None) -> None:  # fmt: skip
         super().__init__()
         self.client, self.pids, self.duration, self.interval, self.stop = client, pids, duration, interval, stop
+        self.trigger = trigger
 
     @Slot()
     def run(self) -> None:
@@ -111,6 +116,7 @@ class _Recorder(QObject):
                 self.interval,
                 on_sample=lambda t, v: self.sample.emit(t, dict(v)),
                 should_stop=self.stop.is_set,
+                trigger=self.trigger,
             )
         except RecordingInterruptedError as exc:
             self.interrupted.emit(exc.result, str(exc))
@@ -219,6 +225,27 @@ class ObdRecordDialog(QDialog):
         self.status.setWordWrap(True)
         self.plots = pg.GraphicsLayoutWidget()
         self.plots.setBackground(current_theme().plot_surface)
+        self.dashboard = DashboardWidget()
+        self.views = QTabWidget()
+        self.views.addTab(self.plots, "Plots")
+        self.views.addTab(self.dashboard, "Dashboard")
+        self.pid_list.itemChanged.connect(lambda _i: self._offer_signals())
+        self._offer_signals()
+        self.start_when = QLineEdit()
+        self.start_when.setPlaceholderText("at once (e.g. rpm > 3000)")
+        self.start_when.setToolTip("Record from when this holds, written like a computed signal with the PID names: "
+                                   "rpm > 3000, speed > 50 and throttle > 80")  # fmt: skip
+        self.stop_when = QLineEdit()
+        self.stop_when.setPlaceholderText("with Stop or the duration (e.g. speed < 1)")
+        self.stop_when.setToolTip("Stop when this holds (after the start)")
+        self.before = QDoubleSpinBox()
+        self.before.setRange(0.0, 600.0)
+        self.before.setSuffix(" s before")
+        self.before.setToolTip("Keep this many seconds from before the start condition held (the lead-up)")
+        self.after = QDoubleSpinBox()
+        self.after.setRange(0.0, 600.0)
+        self.after.setSuffix(" s after")
+        self.after.setToolTip("Go on recording this many seconds after the stop condition held")
 
         top = QFormLayout()
         top.addRow("Source", self.source)
@@ -235,6 +262,14 @@ class ObdRecordDialog(QDialog):
         timing.addWidget(self.interval)
         timing.addStretch(1)
         top.addRow("", timing)
+        trig = QHBoxLayout()
+        trig.addWidget(QLabel("start when"))
+        trig.addWidget(self.start_when, 2)
+        trig.addWidget(self.before)
+        trig.addWidget(QLabel("stop when"))
+        trig.addWidget(self.stop_when, 2)
+        trig.addWidget(self.after)
+        top.addRow("Trigger", trig)
         buttons = QHBoxLayout()
         for b in (self.record_button, self.save_button, self.inspect_button):
             buttons.addWidget(b)
@@ -243,7 +278,7 @@ class ObdRecordDialog(QDialog):
         layout.addLayout(top)
         layout.addLayout(buttons)
         layout.addWidget(self.status)
-        layout.addWidget(self.plots, 1)
+        layout.addWidget(self.views, 1)
 
     # ------------------------------------------------------------------ connection
 
@@ -390,15 +425,24 @@ class ObdRecordDialog(QDialog):
         if self.client is None or not pids:
             self.status.setText("Connect first, and tick at least one PID.")
             return False
+        trigger = self.trigger()
+        try:
+            trigger.check(pids)
+        except ValueError as exc:
+            self.status.setText(f"<span style='color:{current_theme().error}'>Trigger: {exc}</span>")
+            return False
         self._setup_plots(pids)
         self._stop.clear()
+        self._trigger, self._started = trigger, False
+        self.dashboard.reset_peaks()
         self.recording = None
         self.record_button.setText("Stop")
         self.save_button.setEnabled(False)
         self.inspect_button.setEnabled(False)
-        self.status.setText("Recording…")
+        self.status.setText(f"Waiting until {trigger.start.strip()}…" if trigger.start.strip() else "Recording…")
         thread = QThread(self)
-        worker = _Recorder(self.client, pids, self.duration.value(), self.interval.value(), self._stop)
+        worker = _Recorder(self.client, pids, self.duration.value(), self.interval.value(), self._stop,
+                           trigger if trigger.active else None)  # fmt: skip
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.sample.connect(self._on_sample)
@@ -441,6 +485,28 @@ class ObdRecordDialog(QDialog):
         if first is not None:
             self.plots.getItem(min(len(pids), MAX_PLOTS) - 1, 0).setLabel("bottom", "time", units="s")
 
+    def trigger(self) -> Trigger:
+        """The trigger set in the dialog (empty: record at once, until Stop or the duration)."""
+        return Trigger(self.start_when.text().strip(), self.stop_when.text().strip(), self.before.value(),
+                       self.after.value())  # fmt: skip
+
+    def _waiting(self) -> bool:
+        """Whether the start condition has not held yet in this recording (judged from the live samples)."""
+        trig = getattr(self, "_trigger", None)
+        if trig is None or not trig.start.strip():
+            return False
+        if getattr(self, "_started", False):
+            return False
+        try:
+            self._started = holds(trig.start, 0.0, self._latest)
+        except ValueError:
+            return False
+        return not self._started
+
+    def _offer_signals(self) -> None:
+        """The dashboard can show the ticked PIDs."""
+        self.dashboard.set_signals([(n, PIDS[n].unit) for n in self.chosen_pids()])
+
     @Slot(float, object)
     def _on_sample(self, time: float, values: dict[str, float]) -> None:
         self._t.append(time)
@@ -456,10 +522,14 @@ class ObdRecordDialog(QDialog):
         t = np.asarray(self._t)
         for name, curve in self._curves.items():
             curve.setData(t, np.asarray(self._data[name], dtype=float), connect="finite")
-        self.status.setText(
-            f"Recording: {len(t)} samples, {t[-1]:.1f} s — "
-            + ", ".join(f"{k} = {v:.1f}" for k, v in self._latest.items() if np.isfinite(v))
-        )
+        self.dashboard.set_values(self._latest)
+        latest = ", ".join(f"{k} = {v:.1f}" for k, v in self._latest.items() if np.isfinite(v))
+        if not self.is_recording:
+            return
+        if self._waiting():
+            self.status.setText(f"Waiting until {self._trigger.start.strip()} ({t[-1]:.1f} s) — {latest}")
+        else:
+            self.status.setText(f"Recording: {len(t)} samples, {t[-1]:.1f} s — {latest}")
 
     @Slot(object)
     def _on_finished(self, result: SimResult) -> None:

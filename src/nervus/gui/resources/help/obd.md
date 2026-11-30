@@ -75,6 +75,10 @@ the car does not report are greyed out. Tick the PIDs, set a duration (or record
 interval, and press **Record**. Each PID gets its own plot while it records. Afterwards, **Save…** writes a
 `.nervres` or `.csv` file and **Open in Data Inspector** adds the drive as a run, to compare with a simulation.
 
+The **Dashboard** tab shows the values as gauges, bars, numbers, lamps and texts, with warning and alarm limits,
+and the **Trigger** row records only what you want: from `throttle > 90` to `throttle < 20`, with the seconds
+before. See [Dashboards and recording triggers](dashboard.md).
+
 ## Logs from scanner apps and CAN loggers
 
 Already have a log? **Tools → Open Vehicle Log…** (or *Load…* in the Data Inspector) opens it as a run in the

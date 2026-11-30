@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Dashboards** in the OBD recorder and the Calibration window: the live values as gauges, bars, numbers, lamps
+  and state texts, with warning and alarm limits (counting up or down), peak marks, suggested instruments with
+  the usual OBD ranges or the A2L limits, saved as `.nervdash` files (`nervus.dashboard`).
+- **Recording triggers**: start and stop conditions (`throttle > 90`, `speed >= 100`), the seconds kept from
+  before the start and recorded after the stop; `record(..., trigger=)` in Python (`nervus.triggers`).
+- `and`, `or` and `not` in computed signals and trigger conditions.
+- OBD recordings carry the clock time they started (`start_of_day`), and a Calibration window recording starts at
+  t = 0 with its clock time.
+
 ## [0.3.5] - 2026-11-30
 
 The Data Inspector: a second y axis, the time of day, the estimated gear and a PDF report of a drive.

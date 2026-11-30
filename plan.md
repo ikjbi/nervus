@@ -394,7 +394,10 @@ and a command-line XCP tool, A2L export, MDF4 files, CAN with DBC files and OBD-
 - [x] XCP master over CAN, CAN FD and Ethernet (UDP/TCP); DAQ lists with
       time stamps, several rates, seed and key
 - [x] Measurement windows: oscilloscope and numeric display; recording to MDF4 (the Calibration window)
-- [ ] Bar and state displays; recording triggers; CCP for older ECUs; several DAQ event rates
+- [x] Dashboards (gauges, bars, numbers, lamps, state texts with warning and alarm limits, `.nervdash`) and
+      recording triggers (start/stop conditions, seconds before and after) in the OBD recorder and the
+      Calibration window
+- [ ] CCP for older ECUs; several DAQ event rates
 - [x] Calibration editors: values, curves and maps as tables (3-D surfaces still open), with working and reference pages
       (switch between them live)
 - [x] Data sets: read and write HEX/S19 files and DCM calibration files; compare and merge two data sets; save

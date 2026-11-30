@@ -62,6 +62,7 @@ HELP_PAGES = [
     ("obd", "OBD-II live data"),
     ("uds", "Diagnostics over UDS"),
     ("calibration", "Measurement and calibration"),
+    ("dashboard", "Dashboards and recording triggers"),
     ("analysis", "Linear analysis"),
     ("codegen", "C code generation"),
     ("boards", "Development boards"),
