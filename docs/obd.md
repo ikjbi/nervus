@@ -113,6 +113,12 @@ Inspector, *Samples* shows where each was really read.
 **By itself.** *Record when connected* starts the recording as soon as the car answers (with the ticked PIDs and
 the trigger), and *Then open in the Data Inspector* adds it there when it stops; both are kept for the next time.
 
+**A route for live recordings.** A laptop has no GPS. Give the recorder one under **GPS**: a USB GPS receiver (its
+serial port, such as `/dev/cu.usbmodem1101` or `COM4`), or a phone app that sends NMEA over the network (for
+example *GPS2IP* on an iPhone or *Share GPS* on Android: put the phone and the laptop on the same network, start
+the app's TCP server and write `tcp:<the phone's address>:<port>`). The recording then gets *Latitude*,
+*Longitude* and *Speed (GPS)*, and the Data Inspector's map shows the drive.
+
 **Nothing is lost.** Every recording is also written, sample by sample, to a CSV file in
 `Documents/Nervus/recordings` (the status names it), so a crash or a flat battery in the adapter keeps the drive.
 If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to

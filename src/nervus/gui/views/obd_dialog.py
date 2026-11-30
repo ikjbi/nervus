@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from nervus.gps import GPS_UNITS
 from nervus.gui.models.simulation_model import SimulationModel
 from nervus.gui.theme import current_theme
 from nervus.gui.views.dashboard import DashboardWidget
@@ -125,12 +126,12 @@ class _Recorder(QObject):
     def __init__(self, client: Any, pids: list[str], duration: float, interval: float, stop: threading.Event,
                  trigger: Trigger | None = None, custom: list[CustomPid] | None = None,
                  every: dict[str, int] | None = None, stream: str | None = None,
-                 reconnect: Any = None) -> None:  # fmt: skip
+                 reconnect: Any = None, gps: Any = None) -> None:  # fmt: skip
         super().__init__()
         self.client, self.pids, self.duration, self.interval, self.stop = client, pids, duration, interval, stop
         self.trigger = trigger
         self.custom = list(custom or [])
-        self.every, self.stream, self.reconnect = every, stream, reconnect
+        self.every, self.stream, self.reconnect, self.gps = every, stream, reconnect, gps
 
     @Slot()
     def run(self) -> None:
@@ -148,6 +149,8 @@ class _Recorder(QObject):
                 stream=self.stream,
                 reconnect=self.reconnect,
                 on_status=self.status.emit,
+                extra=self.gps.values if self.gps is not None else None,
+                extra_units=GPS_UNITS if self.gps is not None else None,
             )
         except RecordingInterruptedError as exc:
             self.interrupted.emit(exc.result, str(exc))
@@ -167,6 +170,8 @@ class ObdRecordDialog(QDialog):
         self.setWindowTitle("Record from OBD-II")
         self.resize(980, 720)
         self.client: Any = None
+        self.gps: Any = None
+        """The GPS of a recording (a nervus.gps.GpsReader), while it records."""
         self.recording: SimResult | None = None
         self._thread: QThread | None = None
         self._stop = threading.Event()
@@ -257,6 +262,12 @@ class ObdRecordDialog(QDialog):
         self.interval.setValue(0.0)
         self.interval.setSpecialValueText("as fast as possible")
         self.interval.setSuffix(" s")
+        self.gps_source = QLineEdit()
+        self.gps_source.setPlaceholderText(
+            "none; a USB GPS (/dev/cu.usbmodem…, COM4) or a phone app: tcp:192.168.1.20:11123"
+        )
+        self.gps_source.setToolTip("A GPS that sends NMEA: the recording gets Latitude, Longitude and Speed (GPS), "
+                                   "for the map")  # fmt: skip
         self.slow_less = QCheckBox("Slow values less often")
         self.slow_less.setChecked(True)
         self.slow_less.setToolTip("Read temperatures, the fuel level, the battery voltage and the like only every "
@@ -336,6 +347,7 @@ class ObdRecordDialog(QDialog):
         trig.addWidget(self.stop_when, 2)
         trig.addWidget(self.after)
         top.addRow("Trigger", trig)
+        top.addRow("GPS", self.gps_source)
         buttons = QHBoxLayout()
         for b in (self.record_button, self.save_button, self.inspect_button):
             buttons.addWidget(b)
@@ -566,6 +578,12 @@ class ObdRecordDialog(QDialog):
             return PIDS[name].unit
         return next((p.unit for p in self.custom if p.name == name), "")
 
+    def _close_gps(self) -> None:
+        gps, self.gps = getattr(self, "gps", None), None
+        if gps is not None:
+            with contextlib.suppress(Exception):
+                gps.close()
+
     def _reconnect(self) -> Any:
         """Open the link again (in the recording's thread) after it failed during a drive."""
         _close(self.client)
@@ -618,10 +636,20 @@ class ObdRecordDialog(QDialog):
         self.status.setText(f"Waiting until {trigger.start.strip()}…" if trigger.start.strip() else "Recording…")
         thread = QThread(self)
         every = {n: SLOW_EVERY for n in pids if n in SLOW_PIDS} if self.slow_less.isChecked() else {}
+        self.gps = None
+        if self.gps_source.text().strip():
+            from nervus.gps import GpsReader
+
+            try:
+                self.gps = GpsReader(self.gps_source.text().strip())
+            except Exception as exc:  # no such port, nothing at that address
+                self.status.setText(f"<span style='color:{current_theme().error}'>GPS: {exc}</span>")
+                return False
         self.stream_path = recording_path()
         worker = _Recorder(self.client, pids, self.duration.value(), self.interval.value(), self._stop,
                            trigger if trigger.active else None, self.custom, every, self.stream_path,
-                           self._reconnect if getattr(self, "_opener", None) is not None else None)  # fmt: skip
+                           self._reconnect if getattr(self, "_opener", None) is not None else None,
+                           self.gps)  # fmt: skip
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.sample.connect(self._on_sample)
@@ -715,6 +743,7 @@ class ObdRecordDialog(QDialog):
     @Slot(object)
     def _on_finished(self, result: SimResult) -> None:
         self._thread = None
+        self._close_gps()
         self._refresh_plots()
         self.recording = result
         self.record_button.setText("Record")
@@ -738,6 +767,7 @@ class ObdRecordDialog(QDialog):
     @Slot(str)
     def _on_failed(self, message: str) -> None:
         self._thread = None
+        self._close_gps()
         self.record_button.setText("Record")
         self.status.setText(f"<span style='color:{current_theme().error}'>{message}</span>")
 

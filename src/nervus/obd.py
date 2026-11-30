@@ -653,6 +653,8 @@ def record(
     reconnect: Callable[[], ObdClient] | None = None,
     reconnect_for: float = 60.0,
     on_status: Callable[[str], None] | None = None,
+    extra: Callable[[], dict[str, float]] | None = None,
+    extra_units: dict[str, str] | None = None,
 ) -> SimResult:
     """Poll ``pids`` (names from :data:`PIDS`, or of the manufacturer PIDs in *custom*) for ``duration`` seconds
     into a result.
@@ -668,6 +670,8 @@ def record(
     read. *stream* writes every kept sample to a CSV file as it comes (flushed), so a crash or a dropped link
     loses nothing. With *reconnect* (a function that opens the link again), a link that fails is opened again
     for up to *reconnect_for* seconds and the recording goes on, with a gap; *on_status* hears about it.
+    *extra* gives further values at every sweep (a GPS position: :meth:`nervus.gps.GpsReader.values`), recorded
+    under the names of *extra_units* with those units.
     """
     from datetime import datetime
 
@@ -678,13 +682,17 @@ def record(
         trigger.check(pids)
     wall = datetime.now()
     wall_day = wall.hour * 3600 + wall.minute * 60 + wall.second + wall.microsecond / 1e6
-    extra = {c.name: c for c in custom}
-    unknown = [p for p in pids if p not in PIDS and p not in extra]
+    by_name = {c.name: c for c in custom}
+    unknown = [p for p in pids if p not in PIDS and p not in by_name]
     if unknown:
         raise ObdError(f"unknown PIDs: {', '.join(unknown)}")
-    standard = [PIDS[p] for p in pids if p not in extra]
-    own = [extra[p] for p in pids if p in extra]
-    chosen: list[Any] = [extra[p] if p in extra else PIDS[p] for p in pids]
+    standard = [PIDS[p] for p in pids if p not in by_name]
+    own = [by_name[p] for p in pids if p in by_name]
+    chosen: list[Any] = [by_name[p] if p in by_name else PIDS[p] for p in pids]
+    from types import SimpleNamespace
+
+    added = [SimpleNamespace(name=n, unit=u) for n, u in (extra_units or {}).items()] if extra is not None else []
+    chosen += added
     unsupported = [p.name for p in standard if elm.supported and p.pid not in elm.supported]
     if unsupported:
         raise ObdError(f"the car does not report: {', '.join(unsupported)}")
@@ -740,6 +748,10 @@ def record(
         if due_own:
             read_custom = elm.read_custom  # type: ignore[attr-defined]
             read = {**read, **{c.name: read_custom(c) for c in due_own}}
+        if added:
+            got_extra = extra() if extra is not None else {}
+            read = {**read, **{a.name: (None if not np.isfinite(got_extra.get(a.name, np.nan))
+                                        else got_extra[a.name]) for a in added}}  # fmt: skip
         mask = []
         for p in chosen:
             got = read.get(p.name) if p.name in read else None

@@ -57,6 +57,9 @@ logs have GPS) and **Table**. Note anything that looked wrong, froze or was slow
 **5. Optional: manufacturer PIDs.** If you have a Torque PID list for your car, import it under *Manufacturer
 PIDs…* and press **Test** on a few rows; note which answer.
 
+**Optional: a route.** If your phone has an NMEA app (GPS2IP, Share GPS), put its `tcp:address:port` under
+**GPS** in the recorder: the drive then shows on the map.
+
 **6. Optional: the OBD port's CAN.** With the car on, `uv run python -m nervus.hwcheck can --interface elm327
 --channel ble:<name>` (or a serial port) listens for 5 s through the adapter; then *Tools ▸ CAN Monitor…*,
 interface **elm327**, to watch it. Does it see frames beyond the diagnostic answers (7E8)? Does it say *BUFFER

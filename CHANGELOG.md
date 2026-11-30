@@ -82,6 +82,8 @@ All notable changes to this project are documented here. The format follows
   names to one), and **GPX** routes in and out (`nervus.gpx`, `nervus.signal_names`).
 - Calibration: the A2L file's **EPK** is compared with the ECU's on connecting (writes stay off if they differ); XCP
   **BUILD_CHECKSUM** (`XcpMaster.checksum`).
+- OBD recorder: **GPS** from a USB receiver or a phone app (NMEA over TCP), recorded with the PIDs for the map
+  (`nervus.gps`; `record(..., extra=)`).
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and
