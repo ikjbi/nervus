@@ -1199,6 +1199,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#many-drives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Many drives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#large-logs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6288,6 +6299,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#many-drives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Many drives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#large-logs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6708,6 +6730,14 @@ folder next to the project.</p>
 <span class="n">project</span><span class="o">.</span><span class="n">lines</span><span class="p">,</span> <span class="n">project</span><span class="o">.</span><span class="n">plots</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">zones</span>  <span class="c1"># in every plot; in the first plot only</span>
 <span class="n">replace_names</span><span class="p">([</span><span class="s2">"Motor RPM"</span><span class="p">,</span> <span class="s2">"Motor RPM x1000"</span><span class="p">],</span> <span class="s2">"Motor"</span><span class="p">,</span> <span class="s2">"Engine"</span><span class="p">)</span>
 </code></pre></div>
+<h2 id="many-drives">Many drives<a class="headerlink" href="#many-drives" title="Permanent link">&para;</a></h2>
+<p><strong>Tools ▸ Drive Library…</strong> sums up every log in a folder (CSV logs, MDF files, results and GPX routes; by default
+the recordings in <em>Documents/Nervus/recordings</em>): its date, duration, distance, average and top speed, fuel used and
+consumption, and the mean and highest value of any signals named under <strong>Also</strong> (by their standard names, so logs
+from different apps line up). Click a column to sort by it, double-click a drive to open it here, and <strong>Save CSV…</strong>
+for a spreadsheet. Files that are not logs are listed in grey, with the reason as a tooltip.</p>
+<p><img alt="The drive library" src="../images/drive-library.png" /></p>
+<p>In Python, <code>nervus.drives.scan(folder, extra=[...])</code> gives the same rows, to run one analysis over many logs.</p>
 <h2 id="large-logs">Large logs<a class="headerlink" href="#large-logs" title="Permanent link">&para;</a></h2>
 <p>A long drive with many values stays quick: every curve is drawn with at most a few points per pixel (the peaks
 are kept, so no spike disappears), only the part you see is drawn, and long curves are drawn without
