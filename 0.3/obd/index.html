@@ -892,6 +892,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards and recording triggers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../analysis/" class="md-nav__link">
         
   
@@ -1070,10 +1098,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_19" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_20" >
         
           
-          <label class="md-nav__link" for="__nav_4_19" id="__nav_4_19_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_20" id="__nav_4_20_label" tabindex="0">
             
   
   
@@ -1091,8 +1119,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_19_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_19">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_20_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_20">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1501,6 +1529,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../app-help/dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards and recording triggers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../app-help/analysis/" class="md-nav__link">
         
   
@@ -1679,10 +1735,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_19_21" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_20_22" >
         
           
-          <label class="md-nav__link" for="__nav_4_19_21" id="__nav_4_19_21_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_20_22" id="__nav_4_20_22_label" tabindex="0">
             
   
   
@@ -1700,8 +1756,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_19_21_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_19_21">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_20_22_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_20_22">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6013,6 +6069,9 @@ adapter (by its serial port, by a Bluetooth LE scan, or by its WiFi address, see
 the car does not report are greyed out. Tick the PIDs, set a duration (or record until <strong>Stop</strong>) and an
 interval, and press <strong>Record</strong>. Each PID gets its own plot while it records. Afterwards, <strong>Save…</strong> writes a
 <code>.nervres</code> or <code>.csv</code> file and <strong>Open in Data Inspector</strong> adds the drive as a run, to compare with a simulation.</p>
+<p>The <strong>Dashboard</strong> tab shows the values as gauges, bars, numbers, lamps and texts, with warning and alarm limits,
+and the <strong>Trigger</strong> row records only what you want: from <code>throttle &gt; 90</code> to <code>throttle &lt; 20</code>, with the seconds
+before. See <a href="../dashboard/">Dashboards and recording triggers</a>.</p>
 <p><strong>How fast?</strong> Each answer takes the adapter and the car some tens of milliseconds. Cars with CAN (most cars since
 2008) answer up to six PIDs in one request, and Nervus asks them that way, so a sweep over six values takes about
 as long as one value; older cars (K-line) are asked one PID at a time. If the drive goes away during a recording

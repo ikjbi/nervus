@@ -16,7 +16,7 @@
         <link rel="prev" href="../uds/">
       
       
-        <link rel="next" href="../analysis/">
+        <link rel="next" href="../dashboard/">
       
       
         
@@ -811,6 +811,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#experiments-and-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experiments and scripts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a2l-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -847,6 +858,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards and recording triggers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1037,10 +1076,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_19" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_20" >
         
           
-          <label class="md-nav__link" for="__nav_4_19" id="__nav_4_19_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_20" id="__nav_4_20_label" tabindex="0">
             
   
   
@@ -1058,8 +1097,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_19_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_19">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_20_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_20">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1468,6 +1507,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../app-help/dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards and recording triggers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../app-help/analysis/" class="md-nav__link">
         
   
@@ -1646,10 +1713,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_19_21" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_20_22" >
         
           
-          <label class="md-nav__link" for="__nav_4_19_21" id="__nav_4_19_21_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4_20_22" id="__nav_4_20_22_label" tabindex="0">
             
   
   
@@ -1667,8 +1734,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_19_21_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_19_21">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_20_22_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_20_22">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5803,6 +5870,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#experiments-and-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experiments and scripts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a2l-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5909,20 +5987,40 @@ so it behaves like a real ECU: the same windows, the same protocol, the same fil
 with their current value. Nervus asks the ECU to send them by itself at every cycle of its task (<strong>DAQ lists</strong>,
 with the ECU's time stamps). If the ECU cannot (no DAQ, or a value is too big for a CAN packet), Nervus reads
 them in turn (<strong>polling</strong>); the status line says which.</p>
+<p>The <strong>Every</strong> column sets how often each value is sent: every cycle of the ECU's task, or every 2nd, 5th, 10th
+or 100th cycle. A temperature does not need 100 values a second; measured every 10th cycle it leaves room in
+the packets for the fast values (on CAN, eight bytes each). Nervus sets up one DAQ list per rate.</p>
 <p><strong>● Record</strong> records the ticked measurements until you press it again. The recording opens in the
 <a href="../testing/#data-inspector">Data Inspector</a>, next to simulations, and can be saved as <strong>MDF4</strong> (for INCA,
 CANape and other tools) or as a Nervus result.</p>
+<p>The <strong>Dashboard</strong> tab next to the plot shows the measurements as gauges, bars, numbers, lamps and state texts,
+with the limits of the A2L file; the <strong>Trigger</strong> row starts and stops a recording by itself
+(<code>{nEng} &gt; 3000</code>). See <a href="../dashboard/">Dashboards and recording triggers</a>.</p>
 <h2 id="calibrate">Calibrate<a class="headerlink" href="#calibrate" title="Permanent link">&para;</a></h2>
 <p>Click a characteristic to read it from the ECU:</p>
 <ul>
 <li>a <strong>value</strong>: one cell;</li>
 <li>a <strong>curve</strong>: its values over the axis points, with a plot;</li>
-<li>a <strong>map</strong>: a table with the X axis down the side and the Y axis across the top, coloured by value, and a plot
-  with one line per column.</li>
+<li>a <strong>map</strong>: a table with the X axis down the side and the Y axis across the top, coloured by value, a plot
+  with one line per column (<strong>Curves</strong>), and the map as a surface (<strong>3-D</strong>). Drag the surface to turn it
+  (double-click: back to the first view); the table's current cell is marked on it with its axis values, and
+  clicking a point of the surface selects that cell in the table.</li>
 </ul>
+<p><img alt="The ignition advance map of examples/ignition_knock.nervus in 3-D, one value just changed" src="../images/calibration-map.png" /></p>
+<p>The A2L file Nervus generates for a model describes each Lookup Table block as a calibration tool expects:
+its table as a <strong>CURVE</strong> (1-D) or <strong>MAP</strong> (2-D) and its breakpoints as <strong>AXIS_PTS</strong> objects, shared by every
+table that uses the same breakpoint variable (<code>rpm_axis</code> below the advance, knock-limit and MBT maps). So
+INCA, CANape and the Calibration window show them as curves and maps with their axes, and a DCM data set has
+them as KENNLINIE / KENNFELD with their STUETZSTELLENVERTEILUNG.</p>
+<p><strong>Allow writes</strong> must be ticked before anything is written. It is off when you connect to a real ECU, so
+looking at the calibration never changes it by accident, and on for the virtual ECU of a model. Changing a
+calibration changes how the engine or the vehicle behaves: write only on a bench, or in a test vehicle standing
+still or on a closed track, never in traffic.</p>
 <p>Edit a cell and press Enter: Nervus checks the value against the limits in the A2L file, converts it to the
 ECU's raw value (with the conversion method of the A2L file), writes only the bytes that change, and reads the
 characteristic back. Every write is listed in the <strong>write log</strong> with the old and the new value.</p>
+<p>A step of more than a quarter of the allowed range (from 2 to 8 of 0 … 10, say) is asked about before it is
+written, as a typo (<code>80</code> for <code>8.0</code>) usually is. A refused write is listed in the write log too.</p>
 <p><strong>Working page / Reference page.</strong> ECUs keep two copies of their calibration: the <strong>working page</strong> in RAM,
 which you change, and the <strong>reference page</strong> with the original, safe values. Switching to the reference page
 puts the safe calibration back in one click (it cannot be changed); switching back restores your changes.</p>
@@ -5967,6 +6065,20 @@ CDF. In Python: <code>read_data_file(path)</code>, <code>write_data_file(data, p
 (also the <code>FEST</code> and <code>GRUPPEN</code> kinds), <code>STUETZSTELLENVERTEILUNG</code> and <code>TEXTSTRING</code> are read. A characteristic's
 axis points are taken from the ECU's memory; if the data set has other ones, Nervus says so. CDF files with the
 categories <code>VALUE</code> (also a text), <code>VALUE_ARRAY</code>/<code>VAL_BLK</code>, <code>CURVE</code>, <code>MAP</code>, <code>ASCII</code> and <code>COM_AXIS</code> are read.</p>
+<h2 id="experiments-and-scripts">Experiments and scripts<a class="headerlink" href="#experiments-and-scripts" title="Permanent link">&para;</a></h2>
+<p><strong>Experiment ▾ → Save experiment…</strong> keeps this session as a <code>.nervexp</code> file: the target (the virtual ECU of
+a subsystem, or XCP with its address), the A2L file, the seed and key file, the ticked measurements, the open
+characteristic, the dashboard and the recording trigger. <strong>Open experiment…</strong> sets the window up the same way;
+press <strong>Connect</strong> and the measurements and the characteristic come back. Paths are saved relative to the
+experiment file, so keep the experiment next to its A2L file and the folder can be moved or shared.</p>
+<p>A seed and key file is Python code, so opening an experiment never runs it by itself: Nervus asks first.</p>
+<p>In the <strong>Python console</strong> (View → Console), <code>calibration()</code> is this window, to script a test on the bench:</p>
+<div class="highlight"><pre><span></span><code><span class="n">cal</span> <span class="o">=</span> <span class="n">calibration</span><span class="p">()</span>
+<span class="n">cal</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"ECU_P.Kp"</span><span class="p">)</span>  <span class="c1"># 1.5: a value; a list for a curve; rows for a map</span>
+<span class="n">cal</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"ECU_P.Kp"</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">)</span>  <span class="c1"># checked against the A2L limits, logged in the write log</span>
+<span class="n">cal</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"ECU_P.advance_map"</span><span class="p">,</span> <span class="mf">30.0</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">cal</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="s2">"ECU_B.error"</span><span class="p">)</span>  <span class="c1"># the latest value of a ticked measurement</span>
+</code></pre></div>
 <h2 id="a2l-files">A2L files<a class="headerlink" href="#a2l-files" title="Permanent link">&para;</a></h2>
 <p>Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),
 characteristics of type <code>VALUE</code>, <code>VAL_BLK</code>, <code>CURVE</code> and <code>MAP</code>, axis points stored in the record (<code>STD_AXIS</code>),
