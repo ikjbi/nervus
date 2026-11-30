@@ -42,7 +42,7 @@ The tools above the plots are in groups, each named under its buttons; a button 
 |---|---|
 | **History** | *Undo*, *Redo* |
 | **Plots** | *+ Plot*, *− Plot*, ▲ ▼ (move the active plot), *Arrange ▾*: all in one plot, one plot per signal, one plot per unit, and *Scroll* with the height of each plot |
-| **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Wheel zoom*, *Time of day* |
+| **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Wheel zoom*, *Time of day*, *Samples*, *Units ▾* |
 | **Plot type** | *X–Y…*, *Histogram*, *Normalise*, *Settings…* of the active plot |
 | **Annotate** | *Line ▾* (horizontal or vertical), *Zone…*, *Note…* |
 | **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find…*, *Map…* |
@@ -67,9 +67,22 @@ right of its plot, with its own range: vehicle speed on the left in km/h, engine
 The legend marks it *(right)*. Use it for two signals whose timing you compare; to compare their values, a
 plot each (or **Normalise**) is clearer.
 
-**Time of day** (in *View*) labels the time axis with the clock time the log was recorded (16:05:12) instead
-of seconds from its start, for logs with dates or clock times in their time column (Car Scanner, Torque, CAN
-loggers). The cursor line shows both.
+**The time axis** shows the time into the run: in seconds for short runs (a simulation), and as m:ss or
+h:mm:ss for runs longer than a minute (a drive), with ticks on whole seconds, minutes or hours.
+**Time of day** (in *View*) adds the clock time the log was recorded (16:05:12) on an axis of its own above
+the first plot, in the accent colour, so both are there and cannot be mixed up. It needs a log with dates or
+clock times in its time column (Car Scanner, Torque, CAN loggers). The cursor line shows both.
+
+**Samples** (in *View*) puts a dot wherever a log's value was really measured. A scanner reads one value after
+the other, so between the dots the line is filled in. Hover a signal in the list to see how often it was
+measured and its longest gap (the coolant temperature may come only every few seconds). Where a value was not
+logged for much longer than usual, the line is left open instead of drawn across.
+
+**Units ▾** (in *View*) shows speeds, temperatures, distances, fuel consumption, fuel rates, volumes and
+pressures in the units you choose: *Metric*, *US* or *UK* at once, or one quantity at a time (km/h or mph, °C or
+°F, L/100 km, mpg or km/L, kPa, bar or psi). The plots, statistics, cursor values, map and trip summary follow,
+and the choice is kept for the next time. Units chosen on purpose (m/s, K) stay as they are, and computed
+signals are computed from the file's own units, so `{Vehicle speed} / 3.6` is still m/s.
 
 **Scroll** (under *Arrange*): with many plots, each one gets very low; *Scroll* gives every plot its own height
 (220 px; change it in the same menu) and you scroll down the page to the others.

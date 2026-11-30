@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
 
 from nervus import __version__
 from nervus.gui.theme import current_theme
+from nervus.units import convert
 
 R = 6378137.0
 """The Earth's radius of the Web Mercator projection, in metres."""
@@ -444,16 +445,18 @@ class MapWindow(QWidget):
         if run is None:
             return None
         names = list(insp.shown_names(run))
-        return next((n for n in names if insp.unit(run, n) == "km/h" and "gps" not in n.lower()
+        return next((n for n in names if insp.unit(run, n, raw=True) == "km/h" and "gps" not in n.lower()
                      and "medel" not in n.lower() and "average" not in n.lower() and "genomsnitt" not in n.lower()),
-                    next((n for n in names if insp.unit(run, n) == "km/h"), None))  # fmt: skip
+                    next((n for n in names if insp.unit(run, n, raw=True) == "km/h"), None))  # fmt: skip
 
     def _rpm_name(self) -> str | None:
         insp, run = self.inspector, self._run()
         if run is None:
             return None
         names = list(insp.shown_names(run))
-        return next((n for n in names if insp.unit(run, n).lower() == "rpm" and "x1000" not in n.lower()), None)
+        return next(
+            (n for n in names if insp.unit(run, n, raw=True).lower() == "rpm" and "x1000" not in n.lower()), None
+        )
 
     def values(self, name: str) -> np.ndarray | None:
         """A signal of the run, sample by sample, with gaps filled with the last value (None: not in the run)."""
@@ -502,9 +505,9 @@ class MapWindow(QWidget):
         out = [n for n in (self._speed_name(), self._rpm_name()) if n]
         if GEAR in names:
             out.append(GEAR)
-        fuel = next((n for n in names if insp.unit(run, n).lower() in ("l/100km", "l/100 km")
+        fuel = next((n for n in names if insp.unit(run, n, raw=True).lower() in ("l/100km", "l/100 km")
                      and "genomsnitt" not in n.lower() and "average" not in n.lower()),
-                    next((n for n in names if insp.unit(run, n).lower() in ("l/h", "l/hr")), None))  # fmt: skip
+                    next((n for n in names if insp.unit(run, n, raw=True).lower() in ("l/h", "l/hr")), None))  # fmt: skip
         if fuel:
             out.append(fuel)
         return out
@@ -524,9 +527,9 @@ class MapWindow(QWidget):
                                 else (runs[0].label if runs else ""))  # fmt: skip
         run = self._run()
         names = sorted(insp.shown_names(run)) if run is not None else []
-        self.lat.addItems(position_candidates(names, lambda n: insp.values(run, n), lambda n: insp.unit(run, n),
+        self.lat.addItems(position_candidates(names, lambda n: insp.values(run, n), lambda n: insp.unit(run, n, raw=True),
                                               90, ("lat", "bredd")))  # fmt: skip
-        self.lon.addItems(position_candidates(names, lambda n: insp.values(run, n), lambda n: insp.unit(run, n),
+        self.lon.addItems(position_candidates(names, lambda n: insp.values(run, n), lambda n: insp.unit(run, n, raw=True),
                                               180, ("lon", "lng", "läng")))  # fmt: skip
         for b in (self.lat, self.lon):
             if b.findText(keep[b]) >= 0:
@@ -806,39 +809,45 @@ class MapWindow(QWidget):
             self.popup.close()
             self.popup = None
 
+    def _shown(self, value: float, unit: str, decimals: int) -> str:
+        """A value of the summary in the unit chosen under the Data Inspector's *Units*."""
+        v, shown = convert(np.array([value]), unit, getattr(self.inspector, "preferred_units", {}))
+        return f"{float(v[0]):.{decimals}f} {shown}"
+
     def trip_summary(self, run: Any, lat: np.ndarray, lon: np.ndarray) -> str:
         """Duration, distance, speeds, fuel (with a fuel rate signal in L/h) and time standing still."""
         insp = self.inspector
         t = np.asarray(run.result.t, dtype=float)
         km = haversine_km(lat, lon)
         hours = (t[-1] - t[0]) / 3600 if len(t) > 1 else 0.0
-        lines = [f"Duration: {_clock(hours * 3600)}", f"Distance (GPS): {km:.2f} km"]
+        lines = [f"Duration: {_clock(hours * 3600)}", f"Distance (GPS): {self._shown(km, 'km', 2)}"]
         if hours > 0:
-            lines.append(f"Average speed: {km / hours:.1f} km/h")
+            lines.append(f"Average speed: {self._shown(km / hours, 'km/h', 1)}")
         names = insp.shown_names(run)
         speed_name = self._speed_name()
         if speed_name is not None:
-            v = insp.values(run, speed_name)
+            v = insp.values(run, speed_name, raw=True)
             if v is not None and np.isfinite(v).any():
-                lines.append(f"Top speed: {np.nanmax(v):.0f} km/h ({speed_name})")
+                lines.append(f"Top speed: {self._shown(float(np.nanmax(v)), 'km/h', 0)} ({speed_name})")
                 dt = np.diff(t, append=t[-1])
                 still = float(np.sum(dt[np.nan_to_num(v, nan=np.inf) < 1.0]))
                 lines.append(f"Standing still: {_clock(still)}")
-        rate_name = next((n for n in names if insp.unit(run, n).lower() in ("l/h", "l/hr")), None)
+        rate_name = next((n for n in names if insp.unit(run, n, raw=True).lower() in ("l/h", "l/hr")), None)
         if rate_name is not None:
-            r = insp.values(run, rate_name)
+            r = insp.values(run, rate_name, raw=True)
             both = np.isfinite(r[:-1]) & np.isfinite(r[1:]) if r is not None else np.zeros(0, dtype=bool)
             if both.any():  # only the time the fuel rate was logged counts (a gap is not 0 L/h)
                 dt = np.diff(t)
                 litres = float(np.sum((dt * (r[1:] + r[:-1]) / 2)[both]) / 3600)
                 logged = float(np.sum(dt[both]))
                 share = "" if logged > 0.95 * (t[-1] - t[0]) else f", logged for {_clock(logged)}"
-                lines.append(f"Fuel used: {litres:.2f} L ({rate_name}{share})")
-                v = insp.values(run, speed_name) if speed_name is not None else None
+                lines.append(f"Fuel used: {self._shown(litres, 'L', 2)} ({rate_name}{share})")
+                v = insp.values(run, speed_name, raw=True) if speed_name is not None else None
                 km_logged = (float(np.sum((dt * np.nan_to_num((v[1:] + v[:-1]) / 2))[both]) / 3600)
                              if v is not None else km * logged / max(t[-1] - t[0], 1e-9))  # fmt: skip
                 if km_logged > 0.1:
-                    lines.append(f"Average consumption: {100 * litres / km_logged:.1f} L/100 km (while logged)")
+                    lines.append(f"Average consumption: {self._shown(100 * litres / km_logged, 'L/100 km', 1)} "
+                                 "(while logged)")  # fmt: skip
         return "<br>".join(lines)
 
     # ------------------------------------------------------------------ map tiles

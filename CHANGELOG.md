@@ -10,6 +10,14 @@ All notable changes to this project are documented here. The format follows
   the map, and in the report); **hovering** the route shows when you were there (the time of day) and their
   values; **clicking** it lists every value at that point, to colour the route by one or show it along the route;
   *Gear (estimated)* to colour by.
+- Data Inspector: the time axis in **m:ss or h:mm:ss** for runs longer than a minute (ticks on whole seconds,
+  minutes or hours; no more "time (ks)"), and *Time of day* on an **axis of its own above the plots**, so both
+  show.
+- **Samples** (Data Inspector): dots where a log's values were really measured; each signal's tooltip says how
+  often it was measured and its longest gap. Logs and MDF files keep these times, also in saved runs.
+- **Units ▾** (Data Inspector): metric, US or UK units, or per quantity (km/h or mph, °C or °F, L/100 km or mpg,
+  kPa, bar or psi), in the plots, statistics, map and trip summary; computed signals use the file's units
+  (`nervus.units`).
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

@@ -10,13 +10,14 @@ from __future__ import annotations
 
 import contextlib
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QColor, QIcon, QKeySequence, QNativeGestureEvent, QPixmap, QWheelEvent
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSettings, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QKeySequence, QNativeGestureEvent, QPixmap, QWheelEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -69,6 +70,7 @@ from nervus.inspector_project import (
     time_histogram,
 )
 from nervus.sim import SimResult
+from nervus.units import METRIC, QUANTITIES, UK, US, convert
 
 __all__ = ["DataInspector", "PlotSettingsDialog", "RenameDialog"]
 
@@ -149,17 +151,63 @@ class _View(pg.ViewBox):  # type: ignore[misc]
         super().mouseDragEvent(ev, axis)
 
 
-class _ClockAxis(pg.AxisItem):  # type: ignore[misc]
-    """A time axis that shows seconds, or (with *start* set) the time of day: 17:04:52."""
+TIME_STEPS = (0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900,
+              1800, 3600, 7200, 10800, 21600, 43200, 86400)  # fmt: skip
+"""Tick steps of a time axis in h:mm:ss, in seconds: whole seconds, minutes and hours, as a clock is read."""
+LONG_RUN = 60.0
+"""Runs longer than this (in seconds) get their time axis in m:ss or h:mm:ss instead of seconds."""
 
-    def __init__(self) -> None:
-        super().__init__("bottom")
-        self.start: float | None = None
+
+def elapsed(seconds: float, decimals: int = 0) -> str:
+    """A duration as ``m:ss`` or ``h:mm:ss`` (``-0:05`` before the start), with *decimals* on the seconds."""
+    sign = "-" if seconds < 0 else ""
+    s = abs(seconds)
+    s = round(s, decimals)
+    h, m = int(s // 3600), int(s % 3600 // 60)
+    sec = s - 3600 * h - 60 * m
+    secs = f"{sec:0{3 + decimals}.{decimals}f}" if decimals else f"{round(sec):02d}"
+    return f"{sign}{h}:{m:02d}:{secs}" if h else f"{sign}{m}:{secs}"
+
+
+class _TimeAxis(pg.AxisItem):  # type: ignore[misc]
+    """A time axis. ``mode``: ``"seconds"`` (plain numbers), ``"elapsed"`` (the time into the run as m:ss or
+    h:mm:ss) or ``"clock"`` (the time of day, 17:04:52, with *start* the clock time of t = 0). In the last two the
+    ticks fall on whole seconds, minutes or hours."""
+
+    def __init__(self, orientation: str = "bottom") -> None:
+        super().__init__(orientation)
+        self.mode = "seconds"
+        self.start: float = 0.0
+        self.enableAutoSIPrefix(False)
+
+    def tickSpacing(self, min_val: float, max_val: float, size: float) -> list[tuple[float, float]]:
+        if self.mode == "seconds":
+            return list(super().tickSpacing(min_val, max_val, size))
+        span = max(max_val - min_val, 1e-9)
+        ticks = max(2.0, size / 90)  # about one label per 90 pixels
+        major = next((s for s in TIME_STEPS if span / s <= ticks), TIME_STEPS[-1])
+        k = TIME_STEPS.index(major)
+        minor = TIME_STEPS[max(0, k - 2)]
+        offset = (-self.start) % major if self.mode == "clock" else 0.0
+        return [(major, offset), (minor, (-self.start) % minor if self.mode == "clock" else 0.0)]
 
     def tickStrings(self, values: list[float], scale: float, spacing: float) -> list[str]:
-        if self.start is None:
+        if self.mode == "seconds":
             return list(super().tickStrings(values, scale, spacing))
-        return [clock(self.start + v, spacing < 1) for v in values]
+        decimals = 0 if spacing >= 1 else 1 if spacing >= 0.1 else 2 if spacing >= 0.01 else 3
+        if self.mode == "clock":
+            return [clock(self.start + v, decimals > 0) for v in values]
+        return [elapsed(v, decimals) for v in values]
+
+
+def sampling_text(times: np.ndarray) -> str:
+    """How often a logged value was measured: ``measured 412 times, 2.1 per second; longest gap 3.5 s``."""
+    times = np.asarray(times, dtype=float)
+    if len(times) < 2:
+        return f"measured {len(times)} time{'s' if len(times) != 1 else ''}"
+    gaps = np.diff(times)
+    rate = (len(times) - 1) / max(float(times[-1] - times[0]), 1e-9)
+    return f"measured {len(times)} times, {rate:.2g} per second; longest gap {float(np.max(gaps)):.3g} s"
 
 
 def on_times(t: np.ndarray, tr: np.ndarray, yr: np.ndarray) -> np.ndarray:
@@ -293,6 +341,13 @@ class DataInspector(QWidget):
         self._click_pos: dict[int, QPointF] = {}
         self._drawn: dict[int, list[Any]] = {}  # id(line or zone) -> its items in the plots
         self._derived_cache: dict[tuple[int, str], np.ndarray | None] = {}
+        self.qsettings: QSettings | None = getattr(parent, "qsettings", None)
+        self.preferred_units: dict[str, str] = {
+            q: str(self.qsettings.value(f"inspector/units/{q}", unit)) if self.qsettings is not None else unit
+            for q, unit in METRIC.items()
+        }
+        """The unit each quantity is shown in (:mod:`nervus.units`)."""
+        self._unit_actions: dict[str, list[QAction]] = {}
         self._names_cache: dict[tuple[int, int], dict[str, str]] = {}
         self._renames_version = 0
         self.tall = False
@@ -380,8 +435,10 @@ class DataInspector(QWidget):
                                  "use it; zoom to it, highlight it or export it (Esc clears it)", True),
             ("select_all", "Select in every plot", "The selection marks every plot, not only the one dragged in",
              True),
-            ("clock", "Time of day", "The time axis in clock time (17:04:52) instead of seconds from the start, "
-                                     "for logs that have it", True),
+            ("clock", "Time of day", "The time of day (17:04:52) above the plots, for logs that have it; the axis "
+                                     "below keeps the time into the run", True),
+            ("samples", "Samples", "Dots where a log's values were really measured; between them the line is "
+                                   "filled in (a scanner reads one value after the other)", True),
             ("wheel", "Wheel zoom", "The plain mouse wheel zooms the time axis. Off: the wheel scrolls the page, and "
                                     "⌘/Ctrl + wheel or a pinch zooms", True),
             ("xy", "X–Y…", "Draw the active plot against another signal (fuel consumption against speed): a line, "
@@ -504,6 +561,7 @@ class DataInspector(QWidget):
         a["select_all"].toggled.connect(lambda on: self._selection_scope(on))
         a["wheel"].toggled.connect(self.set_wheel_zoom)
         a["clock"].toggled.connect(lambda _on: self.refresh())
+        a["samples"].toggled.connect(lambda _on: self.refresh())
         a["tall"].toggled.connect(self.set_tall)
         a["normalize"].toggled.connect(self.set_normalized)
         a["histogram"].toggled.connect(lambda on: self.set_histogram(30 if on else 0))
@@ -571,8 +629,8 @@ class DataInspector(QWidget):
             return b
 
         def menu_button(text: str, tip: str, items: list[Any]) -> QToolButton:
-            menu = QMenu(self)
-            for item in items:
+            menu = items[0] if len(items) == 1 and isinstance(items[0], QMenu) else QMenu(self)
+            for item in items if menu is not items[0] else []:
                 if item is None:
                     menu.addSeparator()
                 elif isinstance(item, QAction):
@@ -598,7 +656,9 @@ class DataInspector(QWidget):
                        menu_button("Arrange", "Put the signals into plots, and the plots' heights",
                                    ["one", "split", "unit", None, "tall", height])]),
             ("View", [button("fit"), button("zoombox"), button("select", select_menu), button("wheel"),
-                      button("clock")]),
+                      button("clock"), button("samples"),
+                      menu_button("Units", "Show speeds, temperatures, distances, consumption and pressures in "
+                                  "other units (km/h or mph, °C or °F, L/100 km or mpg)", [self._units_menu()])]),
             ("Plot type", [button("xy"), button("histogram"), button("normalize"), button("settings")]),
             ("Annotate", [menu_button("Line", "A horizontal line (a value) or a vertical line (a time)",
                                       ["hline", "vline"]), button("zone"), button("note")]),
@@ -805,31 +865,86 @@ class DataInspector(QWidget):
         if key not in self._derived_cache:
             self._derived_cache[key] = None  # also stops a signal that uses itself
             with contextlib.suppress(ValueError, TypeError, IndexError):  # not computable for this run
-                self._derived_cache[key] = evaluate(d.expression, run.result.t, lambda n: self.values(run, n))
+                self._derived_cache[key] = evaluate(d.expression, run.result.t,
+                                                    lambda n: self.values(run, n, raw=True))  # fmt: skip
         return self._derived_cache[key]
 
-    def values(self, run: Run, shown: str) -> np.ndarray | None:
-        """The values of a signal (by its shown name) in a run, or None."""
+    def values(self, run: Run, shown: str, raw: bool = False) -> np.ndarray | None:
+        """The values of a signal (by its shown name) in a run, or None. They are in the unit chosen under
+        *Units* (mph instead of km/h, say); with *raw*, in the unit of the file (computed signals use those)."""
         names = self.file_names(run)
+        y: np.ndarray | None
         if shown in names:
             y = np.asarray(run.result[names[shown]], dtype=float)
-            return y[:, 0] if y.ndim > 1 else y
-        d = self.project.derived_named(shown)
-        return self._derived(run, d) if d is not None else None
+            y = y[:, 0] if y.ndim > 1 else y
+        else:
+            d = self.project.derived_named(shown)
+            y = self._derived(run, d) if d is not None else None
+        if y is None or raw:
+            return y
+        return convert(y, self.unit(run, shown, raw=True), self.preferred_units)[0]
 
-    def unit(self, run: Run, shown: str) -> str:
+    def unit(self, run: Run, shown: str, raw: bool = False) -> str:
+        """The unit a signal is shown in (with *raw*: its unit in the file)."""
         names = self.file_names(run)
         if shown in names:
-            return run.result.unit(names[shown])
-        d = self.project.derived_named(shown)
-        return d.unit if d is not None else ""
+            unit = run.result.unit(names[shown])
+        else:
+            d = self.project.derived_named(shown)
+            unit = d.unit if d is not None else ""
+        return unit if raw or not unit else convert(np.zeros(0), unit, self.preferred_units)[1]
+
+    def set_unit(self, which: str, unit: str) -> None:
+        """Show a quantity (``"speed"``) in another unit (``"mph"``); remembered for the next time."""
+        if unit not in QUANTITIES.get(which, {}):
+            raise ValueError(f"no unit {unit!r} for {which}")
+        self.preferred_units[which] = unit
+        if self.qsettings is not None:
+            self.qsettings.setValue(f"inspector/units/{which}", unit)
+        for action in self._unit_actions.get(which, []):
+            action.setChecked(action.data() == unit)
+        self._runs_changed()
+        self.refresh()
+        if getattr(self, "_map", None) is not None:
+            self._map.reload()
+
+    def set_units(self, system: Mapping[str, str]) -> None:
+        """Every quantity in one system's units (:data:`nervus.units.METRIC`, ``US`` or ``UK``)."""
+        for which, unit in system.items():
+            self.preferred_units[which] = unit
+            if self.qsettings is not None:
+                self.qsettings.setValue(f"inspector/units/{which}", unit)
+            for action in self._unit_actions.get(which, []):
+                action.setChecked(action.data() == unit)
+        self._runs_changed()
+        self.refresh()
+        if getattr(self, "_map", None) is not None:
+            self._map.reload()
+
+    def _units_menu(self) -> QMenu:
+        menu = QMenu(self)
+        for title, system in (("Metric", METRIC), ("US", US), ("UK", UK)):
+            menu.addAction(title).triggered.connect(lambda _c=False, s=system: self.set_units(s))
+        menu.addSeparator()
+        for which, units in QUANTITIES.items():
+            sub = menu.addMenu(which.capitalize())
+            group = QActionGroup(sub)
+            for unit in units:
+                action = sub.addAction(unit)
+                action.setCheckable(True)
+                action.setData(unit)
+                action.setChecked(self.preferred_units.get(which) == unit)
+                group.addAction(action)
+                action.triggered.connect(lambda _c=False, w=which, u=unit: self.set_unit(w, u))
+                self._unit_actions.setdefault(which, []).append(action)
+        return menu
 
     def derived_runs(self, expression: str) -> tuple[list[str], list[str]]:
         """The ticked runs a computed signal can be computed for, and the errors of the others."""
         ok, errors = [], []
         for run in self.checked_runs():
             try:
-                evaluate(expression, run.result.t, lambda n, r=run: self.values(r, n))  # type: ignore[misc]
+                evaluate(expression, run.result.t, lambda n, r=run: self.values(r, n, raw=True))  # type: ignore[misc]
             except (ValueError, TypeError, IndexError) as exc:
                 errors.append(f"{run.label}: {exc}")
             else:
@@ -865,6 +980,10 @@ class DataInspector(QWidget):
             renamed = sorted(n for n in originals[shown] if n != shown)
             if renamed and d is None:
                 tip.append("in the file: " + ", ".join(renamed))
+            for run in self.checked_runs()[:1]:
+                times = self.measured_times(run, shown) if shown in self.shown_names(run) else None
+                if times is not None:
+                    tip.append(sampling_text(times))
             item.setToolTip("\n".join(tip))
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEditable)
             item.setCheckState(Qt.CheckState.Checked if shown in plotted else Qt.CheckState.Unchecked)
@@ -1550,7 +1669,12 @@ class DataInspector(QWidget):
             self.area.removeItem(item)
         while len(self.plot_items) < n:
             vb = _View(self)
-            item = self.area.addPlot(row=len(self.plot_items), col=0, viewBox=vb, axisItems={"bottom": _ClockAxis()})
+            item = self.area.addPlot(
+                row=len(self.plot_items),
+                col=0,
+                viewBox=vb,
+                axisItems={"bottom": _TimeAxis("bottom"), "top": _TimeAxis("top")},
+            )
             item.showGrid(x=True, y=True, alpha=0.4)
             item.setDownsampling(auto=True, mode="peak")
             item.setClipToView(True)
@@ -1589,6 +1713,9 @@ class DataInspector(QWidget):
         diff = project.difference and n_runs >= 2
         n = len(project.plots)
         first_time: pg.PlotItem | None = None
+        duration = max((float(r.result.t[-1] - r.result.t[0]) for r in self.checked_runs() if len(r.result.t)),
+                       default=0.0)  # fmt: skip
+        long_run = duration >= LONG_RUN
         for k, plot in enumerate(project.plots):
             item = self.plot_items[k]
             vb = item.vb
@@ -1653,6 +1780,9 @@ class DataInspector(QWidget):
                     right_units.add(unit)
                 else:
                     item.plot(xs, y, **kwargs)
+                if self.tools["samples"].isChecked() and plot.over_time and not plot.histogram:
+                    self._draw_samples(item if shown not in plot.right else self._right_view(item), run, shown,
+                                       xs, y, color)  # fmt: skip
             legend.setVisible(bool(mine) and (len(mine) > 1 or n > 1))
             if plot.histogram:
                 ylabel = plot.ylabel or "time (s)"
@@ -1703,16 +1833,24 @@ class DataInspector(QWidget):
                 item.enableAutoRange(x=True)
             else:
                 last_time = all(not p.over_time for p in project.plots[k + 1 :])
+                # below: the time into the run (seconds, or m:ss for long runs); above the first plot: the
+                # time of day, when it is on and the log has it
                 start = self.start_of_day()
                 axis = item.getAxis("bottom")
-                axis.start = start
-                axis.enableAutoSIPrefix(start is None)
+                axis.mode = "elapsed" if long_run else "seconds"
                 axis.setStyle(showValues=True)  # every plot: where in time, also when zoomed in
-                if start is not None:
-                    item.setLabel("bottom", (project.xlabel or "time of day") if last_time else None)
+                fmt = "h:mm:ss" if duration >= 3600 else "m:ss"
+                item.setLabel("bottom", (project.xlabel or f"time ({fmt if long_run else 's'})") if last_time else None)
+                top = item.getAxis("top")
+                if start is not None and first_time is None:
+                    top.mode, top.start = "clock", start
+                    item.showAxis("top")
+                    top.setStyle(showValues=True)
+                    top.setTextPen(pg.mkPen(t.accent))
+                    top.setPen(pg.mkPen(t.plot_grid))
+                    item.setLabel("top", "time of day", color=t.accent)
                 else:
-                    item.setLabel("bottom", (project.xlabel or "time") if last_time else None,
-                                  units=None if project.xlabel or not last_time else "s")  # fmt: skip
+                    item.hideAxis("top")
                 if first_time is None:
                     first_time = item
                     item.setXLink(None)
@@ -1822,6 +1960,22 @@ class DataInspector(QWidget):
             pix.fill(QColor(color))
             item.setIcon(QIcon(pix))
         self.signals.blockSignals(False)
+
+    def measured_times(self, run: Run, shown: str) -> np.ndarray | None:
+        """The times a log's value was really measured (None: a simulation or a computed signal)."""
+        names = self.file_names(run)
+        return run.result.measured_times(names[shown]) if shown in names else None
+
+    def _draw_samples(self, target: Any, run: Run, shown: str, xs: np.ndarray, y: np.ndarray, color: str) -> None:
+        """Dots at the measured samples of a logged value, on its (drawn) line."""
+        times = self.measured_times(run, shown)
+        if times is None or len(xs) < 2:
+            return
+        times = times[(times >= xs[0]) & (times <= xs[-1])]
+        dots = pg.ScatterPlotItem(times, on_times(times, xs, y), size=5, brush=pg.mkBrush(color),
+                                  pen=pg.mkPen(current_theme().plot_surface, width=1))  # fmt: skip
+        dots.setZValue(5)
+        target.addItem(dots)
 
     def _draw_xy(self, item: pg.PlotItem, plot: Plot, run: Run, xs: np.ndarray, y: np.ndarray, color: str,
                  pen: Any, style: Style, label: str, kwargs: dict[str, Any]) -> None:  # fmt: skip

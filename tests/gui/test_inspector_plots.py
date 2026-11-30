@@ -599,9 +599,20 @@ def test_time_of_day_right_axis_gears_and_a_report(window, qtbot, tmp_path) -> N
     assert insp.start_of_day() is None
     insp.tools["clock"].setChecked(True)
     assert insp.start_of_day() == pytest.approx(16 * 3600 + 5 * 60 + 12)
-    axis = insp.plot_items[0].getAxis("bottom")
-    assert axis.tickStrings([0.0, 60.0], 1.0, 10.0) == ["16:05:12", "16:06:12"]
+    insp.plot_signals([["Speed (OBD)"], ["Engine RPM"]])
+    first, second = insp.plot_items
+    # above the first plot the time of day; below every plot the time into the run (a 2-minute log: m:ss)
+    top = first.getAxis("top")
+    assert top.isVisible() and top.labelText == "time of day" and not second.getAxis("top").isVisible()
+    assert top.tickStrings([0.0, 60.0], 1.0, 10.0) == ["16:05:12", "16:06:12"]
+    assert top.tickSpacing(0.0, 120.0, 400)[0] == (30, (-top.start) % 30)  # on whole half minutes of the clock
+    bottom = second.getAxis("bottom")
+    assert bottom.mode == "elapsed" and bottom.labelText == "time (m:ss)"
+    assert bottom.tickStrings([0.0, 90.0], 1.0, 30.0) == ["0:00", "1:30"]
+    assert bottom.tickStrings([12.5], 1.0, 0.5) == ["0:12.5"]
     assert clock(3600 * 25 + 1.25, True) == "01:00:01.2"
+    insp.tools["clock"].setChecked(False)
+    assert not insp.plot_items[0].getAxis("top").isVisible()
     # the estimated gear, and engine speed on the right axis of the speed plot
     insp.add_derived("Gear", "gear({Engine RPM}, {Speed (OBD)})", "", plot=False)
     insp.plot_signals([["Speed (OBD)", "Engine RPM"], ["Gear"]])
@@ -629,6 +640,13 @@ def test_time_of_day_right_axis_gears_and_a_report(window, qtbot, tmp_path) -> N
     m.close()
 
 
+def test_elapsed_time_labels() -> None:
+    from nervus.gui.views.data_inspector import elapsed
+
+    assert elapsed(0) == "0:00" and elapsed(75) == "1:15" and elapsed(3725) == "1:02:05"
+    assert elapsed(-5) == "-0:05" and elapsed(59.96, 1) == "1:00.0" and elapsed(3.25, 2) == "0:03.25"
+
+
 def test_difference_between_runs_skips_gaps_and_other_times() -> None:
     from nervus.gui.views.data_inspector import on_times
 
@@ -638,3 +656,51 @@ def test_difference_between_runs_skips_gaps_and_other_times() -> None:
     assert np.isnan(out[0]) and np.isnan(out[4])  # outside the reference's time: nothing made up
     assert list(out[1:4]) == [10.0, 20.0, 30.0]
     assert np.isnan(on_times(t, tr, np.full(3, np.nan))).all()
+
+
+def test_units_and_measured_samples(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import pyqtgraph as pg
+
+    from nervus.examples import examples_dir
+    from nervus.units import METRIC, US
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    run = insp.checked_runs()[0]
+    # a log's values keep the times they were measured; they show in the signal's tooltip
+    times = insp.measured_times(run, "Speed (OBD)")
+    assert times is not None and len(times) > 100
+    item = next(
+        insp.signals.item(i) for i in range(insp.signals.count()) if insp.signals.item(i).text() == "Speed (OBD)"
+    )
+    assert "per second; longest gap" in item.toolTip()
+    insp.plot_signals([["Speed (OBD)"]])
+    insp.tools["samples"].setChecked(True)
+    assert any(isinstance(i, pg.ScatterPlotItem) for i in insp.plot_items[0].items)
+    # saved and opened again, the measured times stay
+    run.result.save(tmp_path / "run.nervres")
+    from nervus.sim import SimResult
+
+    assert len(SimResult.load(tmp_path / "run.nervres").measured_times("Speed (OBD)")) == len(times)
+    # units: the same log in mph and °F; computed signals still use the file's units
+    top = float(np.nanmax(insp.values(run, "Speed (OBD)")))
+    insp.add_derived("Speed m/s", "{Speed (OBD)} / 3.6", "m/s", plot=False)
+    ms = float(np.nanmax(insp.values(run, "Speed m/s")))
+    insp.set_units(US)
+    assert insp.unit(run, "Speed (OBD)") == "mph" and insp.unit(run, "Speed (OBD)", raw=True) == "km/h"
+    assert float(np.nanmax(insp.values(run, "Speed (OBD)"))) == pytest.approx(top / 1.609344)
+    assert float(np.nanmax(insp.values(run, "Speed m/s"))) == pytest.approx(ms)  # m/s was chosen: it stays
+    assert insp.unit(run, "Engine Coolant Temperature") == "°F"
+    assert (
+        "[mph]" in insp.plot_items[0].legend.items[0][1].text or insp.plot_items[0].getAxis("left").labelText == "mph"
+    )
+    assert window.qsettings.value("inspector/units/speed") == "mph"
+    m = insp.map_window()
+    m.fetch = lambda z, x, y: None
+    m.background.setChecked(False)
+    assert "Top speed: 56 mph" in m.summary.text() and " mi" in m.summary.text()
+    m.close()
+    insp.set_unit("speed", "km/h")
+    assert insp.unit(run, "Speed (OBD)") == "km/h"
+    insp.set_units(METRIC)

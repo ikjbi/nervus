@@ -50,6 +50,9 @@ class SimResult:
     """Units of measured signals (from a measurement or log file), keyed like :attr:`signals`."""
     start_of_day: float | None = None
     """For a log: the time of day of t = 0, in seconds after midnight (to show clock times), if the log had it."""
+    sample_times: dict[str, Array] = field(default_factory=dict)
+    """For a log: the times each value was really measured, keyed like :attr:`signals` (between them the values
+    on :attr:`t` are filled in)."""
 
     @classmethod
     def from_channels(cls, channels: dict[str, tuple[Array, Array]], raster: float | None = None,
@@ -80,7 +83,14 @@ class SimResult:
         signals = {f"{n}:0": (_with_gaps(t, ts, v) if gaps else np.interp(t, ts, v)).reshape(-1, 1)
                    for n, (ts, v) in found.items()}  # fmt: skip
         unit_of = {f"{n}:0": u for n, u in (units or {}).items() if u and n in found}
-        return cls(t=t, signals=signals, units=unit_of)
+        return cls(t=t, signals=signals, units=unit_of, sample_times={f"{n}:0": ts for n, (ts, _v) in found.items()})
+
+    def measured_times(self, name: str) -> Array | None:
+        """The times a logged value was really measured (None for a simulation, where every point is real)."""
+        try:
+            return self.sample_times.get(self._key(name))
+        except KeyError:
+            return None
 
     def unit(self, name: str) -> str:
         """The unit of a measured signal, or ''."""
@@ -173,8 +183,10 @@ class SimResult:
             "stats": self.stats.__dict__ if self.stats is not None else None,
             "units": self.units,
             "start_of_day": self.start_of_day,
+            "sampled": list(self.sample_times),
         }
         arrays: dict[str, Any] = {f"s{k}": v for k, v in enumerate(self.signals.values())}
+        arrays.update({f"m{k}": v for k, v in enumerate(self.sample_times.values())})
         arrays["t"] = self.t
         arrays["meta"] = np.array(json.dumps(meta))
         with open(p, "wb") as fh:
@@ -190,10 +202,11 @@ class SimResult:
             if meta.get("format") != "nervus-result":
                 raise ValueError(f"{path} is not a Nervus result file")
             signals = {key: data[f"s{k}"] for k, key in enumerate(meta["keys"])}
+            sampled = {key: data[f"m{k}"] for k, key in enumerate(meta.get("sampled", []))}
             t = data["t"]
         stats = SimStats(**meta["stats"]) if meta.get("stats") else None
         return cls(t, signals, meta.get("input_keys", {}), meta.get("aliases", {}), stats, meta.get("units", {}),
-                   meta.get("start_of_day"))  # fmt: skip
+                   meta.get("start_of_day"), sampled)  # fmt: skip
 
     def to_mat(self, path: str | Path) -> None:
         """Save as a MATLAB ``.mat`` file: ``t`` plus one variable per signal (names made MATLAB-safe)."""

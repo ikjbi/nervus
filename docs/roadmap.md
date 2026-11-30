@@ -71,7 +71,8 @@ The marks are a starting point for planning, not decisions.
 3. **Manufacturer PIDs (mode 22) with user-defined formulas.** Gear, oil temperature, DPF soot and the battery's
    state of charge are only there. This is the main reason people use Torque and Car Scanner. (P1)
 4. **The Data Inspector's time axis, units and real samples.** Show the time as mm:ss or h:mm:ss instead of "ks",
-   show which values were really measured and which were filled in, and offer unit preferences. (P1)
+   show which values were really measured and which were filled in, and offer unit preferences. (P1) *Done:*
+   m:ss and h:mm:ss with the time of day on its own axis, *Samples*, and *Units*.
 5. **Calibration on the map: the operating point live on the map and map editing tools.** Every calibration tool
    has these. (P1)
 6. **Fewer separate windows.** Dock the map, the statistics and the dashboards beside the plots, and save the
@@ -82,11 +83,11 @@ The marks are a starting point for planning, not decisions.
 **Should change**
 
 - **The time axis.** Long logs show "time (ks)": pyqtgraph's SI prefix. Show seconds, mm:ss or h:mm:ss, chosen to
-  fit the zoom, like CANape and MoTeC. (P1)
+  fit the zoom, like CANape and MoTeC. (P1) *Done.*
 - **Filled-in values are invisible.** A scanner reads one PID after the other, and Nervus puts every value on one
   time base and fills the gaps. A dropout of several seconds then looks like real data. Mark the real samples
   (dots when zoomed in), don't bridge gaps longer than a limit, and give each signal a "sample rate and gaps"
-  summary. (P1)
+  summary. (P1) *Done:* the *Samples* tool and the sampling in each signal's tooltip.
 - **The map opens in its own window.** It should also dock beside the plots, with the selection shared: select
   a stretch on the map, see it in the plots, and the other way round. (P1)
 - **The toolbar is crowded:** about 30 buttons in two rows. Group the rarer tools in menus and add a command
@@ -102,7 +103,7 @@ The marks are a starting point for planning, not decisions.
 **Missing**
 
 - **Units:** a preferred unit per quantity (km/h or mph, °C or °F, L/100 km or mpg) that converts on display;
-  every OBD app has this. (P1)
+  every OBD app has this. (P1) *Done:* *Units ▾*.
 - **A raw data table:** the samples of the plotted signals in a table that follows the cursor, with copy to a
   spreadsheet (asammdf, CANape, PlotJuggler). (P1)
 - **Stepping sample by sample** with the arrow keys, with the values at the cursor in a side panel (CANape, MDA).

@@ -23,7 +23,9 @@ def report_html(inspector: Any, title: str, map_window: Any | None) -> tuple[str
     from nervus.gui.views.data_inspector import clock
 
     runs = [r.label for r in inspector.checked_runs()]
-    start = inspector.start_of_day()
+    start = next(
+        (r.result.start_of_day for r in inspector.checked_runs() if r.result.start_of_day is not None), None
+    )  # the report gives clock times whether or not the plots show them
     images: dict[str, QImage] = {}
     parts = [f"<h1>{html.escape(title)}</h1>",
              f"<p style='color:#666'>{html.escape(', '.join(runs))}"
