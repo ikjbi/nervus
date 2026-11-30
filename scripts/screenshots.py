@@ -399,6 +399,30 @@ def about_shots(win) -> None:  # type: ignore[no-untyped-def]
     dlg.close()
 
 
+def pid_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The manufacturer PID editor with two made-up PIDs, tested against a simulated car."""
+    from nervus.obd import Elm327
+    from nervus.obd_custom import CustomPid
+    from nervus.obd_sim import SimulatedEcu
+
+    car = SimulatedEcu({"rpm": 900.0, "speed": 0.0})
+    car.identifiers = {0x1310: bytes([131]), 0x1E12: bytes([4])}
+    dlg = win.show_obd()
+    assert dlg.connect_car(Elm327(car))
+    ed = dlg.edit_custom()
+    ed.resize(980, 330)
+    for p in (CustomPid("oil_temp", 0x22, 0x1310, "A-40", "°C", "7E0", -40, 160, "Engine oil temperature"),
+              CustomPid("gear", 0x22, 0x1E12, "A", "", "7E1", 0, 8, "Engaged gear (gearbox)"),
+              CustomPid("battery_soc", 0x22, 0x4028, "A*100/255", "%", "7E0", 0, 100, "Battery state of charge")):  # fmt: skip
+        ed._add_row(p)
+    ed.table.selectRow(1)
+    ed.test(1)
+    grab(ed, "obd-pids.png")
+    shutil.copy(OUT / "obd-pids.png", ROOT / "src" / "nervus" / "gui" / "resources" / "figures" / "obd-pids.png")
+    ed.reject()
+    dlg.close()
+
+
 def dashboard_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The OBD recorder's dashboard during a triggered recording from a simulated car speeding up."""
     import threading
@@ -763,6 +787,7 @@ def main() -> None:
         ["inspector"],
         ["uds"],
         ["dashboard"],
+        ["pids"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -775,7 +800,8 @@ def main() -> None:
                  "signals": signal_shots, "about": about_shots, "log": log_shots,
                  "settings": settings_shots, "calibration": calibration_shots,
                  "board": board_shots, "stateflow": stateflow_shots,
-                 "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots}  # fmt: skip
+                 "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots,
+                 "pids": pid_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

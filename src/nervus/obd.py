@@ -16,8 +16,11 @@ Nervus also reads **trouble codes** (stored, pending and permanent), the freeze 
     uv run python -m nervus.obd dtc --ble vLinker                      # Bluetooth LE, by name
     uv run python -m nervus.obd dtc --wifi 192.168.0.10:35000          # WiFi
 
-Nervus only sends standard *read* requests (modes 01, 02, 03, 07, 09, 0A). It never clears codes (mode 04
-also resets the emissions readiness monitors), writes to, or reprograms the car's ECUs.
+Manufacturer PIDs (mode 22 and 21: the gear, the oil temperature, …) are read with definitions such as Torque's,
+see :mod:`nervus.obd_custom`; ``record --custom my_car.nervpid --pids rpm,oil_temp``.
+
+Nervus only sends *read* requests (modes 01, 02, 03, 07, 09, 0A, and 21 and 22 for manufacturer PIDs). It never
+clears codes (mode 04 also resets the emissions readiness monitors), writes to, or reprograms the car's ECUs.
 """
 
 from __future__ import annotations
@@ -34,6 +37,7 @@ from nervus.core.errors import install_hint
 from nervus.sim.result import SimResult, SimStats
 
 if TYPE_CHECKING:
+    from nervus.obd_custom import CustomPid
     from nervus.triggers import Trigger
 
 
@@ -339,6 +343,8 @@ class Elm327:
         self._behind = False
         self._multi: bool | None = None
         """Whether the car answers several PIDs in one request (None: not tried yet)."""
+        self._header = ""
+        """The CAN identifier requests go to, if set for a manufacturer PID ("": the adapter's usual one)."""
 
     def command(self, cmd: str, expect: str | None = None, patience: int = 0) -> str:
         """Send one command and return its reply. *expect* is the start of the right reply (``410C`` for
@@ -382,7 +388,29 @@ class Elm327:
             raise ObdError("no answer from the car: is the ignition on and the adapter connected?")
         return self.supported
 
+    def _set_header(self, header: str) -> None:
+        """Send the next requests to *header* (an ECU's CAN identifier); "" back to every emissions ECU."""
+        if header.upper() == self._header:
+            return
+        if header:
+            self.command(f"ATSH{header}")
+        else:  # back to the functional address of the protocol the last header was for
+            self.command("ATSH7DF" if len(self._header) == 3 else "ATSH18DB33F1")
+        self._header = header.upper()
+
+    def read_custom(self, pid: CustomPid) -> float | None:
+        """A manufacturer PID (mode 22 or 21, see :mod:`nervus.obd_custom`), from the ECU at its header."""
+        from nervus.obd_custom import bytes_needed, parse_reply
+
+        self._set_header(pid.header)
+        data = parse_reply(self.command(pid.request, pid.reply_prefix.hex().upper()), pid)
+        if data is None or len(data) < bytes_needed(pid.formula):
+            return None
+        value = pid.decode(data)
+        return None if np.isnan(value) else value
+
     def read(self, pid: Pid) -> float | None:
+        self._set_header("")
         data = parse_response(self.command(pid.request, f"41{pid.pid:02X}"), 1, pid.pid)
         if data is None or len(data) < pid.n_bytes:
             return None
@@ -397,6 +425,7 @@ class Elm327:
         answer such requests (older protocols answer only the first PID), every later call asks one PID at a time.
         """
         out: dict[str, float | None] = {}
+        self._set_header("")
         if self._multi is False or len(pids) == 1:
             return {p.name: self.read(p) for p in pids}
         for k in range(0, len(pids), self.MULTI):
@@ -414,6 +443,7 @@ class Elm327:
         """Diagnostic trouble codes: ``stored`` (mode 03, these light the MIL), ``pending`` (07, seen once but
         not confirmed) or ``permanent`` (0A, cannot be cleared by a tool)."""
         mode = {"stored": 3, "pending": 7, "permanent": 0x0A}[kind]
+        self._set_header("")
         return parse_dtcs(self.command(f"{mode:02X}", f"{0x40 + mode:02X}"), mode)
 
     def freeze_frame(self, pid: Pid, frame: int = 0) -> float | None:
@@ -424,6 +454,7 @@ class Elm327:
         return float(pid.decode(data[1 : 1 + pid.n_bytes]))  # the first byte is the frame number
 
     def vin(self) -> str | None:
+        self._set_header("")
         return parse_vin(self.command("0902", "4902"))
 
     def close(self) -> None:
@@ -450,8 +481,10 @@ def record(
     on_sample: Callable[[float, dict[str, float]], None] | None = None,
     should_stop: Callable[[], bool] | None = None,
     trigger: Trigger | None = None,
+    custom: Sequence[CustomPid] = (),
 ) -> SimResult:
-    """Poll ``pids`` (names from :data:`PIDS`) for ``duration`` seconds into a result.
+    """Poll ``pids`` (names from :data:`PIDS`, or of the manufacturer PIDs in *custom*) for ``duration`` seconds
+    into a result.
 
     Each signal is named after its PID (``rpm``, ``speed``, ...). Missing answers are stored as NaN. The time
     axis is the time each sweep over all PIDs started. ``duration`` 0 records until ``should_stop()`` is true.
@@ -468,10 +501,19 @@ def record(
         trigger.check(pids)
     wall = datetime.now()
     wall_day = wall.hour * 3600 + wall.minute * 60 + wall.second + wall.microsecond / 1e6
-    chosen = [PIDS[p] for p in pids]
-    unsupported = [p.name for p in chosen if elm.supported and p.pid not in elm.supported]
+    extra = {c.name: c for c in custom}
+    unknown = [p for p in pids if p not in PIDS and p not in extra]
+    if unknown:
+        raise ObdError(f"unknown PIDs: {', '.join(unknown)}")
+    standard = [PIDS[p] for p in pids if p not in extra]
+    own = [extra[p] for p in pids if p in extra]
+    chosen: list[Any] = [extra[p] if p in extra else PIDS[p] for p in pids]
+    unsupported = [p.name for p in standard if elm.supported and p.pid not in elm.supported]
     if unsupported:
         raise ObdError(f"the car does not report: {', '.join(unsupported)}")
+    read_custom = getattr(elm, "read_custom", None)
+    if own and not callable(read_custom):
+        raise ObdError("this connection cannot read manufacturer PIDs")
     t0 = clock()
     times: list[float] = []
     rows: list[list[float]] = []
@@ -497,7 +539,9 @@ def record(
             ):
                 break
             many = getattr(elm, "read_many", None)
-            read = many(chosen) if callable(many) else {p.name: elm.read(p) for p in chosen}
+            read = many(standard) if callable(many) else {p.name: elm.read(p) for p in standard}
+            if own:
+                read = {**read, **{c.name: read_custom(c) for c in own}}  # type: ignore[misc]
             values = {p.name: (np.nan if read.get(p.name) is None else float(read[p.name])) for p in chosen}  # type: ignore[arg-type]
             for at, row in gate.feed(now, values, [values[p.name] for p in chosen]):
                 times.append(at)
@@ -574,6 +618,8 @@ def _main(argv: Sequence[str] | None = None) -> int:
     rp.add_argument("--duration", type=float, default=60.0)
     rp.add_argument("--interval", type=float, default=0.0, help="seconds between sweeps (0 = as fast as possible)")
     rp.add_argument("--out", default="drive.nervres")
+    rp.add_argument("--custom", metavar="FILE", help="manufacturer PIDs (.nervpid, or a Torque custom PID .csv); "
+                    "give their names in --pids")  # fmt: skip
     sp = sub.add_parser("simulate", help="run a model with an OBD Responder as a simulated car (ELM327 on a pty)")
     sp.add_argument("model", help="a .nervus model with an OBD Responder block")
     sp.add_argument("--duration", type=float, default=None, help="seconds to simulate (default: the stop time)")
@@ -631,12 +677,21 @@ def _run(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
             print(f"01{n:02X}  {known.name if known else '(not decoded by Nervus)'}")
         return 0
     names = [p.strip() for p in args.pids.split(",") if p.strip()]
+    custom = []
+    if args.custom:
+        from nervus.obd_custom import load_pids
+
+        try:
+            custom = load_pids(args.custom)
+        except ValueError as exc:
+            raise ObdError(str(exc)) from exc
     res = record(
         elm,
         names,
         args.duration,
         args.interval,
         on_sample=lambda t, v: print(f"{t:7.2f} s  " + "  ".join(f"{k}={x:.1f}" for k, x in v.items())),
+        custom=custom,
     )
     if args.out.endswith(".csv"):
         res.to_csv(args.out)

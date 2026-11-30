@@ -109,16 +109,19 @@ class CanObd:
         self.timeout = timeout
         self.supported: set[int] = set()
 
-    def request(self, service: bytes) -> bytes | None:
-        """Send one OBD request (e.g. ``b"\\x01\\x0c"``) and return the engine ECU's reply bytes, or ``None``.
+    def request(self, service: bytes, to: int | None = None) -> bytes | None:
+        """Send one OBD request (e.g. ``b"\\x01\\x0c"``) and return the engine ECU's reply bytes, or ``None``;
+        with *to* (an ECU's request identifier, 0x7E0 … 0x7E7), to that ECU, which answers from *to* + 8.
         A late answer to an earlier request is never taken for this one: frames waiting on the bus are dropped
         first, and an answer must repeat the PID that was asked for (modes 01, 02 and 09)."""
         while self.bus.recv(timeout=0.0) is not None:
             pass
-        self.bus.send(_message(FUNCTIONAL_ID, segment(bytes(service))[0]))
+        request_id = ECU_REQUEST_ID if to is None else to
+        response_id = ECU_RESPONSE_ID if to is None else to + 8
+        self.bus.send(_message(FUNCTIONAL_ID if to is None else to, segment(bytes(service))[0]))
         deadline = time.monotonic() + self.timeout
         while (left := deadline - time.monotonic()) > 0:
-            reply = _receive(self.bus, ECU_RESPONSE_ID, ECU_REQUEST_ID, left)
+            reply = _receive(self.bus, response_id, request_id, left)
             if reply is None:
                 return None
             if (
@@ -154,6 +157,18 @@ class CanObd:
         if reply is None or len(reply) < 2 + pid.n_bytes:
             return None
         return float(pid.decode(reply[2 : 2 + pid.n_bytes]))
+
+    def read_custom(self, pid: Any) -> float | None:
+        """A manufacturer PID (see :mod:`nervus.obd_custom`), from the ECU at its header (11-bit only)."""
+        from nervus.obd_custom import bytes_needed
+
+        to = int(pid.header, 16) if pid.header and len(pid.header) == 3 else None
+        reply = self.request(bytes.fromhex(pid.request), to)
+        prefix = pid.reply_prefix
+        if reply is None or reply[: len(prefix)] != prefix or len(reply) - len(prefix) < bytes_needed(pid.formula):
+            return None
+        value = pid.decode(reply[len(prefix) :])
+        return None if value != value else value  # NaN: the formula needs bytes the answer lacks
 
     def trouble_codes(self, kind: str = "stored") -> list[str]:
         mode = {"stored": 3, "pending": 7, "permanent": 0x0A}[kind]

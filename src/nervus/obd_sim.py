@@ -60,6 +60,10 @@ class SimulatedEcu:
         self.vin = vin
         self.clear_requests = 0
         """How many mode 04 requests arrived (a model can react, e.g. clear its monitors)."""
+        self.identifiers: dict[int, bytes] = {}
+        """Manufacturer data: mode 22 identifiers (0x1310) and mode 21 local identifiers, with their data bytes."""
+        self.header = "7DF"
+        """The identifier the adapter sends requests to (set with ATSH)."""
         self.log: list[tuple[bytes, bytes | None]] = []
         """Requests and replies, for tests and debugging (the last 200)."""
         self._echo, self._spaces, self._headers = True, True, False
@@ -126,6 +130,15 @@ class SimulatedEcu:
             for code in self.dtcs:
                 self.dtcs[code] = NOT_COMPLETED_SINCE_CLEAR | 0x40
             return bytes([0x44])
+        if mode == 0x22 and len(req) >= 3:  # read data by identifier (manufacturer data)
+            did = int.from_bytes(req[1:3], "big")
+            if did in self.identifiers:
+                return bytes([0x62]) + req[1:3] + self.identifiers[did]
+            return bytes([0x7F, 0x22, 0x31])  # request out of range: not supported
+        if mode == 0x21 and len(req) >= 2:
+            if req[1] in self.identifiers:
+                return bytes([0x61, req[1]]) + self.identifiers[req[1]]
+            return bytes([0x7F, 0x21, 0x31])
         if mode == 0x09 and len(req) >= 2 and req[1] == 0x02:
             return bytes([0x49, 0x02, 0x01]) + self.vin.encode("ascii")[:17].ljust(17, b"0")
         if mode == 0x09 and len(req) >= 2 and req[1] == 0x00:
@@ -151,6 +164,8 @@ class SimulatedEcu:
                 self._spaces = at == "S1"
             elif at in ("H0", "H1"):
                 self._headers = at == "H1"
+            elif at.startswith("SH"):
+                self.header = at[2:]
             elif at == "DP":
                 return echo + "ISO 15765-4 (CAN 11/500)"
             elif at == "RV":

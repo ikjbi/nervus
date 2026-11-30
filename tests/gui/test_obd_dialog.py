@@ -1,6 +1,7 @@
 """Tools → Record from OBD-II, against a simulated ECU."""
 
 import numpy as np
+from PySide6.QtCore import Qt
 
 from nervus.obd import Elm327, ObdError
 from nervus.obd_sim import CONFIRMED, SimulatedEcu
@@ -185,4 +186,44 @@ def test_dashboard_and_a_triggered_recording(window, qtbot, tmp_path) -> None:  
     dash.grab()  # paints every instrument
     dash.reset_peaks()
     assert rpm.peak is None
+    dlg.close()
+
+
+def test_manufacturer_pids(window, qtbot, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.obd_custom import CustomPid
+
+    car = SimulatedEcu({"rpm": 2000.0, "speed": 50.0})
+    car.identifiers = {0x1310: bytes([130]), 0x1E12: bytes([3])}
+    dlg = window.show_obd()
+    assert dlg.connect_car(Elm327(car))
+    # the editor: a Torque list imported, one PID written by hand, tested against the car
+    (tmp_path / "car.csv").write_text("Name,ShortName,ModeAndPID,Equation,Min Value,Max Value,Units,Header\n"
+                                      "Oil temperature,oil_t,0x221310,A-40,-40,160,°C,7E0\n", encoding="utf-8")  # fmt: skip
+    ed = dlg.edit_custom()
+    assert ed.import_file(str(tmp_path / "car.csv")) == 1
+    ed._add_row(CustomPid("gear", 0x22, 0x1E12, "A", header="7E1", hi=8))
+    assert ed.test(0) == 90.0 and "oil_t = 90" in ed.message.text()
+    assert ed.test(1) == 3.0
+    ed.table.item(1, 3).setText("A +")  # a broken formula: OK refuses, naming the row
+    ed._accept()
+    assert ed.isVisible() and "row 2" in ed.message.text()
+    ed.table.item(1, 3).setText("A")
+    ed._accept()
+    assert [p.name for p in dlg.custom] == ["oil_t", "gear"]
+    # listed after the standard PIDs (in the accent colour); ticked, recorded like them
+    for k in range(dlg.pid_list.count()):
+        item = dlg.pid_list.item(k)
+        if item.data(0x0100) in ("oil_t", "gear"):
+            item.setCheckState(Qt.CheckState.Checked)
+    assert {"oil_t", "gear", "rpm"} <= set(dlg.chosen_pids())
+    dlg.duration.setValue(0.3)
+    dlg.interval.setValue(0.02)
+    assert dlg.start()
+    qtbot.waitUntil(lambda: dlg.recording is not None, timeout=10000)
+    rec = dlg.recording
+    assert np.all(rec["oil_t"] == 90.0) and np.all(rec["gear"] == 3.0) and rec.unit("oil_t") == "°C"
+    # kept for the next time
+    again = window.show_obd()
+    assert [p.name for p in again.custom] == ["oil_t", "gear"]
+    again.close()
     dlg.close()

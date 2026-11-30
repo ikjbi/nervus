@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import threading
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -31,8 +33,12 @@ from nervus.gui.models.simulation_model import SimulationModel
 from nervus.gui.theme import current_theme
 from nervus.gui.views.dashboard import DashboardWidget
 from nervus.obd import PIDS, Elm327, RecordingInterruptedError, record
+from nervus.obd_custom import CustomPid
 from nervus.sim import SimResult
 from nervus.triggers import Trigger, holds
+
+if TYPE_CHECKING:
+    from nervus.gui.views.pid_editor import CustomPidDialog
 
 ELM327 = "ELM327: USB or Bluetooth (serial port)"
 BLE = "ELM327: Bluetooth LE (e.g. iPhone adapters)"
@@ -101,10 +107,11 @@ class _Recorder(QObject):
     interrupted = Signal(object, str)  # what was recorded, why it stopped
 
     def __init__(self, client: Any, pids: list[str], duration: float, interval: float, stop: threading.Event,
-                 trigger: Trigger | None = None) -> None:  # fmt: skip
+                 trigger: Trigger | None = None, custom: list[CustomPid] | None = None) -> None:  # fmt: skip
         super().__init__()
         self.client, self.pids, self.duration, self.interval, self.stop = client, pids, duration, interval, stop
         self.trigger = trigger
+        self.custom = list(custom or [])
 
     @Slot()
     def run(self) -> None:
@@ -117,6 +124,7 @@ class _Recorder(QObject):
                 on_sample=lambda t, v: self.sample.emit(t, dict(v)),
                 should_stop=self.stop.is_set,
                 trigger=self.trigger,
+                custom=self.custom,
             )
         except RecordingInterruptedError as exc:
             self.interrupted.emit(exc.result, str(exc))
@@ -201,6 +209,17 @@ class ObdRecordDialog(QDialog):
             item.setCheckState(Qt.CheckState.Checked if p.name in DEFAULT_PIDS else Qt.CheckState.Unchecked)
             self.pid_list.addItem(item)
         self.pid_list.setMaximumHeight(150)
+        self.qsettings = getattr(parent, "qsettings", None)
+        self.custom: list[CustomPid] = []
+        """The manufacturer PIDs (listed after the standard ones; kept for the next time)."""
+        self.custom_button = QPushButton("Manufacturer PIDs…")
+        self.custom_button.setToolTip("Values beyond the standard list (mode 22 and 21): the gear, the oil "
+                                      "temperature, the battery … Import a Torque PID list or write your own.")  # fmt: skip
+        self.custom_button.clicked.connect(lambda: self.edit_custom())
+        stored = self.qsettings.value("obd/custom_pids", "") if self.qsettings is not None else ""
+        if stored:
+            with contextlib.suppress(ValueError, TypeError, KeyError):
+                self.set_custom([CustomPid.from_dict(d) for d in json.loads(str(stored))])
         self.duration = QDoubleSpinBox()
         self.duration.setRange(0.0, 86400.0)
         self.duration.setValue(0.0)
@@ -254,7 +273,13 @@ class ObdRecordDialog(QDialog):
         conn.addWidget(self.connect_button)
         conn.addStretch(1)
         top.addRow("", conn)
-        top.addRow("PIDs", self.pid_list)
+        pid_box = QVBoxLayout()
+        pid_box.addWidget(self.pid_list)
+        pid_row = QHBoxLayout()
+        pid_row.addWidget(self.custom_button)
+        pid_row.addStretch(1)
+        pid_box.addLayout(pid_row)
+        top.addRow("PIDs", pid_box)
         timing = QHBoxLayout()
         timing.addWidget(QLabel("duration"))
         timing.addWidget(self.duration)
@@ -334,6 +359,8 @@ class ObdRecordDialog(QDialog):
         self.client = client
         for k in range(self.pid_list.count()):
             item = self.pid_list.item(k)
+            if item.data(Qt.ItemDataRole.UserRole + 1):  # a manufacturer PID: the car does not announce those
+                continue
             pid = PIDS[str(item.data(Qt.ItemDataRole.UserRole))]
             ok = pid.pid in supported
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsEnabled if ok else item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
@@ -401,6 +428,52 @@ class ObdRecordDialog(QDialog):
 
         return Elm327(ecu(self.ecu_name.text().strip() or "ecu"))
 
+    # ------------------------------------------------------------------ manufacturer PIDs
+
+    def set_custom(self, pids: list[CustomPid]) -> None:
+        """Use these manufacturer PIDs (listed after the standard ones, ticks kept by name)."""
+        ticked = set(self.chosen_pids())
+        for k in range(self.pid_list.count() - 1, -1, -1):
+            if self.pid_list.item(k).data(Qt.ItemDataRole.UserRole + 1):
+                self.pid_list.takeItem(k)
+        self.custom = list(pids)
+        for p in self.custom:
+            item = QListWidgetItem(f"{p.name}  ({p.unit or '-'}) — {p.description or 'manufacturer PID'} "
+                                   f"[{p.request}{' @' + p.header if p.header else ''}]")  # fmt: skip
+            item.setData(Qt.ItemDataRole.UserRole, p.name)
+            item.setData(Qt.ItemDataRole.UserRole + 1, True)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if p.name in ticked else Qt.CheckState.Unchecked)
+            item.setForeground(QColor(current_theme().accent))
+            self.pid_list.addItem(item)
+        if self.qsettings is not None:
+            self.qsettings.setValue("obd/custom_pids", json.dumps([p.to_dict() for p in self.custom]))
+        if getattr(self, "dashboard", None) is not None:  # not while the dialog is being built
+            self._offer_signals()
+
+    def read_custom(self, pid: CustomPid) -> float | None:
+        """One manufacturer PID from the connected car (for *Test* in the editor)."""
+        read = getattr(self.client, "read_custom", None)
+        if self.client is None or not callable(read):
+            raise ValueError("connect first (an ELM327 or a CAN interface)")
+        if self.is_recording:
+            raise ValueError("stop the recording first")
+        value = read(pid)
+        return None if value is None else float(value)
+
+    def edit_custom(self) -> CustomPidDialog:
+        from nervus.gui.views.pid_editor import CustomPidDialog
+
+        dlg = CustomPidDialog(self.custom, self.read_custom, self)
+        dlg.accepted.connect(lambda: self.set_custom(dlg.pids()))
+        dlg.open()
+        return dlg
+
+    def unit(self, name: str) -> str:
+        if name in PIDS:
+            return PIDS[name].unit
+        return next((p.unit for p in self.custom if p.name == name), "")
+
     def chosen_pids(self) -> list[str]:
         return [
             str(self.pid_list.item(k).data(Qt.ItemDataRole.UserRole))
@@ -442,7 +515,7 @@ class ObdRecordDialog(QDialog):
         self.status.setText(f"Waiting until {trigger.start.strip()}…" if trigger.start.strip() else "Recording…")
         thread = QThread(self)
         worker = _Recorder(self.client, pids, self.duration.value(), self.interval.value(), self._stop,
-                           trigger if trigger.active else None)  # fmt: skip
+                           trigger if trigger.active else None, self.custom)  # fmt: skip
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.sample.connect(self._on_sample)
@@ -474,7 +547,7 @@ class ObdRecordDialog(QDialog):
         for k, name in enumerate(shown):
             plot = self.plots.addPlot(row=k, col=0)
             plot.showGrid(x=True, y=True, alpha=0.4)
-            plot.setTitle(f"{name} [{PIDS[name].unit}]", size="9pt", color=t.text_secondary)
+            plot.setTitle(f"{name} [{self.unit(name)}]", size="9pt", color=t.text_secondary)
             if k < len(shown) - 1:
                 plot.getAxis("bottom").setStyle(showValues=False)
             if first is None:
@@ -505,7 +578,7 @@ class ObdRecordDialog(QDialog):
 
     def _offer_signals(self) -> None:
         """The dashboard can show the ticked PIDs."""
-        self.dashboard.set_signals([(n, PIDS[n].unit) for n in self.chosen_pids()])
+        self.dashboard.set_signals([(n, self.unit(n)) for n in self.chosen_pids()])
 
     @Slot(float, object)
     def _on_sample(self, time: float, values: dict[str, float]) -> None:

@@ -29,6 +29,9 @@ All notable changes to this project are documented here. The format follows
   generated A2L files name them (`INPUT_QUANTITY`).
 - Calibration window: **edit several cells** at once (set, add, multiply, interpolate between the corners,
   smooth, copy and paste with a spreadsheet), **Undo** for every write, and changed values in bold.
+- **Manufacturer PIDs** (mode 22 and 21) in the OBD recorder: the request, the ECU (header) and a Torque-style
+  formula (`(A*256+B)/10`, `signed(A)`, `{A:7}`), imported from Torque's custom PID files or written by hand,
+  tested against the car, and recorded like the standard PIDs; `record --custom`, `nervus.obd_custom`.
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

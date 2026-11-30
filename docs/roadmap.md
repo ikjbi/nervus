@@ -69,7 +69,8 @@ The marks are a starting point for planning, not decisions.
 2. **A live CAN monitor and transmit window for a real bus.** Today the CAN trace shows only simulations. This is
    the first thing a CAN user looks for. (P1)
 3. **Manufacturer PIDs (mode 22) with user-defined formulas.** Gear, oil temperature, DPF soot and the battery's
-   state of charge are only there. This is the main reason people use Torque and Car Scanner. (P1)
+   state of charge are only there. This is the main reason people use Torque and Car Scanner. (P1) *Done:* the
+   editor, Torque files, mode 22 and 21 over an ELM327 and CAN.
 4. **The Data Inspector's time axis, units and real samples.** Show the time as mm:ss or h:mm:ss instead of "ks",
    show which values were really measured and which were filled in, and offer unit preferences. (P1) *Done:*
    m:ss and h:mm:ss with the time of day on its own axis, *Samples*, and *Units*.
@@ -177,7 +178,7 @@ So yes: Nervus can connect to an OBD-II adapter over Bluetooth, show the values 
 
 - **Manufacturer PIDs (mode 22 and 21):** a PID editor with a formula (`(A*256+B)/10`), the header (ECU address),
   the unit and the range; import of Torque's custom PID CSV files; and shared profiles per car model (Torque,
-  Car Scanner, OBD Fusion). (P1)
+  Car Scanner, OBD Fusion). (P1) *Done, except shared profiles per car model.*
 - **Readiness monitors:** mode 01 PID 01 decoded (MIL on, the number of codes, each monitor complete or not),
   plus a "ready for inspection?" report as PDF (OBD Auto Doctor). (P1)
 - **Trouble codes with their meaning:** the text of the generic P, C, B and U codes, manufacturer codes where they

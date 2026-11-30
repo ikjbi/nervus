@@ -79,6 +79,42 @@ The **Dashboard** tab shows the values as gauges, bars, numbers, lamps and texts
 and the **Trigger** row records only what you want: from `throttle > 90` to `throttle < 20`, with the seconds
 before. See [Dashboards and recording triggers](dashboard.md).
 
+## Manufacturer PIDs
+
+The standard PIDs stop at what emissions law asks for. The gear, the oil temperature, the battery's state of
+charge, the soot in the particulate filter and much more are only in the makers' own data, read with **mode 22**
+(*read data by identifier*: `22 1310`) or **mode 21** (older cars), often from one ECU: the gearbox at `7E1`
+rather than the engine at `7E0`. Apps such as Torque and Car Scanner define them by the request, the ECU and a
+formula over the answer's bytes, and so does Nervus.
+
+**Manufacturer PIDs…** (under the PID list) opens the editor: one row per value.
+
+| Column | Example | Meaning |
+|---|---|---|
+| Name | `oil_temp` | the signal's name in the recording (and in trigger conditions) |
+| Request | `22 1310` | mode and identifier, in hex |
+| ECU (header) | `7E0` | the CAN identifier the request goes to; empty: every emissions ECU (7DF) |
+| Formula | `A-40`, `(A*256+B)/10`, `signed(A)`, `{A:7}` | the value from the answer's data bytes `A`, `B`, `C`, … |
+| Unit, Min, Max | `°C`, `-40`, `160` | for the plots and the dashboard |
+
+**Import…** reads a Torque custom PID file (`.csv`, as Torque exports it and many shared lists come) or a
+Nervus PID list (`.nervpid`); **Export…** writes either. **Test** reads the selected row once from the
+connected car: *no answer* means that ECU does not have that identifier, or the header is wrong. The PIDs are
+listed after the standard ones (in the accent colour), are ticked and recorded like them, and are kept for the
+next time. A formula is never run as code: only numbers, the byte names, arithmetic, comparisons and the functions
+`signed`, `signed16`, `bit`, `abs`, `min`, `max` and `round` are allowed.
+
+![The manufacturer PID editor: an oil temperature from the engine and the gear from the gearbox, tested against a simulated car](../images/obd-pids.png)
+
+The identifiers and formulas differ for every make, and often for every model year: they come from forums, the
+apps' shared lists or the maker's documentation. Check a value against what the car shows (the oil temperature
+gauge, the gear indicator) before trusting it. Reading them is a read request like the standard PIDs; Nervus
+does not send writing or coding requests.
+
+From the command line: `uv run python -m nervus.obd record --port … --custom my_car.nervpid --pids rpm,oil_temp,gear`.
+In Python, `record(elm, ["rpm", "oil_temp"], 60, custom=load_pids("my_car.nervpid"))` (see
+`nervus.obd_custom`).
+
 ## Logs from scanner apps and CAN loggers
 
 Already have a log? **Tools → Open Vehicle Log…** (or *Load…* in the Data Inspector) opens it as a run in the
