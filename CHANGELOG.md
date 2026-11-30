@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-11-30
+
+The Data Inspector: a second y axis, the time of day, the estimated gear and a PDF report of a drive.
+
 ### Added
 - Data Inspector **report**: *Export ▸ Report (PDF)…*, a printable report with the trip summary and its map, the
   plots and the statistics, and the notes with their times.
