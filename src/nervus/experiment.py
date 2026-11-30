@@ -37,6 +37,8 @@ class Experiment:
     characteristic: str = ""
     dashboard: Dashboard = field(default_factory=Dashboard)
     trigger: Trigger = field(default_factory=Trigger)
+    rates: dict[str, int] = field(default_factory=dict)
+    """Measurements sent only every n-th task cycle (the others: every cycle)."""
 
     def to_dict(self, folder: Path | None = None) -> dict[str, Any]:
         def rel(path: str) -> str:
@@ -51,7 +53,7 @@ class Experiment:
                 "subsystem": self.subsystem, "address": self.address, "a2l": rel(self.a2l),
                 "seed_key": rel(self.seed_key), "measurements": list(self.measurements),
                 "characteristic": self.characteristic, "dashboard": self.dashboard.to_dict(),
-                "trigger": self.trigger.to_dict()}  # fmt: skip
+                "trigger": self.trigger.to_dict(), "rates": dict(self.rates)}  # fmt: skip
 
     @classmethod
     def from_dict(cls, data: dict[str, Any], folder: Path | None = None) -> Experiment:
@@ -74,6 +76,7 @@ class Experiment:
             str(data.get("characteristic", "")),
             Dashboard.from_dict(dash) if dash else Dashboard(),
             Trigger.from_dict(data.get("trigger", {})),
+            {str(k): max(1, int(v)) for k, v in dict(data.get("rates", {})).items()},
         )
 
     def save(self, path: str | Path) -> Path:

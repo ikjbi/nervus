@@ -698,33 +698,49 @@ class XcpMaster:
     def start_daq(self, signals: list[str | DaqSignal], event: int = 0, prescaler: int = 1,
                   timestamps: bool = True) -> None:  # fmt: skip
         """Ask the slave to send these values at every cycle of *event* (names from the A2L file, or
-        :class:`DaqSignal`). Read them with :meth:`read_daq`."""
-        sigs = [self._daq_signal(s) for s in signals]
-        room_first = self.max_dto - 1 - (4 if timestamps else 0)
-        odts: list[list[DaqSignal]] = [[]]
-        used = 0
-        for s in sigs:
-            room = room_first if len(odts) == 1 else self.max_dto - 1
-            if s.size > self.max_dto - 1 - (4 if timestamps else 0):
-                raise XcpError(f"{s.name}: {s.size} bytes do not fit in a DAQ packet")
-            if used + s.size > room:
-                odts.append([])
-                used = 0
-            odts[-1].append(s)
-            used += s.size
+        :class:`DaqSignal`), or every *prescaler*-th cycle. Read them with :meth:`read_daq`."""
+        self.start_daq_lists([(signals, event, prescaler)], timestamps)
+
+    def start_daq_lists(self, lists: list[tuple[list[str | DaqSignal], int, int]], timestamps: bool = True) -> None:
+        """Several DAQ lists at once, each ``(signals, event, prescaler)``: fast values every cycle and slow ones
+        every 10th or 100th, say, so the slow ones do not take room in every packet. :meth:`read_daq` reads them
+        all; each list's first packet carries the slave's time stamp."""
+        lists = [(sigs, ev, ps) for sigs, ev, ps in lists if sigs]
+        plans: list[tuple[list[list[DaqSignal]], int, int]] = []
+        for signals, event, prescaler in lists:
+            sigs = [self._daq_signal(s) for s in signals]
+            room_first = self.max_dto - 1 - (4 if timestamps else 0)
+            odts: list[list[DaqSignal]] = [[]]
+            used = 0
+            for s in sigs:
+                room = room_first if len(odts) == 1 else self.max_dto - 1
+                if s.size > self.max_dto - 1 - (4 if timestamps else 0):
+                    raise XcpError(f"{s.name}: {s.size} bytes do not fit in a DAQ packet")
+                if used + s.size > room:
+                    odts.append([])
+                    used = 0
+                odts[-1].append(s)
+                used += s.size
+            plans.append((odts, event, max(1, min(255, int(prescaler)))))
         self._cmd(bytes([FREE_DAQ]))
-        self._cmd(bytes([ALLOC_DAQ, 0]) + self._u16(1))
-        self._cmd(bytes([ALLOC_ODT, 0]) + self._u16(0) + bytes([len(odts)]))
-        for k, odt in enumerate(odts):
-            self._cmd(bytes([ALLOC_ODT_ENTRY, 0]) + self._u16(0) + bytes([k, len(odt)]))
-        for k, odt in enumerate(odts):
-            self._cmd(bytes([SET_DAQ_PTR, 0]) + self._u16(0) + bytes([k, 0]))
-            for s in odt:
-                self._cmd(bytes([WRITE_DAQ, 0xFF, s.size, 0]) + s.address.to_bytes(4, self.byte_order))
+        self._daq = {}
+        if not plans:
+            return
+        self._cmd(bytes([ALLOC_DAQ, 0]) + self._u16(len(plans)))
+        for d, (odts, _e, _p) in enumerate(plans):
+            self._cmd(bytes([ALLOC_ODT, 0]) + self._u16(d) + bytes([len(odts)]))
+        for d, (odts, _e, _p) in enumerate(plans):
+            for k, odt in enumerate(odts):
+                self._cmd(bytes([ALLOC_ODT_ENTRY, 0]) + self._u16(d) + bytes([k, len(odt)]))
         mode = 0x10 if timestamps else 0x00
-        self._cmd(bytes([SET_DAQ_LIST_MODE, mode]) + self._u16(0) + self._u16(event) + bytes([prescaler, 0]))
-        first = self._cmd(bytes([START_STOP_DAQ_LIST, 2]) + self._u16(0))[1]
-        self._daq = {first + k: (timestamps and k == 0, odt) for k, odt in enumerate(odts)}
+        for d, (odts, event, prescaler) in enumerate(plans):
+            for k, odt in enumerate(odts):
+                self._cmd(bytes([SET_DAQ_PTR, 0]) + self._u16(d) + bytes([k, 0]))
+                for s in odt:
+                    self._cmd(bytes([WRITE_DAQ, 0xFF, s.size, 0]) + s.address.to_bytes(4, self.byte_order))
+            self._cmd(bytes([SET_DAQ_LIST_MODE, mode]) + self._u16(d) + self._u16(event) + bytes([prescaler, 0]))
+            first = self._cmd(bytes([START_STOP_DAQ_LIST, 2]) + self._u16(d))[1]
+            self._daq.update({first + k: (timestamps and k == 0, odt) for k, odt in enumerate(odts)})
         self._ts_raw, self._ts_wraps = None, 0
         self._cmd(bytes([START_STOP_SYNCH, 1]))
 

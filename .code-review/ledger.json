@@ -327,11 +327,10 @@
       "summary": "CDF 2.0 read/write, suffix dispatch, convert for data sets."
     },
     "src/nervus/experiment.py": {
-      "commit": "3bcc914926129dbc6d95e429354545fd7592c44e",
+      "commit": "6157be864498cf0ba6d243cf403d47d1afa409a6",
       "dirty": true,
       "focus": [
-        "bugs",
-        "security"
+        "bugs"
       ],
       "functions": [
         {
@@ -347,11 +346,11 @@
           "note": ""
         }
       ],
-      "hash": "78e99ac167dbb3a0a776d8dc7189117befda25a0",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-30T12:26:33+00:00",
-      "summary": "Experiment JSON with relative paths; never runs code."
+      "hash": "4404b854c28bf5c17372debcc837aa63b52b3ade",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-11-30T12:36:21+00:00",
+      "summary": "rates saved."
     },
     "src/nervus/gui/controllers/file_controller.py": {
       "commit": "e7f0790916fbda92846f95ac58254baf45360aff",
@@ -376,11 +375,10 @@
       "summary": "Trust check on open."
     },
     "src/nervus/gui/views/calibration.py": {
-      "commit": "3bcc914926129dbc6d95e429354545fd7592c44e",
+      "commit": "6157be864498cf0ba6d243cf403d47d1afa409a6",
       "dirty": true,
       "focus": [
-        "bugs",
-        "security"
+        "bugs"
       ],
       "functions": [
         {
@@ -432,6 +430,10 @@
           "note": ""
         },
         {
+          "name": "CalibrationWindow.set_rate",
+          "note": ""
+        },
+        {
           "name": "CalibrationWindow.write_value",
           "note": ""
         },
@@ -440,11 +442,11 @@
           "note": ""
         }
       ],
-      "hash": "ff3f0fea75f0c81ab741e4d35dd4d26151534a04",
+      "hash": "6ae24392ccfde6793ff67ebeaeaed17e0cd3d31f",
       "mode": "diff",
-      "review_count": 6,
-      "reviewed_at": "2026-11-30T12:26:33+00:00",
-      "summary": "Experiment menu, apply (seed key only after consent), pending measurements on connect; read/write/value."
+      "review_count": 7,
+      "reviewed_at": "2026-11-30T12:36:21+00:00",
+      "summary": "Every column, rates grouped into DAQ lists, polling honours rates."
     },
     "src/nervus/gui/views/console_panel.py": {
       "commit": "3bcc914926129dbc6d95e429354545fd7592c44e",
@@ -1813,11 +1815,10 @@
       "summary": "Axis points are readable/calibratable memory."
     },
     "src/nervus/xcp.py": {
-      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+      "commit": "6157be864498cf0ba6d243cf403d47d1afa409a6",
       "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -1846,6 +1847,10 @@
         },
         {
           "name": "XcpMaster.start_daq",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster.start_daq_lists",
           "note": ""
         },
         {
@@ -1885,11 +1890,11 @@
           "note": ""
         }
       ],
-      "hash": "b7e8c6651bc1f714eae02f608011a15088dc967a",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T21:19:25+00:00",
-      "summary": "XCP slave/master and transports. DAQ time stamps wrapped and ignored byte order; event packets taken as answers; PID overflow. Fixed."
+      "hash": "7cf6169e484cf4ab5345d9927edcbf1ebdda1d06",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-11-30T12:36:21+00:00",
+      "summary": "start_daq_lists: one DAQ list per (event, prescaler); start_daq wraps it."
     }
   },
   "findings": [
@@ -2536,7 +2541,18 @@
         "security"
       ],
       "scope": "Experiments and scripting"
+    },
+    {
+      "commit": "6157be864498cf0ba6d243cf403d47d1afa409a6",
+      "date": "2026-11-30T12:36:21+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "Several DAQ rates"
     }
   ],
-  "updated_at": "2026-11-30T12:26:33+00:00"
+  "updated_at": "2026-11-30T12:36:21+00:00"
 }

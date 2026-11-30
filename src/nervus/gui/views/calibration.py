@@ -45,6 +45,8 @@ from nervus.triggers import Trigger, TriggerGate
 TARGETS = ("Virtual ECU of this model", "XCP on UDP", "XCP on TCP", "XCP on CAN")
 WINDOW = 10.0
 """Seconds of measurement shown in the plot."""
+RATES = (1, 2, 5, 10, 100)
+"""Every how many task cycles a measurement can be sent (DAQ prescalers)."""
 DATA_SET_FILTER = "Data sets (*.dcm *.cdfx *.cdf);;DCM (DAMOS) (*.dcm);;CDF 2.0 (*.cdfx *.cdf)"
 
 
@@ -82,6 +84,9 @@ class CalibrationWindow(QWidget):
         self.t0 = time.monotonic()
         self.log: list[str] = []
         self.gate: TriggerGate | None = None
+        self.rates: dict[str, int] = {}
+        """Measurement -> every how many task cycles it is measured (1: every cycle)."""
+        self._polls = 0
         self.a2l_path = ""
         self.seed_key_path = ""
         self._pending: Experiment | None = None
@@ -192,8 +197,12 @@ class CalibrationWindow(QWidget):
         self.plot.showGrid(x=True, y=True, alpha=0.6)
         self.plot.setLabel("bottom", "time", units="s")
         self.legend = self.plot.addLegend(offset=(10, 10))
-        self.values = QTableWidget(0, 3)
-        self.values.setHorizontalHeaderLabels(["Measurement", "Value", "Unit"])
+        self.values = QTableWidget(0, 4)
+        self.values.setHorizontalHeaderLabels(["Measurement", "Value", "Unit", "Every"])
+        every = QTableWidgetItem("Every")
+        every.setToolTip("How often the ECU sends the value: every cycle of its task, or every 2nd, 5th, 10th or "
+                         "100th, so slow values do not take room in every packet")  # fmt: skip
+        self.values.setHorizontalHeaderItem(3, every)
         self.values.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.values.verticalHeader().setVisible(False)
         self.values.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -497,6 +506,14 @@ class CalibrationWindow(QWidget):
             self.watched.remove(name)
         self._restart_measurement()
 
+    def set_rate(self, name: str, every: int) -> None:
+        """Measure *name* every *every* task cycles (1, 2, 5, 10 or 100)."""
+        if every == 1:
+            self.rates.pop(name, None)
+        else:
+            self.rates[name] = every
+        self._restart_measurement()
+
     def watch(self, names: list[str]) -> None:
         """Measure these measurements (used by tests and scripts)."""
         self.watched = list(names)
@@ -532,15 +549,27 @@ class CalibrationWindow(QWidget):
             m = self.a2l.measurements[name] if self.a2l else None
             for c, text in enumerate((name, "", m.unit if m else "")):
                 self.values.setItem(r, c, QTableWidgetItem(text))
+            rate = QComboBox()
+            for every in RATES:
+                rate.addItem("cycle" if every == 1 else f"{every}th" if every > 3 else "2nd", every)
+            rate.setCurrentIndex(max(0, rate.findData(self.rates.get(name, 1))))
+            rate.currentIndexChanged.connect(
+                lambda _k, name=name, box=rate: self.set_rate(name, int(box.currentData()))
+            )
+            self.values.setCellWidget(r, 3, rate)
         if self.master is None or self.a2l is None:
             return
         self.daq = False
         if not self.watched:
             return
         try:
-            self.master.start_daq([self._daq_signal(self.a2l.measurements[n]) for n in self.watched], event=0)
+            groups: dict[int, list[Any]] = {}
+            for n in self.watched:
+                groups.setdefault(self.rates.get(n, 1), []).append(self._daq_signal(self.a2l.measurements[n]))
+            self.master.start_daq_lists([(sigs, 0, every) for every, sigs in sorted(groups.items())])
             self.daq = True
-            self.status.setText("Measuring with DAQ (event 0)")
+            rates = ", ".join("every cycle" if e == 1 else f"every {e}th" for e in sorted(groups))
+            self.status.setText(f"Measuring with DAQ (event 0; {rates})")
         except Exception as exc:  # no DAQ, or the values do not fit in a packet: poll them
             self.status.setText(f"Measuring by polling ({exc})" if "fit" in str(exc) else "Measuring by polling")
 
@@ -553,7 +582,10 @@ class CalibrationWindow(QWidget):
             if self.daq:
                 new = self.master.read_daq(0.0)
             else:
+                self._polls += 1
                 for name in self.watched:
+                    if (self._polls - 1) % self.rates.get(name, 1):
+                        continue
                     m = self.a2l.measurements[name]
                     new[name] = [(now, m.decode(self.master.upload(m.address, m.size()), self.a2l)[0])]
         except Exception as exc:  # the ECU stopped answering
@@ -655,7 +687,7 @@ class CalibrationWindow(QWidget):
         return Experiment(self.target.currentText(), str(self.subsystem.currentData() or "") if vecu else "",
                           "" if vecu else self.address.text().strip(), "" if vecu else self.a2l_path,
                           self.seed_key_path, list(self.watched), self.current.name if self.current else "",
-                          self.dashboard.dashboard, self.trigger())  # fmt: skip
+                          self.dashboard.dashboard, self.trigger(), dict(self.rates))  # fmt: skip
 
     def apply_experiment(self, exp: Experiment, load_seed_key_file: bool | None = None) -> None:
         """Set the window up as *exp* says; its measurements and characteristic are shown once connected (at once
@@ -687,6 +719,7 @@ class CalibrationWindow(QWidget):
         self.before.setValue(exp.trigger.before)
         self.after.setValue(exp.trigger.after)
         self.dashboard.set_dashboard(exp.dashboard)
+        self.rates = dict(exp.rates)
         self._pending = exp
         self.status.setText("Experiment opened: press Connect")
 

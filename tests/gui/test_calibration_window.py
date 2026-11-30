@@ -159,6 +159,12 @@ def test_save_and_open_an_experiment_and_script_the_ecu(window, qtbot, tmp_path,
     assert cal.read("ECU_P.Kp") == 2.0
     qtbot.waitUntil(lambda: cal.value("ECU_B.error") is not None, timeout=3000)
     assert cal.value("nothing") is None
+    cal.watch(["ECU_B.error", "ECU_B.throttle_pi"])
+    cal.values.cellWidget(1, 3).setCurrentIndex(3)  # every 10th cycle
+    assert cal.rates == {"ECU_B.throttle_pi": 10} and "every 10th" in cal.status.text()
+    qtbot.waitUntil(lambda: len(cal.data.get("ECU_B.error", ([], []))[0]) > 40, timeout=5000)
+    fast, slow = (len(cal.data.get(n, ([], []))[0]) for n in ("ECU_B.error", "ECU_B.throttle_pi"))
+    assert 0 < slow < fast / 4  # a tenth as many (a few cycles either way)
     path = cal.experiment().save(tmp_path / "bench")
     cal.disconnect_ecu()
     cal.watched = []
@@ -171,7 +177,8 @@ def test_save_and_open_an_experiment_and_script_the_ecu(window, qtbot, tmp_path,
     assert cal.seed_key is None and cal.start_when.text() == "{ECU_B.error} > 1"
     assert [i.signal for i in cal.dashboard.dashboard.instruments] == ["ECU_B.error"]
     assert cal.connect_ecu()
-    assert cal.watched == ["ECU_B.error"] and cal.current is not None and cal.current.name == "ECU_P.Kp"
+    assert cal.watched == ["ECU_B.error", "ECU_B.throttle_pi"] and cal.rates == {"ECU_B.throttle_pi": 10}
+    assert cal.current is not None and cal.current.name == "ECU_P.Kp"
     assert window.console.namespace["calibration"]() is cal  # the console's shortcut to this window
     with pytest.raises(RuntimeError, match="not connected"):
         cal.disconnect_ecu()

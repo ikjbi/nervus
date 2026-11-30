@@ -163,6 +163,17 @@ def test_seed_key_pages_and_daq() -> None:
     m.stop_daq()
     transport.event(0)
     assert m.read_daq() == {}
+    # two lists: a every cycle, b every 5th; empty lists are left out
+    m.start_daq_lists([([DaqSignal("a", 0x100, 4, dec)], 0, 1), ([DaqSignal("b", 0x104, 4, dec)], 0, 5), ([], 0, 2)])
+    for k in range(10):
+        ram[4:8] = struct.pack("<f", float(k))
+        transport.event(0, timestamp=k * 0.01)
+    got = m.read_daq()
+    assert len(got["a"]) == 10 and [v for _t, v in got["b"]] == [0.0, 5.0]
+    assert [t for t, _v in got["b"]] == pytest.approx([0.0, 0.05])
+    m.start_daq_lists([])  # nothing to measure: no DAQ lists
+    transport.event(0)
+    assert m.read_daq() == {}
 
 
 def test_xcp_on_udp() -> None:

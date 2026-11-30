@@ -20,6 +20,8 @@ All notable changes to this project are documented here. The format follows
 - **Experiments**: *Experiment ▸ Save/Open* keeps a Calibration window session (target, A2L and seed-and-key
   files, measurements, open characteristic, dashboard, trigger) as a `.nervexp` file with relative paths; a seed
   and key file is only run after asking (`nervus.experiment`).
+- **Several measurement rates**: the Calibration window's *Every* column measures a value every cycle or every
+  2nd, 5th, 10th or 100th; `XcpMaster.start_daq_lists()` sets up one DAQ list per rate. Experiments keep the rates.
 - Scripting the Calibration window from the console: `calibration().read(name)`, `.write(name, value, row,
   column)`, `.value(measurement)`.
 

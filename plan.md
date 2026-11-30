@@ -398,7 +398,8 @@ and a command-line XCP tool, A2L export, MDF4 files, CAN with DBC files and OBD-
       recording triggers (start/stop conditions, seconds before and after) in the OBD recorder and the
       Calibration window
 - [x] Generated A2L files describe Lookup Table blocks as CURVE/MAP over shared AXIS_PTS
-- [ ] CCP for older ECUs; several DAQ event rates
+- [x] Several DAQ rates (one DAQ list per prescaler: every 1st, 2nd, 5th, 10th, 100th cycle)
+- [ ] CCP for older ECUs
 - [x] Calibration editors: values, curves and maps as tables and turnable 3-D surfaces, with working and reference pages
       (switch between them live)
 - [x] Data sets: read and write HEX/S19 files and DCM calibration files; compare and merge two data sets; save
