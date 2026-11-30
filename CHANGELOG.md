@@ -15,6 +15,10 @@ All notable changes to this project are documented here. The format follows
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and
   longitudes (choosing fuel consumption as the longitude drew nothing).
 
+### Documentation
+- The roadmap has a **Roadmap to 0.4.0**: what is missing or should change, compared with other log analysis, OBD,
+  CAN and ECU tools, by category and priority.
+
 ### Fixed
 - Data Inspector: *Highlight the selection as a zone* turns the selection into the zone (the selection no longer
   stays on top of it, so *Clear the selection* seemed to do nothing); clearing removes any selection shading.

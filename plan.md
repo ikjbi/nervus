@@ -11,7 +11,7 @@ Check items off (`- [x]`) as they are done. Add new items and phases whenever we
 ---
 
 
-The releases these items are grouped into are on the [roadmap to 1.0](docs/roadmap.md).
+The releases these items are grouped into are on the [roadmap to 1.0](docs/roadmap.md). What is missing compared with other log, OBD, CAN and ECU tools, by category and priority, is in its [roadmap to 0.4.0](docs/roadmap.md#roadmap-to-040-a-review-of-nervus-against-the-tools-people-use-today).
 
 ## Guiding principles
 
