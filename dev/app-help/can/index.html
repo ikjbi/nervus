@@ -1467,6 +1467,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#reverse-engineering-a-car-without-a-dbc-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reverse engineering: a car without a DBC file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#checking-an-interface" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6068,6 +6079,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#reverse-engineering-a-car-without-a-dbc-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reverse engineering: a car without a DBC file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#checking-an-interface" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6326,6 +6348,24 @@ once more. Frames you send reach every ECU on the bus and can change how the veh
 bench or with the vehicle standing still, never while driving.</p>
 <p>In Python, <code>nervus.can_monitor.BusMonitor</code> keeps the same statistics from frames you give it (for example from
 <code>can.Bus.recv()</code> or a log), and <code>replay(bus, "drive.blf", stop_event)</code> sends a log.</p>
+<h3 id="reverse-engineering-a-car-without-a-dbc-file">Reverse engineering: a car without a DBC file<a class="headerlink" href="#reverse-engineering-a-car-without-a-dbc-file" title="Permanent link">&para;</a></h3>
+<p>A car maker's own CAN messages are rarely documented. The <strong>Reverse</strong> tab finds them, only by listening:</p>
+<ol>
+<li><strong>● Capture</strong> (or <strong>Open a log…</strong>): keep every frame for the tools below.</li>
+<li><strong>Bit activity</strong>: for an identifier, how often each bit changed. Empty bits are constant, a few changes look
+   like a switch, many like a counter or a value.</li>
+<li><strong>Find an action</strong>: press <strong>Quiet: the next 5 s</strong> and do nothing, then <strong>Action: the next 5 s</strong> and press the
+   brake (switch the lights on, turn the wheel). <strong>Find</strong> lists the bits that changed only during the action;
+   switch-like ones (whose neighbours were quiet too) first. Double-click one to see its identifier in the monitor.</li>
+<li><strong>Fit to a value</strong>: give an identifier and a value known at the same time, such as engine speed from the OBD-II
+   answers in the capture (record with the OBD recorder while capturing) or a DBC signal. <strong>Fit</strong> tries every
+   8- and 16-bit field (both byte orders, signed or not) and shows the ones that follow it best, with the
+   factor and offset (R² 1: exactly).</li>
+<li><strong>Keep as a signal…</strong> and <strong>Save DBC…</strong>: the signals found go into a DBC file, which the monitor loads at once;
+   the Data Inspector decodes logs with it too.</li>
+</ol>
+<p><img alt="The Reverse tab: the brake switch found (byte 2, bit 4 of 3E9) and engine speed fitted to the OBD answers (0C9, bytes 1-2, 0.25 rpm per bit)" src="../../images/can-reverse.png" /></p>
+<p>In Python: <code>nervus.can_reverse</code> (<code>bit_activity</code>, <code>find_action</code>, <code>fit_signal</code>, <code>obd_references</code>, <code>write_dbc</code>).</p>
 <h3 id="checking-an-interface">Checking an interface<a class="headerlink" href="#checking-an-interface" title="Permanent link">&para;</a></h3>
 <p><code>uv run python -m nervus.hwcheck can --interface pcan --channel PCAN_USBBUS1 --bitrate 500000</code> listens for
 5 s (it sends nothing) and reports the frames, the identifiers, the fastest messages, the bus load and the error
