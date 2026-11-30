@@ -477,16 +477,15 @@ def calibration_shots(win) -> None:  # type: ignore[no-untyped-def]
     cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
     cal.connect_ecu()
     cal.watch(["ECU_B.base_advance", "ECU_B.spark_advance"])
-    cal.vecu.inputs = lambda t: {"rpm": 1500 + 1000 * (t % 3), "load_pct": 60.0, "knock_sensor": 0.0}
-    end = time.monotonic() + 3.5
+    cal.vecu.inputs = lambda t: {"rpm": 1500 + 1000 * (t % 3), "load_pct": 40.0 + 15 * (t % 2), "knock_sensor": 0.0}
+    cal.show_characteristic("ECU_P.advance_map")  # its axes' measurements are measured: the operating point
+    cal.editor_views.setCurrentIndex(1)
+    cal.editor.setCurrentCell(3, 1)
+    cal.write_value("ECU_P.advance_map", 3, 1, 30.0)  # marked as changed (bold)
+    end = time.monotonic() + 2.6
     while time.monotonic() < end:
         QApplication.processEvents()
         time.sleep(0.02)
-    cal.show_characteristic("ECU_P.advance_map")
-    cal.editor_views.setCurrentIndex(1)
-    cal.editor.setCurrentCell(3, 1)
-    cal.write_value("ECU_P.advance_map", 3, 1, 30.0)
-    QApplication.processEvents()
     grab(cal, "calibration-map.png")
     shutil.copy(OUT / "calibration-map.png",
                 ROOT / "src" / "nervus" / "gui" / "resources" / "figures" / "calibration-map.png")  # fmt: skip

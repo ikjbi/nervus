@@ -86,6 +86,9 @@ class _Field:
     """For the table of a lookup block: the fields of its breakpoints (one: a curve, two: a map)."""
     is_axis: bool = False
     """The breakpoints of a lookup block (an AXIS_PTS object in the A2L file)."""
+    inputs: tuple[str, ...] = ()
+    """For a lookup table: the signal variables read along each axis; for breakpoints: the one read along them
+    (the A2L file's INPUT_QUANTITY, so a calibration tool shows where the ECU reads the map)."""
 
     @property
     def nbytes(self) -> int:
@@ -479,9 +482,10 @@ class CGenerator:
             field.axes, field.is_axis = existing.axes, existing.is_axis
         self.params[fname] = field
 
-    def mark_lookup(self, table: str, *breakpoints: str) -> None:
+    def mark_lookup(self, table: str, *breakpoints: str, inputs: tuple[str, ...] = ()) -> None:
         """Mark a lookup block's table and breakpoints (C expressions from :meth:`Emitter.param`), so the A2L file
-        describes the table as a CURVE or MAP over its axes. A field used both ways stays a plain array."""
+        describes the table as a CURVE or MAP over its axes, read at the signals *inputs* (one per axis). A field
+        used both ways stays a plain array."""
         name = table.rsplit(".", 1)[-1]
         axes = tuple(b.rsplit(".", 1)[-1] for b in breakpoints)
         field = self.params.get(name)
@@ -491,8 +495,11 @@ class CGenerator:
             field.axes = ()
             return
         field.axes = axes
-        for a in axes:
+        field.inputs = inputs if len(inputs) == len(axes) else ()
+        for k, a in enumerate(axes):
             self.params[a].is_axis = True
+            if field.inputs and not self.params[a].inputs:  # shared breakpoints: the first table's input
+                self.params[a].inputs = (field.inputs[k],)
 
     def ref(self, kind: str) -> str:
         """The C expression of a data struct: U, Y, P, C, B or DW. ``<model>_DW`` normally; ``(*DW)`` in a reusable

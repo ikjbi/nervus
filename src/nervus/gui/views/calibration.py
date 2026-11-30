@@ -10,8 +10,9 @@ from typing import Any
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QBrush, QColor
+from PySide6.QtGui import QAction, QBrush, QColor, QKeySequence, QPainter, QPen
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -26,6 +28,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSplitter,
+    QStyledItemDelegate,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -63,6 +66,23 @@ def load_seed_key(path: str) -> Callable[[bytes], bytes]:
     return fn
 
 
+class _OperatingCell(QStyledItemDelegate):
+    """Draws a ring around the cell where the ECU reads the map now (seen also when the cell is selected)."""
+
+    def __init__(self, window: CalibrationWindow) -> None:
+        super().__init__(window.editor)
+        self.window = window
+
+    def paint(self, painter: QPainter, option: Any, index: Any) -> None:
+        super().paint(painter, option, index)
+        if (index.row(), index.column()) in self.window._op_cells:
+            painter.save()
+            painter.setPen(QPen(QColor(current_theme().series[1]), 3))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRect(option.rect.adjusted(2, 2, -2, -2))
+            painter.restore()
+
+
 class CalibrationWindow(QWidget):
     """Connect to an ECU, measure its variables (DAQ, else polling), record them, and change its calibration
     (values, curves and maps), with plausibility limits from the A2L file, the working and the reference page, and
@@ -94,6 +114,21 @@ class CalibrationWindow(QWidget):
         self.seed_key_path = ""
         self._pending: Experiment | None = None
         """An experiment's measurements and characteristic, shown once connected."""
+        self.shown_values: list[Any] = []
+        """The values of the characteristic in the editor, as read from the ECU (a list, or rows of a map)."""
+        self.shown_axes: list[list[float]] = []
+        self.operating_inputs: list[str] = []
+        """The measurements the shown curve or map is read at (its axes' input quantities), when the A2L file
+        names them: their values mark the operating point."""
+        self.operating: tuple[float, ...] | None = None
+        """The operating point as fractional indices along each axis (row, column)."""
+        self.undo_stack: list[tuple[str, list[Any], str]] = []
+        """(characteristic, its values before, what was done) for every write, the newest last."""
+        self._baseline: dict[str, list[Any]] = {}
+        """Each characteristic's values when first shown after connecting (changed cells are marked)."""
+        self._op_cells: list[tuple[int, int]] = []
+        self._op_line: Any = None
+        self._cell_range = (0.0, 1.0)
 
         # connection ---------------------------------------------------------------------------------------
         self.target = QComboBox()
@@ -222,6 +257,7 @@ class CalibrationWindow(QWidget):
         self.editor = QTableWidget(0, 0)
         self.editor.horizontalHeader().setDefaultSectionSize(64)  # a map's columns side by side
         self.editor.itemChanged.connect(self._edited)
+        self.editor.setItemDelegate(_OperatingCell(self))
         self.editor_plot = pg.PlotWidget()
         self.editor_plot.showGrid(x=True, y=True, alpha=0.6)
         self.limits = QLabel("")
@@ -231,7 +267,48 @@ class CalibrationWindow(QWidget):
         ed = QWidget()
         ev = QVBoxLayout(ed)
         ev.setContentsMargins(0, 0, 0, 0)
-        ev.addWidget(self.editor_title)
+        self.edit_btn = QPushButton("Edit ▾")
+        self.edit_btn.setToolTip("Change the selected cells together: set, add, multiply, interpolate between the "
+                                 "corners, smooth; copy and paste with a spreadsheet")  # fmt: skip
+        self.edit_menu = QMenu(self)
+        for text, fn in (
+            ("Set to…", lambda: self._ask_edit("set")),
+            ("Add…", lambda: self._ask_edit("add")),
+            ("Multiply by…", lambda: self._ask_edit("multiply")),
+            ("Interpolate between the corners", lambda: self.edit_selection("interpolate")),
+            ("Smooth", lambda: self.edit_selection("smooth")),
+            (None, None),
+            ("Copy", self.copy_selection),
+            ("Paste", self.paste),
+        ):
+            if text is None:
+                self.edit_menu.addSeparator()
+            else:
+                self.edit_menu.addAction(text).triggered.connect(fn)
+        self.edit_btn.setMenu(self.edit_menu)
+        self.undo_btn = QPushButton("Undo")
+        self.undo_btn.setToolTip("Write back the values before the last change (Ctrl+Z / ⌘Z in the table)")
+        self.undo_btn.clicked.connect(lambda: self.undo())
+        self.undo_btn.setEnabled(False)
+        self.editor.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
+        self.editor.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.editor.customContextMenuRequested.connect(lambda pos: self.edit_menu.popup(self.editor.mapToGlobal(pos)))
+        for keys, fn in ((QKeySequence.StandardKey.Copy, self.copy_selection), (QKeySequence.StandardKey.Paste,
+                         self.paste), (QKeySequence.StandardKey.Undo, lambda: self.undo())):  # fmt: skip
+            act = QAction(self.editor)
+            act.setShortcut(keys)
+            act.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
+            act.triggered.connect(fn)
+            self.editor.addAction(act)
+        self.op_label = QLabel("")
+        self.op_label.setObjectName("muted")
+        self.op_label.setToolTip("Where the ECU reads the curve or map now, from the measurements its axes are read "
+                                 "at (the A2L file's input quantities)")  # fmt: skip
+        title_row = QHBoxLayout()
+        title_row.addWidget(self.editor_title, 1)
+        title_row.addWidget(self.edit_btn)
+        title_row.addWidget(self.undo_btn)
+        ev.addLayout(title_row)
         self.surface = SurfaceView()
         self.surface.cell_clicked.connect(lambda i, j: self.editor.setCurrentCell(i, j))
         self.editor.currentCellChanged.connect(self._cell_selected)
@@ -244,6 +321,7 @@ class CalibrationWindow(QWidget):
         self._editor_split = eh
         eh.setSizes([500, 300])
         ev.addWidget(eh, 1)
+        ev.addWidget(self.op_label)
         ev.addWidget(self.limits)
         ev.addWidget(QLabel("<b>Write log</b>"))
         ev.addWidget(self.writes)
@@ -401,6 +479,9 @@ class CalibrationWindow(QWidget):
                             + (f"; virtual ECU, base period {self.vecu.period * 1000:g} ms" if self.vecu else ""))  # fmt: skip
         self.t0 = time.monotonic()
         self.data = {}
+        self._baseline.clear()  # changed cells are marked against what this ECU had when connected
+        self.undo_stack.clear()
+        self.undo_btn.setEnabled(False)
         pending, self._pending = self._pending, None
         if pending is not None and self.a2l is not None:  # what an opened experiment measured and showed
             self.watched = [m for m in pending.measurements if m in self.a2l.measurements]
@@ -609,6 +690,7 @@ class CalibrationWindow(QWidget):
                 vs.append(v)
         latest = {name: vs[-1] for name, (_ts, vs) in self.data.items() if vs}
         self.dashboard.set_values(latest)
+        self.show_operating_point(latest)
         if self.recording is not None and self.gate is not None:
             try:
                 kept = self.gate.feed(now, latest, new)
@@ -799,6 +881,9 @@ class CalibrationWindow(QWidget):
             return
         self._loading = True
         values, axes = dec["values"], dec["axes"]
+        self.shown_values, self.shown_axes = values, axes
+        self._baseline.setdefault(name, _copy(values))
+        self._op_cells = []
         if c.type == "MAP":
             nx, ny = len(values), len(values[0]) if values else 0
             self.editor.setRowCount(nx)
@@ -807,9 +892,10 @@ class CalibrationWindow(QWidget):
             self.editor.setHorizontalHeaderLabels([f"{v:g}" for v in axes[1]])
             flat = [v for row in values for v in row]
             vmin, vmax = (min(flat), max(flat)) if flat else (0.0, 1.0)
+            self._cell_range = (vmin, vmax)
             for i in range(nx):
                 for j in range(ny):
-                    self.editor.setItem(i, j, self._cell(values[i][j], vmin, vmax))
+                    self.editor.setItem(i, j, self._cell(values[i][j], vmin, vmax, self._was(name, i, j)))
         else:
             n = len(values)
             self.editor.setRowCount(1)
@@ -817,29 +903,118 @@ class CalibrationWindow(QWidget):
             self.editor.setVerticalHeaderLabels(["value"])
             labels = [f"{v:g}" for v in axes[0]] if axes else [str(k) for k in range(n)]
             self.editor.setHorizontalHeaderLabels(labels)
+            self._cell_range = (min(values), max(values)) if values else (0.0, 1.0)
             for j, v in enumerate(values):
-                self.editor.setItem(0, j, self._cell(v, min(values), max(values)))
+                self.editor.setItem(0, j, self._cell(v, *self._cell_range, self._was(name, 0, j)))
         self._loading = False
         self._plot_characteristic(values, axes, c)
+        self._find_operating_inputs(c)
 
     def _axis(self, name: str) -> list[float]:
         assert self.a2l is not None
         ap = self.a2l.axis_pts[name]
         return ap.decode(self.master.upload(ap.address, ap.size(self.a2l)), self.a2l)
 
-    def _cell(self, v: float, vmin: float, vmax: float) -> QTableWidgetItem:
+    def _cell(self, v: float, vmin: float, vmax: float, was: float | None = None) -> QTableWidgetItem:
+        """A cell of the editor, coloured by its value; bold, with the value before, if it changed this session."""
         item = QTableWidgetItem(f"{v:.6g}")
         item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self._paint(item, v, vmin, vmax)
+        if was is not None and was != v:
+            font = item.font()
+            font.setBold(True)
+            item.setFont(font)
+            item.setToolTip(f"Changed in this session: was {was:.6g}")
+        return item
+
+    @staticmethod
+    def _paint(item: QTableWidgetItem, v: float, vmin: float, vmax: float) -> None:
         if vmax > vmin:  # a light colour scale for maps and curves
             f = (v - vmin) / (vmax - vmin)
             accent = QColor(current_theme().accent)
             accent.setAlphaF(0.08 + 0.32 * f)
             item.setBackground(QBrush(accent))
-        return item
+        else:
+            item.setBackground(QBrush())
+
+    def _was(self, name: str, row: int, column: int) -> float | None:
+        """The value of a cell when the characteristic was first shown after connecting."""
+        base = self._baseline.get(name)
+        try:
+            return float(base[row][column] if base and isinstance(base[0], list) else base[column]) if base else None
+        except (IndexError, TypeError):
+            return None
+
+    # the operating point --------------------------------------------------------------------------------------
+
+    def _find_operating_inputs(self, c: Characteristic) -> None:
+        """The measurements the curve or map is read at (from the A2L file), measured from now on."""
+        assert self.a2l is not None
+        names = []
+        for ax in c.axes:
+            q = ax.input_quantity
+            if q in ("", "NO_INPUT_QUANTITY") and ax.reference in self.a2l.axis_pts:
+                q = self.a2l.axis_pts[ax.reference].input_quantity
+            names.append(q)
+        found = c.type in ("CURVE", "MAP") and bool(names) and all(n in self.a2l.measurements for n in names)
+        self.operating_inputs = names if found else []
+        if not found:
+            self.operating = None
+            self.surface.set_operating_point(None, None)
+            self.op_label.setText("")
+            return
+        missing = [n for n in names if n not in self.watched]
+        if missing:
+            self.watched += missing
+            self._fill_tree()
+            self._restart_measurement()
+            self._log(f"measuring {', '.join(missing)}: where {c.name} is read")
+
+    def show_operating_point(self, latest: dict[str, float]) -> tuple[float, ...] | None:
+        """Mark where the ECU reads the shown curve or map: the cell(s) in the table, a point with its trail on the
+        3-D view, a line on the curve. Returns the fractional indices along each axis."""
+        c = self.current
+        if c is None or not self.operating_inputs or any(n not in latest for n in self.operating_inputs):
+            return None
+        if len(self.shown_axes) < len(self.operating_inputs):
+            return None
+        at = [float(latest[n]) for n in self.operating_inputs]
+        frac = tuple(float(np.interp(x, ax, np.arange(len(ax)))) for x, ax in zip(at, self.shown_axes, strict=False))
+        self.operating = frac
+        # the table: a ring around the nearest cell
+        cell = (round(frac[0]), round(frac[1])) if c.type == "MAP" else (0, round(frac[0]))
+        if self._op_cells != [cell]:
+            self._op_cells = [cell]
+            self.editor.viewport().update()
+        value = self._interpolate(frac)
+        where = ", ".join(f"{n} = {x:.4g}" for n, x in zip(self.operating_inputs, at, strict=False))
+        self.op_label.setText(f"Operating point: {where} → {value:.4g} (the ringed cell is the nearest)")
+        if c.type == "MAP":
+            self.surface.set_operating_point(frac[0], frac[1])
+        elif self._op_line is not None and self.shown_axes:
+            self._op_line.setValue(at[0])
+            self._op_line.setVisible(True)
+        return frac
+
+    def _interpolate(self, frac: tuple[float, ...]) -> float:
+        v = self.shown_values
+        if not v:
+            return float("nan")
+        if isinstance(v[0], list):
+            z = np.asarray(v, dtype=float)
+            fi, fj = (min(max(f, 0.0), n - 1.0) for f, n in zip(frac, z.shape, strict=False))
+            i0, j0 = min(int(fi), z.shape[0] - 2), min(int(fj), z.shape[1] - 2)
+            a, b = fi - i0, fj - j0
+            return float((1 - a) * (1 - b) * z[i0, j0] + a * (1 - b) * z[i0 + 1, j0] + (1 - a) * b * z[i0, j0 + 1]
+                         + a * b * z[i0 + 1, j0 + 1])  # fmt: skip
+        return float(np.interp(frac[0], np.arange(len(v)), np.asarray(v, dtype=float)))
 
     def _plot_characteristic(self, values: list[Any], axes: list[list[float]], c: Characteristic) -> None:
         t = current_theme()
         self.editor_plot.clear()
+        self._op_line = pg.InfiniteLine(angle=90, pen=pg.mkPen(t.series[1], width=2))
+        self._op_line.setVisible(False)
+        self.editor_plot.addItem(self._op_line, ignoreBounds=True)
         self.editor_views.setVisible(c.type in ("MAP", "CURVE") or len(values) > 1)
         is_map = c.type == "MAP"
         self.editor_views.setTabVisible(1, is_map)
@@ -895,37 +1070,179 @@ class CalibrationWindow(QWidget):
         *force* True; False refuses it without asking). Returns whether it was written."""
         assert self.a2l is not None
         c = self.a2l.characteristics[name]
+        values = self._read_values(c)
+        if values is None:
+            return False
+        old = values[row][column] if c.type == "MAP" else values[column]
+        new = _copy(values)
+        if c.type == "MAP":
+            new[row][column] = value
+        else:
+            new[column] = value
+        where = f"[{row}][{column}]" if c.type == "MAP" else f"[{column}]" if c.type != "VALUE" else ""
+        return self.write_values(name, new, f"{name}{where}: {old:.6g} → {value:.6g}", force)
+
+    def _read_values(self, c: Characteristic) -> list[Any] | None:
+        assert self.a2l is not None
+        if self.master is None:
+            return None
+        com = {ax.reference: self._axis(ax.reference) for ax in c.axes if ax.attribute == "COM_AXIS"}
+        return list(c.decode(self.master.upload(c.address, c.size(self.a2l)), self.a2l, com)["values"])
+
+    def write_values(self, name: str, values: list[Any], what: str = "", force: bool | None = None,
+                     undoable: bool = True) -> bool:  # fmt: skip
+        """Write all values of a characteristic (a list, or the rows of a map) to the ECU: only the bytes that
+        change. The same checks as :meth:`write_value`, for every value: *Allow writes*, the A2L limits, and a
+        question for the largest step if it is more than a quarter of the range. Logged as *what*, and undoable
+        (:meth:`undo`). Returns whether it was written."""
+        assert self.a2l is not None
+        c = self.a2l.characteristics[name]
         if not self.allow_writes.isChecked():
             self._refuse("Writes are off: tick Allow writes (only on a bench or a test vehicle standing still).")
             return False
         if not self.a2l.writable(c.address, c.size(self.a2l)):
             QMessageBox.warning(self, "Calibration", f"{name} is not in a calibration memory segment; not written.")
             return False
-        com = {ax.reference: self._axis(ax.reference) for ax in c.axes if ax.attribute == "COM_AXIS"}
         raw = self.master.upload(c.address, c.size(self.a2l))
-        values = c.decode(raw, self.a2l, com)["values"]
-        old = values[row][column] if c.type == "MAP" else values[column]
-        if not self._plausible(c, old, value, force):
+        com = {ax.reference: self._axis(ax.reference) for ax in c.axes if ax.attribute == "COM_AXIS"}
+        old = list(c.decode(raw, self.a2l, com)["values"])
+        flat_old, flat_new = _flat(old), _flat(values)
+        if len(flat_old) != len(flat_new):
+            self._refuse(f"{name}: {len(flat_new)} values given for {len(flat_old)}; not written.")
+            return False
+        outside = [v for v in flat_new if not c.lower <= v <= c.upper]
+        if outside:
+            self._refuse(f"{name}: {outside[0]:.6g} is outside the allowed range {c.lower:g} … {c.upper:g} (from "
+                         "the A2L file); not written.")  # fmt: skip
             self.show_characteristic(name)
             return False
-        if c.type == "MAP":
-            values[row][column] = value
-        else:
-            values[column] = value
+        steps = [abs(b - a) for a, b in zip(flat_old, flat_new, strict=True)]
+        if not steps or max(steps) == 0:
+            return True  # nothing changes
+        k = int(np.argmax(steps))
+        if not self._plausible(c, flat_old[k], flat_new[k], force):
+            self.show_characteristic(name)
+            return False
         written = False
         try:
             new = c.encode(values, self.a2l, raw)
-            changed = [k for k in range(len(raw)) if raw[k] != new[k]]
+            changed = [i for i in range(len(raw)) if raw[i] != new[i]]
             if changed:  # only the bytes that change
                 self.master.download(c.address + changed[0], new[changed[0] : changed[-1] + 1])
         except Exception as exc:  # write protected, locked, out of range, ...
             QMessageBox.warning(self, "Calibration", f"Could not write {name}: {exc}")
         else:
-            where = f"[{row}][{column}]" if c.type == "MAP" else f"[{column}]" if c.type != "VALUE" else ""
-            self._log(f"{name}{where}: {old:.6g} → {value:.6g}")
+            self._log(what or f"{name}: {sum(1 for st in steps if st)} values")
+            if undoable:
+                self.undo_stack.append((name, old, what or name))
             written = True
+        self.undo_btn.setEnabled(bool(self.undo_stack))
         self.show_characteristic(name)
         return written
+
+    def undo(self) -> bool:
+        """Write back the values before the last change (also when written from a script or a data set cell)."""
+        if not self.undo_stack:
+            return False
+        name, old, what = self.undo_stack.pop()
+        ok = self.write_values(name, old, f"undo: {what}", force=True, undoable=False)
+        if not ok:
+            self.undo_stack.append((name, old, what))
+        self.undo_btn.setEnabled(bool(self.undo_stack))
+        return ok
+
+    # editing several cells ------------------------------------------------------------------------------------
+
+    def selected_cells(self) -> list[tuple[int, int]]:
+        """The selected cells of the editor (the current one if none is selected), as (row, column)."""
+        cells = sorted({(ix.row(), ix.column()) for ix in self.editor.selectedIndexes()})
+        if not cells and self.editor.currentRow() >= 0 and self.editor.currentColumn() >= 0:
+            cells = [(self.editor.currentRow(), self.editor.currentColumn())]
+        return cells
+
+    def edit_selection(self, op: str, value: float = 0.0, force: bool | None = None) -> bool:
+        """Change the selected cells of the shown characteristic: ``set`` to *value*, ``add`` *value*,
+        ``multiply`` by *value*, ``interpolate`` between the corners of the selection (a straight line on a curve,
+        a plane-like surface on a map), or ``smooth`` (each the mean of itself and its neighbours). Written in
+        one step, with the checks of :meth:`write_values`."""
+        c = self.current
+        cells = self.selected_cells()
+        if c is None or not cells or not self.shown_values:
+            return False
+        is_map = isinstance(self.shown_values[0], list)
+        old = np.asarray(self.shown_values if is_map else [self.shown_values], dtype=float)
+        new = old.copy()
+        rows = [r for r, _c in cells]
+        cols = [k for _r, k in cells]
+        r0, r1, c0, c1 = min(rows), max(rows), min(cols), max(cols)
+        for r, k in cells:
+            if op == "set":
+                new[r, k] = value
+            elif op == "add":
+                new[r, k] = old[r, k] + value
+            elif op == "multiply":
+                new[r, k] = old[r, k] * value
+            elif op == "interpolate":
+                a = (r - r0) / (r1 - r0) if r1 > r0 else 0.0
+                b = (k - c0) / (c1 - c0) if c1 > c0 else 0.0
+                new[r, k] = ((1 - a) * (1 - b) * old[r0, c0] + a * (1 - b) * old[r1, c0] + (1 - a) * b * old[r0, c1]
+                             + a * b * old[r1, c1])  # fmt: skip
+            elif op == "smooth":
+                block = old[max(0, r - 1) : r + 2, max(0, k - 1) : k + 2]
+                new[r, k] = float(np.mean(block))
+            else:
+                raise ValueError(f"unknown edit {op!r}")
+        values = [list(map(float, row)) for row in new] if is_map else list(map(float, new[0]))
+        text = {"set": f"set to {value:g}", "add": f"{value:+g}", "multiply": f"× {value:g}"}.get(op, op)
+        return self.write_values(c.name, values, f"{c.name}: {text} ({len(cells)} values)", force)
+
+    def _ask_edit(self, op: str) -> None:
+        label = {"set": "Set the selected cells to", "add": "Add to the selected cells",
+                 "multiply": "Multiply the selected cells by"}[op]  # fmt: skip
+        value, ok = QInputDialog.getDouble(self, "Edit", label, 1.0 if op == "multiply" else 0.0, -1e12, 1e12, 6)
+        if ok:
+            self.edit_selection(op, value)
+
+    def copy_selection(self) -> str:
+        """The selected cells as tab-separated text on the clipboard (pastes into a spreadsheet)."""
+        cells = self.selected_cells()
+        if not cells:
+            return ""
+        rows = sorted({r for r, _c in cells})
+        cols = sorted({k for _r, k in cells})
+        lines = []
+        for r in rows:
+            items = [self.editor.item(r, k) for k in cols]
+            lines.append("\t".join(it.text() if it is not None and (r, k) in cells else "" for it, k in
+                                    zip(items, cols, strict=True)))  # fmt: skip
+        text = "\n".join(lines)
+        QApplication.clipboard().setText(text)
+        return text
+
+    def paste(self, text: str | None = None) -> bool:
+        """Tab-separated values (from a spreadsheet, or :meth:`copy_selection`) written from the current cell on."""
+        c = self.current
+        if c is None or not self.shown_values:
+            return False
+        text = QApplication.clipboard().text() if text is None else text
+        try:
+            block = [[float(x.replace(",", ".")) for x in line.split("\t") if x.strip()]
+                     for line in text.strip().splitlines() if line.strip()]  # fmt: skip
+        except ValueError:
+            self._refuse("The clipboard does not hold numbers (tab-separated, as a spreadsheet copies them).")
+            return False
+        cells = self.selected_cells()
+        r0, c0 = min(cells) if cells else (0, 0)
+        is_map = isinstance(self.shown_values[0], list)
+        new = np.asarray(self.shown_values if is_map else [self.shown_values], dtype=float)
+        n = 0
+        for i, row in enumerate(block):
+            for j, v in enumerate(row):
+                if r0 + i < new.shape[0] and c0 + j < new.shape[1]:
+                    new[r0 + i, c0 + j] = v
+                    n += 1
+        values = [list(map(float, r)) for r in new] if is_map else list(map(float, new[0]))
+        return self.write_values(c.name, values, f"{c.name}: pasted {n} values")
 
     def _plausible(self, c: Characteristic, old: float, new: float, force: bool | None) -> bool:
         """Whether to write a step from *old* to *new*: a quarter of the allowed range or less, or confirmed."""
@@ -1040,3 +1357,12 @@ class _EcuMemory:
         changed = [k for k in range(len(data)) if data[k] != old[k]]
         if changed:  # only the bytes that change
             self.window.master.download(address + changed[0], data[changed[0] : changed[-1] + 1])
+
+
+def _copy(values: list[Any]) -> list[Any]:
+    """A copy of a characteristic's values (a list, or the rows of a map)."""
+    return [list(v) if isinstance(v, list) else v for v in values]
+
+
+def _flat(values: list[Any]) -> list[float]:
+    return [float(x) for v in values for x in (v if isinstance(v, list) else [v])]

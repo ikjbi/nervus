@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from PySide6.QtWidgets import QTableWidgetSelectionRange
 
 from nervus.codegen.sil import find_compiler
 
@@ -119,7 +120,7 @@ def test_a_map_in_3d_and_a_data_set(window, qtbot, tmp_path) -> None:  # type: i
     cal.show_characteristic("ECU_P.advance_map")
     assert (cal.editor.rowCount(), cal.editor.columnCount()) == (6, 4) and cal.editor_views.isTabVisible(1)
     s = cal.surface
-    assert s.z.shape == (6, 4) and s.grid_x[-1] == 6000 and s.names[:2] == ("rpm_axis [rpm]", "load_axis [%]")
+    assert s.z.shape == (6, 4) and s.grid_x[-1] == 6000 and s.names[:2] == ("ECU_B.rpm [rpm]", "ECU_B.load_pct [%]")
     cal.editor.setCurrentCell(3, 1)
     assert s.selected == (3, 1)
     s.resize(500, 360)
@@ -214,3 +215,66 @@ def test_writes_are_locked_and_large_steps_asked_about(window, tmp_path, monkeyp
     cal.write("ECU_P.Kp", 8.5, force=True)
     assert cal.read("ECU_P.Kp") == 8.5
     cal.disconnect_ecu()
+
+
+def test_operating_point_and_editing_several_cells(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from nervus import load
+
+    window.diagram_model.set_diagram(load(Path(__file__).parents[2] / "examples" / "ignition_knock.nervus"))
+    cal = window.show_calibration()
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    try:
+        name = "ECU_P.advance_map"
+        cal.show_characteristic(name)
+        # the A2L file names where the map is read: those are measured, and mark the operating point
+        assert cal.operating_inputs == ["ECU_B.rpm", "ECU_B.load_pct"]
+        assert {"ECU_B.rpm", "ECU_B.load_pct"} <= set(cal.watched)
+        rpm_axis, load_axis = cal.shown_axes
+        frac = cal.show_operating_point({"ECU_B.rpm": (rpm_axis[2] + rpm_axis[3]) / 2, "ECU_B.load_pct": load_axis[1]})
+        assert frac == pytest.approx((2.5, 1.0))
+        assert cal.surface.operating == pytest.approx((2.5, 1.0)) and "Operating point" in cal.op_label.text()
+        cal.show_operating_point({"ECU_B.rpm": rpm_axis[0], "ECU_B.load_pct": load_axis[0]})
+        assert len(cal.surface.trail) == 1  # the point before
+        m = cal.values
+        qtbot.waitUntil(lambda: cal.value("ECU_B.rpm") is not None, timeout=3000)  # measured live
+        assert m.rowCount() >= 2
+        # several cells at once: set, interpolate, smooth; undo; copy and paste
+        before = [list(r) for r in cal.shown_values]
+        cal.editor.clearSelection()
+        cal.editor.setRangeSelected(QTableWidgetSelectionRange(0, 0, 1, 1), True)
+        assert cal.selected_cells() == [(0, 0), (0, 1), (1, 0), (1, 1)]
+        assert cal.edit_selection("add", 1.0)
+        assert [cal.shown_values[r][c] for r, c in cal.selected_cells()] == [
+            before[r][c] + 1 for r, c in ((0, 0), (0, 1), (1, 0), (1, 1))
+        ]
+        font = cal.editor.item(0, 0).font()
+        assert font.bold() and "was" in cal.editor.item(0, 0).toolTip()  # changed this session
+        assert cal.undo()
+        assert cal.shown_values == before and not cal.editor.item(0, 0).font().bold()
+        cal.editor.clearSelection()
+        cal.editor.setRangeSelected(QTableWidgetSelectionRange(0, 0, 0, 3), True)  # the first row
+        assert cal.edit_selection("interpolate")
+        row = cal.shown_values[0]
+        assert row[1] == pytest.approx(row[0] + (row[3] - row[0]) / 3) and row[2] == pytest.approx(
+            row[0] + 2 * (row[3] - row[0]) / 3
+        )
+        assert cal.edit_selection("set", 1e13) is False  # outside the A2L limits: refused
+        assert "outside the allowed range" in cal.status.text()
+        text = cal.copy_selection()
+        assert text.count("\t") == 3
+        cal.editor.setCurrentCell(5, 0)
+        cal.editor.clearSelection()
+        cal.editor.setRangeSelected(QTableWidgetSelectionRange(5, 0, 5, 0), True)
+        assert cal.paste("10\t11\n")
+        assert cal.shown_values[5][:2] == [10.0, 11.0]
+        assert cal.undo() and cal.undo() and cal.shown_values == before
+        assert not cal.undo_btn.isEnabled()
+        cal.allow_writes.setChecked(False)
+        assert not cal.edit_selection("smooth")  # writes are off
+        cal.allow_writes.setChecked(True)
+        cal.editor.setRangeSelected(QTableWidgetSelectionRange(1, 1, 2, 2), True)
+        assert cal.edit_selection("smooth")
+    finally:
+        cal.disconnect_ecu()

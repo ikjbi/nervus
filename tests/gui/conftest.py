@@ -1,3 +1,4 @@
+import gc
 import os
 import tempfile
 
@@ -13,6 +14,16 @@ from PySide6.QtCore import QSettings
 from nervus.gui.qtfix import unhide_qt_plugins
 
 unhide_qt_plugins()  # before pytest-qt creates the QApplication
+
+
+@pytest.fixture(autouse=True)
+def _collect_in_the_gui_thread():  # type: ignore[no-untyped-def]
+    """No garbage collection while a test runs (it could free Qt objects in a simulation's thread and crash);
+    afterwards, in this (the GUI) thread. The application does the same with pyqtgraph's GarbageCollector."""
+    gc.disable()
+    yield
+    gc.collect()
+    gc.enable()
 
 
 @pytest.fixture

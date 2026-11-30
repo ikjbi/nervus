@@ -33,6 +33,10 @@ class SurfaceView(QWidget):
         self.names = ("", "", "")
         self.azimuth, self.elevation = AZIMUTH, ELEVATION
         self.selected: tuple[int, int] | None = None
+        self.operating: tuple[float, float] | None = None
+        """Where the ECU reads the map now, as fractional (row, column) indices."""
+        self.trail: list[tuple[float, float]] = []
+        """The operating points before it (the newest last)."""
         self._drag: QPointF | None = None
         self._moved = False
         self._points: np.ndarray = np.zeros((0, 2))
@@ -55,6 +59,34 @@ class SurfaceView(QWidget):
     def select(self, i: int, j: int) -> None:
         self.selected = (i, j)
         self.update()
+
+    def set_operating_point(self, fi: float | None, fj: float | None, trail: int = 60) -> None:
+        """Mark where the ECU reads the map now (fractional row and column indices), with a trail of the last
+        *trail* points; None clears it."""
+        if fi is None or fj is None:
+            self.operating = None
+            self.trail = []
+        else:
+            if self.operating is not None:
+                self.trail = [*self.trail, self.operating][-trail:]
+            self.operating = (fi, fj)
+        self.update()
+
+    def _point_at(self, fi: float, fj: float) -> tuple[QPointF, float]:
+        """The screen position of the map at fractional indices (bilinear between the points), and its value."""
+        nx, ny = self.z.shape
+        fi, fj = min(max(fi, 0.0), nx - 1.0), min(max(fj, 0.0), ny - 1.0)
+        i0, j0 = min(int(fi), nx - 2), min(int(fj), ny - 2)
+        a, b = fi - i0, fj - j0
+        z = self.z
+        value = float((1 - a) * (1 - b) * z[i0, j0] + a * (1 - b) * z[i0 + 1, j0] + (1 - a) * b * z[i0, j0 + 1]
+                      + a * b * z[i0 + 1, j0 + 1])  # fmt: skip
+        gx, gy = self._norm(self.grid_x), self._norm(self.grid_y)
+        xn = float((1 - a) * gx[i0] + a * gx[i0 + 1])
+        yn = float((1 - b) * gy[j0] + b * gy[j0 + 1])
+        zlo, zhi = float(np.nanmin(z)), float(np.nanmax(z))
+        zn = (value - zlo) / (zhi - zlo) - 0.5 if zhi > zlo else 0.0
+        return self._corner(xn, yn, zn), value
 
     # ------------------------------------------------------------------ geometry
 
@@ -131,9 +163,30 @@ class SurfaceView(QWidget):
             p.setPen(QColor(t.text))
             p.drawText(QPointF(float(c[0]) + 8, float(c[1]) - 8),
                        f"{self.grid_x[i]:g}, {self.grid_y[j]:g}: {self.z[i, j]:.4g}")  # fmt: skip
+        if self.operating is not None:
+            self._operating(p, t)
         self._caption(p, t)
         self._legend(p, t, zlo, zhi)
         p.end()
+
+    def _operating(self, p: QPainter, t: Any) -> None:
+        """The operating point: a ring where the ECU reads the map, its trail fading behind it."""
+        color = QColor(t.series[1] if len(t.series) > 1 else t.error)
+        n = len(self.trail)
+        p.setPen(Qt.PenStyle.NoPen)
+        for k, (fi, fj) in enumerate(self.trail):
+            dot = QColor(color)
+            dot.setAlphaF(0.15 + 0.6 * (k + 1) / max(n, 1))
+            p.setBrush(dot)
+            pos, _v = self._point_at(fi, fj)
+            p.drawEllipse(pos, 3, 3)
+        assert self.operating is not None
+        pos, value = self._point_at(*self.operating)
+        p.setPen(QPen(QColor(t.plot_surface), 2))
+        p.setBrush(color)
+        p.drawEllipse(pos, 7, 7)
+        p.setPen(QColor(t.text))
+        p.drawText(QPointF(pos.x() + 10, pos.y() + 16), f"now: {value:.4g}")
 
     def _floor(self, p: QPainter, t: Any) -> None:
         """The base of the cube, under the surface."""

@@ -74,7 +74,8 @@ The marks are a starting point for planning, not decisions.
    show which values were really measured and which were filled in, and offer unit preferences. (P1) *Done:*
    m:ss and h:mm:ss with the time of day on its own axis, *Samples*, and *Units*.
 5. **Calibration on the map: the operating point live on the map and map editing tools.** Every calibration tool
-   has these. (P1)
+   has these. (P1) *Done:* the operating point in the table and on the 3-D view, editing several cells,
+   undo, and changed cells marked.
 6. **Fewer separate windows.** Dock the map, the statistics and the dashboards beside the plots, and save the
    layout. (P1) *Done in the Data Inspector:* the map and a dashboard at the cursor as tabs beside the plots (or
    in windows of their own), kept for the next time.
@@ -276,7 +277,7 @@ What exists:
 - **Tested against real ECUs and boards**, at least two different ones (the 1.0 goal). Until then, every XCP
   detail is checked only against Nervus's own slave. (P1)
 - **The operating point on the map:** the cell the ECU is reading now, highlighted live in the table and the 3-D
-  view, with a trail (INCA, CANape, HP Tuners). It tells the calibrator which cell to change. (P1)
+  view, with a trail (INCA, CANape, HP Tuners). It tells the calibrator which cell to change. (P1) *Done.*
 - **Map editing tools:**
   - select cells and set, add, multiply or interpolate between the corners;
   - smooth;
@@ -284,8 +285,8 @@ What exists:
   - drag points of a curve;
   - colour each cell by its difference to the reference page.
 
-  (INCA, CANape, WinOLS, TunerPro.) (P1)
-- **Undo for calibration changes**, with the change history and comments that are planned for data sets. (P1)
+  (INCA, CANape, WinOLS, TunerPro.) (P1) *Done, except the colours against the reference page:* values changed this session are bold.
+- **Undo for calibration changes**, with the change history and comments that are planned for data sets. (P1) *Done.*
 
 **Missing**
 

@@ -72,10 +72,6 @@ def generate_a2l(gen: CGenerator) -> str:
     units: set[str] = set()
     layouts = {"FLOAT64_IEEE"}
     # The model's parameters, then those of each instance of a reusable subsystem function (its own struct).
-    structs = [(f"{pfx}_P", gen.param_fields()), *gen.extra_characteristics]
-    for struct, fields in structs:
-        lines += _characteristics(struct, fields, ws, units, layouts)
-    offset = 0
     m = gen.model
     from nervus.core.dictionary import named_signals
 
@@ -83,6 +79,13 @@ def generate_a2l(gen: CGenerator) -> str:
         named = {v: k for k, v in named_signals(m.diagram).items()}  # (path, port) → signal name
     except Exception:  # a name used twice: no named measurements
         named = {}
+    # the MEASUREMENT of each scalar signal variable, for the axes of maps (where the ECU reads them)
+    measured = {gen.signal_var(i, p): named.get((m.names[i], p)) or gen.signal_var(i, p)
+                for i, ws_out in enumerate(m.out_widths) for p, w in enumerate(ws_out) if w == 1}  # fmt: skip
+    structs = [(f"{pfx}_P", gen.param_fields()), *gen.extra_characteristics]
+    for struct, fields in structs:
+        lines += _characteristics(struct, fields, ws, units, layouts, measured)
+    offset = 0
     dictionary = m.diagram.root.signals
     # Integer-only code stores every signal as its stored integer (int16_T, uint8_T, ...); otherwise all are real_T.
     signal_types = gen._signal_types() if gen.integer_only else {}
@@ -161,7 +164,8 @@ def fill_addresses(a2l: str, symbols: dict[str, int]) -> str:
     return _ADDR.sub(sub, a2l)
 
 
-def _characteristics(struct: str, fields: list[Any], ws: Any, units: set[str], layouts: set[str]) -> list[str]:
+def _characteristics(struct: str, fields: list[Any], ws: Any, units: set[str], layouts: set[str],
+                     measured: dict[str, str] | None = None) -> list[str]:  # fmt: skip
     """The CHARACTERISTICs of one parameter struct (``<model>_P``, or an instance of a reusable function). A lookup
     block's breakpoints become AXIS_PTS objects and its table a CURVE or MAP over them (COM_AXIS), so calibration
     tools show and edit it as a curve or a map."""
@@ -217,6 +221,10 @@ def _characteristics(struct: str, fields: list[Any], ws: Any, units: set[str], l
             lines.extend([f"    /begin RECORD_LAYOUT {name} {item}", "    /end RECORD_LAYOUT"])
         return name
 
+    def quantity(var: str) -> str:
+        """The MEASUREMENT a map's axis is read at, or NO_INPUT_QUANTITY."""
+        return (measured or {}).get(var, "NO_INPUT_QUANTITY")
+
     for f in fields:
         asam, method, lo, hi, desc = info[f.name]
         address = f"0x0 /* @{struct}+{offsets[f.name]} */"
@@ -224,7 +232,8 @@ def _characteristics(struct: str, fields: list[Any], ws: Any, units: set[str], l
         if f.is_axis:  # the breakpoints of a lookup table
             lines += [
                 f'    /begin AXIS_PTS {struct}.{f.name} "{desc}"',
-                f"      {address} NO_INPUT_QUANTITY {layout('AXIS', asam)} 0 {method} {f.size} {lo} {hi}",
+                f"      {address} {quantity(f.inputs[0]) if f.inputs else 'NO_INPUT_QUANTITY'} "
+                f"{layout('AXIS', asam)} 0 {method} {f.size} {lo} {hi}",
                 link,
                 "    /end AXIS_PTS",
             ]
@@ -237,10 +246,11 @@ def _characteristics(struct: str, fields: list[Any], ws: Any, units: set[str], l
                 f'    /begin CHARACTERISTIC {struct}.{f.name} "{desc}"',
                 f"      {kind} {address} {deposit} 0 {method} {lo} {hi}",
             ]
-            for a in axes:
+            for k, a in enumerate(axes):
                 _asam, a_method, a_lo, a_hi, _d = info[a.name]
+                q = quantity(f.inputs[k]) if f.inputs else "NO_INPUT_QUANTITY"
                 lines += [
-                    f"      /begin AXIS_DESCR COM_AXIS NO_INPUT_QUANTITY {a_method} {a.size} {a_lo} {a_hi}",
+                    f"      /begin AXIS_DESCR COM_AXIS {q} {a_method} {a.size} {a_lo} {a_hi}",
                     f"        AXIS_PTS_REF {struct}.{a.name}",
                     "      /end AXIS_DESCR",
                 ]

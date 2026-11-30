@@ -772,6 +772,8 @@ class XcpMaster:
             if entry is None:
                 continue
             has_ts, sigs = entry
+            if len(packet) < 1 + (4 if has_ts else 0) + sum(s.size for s in sigs):
+                continue  # sent for the lists before they were set up again (more or other values): not these
             k = 1
             if has_ts:
                 last_ts = self._timestamp(int.from_bytes(packet[1:5], self.byte_order))

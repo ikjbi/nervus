@@ -569,7 +569,7 @@ def _lookup1d(e: Emitter) -> BlockCode:
     bp_arr, tab_arr = e.block._data()  # type: ignore[attr-defined]
     n = bp_arr.size
     bp, tab = e.param("breakpoints", bp_arr, typed=True), e.param("table", tab_arr, typed=True)
-    e.gen.mark_lookup(tab, bp)
+    e.gen.mark_lookup(tab, bp, inputs=(e.u_var(0),))
     interp, extrap = e.block.params["interpolation"], e.block.params["extrapolation"]
 
     def t(ix: str) -> str:
@@ -663,7 +663,7 @@ def _lookup2d(e: Emitter) -> BlockCode:
     rb = e.param("row_breakpoints", r_arr, typed=True)
     cb = e.param("column_breakpoints", c_arr, typed=True)
     tab = e.param("table", t_arr.ravel(), typed=True)  # row-major
-    e.gen.mark_lookup(tab, rb, cb)
+    e.gen.mark_lookup(tab, rb, cb, inputs=(e.u_var(0), e.u_var(1)))
     interp, extrap = e.block.params["interpolation"], e.block.params["extrapolation"]
 
     def t(i: str, j: str) -> str:

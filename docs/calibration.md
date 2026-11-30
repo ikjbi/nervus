@@ -64,13 +64,20 @@ Click a characteristic to read it from the ECU:
   (double-click: back to the first view); the table's current cell is marked on it with its axis values, and
   clicking a point of the surface selects that cell in the table.
 
-![The ignition advance map of examples/ignition_knock.nervus in 3-D, one value just changed](images/calibration-map.png)
+**The operating point.** When the A2L file names the measurements a curve or map is read at (each axis's
+*input quantity*: engine speed and load for an ignition map), Nervus measures them and shows where the ECU
+reads the map now: a ring around the nearest cell in the table, a point with a fading trail on the 3-D view, a
+line on a curve, and the interpolated value under the table. That is the cell to change for the engine's
+present state.
+
+![The ignition advance map of examples/ignition_knock.nervus: the ring and the point are where the ECU reads it now; the bold value was changed](images/calibration-map.png)
 
 The A2L file Nervus generates for a model describes each Lookup Table block as a calibration tool expects:
 its table as a **CURVE** (1-D) or **MAP** (2-D) and its breakpoints as **AXIS_PTS** objects, shared by every
 table that uses the same breakpoint variable (`rpm_axis` below the advance, knock-limit and MBT maps). So
 INCA, CANape and the Calibration window show them as curves and maps with their axes, and a DCM data set has
-them as KENNLINIE / KENNFELD with their STUETZSTELLENVERTEILUNG.
+them as KENNLINIE / KENNFELD with their STUETZSTELLENVERTEILUNG. Each axis names the signal the block reads
+along it (`INPUT_QUANTITY`, here `ECU_B.rpm` and `ECU_B.load_pct`), so the operating point is shown.
 
 **Allow writes** must be ticked before anything is written. It is off when you connect to a real ECU, so
 looking at the calibration never changes it by accident, and on for the virtual ECU of a model. Changing a
@@ -83,6 +90,19 @@ characteristic back. Every write is listed in the **write log** with the old and
 
 A step of more than a quarter of the allowed range (from 2 to 8 of 0 … 10, say) is asked about before it is
 written, as a typo (`80` for `8.0`) usually is. A refused write is listed in the write log too.
+
+**Several cells at once.** Select cells (drag, or Shift/⌘-click) and use **Edit ▾** (or right-click):
+
+| Edit | What it does |
+|---|---|
+| *Set to…*, *Add…*, *Multiply by…* | the same to every selected cell (+2° of advance, ×0.95 of fuel) |
+| *Interpolate between the corners* | straight lines between the corner cells of the selection: a row or a column becomes linear, a block a smooth surface between its four corners |
+| *Smooth* | each selected cell becomes the mean of itself and its neighbours |
+| *Copy* / *Paste* (⌘C / ⌘V) | tab-separated values, to and from a spreadsheet; pasted from the current cell on |
+
+All selected values are written in one step, with the same checks as a single value (the limits, and one
+question if the largest step is big). **Undo** (⌘Z in the table) writes back the values before the last change,
+as many steps back as you made. Values changed since connecting are **bold**; hover one for the value it had.
 
 **Working page / Reference page.** ECUs keep two copies of their calibration: the **working page** in RAM,
 which you change, and the **reference page** with the original, safe values. Switching to the reference page

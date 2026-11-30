@@ -11,6 +11,8 @@ from nervus.gui.qtfix import unhide_qt_plugins
 from nervus.gui.theme import ThemeManager, ThemeMode
 from nervus.gui.views.welcome import show_at_startup
 
+_collectors: list[object] = []
+
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv if argv is None else argv)
@@ -21,6 +23,11 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("Nervus")
     app.setOrganizationName("Nervus")
     app.setStyle("Fusion")
+    from pyqtgraph.util.garbage_collector import GarbageCollector
+
+    # Python frees cycles of objects in whatever thread happens to run then; Qt objects freed outside the GUI
+    # thread can crash it (simulations and tests run in threads). Collect only here, in the GUI thread.
+    _collectors.append(GarbageCollector(interval=1.0))
 
     settings = QSettings("Nervus", "Nervus")
     try:

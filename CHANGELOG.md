@@ -24,6 +24,11 @@ All notable changes to this project are documented here. The format follows
   by* above it and the rest under *Details*.
 - Data Inspector: *Time of day*, *Samples* and *Wheel zoom* are under *Show ▾*, so the tools fit in two rows;
   the cursor and selection times are in m:ss for long runs.
+- Calibration window: the **operating point** where the ECU reads a curve or map now (a ring around the cell,
+  a point with a trail on the 3-D view, the interpolated value), from the measurements its axes are read at;
+  generated A2L files name them (`INPUT_QUANTITY`).
+- Calibration window: **edit several cells** at once (set, add, multiply, interpolate between the corners,
+  smooth, copy and paste with a spreadsheet), **Undo** for every write, and changed values in bold.
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and
@@ -34,6 +39,10 @@ All notable changes to this project are documented here. The format follows
   CAN and ECU tools, by category and priority.
 
 ### Fixed
+- A rare crash (or hang) when Python freed Qt objects while a simulation or test ran in a background thread:
+  garbage is now collected in the GUI thread only.
+- XCP: DAQ packets that arrive for the lists before they were set up again are skipped (the measurement no
+  longer reports "list index out of range" when a measurement is added).
 - Data Inspector: *Highlight the selection as a zone* turns the selection into the zone (the selection no longer
   stays on top of it, so *Clear the selection* seemed to do nothing); clearing removes any selection shading.
 - *Difference to first run* with logs of different lengths or with gaps: no difference is made up outside the
