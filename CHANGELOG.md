@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-11-30
+
+A security fix: opening a model no longer runs its Python code.
+
 ### Security
 - Opening a model no longer runs the code of its Python Function blocks (it ran as soon as the file was
   loaded, before any simulation). The code runs when the model is simulated, and the editor first asks whether
