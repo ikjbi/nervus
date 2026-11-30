@@ -260,3 +260,29 @@ def test_daq_time_stamps_keep_going_after_71_minutes_and_events_are_not_answers(
     ip = _IpTransport()  # a slave's event (0xFD) and a DAQ packet arrive before the answer to a command
     assert ip._sort([bytes([0xFD, 0x07]), bytes([0x00, 1, 2]), bytes([0xFF, 0x00])]) == bytes([0xFF, 0x00])
     assert list(ip.events) == [bytes([0xFD, 0x07])] and len(ip.dtos) == 1
+
+
+def test_epk_and_checksums() -> None:
+    import zlib
+
+    from nervus.a2l import parse_a2l
+    from nervus.xcp import CRC_32, DirectTransport, Memory, Region, XcpMaster, XcpServer
+
+    a2l = parse_a2l("""ASAP2_VERSION 1 71
+/begin PROJECT P ""
+  /begin MODULE M ""
+    /begin MOD_PAR ""
+      EPK "SW 1.2.3"
+      ADDR_EPK 0x100
+    /end MOD_PAR
+  /end MODULE
+/end PROJECT
+""")
+    assert a2l.epk == "SW 1.2.3" and a2l.epk_address == 0x100
+    ram = bytearray(b"SW 1.2.3" + bytes(range(56)))
+    mem = Memory([Region(0x100, 64, lambda: bytes(ram), lambda o, d: ram.__setitem__(slice(o, o + len(d)), d))])
+    master = XcpMaster(DirectTransport(XcpServer(mem)))
+    master.connect()
+    assert master.upload(0x100, 8) == b"SW 1.2.3"
+    kind, value = master.checksum(0x100, 64)
+    assert kind == CRC_32 and value == zlib.crc32(bytes(ram))

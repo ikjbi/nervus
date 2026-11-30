@@ -471,6 +471,10 @@ class A2lFile:
     memory_segments: list[MemorySegment] = field(default_factory=list)
     xcp_can: XcpOnCan | None = None
     xcp_ip: list[XcpOnIp] = field(default_factory=list)
+    epk: str = ""
+    """The identifier of the software this A2L file describes (MOD_PAR EPK), if it says."""
+    epk_address: int | None = None
+    """Where the ECU keeps that identifier (MOD_PAR ADDR_EPK): compared when connecting."""
 
     def compu(self, name: str) -> CompuMethod:
         return self.compu_methods.get(name, IDENTICAL)
@@ -556,6 +560,15 @@ def parse_a2l(text: str) -> A2lFile:
                 out.alignments[key] = _int(v[0])
     par = mod.first("MOD_PAR")
     if par is not None:
+        epk = par.keyword("EPK")
+        if epk:
+            out.epk = epk[0].strip('"')
+        addr = par.keyword("ADDR_EPK")
+        if addr:
+            try:
+                out.epk_address = _int(addr[0])
+            except A2lError:
+                out.epk_address = None
         for seg in par.all("MEMORY_SEGMENT"):
             a = seg.args
             try:

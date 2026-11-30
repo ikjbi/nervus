@@ -21,6 +21,7 @@ GET_SEED        0xF8   ask for a seed to unlock calibration (CAL/PAG) or measure
 UNLOCK          0xF7   send the key computed from the seed
 SET_CAL_PAGE    0xEB   switch between the working page (0, RAM) and the reference page (1)
 GET_CAL_PAGE    0xEA   the active page
+BUILD_CHECKSUM  0xF3   a checksum (CRC-32) over a block from the MTA: compare memory without reading it
 DAQ commands    0xE2,  FREE_DAQ, ALLOC_DAQ, ALLOC_ODT, ALLOC_ODT_ENTRY, SET_DAQ_PTR, WRITE_DAQ,
                 0xE0,  SET_DAQ_LIST_MODE, START_STOP_DAQ_LIST, START_STOP_SYNCH, GET_DAQ_PROCESSOR_INFO:
                 0xD3-  the slave sends the values of a list of addresses at every cycle of an event
@@ -53,6 +54,9 @@ CONNECT, DISCONNECT, GET_STATUS, SET_MTA, UPLOAD, SHORT_UPLOAD, DOWNLOAD, SHORT_
     0xFF, 0xFE, 0xFD, 0xF6, 0xF5, 0xF4, 0xF0, 0xED,
 )  # fmt: skip
 GET_SEED, UNLOCK, SET_CAL_PAGE, GET_CAL_PAGE = 0xF8, 0xF7, 0xEB, 0xEA
+BUILD_CHECKSUM = 0xF3
+CRC_32 = 0x09
+"""The checksum type XCP calls XCP_CRC_32 (the CRC of zlib and Ethernet)."""
 SET_DAQ_PTR, WRITE_DAQ, SET_DAQ_LIST_MODE, START_STOP_DAQ_LIST, START_STOP_SYNCH = 0xE2, 0xE1, 0xE0, 0xDE, 0xDD
 GET_DAQ_PROCESSOR_INFO, FREE_DAQ, ALLOC_DAQ, ALLOC_ODT, ALLOC_ODT_ENTRY = 0xDA, 0xD6, 0xD5, 0xD4, 0xD3
 OK, ERR = 0xFF, 0xFE
@@ -215,6 +219,16 @@ class XcpServer:
             if cmd == DOWNLOAD:
                 self.mta += n
             return bytes([OK])
+        if cmd == BUILD_CHECKSUM:
+            import zlib
+
+            size = int.from_bytes(req[4:8], "little")
+            try:
+                crc = zlib.crc32(self.memory.read(self.mta, size))
+            except (IndexError, PermissionError):
+                return bytes([ERR, ERR_OUT_OF_RANGE])
+            self.mta += size
+            return bytes([OK, CRC_32, 0, 0]) + crc.to_bytes(4, "little")
         if cmd == GET_SEED:
             resource = req[2] if len(req) > 2 else RESOURCE_CAL_PAG
             if self.seed_key is None or not self.locked & resource:
@@ -685,6 +699,13 @@ class XcpMaster:
         for k in range(0, len(data), self.max_cto - 2):
             piece = data[k : k + self.max_cto - 2]
             self._cmd(bytes([DOWNLOAD, len(piece)]) + piece)
+
+    def checksum(self, address: int, size: int) -> tuple[int, int]:
+        """The ECU's checksum over *size* bytes from *address* (BUILD_CHECKSUM): (its type, the value). Type 9 is
+        CRC-32 (``zlib.crc32`` of the same bytes)."""
+        self._cmd(bytes([SET_MTA, 0, 0, 0]) + address.to_bytes(4, self.byte_order))
+        a = self._cmd(bytes([BUILD_CHECKSUM, 0, 0, 0]) + size.to_bytes(4, self.byte_order))
+        return a[1], int.from_bytes(a[4:8], self.byte_order)
 
     def page(self) -> int:
         return self._cmd(bytes([GET_CAL_PAGE, 0x01, 0]))[3]

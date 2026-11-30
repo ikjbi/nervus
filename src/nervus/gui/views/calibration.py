@@ -498,6 +498,7 @@ class CalibrationWindow(QWidget):
             w.setEnabled(True)
         offline = isinstance(self.master, ImageMaster)
         self.allow_writes.setChecked(self.vecu is not None or offline)  # a real ECU: read only until allowed
+        epk_note = self._check_epk()  # a different software: writes off again
         self.record_btn.setEnabled(not offline)
         self.page.setEnabled(not offline)
         if offline:
@@ -505,7 +506,8 @@ class CalibrationWindow(QWidget):
                                 "▸ Save the image… writes it (correct the ECU's checksums with its own tool).")  # fmt: skip
         else:
             self.status.setText(f"Connected: MAX_CTO {info['max_cto']}, MAX_DTO {info['max_dto']}"
-                                + (f"; virtual ECU, base period {self.vecu.period * 1000:g} ms" if self.vecu else ""))  # fmt: skip
+                                + (f"; virtual ECU, base period {self.vecu.period * 1000:g} ms" if self.vecu else "")
+                                + epk_note)  # fmt: skip
         self.t0 = time.monotonic()
         self.data = {}
         self._baseline.clear()  # changed cells are marked against what this ECU had when connected
@@ -520,6 +522,25 @@ class CalibrationWindow(QWidget):
             self.show_characteristic(pending.characteristic)
         self.timer.start()
         return True
+
+    def _check_epk(self) -> str:
+        """Compare the A2L file's software identifier (EPK) with the ECU's: a different software means other
+        addresses, so writes stay off until the right A2L file is loaded. A note for the status line."""
+        a2l = self.a2l
+        if a2l is None or not a2l.epk or a2l.epk_address is None or self.master is None:
+            return ""
+        try:
+            raw = self.master.upload(a2l.epk_address, len(a2l.epk.encode("latin-1")))
+        except Exception:  # not readable: say nothing
+            return ""
+        found = raw.decode("latin-1", errors="replace")
+        if found == a2l.epk:
+            return f"; EPK {a2l.epk} matches"
+        self.allow_writes.setChecked(False)
+        QMessageBox.warning(self, "Calibration", f"The ECU's software is {found!r}, but the A2L file describes "
+                            f"{a2l.epk!r}: its addresses may be wrong for this ECU. Writes stay off; load the A2L file of "
+                            "this software.")  # fmt: skip
+        return f"; EPK MISMATCH: the ECU has {found!r}, the A2L file {a2l.epk!r}"
 
     def _start_vecu(self) -> Any:
         from nervus.vecu import VirtualEcu

@@ -80,6 +80,8 @@ All notable changes to this project are documented here. The format follows
 - OBD: **Clear codes…** (mode 04, after a warning about the readiness monitors), **Record when connected** and
   open it in the Data Inspector when it stops. Data Inspector: **standard signal names** (Swedish, German and app
   names to one), and **GPX** routes in and out (`nervus.gpx`, `nervus.signal_names`).
+- Calibration: the A2L file's **EPK** is compared with the ECU's on connecting (writes stay off if they differ); XCP
+  **BUILD_CHECKSUM** (`XcpMaster.checksum`).
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

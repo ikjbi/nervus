@@ -34,6 +34,12 @@ The **virtual ECU** needs a C compiler (as for [software-in-the-loop tests](code
 code, compiles it, takes the addresses of the variables from the compiled code and writes them into the A2L file,
 so it behaves like a real ECU: the same windows, the same protocol, the same file.
 
+**The right A2L file.** When the A2L file names the software it describes (`EPK` and `ADDR_EPK` in `MOD_PAR`),
+Nervus reads that identifier from the ECU on connecting. If they differ, the ECU runs other software, its
+addresses may not fit, and *Allow writes* stays off until the right A2L file is loaded. In Python,
+`XcpMaster.checksum(address, size)` asks the ECU for a CRC-32 over a block (BUILD_CHECKSUM), to compare its memory
+with an image without reading it.
+
 ## Measure
 
 Tick measurements in the list on the left. They appear in the plot (the last 10 seconds) and in the table
