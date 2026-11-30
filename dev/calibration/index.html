@@ -6115,6 +6115,9 @@ experiment file, so keep the experiment next to its A2L file and the folder can 
 <span class="n">cal</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"ECU_P.advance_map"</span><span class="p">,</span> <span class="mf">30.0</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 <span class="n">cal</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="s2">"ECU_B.error"</span><span class="p">)</span>  <span class="c1"># the latest value of a ticked measurement</span>
 </code></pre></div>
+<p><strong>Label lists.</strong> <em>Experiment ▾ ▸ Save label list…</em> writes the measured variables and the shown characteristic as
+a <code>.lab</code> file, the label list INCA and CANape read; <em>Open label list…</em> measures a list's variables (those the A2L
+file has) and shows its first characteristic, so a set of labels moves between the tools.</p>
 <h2 id="a2l-files">A2L files<a class="headerlink" href="#a2l-files" title="Permanent link">&para;</a></h2>
 <p>Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),
 characteristics of type <code>VALUE</code>, <code>VAL_BLK</code>, <code>CURVE</code> and <code>MAP</code>, axis points stored in the record (<code>STD_AXIS</code>),
