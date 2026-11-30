@@ -12,7 +12,7 @@ import contextlib
 import json
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 import pyqtgraph as pg
@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -167,6 +168,25 @@ def elapsed(seconds: float, decimals: int = 0) -> str:
     sec = s - 3600 * h - 60 * m
     secs = f"{sec:0{3 + decimals}.{decimals}f}" if decimals else f"{round(sec):02d}"
     return f"{sign}{h}:{m:02d}:{secs}" if h else f"{sign}{m}:{secs}"
+
+
+class _SideWindow(QWidget):
+    """The map or the dashboard in a window of its own; closing it docks it beside the plots again."""
+
+    def __init__(self, inspector: DataInspector, key: str, page: QWidget) -> None:
+        super().__init__(inspector, Qt.WindowType.Window)
+        self.inspector, self.key = inspector, key
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(page)
+        page.show()
+
+    def closeEvent(self, event: Any) -> None:
+        if self.key in self.inspector._floating:
+            event.ignore()
+            self.inspector.dock_side(self.key)
+            return
+        super().closeEvent(event)
 
 
 class _TimeAxis(pg.AxisItem):  # type: ignore[misc]
@@ -348,6 +368,7 @@ class DataInspector(QWidget):
         }
         """The unit each quantity is shown in (:mod:`nervus.units`)."""
         self._unit_actions: dict[str, list[QAction]] = {}
+        self._restoring_layout = False
         self._names_cache: dict[tuple[int, int], dict[str, str]] = {}
         self._renames_version = 0
         self.tall = False
@@ -459,7 +480,9 @@ class DataInspector(QWidget):
                                     "between the cursors, or in the visible time)", True),
             ("find", "Find…", "Where a condition holds ({Vehicle speed} > 50): the stretches of time, to zoom to or "
                               "to highlight as zones", False),
-            ("map", "Map…", "The GPS route on a map, coloured by a signal (speed, fuel consumption, gear), with a "
+            ("dashboard", "Dashboard", "The values at the cursor as gauges, bars and numbers: move the cursor to "
+                                       "replay the drive", False),
+            ("map", "Map", "The GPS route on a map, coloured by a signal (speed, fuel consumption, gear), with a "
                             "trip summary", False),
             ("open", "Open…", f"Open a Data Inspector project ({SUFFIX}): its logs, names and plots", False),
             ("saveproj", "Save…", "Save the logs, names, plots, lines, zones and labels as a project (not the data)",
@@ -514,12 +537,34 @@ class DataInspector(QWidget):
         plots_and_stats.addWidget(self.stats)
         plots_and_stats.setStretchFactor(0, 1)
         plots_and_stats.setSizes([600, 180])
+        # beside the plots: the map and the dashboard, as tabs (each can have a window of its own)
+        self.side = QTabWidget()
+        self.side.setDocumentMode(True)
+        self.side.setTabsClosable(True)
+        self.side.tabCloseRequested.connect(lambda i: self.close_side(self._side_key(self.side.widget(i))))
+        self.side.currentChanged.connect(lambda _i: self._save_layout())
+        pop = QToolButton()
+        pop.setText("⧉")
+        pop.setAutoRaise(True)
+        pop.setToolTip("Open this tab in a window of its own (close the window to dock it here again)")
+        pop.clicked.connect(lambda: self.float_side(self._side_key(self.side.currentWidget())))
+        self.side.setCornerWidget(pop)
+        self.side.setVisible(False)
+        self._side_pages: dict[str, QWidget] = {}
+        self._floating: dict[str, QWidget] = {}
+        self.center = QSplitter()
+        self.center.setChildrenCollapsible(False)
+        self.center.addWidget(plots_and_stats)
+        self.center.addWidget(self.side)
+        self.center.setStretchFactor(0, 3)
+        self.center.setStretchFactor(1, 2)
+        self.center.splitterMoved.connect(lambda *_a: self._save_layout())
         right = QWidget()
         rv = QVBoxLayout(right)
         rv.setContentsMargins(0, 0, 0, 0)
         rv.setSpacing(0)
         rv.addWidget(ribbon)
-        rv.addWidget(plots_and_stats, 1)
+        rv.addWidget(self.center, 1)
         rv.addWidget(self.summary)
 
         splitter = QSplitter()
@@ -586,6 +631,7 @@ class DataInspector(QWidget):
         a["redo"].triggered.connect(self.redo)
         a["find"].triggered.connect(lambda: self.find_dialog())
         a["map"].triggered.connect(lambda: self.map_window())
+        a["dashboard"].triggered.connect(lambda: self.dashboard_panel())
         a["open"].triggered.connect(self._open_project)
         a["saveproj"].triggered.connect(self._save_project)
         esc = QAction(self)
@@ -610,6 +656,7 @@ class DataInspector(QWidget):
         ThemeManager.instance().themeChanged.connect(self._apply_theme)
         self._apply_theme(current_theme())
         self.rebuild_runs()
+        self._restore_layout()  # the map or dashboard beside the plots, if they were there the last time
 
     # ------------------------------------------------------------------ the toolbar
 
@@ -655,14 +702,16 @@ class DataInspector(QWidget):
             ("Plots", [button("add"), button("remove"), button("up"), button("down"),
                        menu_button("Arrange", "Put the signals into plots, and the plots' heights",
                                    ["one", "split", "unit", None, "tall", height])]),
-            ("View", [button("fit"), button("zoombox"), button("select", select_menu), button("wheel"),
-                      button("clock"), button("samples"),
+            ("View", [button("fit"), button("zoombox"), button("select", select_menu),
+                      menu_button("Show", "The time of day above the plots, the measured samples, and whether the "
+                                  "plain wheel zooms", ["clock", "samples", "wheel"]),
                       menu_button("Units", "Show speeds, temperatures, distances, consumption and pressures in "
                                   "other units (km/h or mph, °C or °F, L/100 km or mpg)", [self._units_menu()])]),
             ("Plot type", [button("xy"), button("histogram"), button("normalize"), button("settings")]),
             ("Annotate", [menu_button("Line", "A horizontal line (a value) or a vertical line (a time)",
                                       ["hline", "vline"]), button("zone"), button("note")]),
-            ("Analyse", [button("cursor"), button("cursor2"), button("stats"), button("find"), button("map")]),
+            ("Analyse", [button("cursor"), button("cursor2"), button("stats"), button("find"), button("map"),
+                         button("dashboard")]),
             ("Project", [button("open"), button("saveproj"),
                          menu_button("Export", "The plots as a picture, or the data as CSV",
                                      ["image", "report", "csv", "csv_selection"])]),
@@ -743,7 +792,8 @@ class DataInspector(QWidget):
         if self.selection is None:
             return ""
         a, b = self.selection
-        return f"Selected: {a:.3f} s to {b:.3f} s ({b - a:.3f} s). Statistics and histograms use it; Esc clears it."
+        return (f"Selected: {self.time_text(a)} to {self.time_text(b)} ({self.time_text(b - a)}). Statistics and "
+                "histograms use it; Esc clears it.")  # fmt: skip
 
     def _draw_selection(self) -> None:
         for region, item in self._selection_items:
@@ -1475,6 +1525,7 @@ class DataInspector(QWidget):
         self._update_markers()
         if getattr(self, "_map", None) is not None:
             self._map.update_cursor()
+        self._update_dashboard()
         self.summary.setText(self._cursor_text())
         self._stats_timer.start()
 
@@ -1503,11 +1554,18 @@ class DataInspector(QWidget):
                  for k, v in vals.items()]  # fmt: skip
         start = self.start_of_day()
         when = f" ({clock(start + self.cursor_t, True)})" if start is not None else ""
-        text = f"t = {self.cursor_t:.3f} s{when} — " + ", ".join(parts)
+        text = f"t = {self.time_text(self.cursor_t)}{when} — " + ", ".join(parts)
         if self.cursor_b is not None:
-            text = f"A: t = {self.cursor_t:.3f} s, B: t = {self.cursor_b:.3f} s, Δt = " \
-                   f"{self.cursor_b - self.cursor_t:.3f} s — " + ", ".join(parts)  # fmt: skip
+            text = f"A: t = {self.time_text(self.cursor_t)}, B: t = {self.time_text(self.cursor_b)}, Δt = " \
+                   f"{self.time_text(self.cursor_b - self.cursor_t)} — " + ", ".join(parts)  # fmt: skip
         return text
+
+    def time_text(self, t: float) -> str:
+        """A time as the axis shows it: ``7:00.0`` in a long run, ``4.250 s`` in a short one."""
+        axis = self.plot_items[0].getAxis("bottom") if self.plot_items else None
+        if axis is not None and getattr(axis, "mode", "seconds") == "elapsed":
+            return elapsed(t, 1)
+        return f"{t:.3f} s"
 
     def copy_stats(self) -> str:
         """The statistics as tab-separated text on the clipboard (pastes into a spreadsheet)."""
@@ -2013,15 +2071,187 @@ class DataInspector(QWidget):
         dlg.show()
         return dlg
 
-    def map_window(self) -> Any:
-        from nervus.gui.views.inspector_map import MapWindow
+    # ------------------------------------------------------------------ beside the plots: map and dashboard
 
-        if getattr(self, "_map", None) is None:
-            self._map = MapWindow(self)
-        self._map.show()
-        self._map.raise_()
-        self._map.reload()
-        return self._map
+    SIDE_TITLES: ClassVar[dict[str, str]] = {"map": "Map", "dashboard": "Dashboard"}
+
+    def side_page(self, key: str) -> QWidget:
+        """The map or the dashboard (made when first needed)."""
+        if key not in self._side_pages:
+            if key == "map":
+                from nervus.gui.views.inspector_map import MapWindow
+
+                self._map = MapWindow(self)
+                self._side_pages[key] = self._map
+            else:
+                from nervus.gui.views.dashboard import DashboardWidget
+
+                dash = DashboardWidget(self)
+                dash.suggest_from = self._plotted_with_units
+                self._dashboard = dash
+                self._side_pages[key] = dash
+        return self._side_pages[key]
+
+    def _side_key(self, page: QWidget | None) -> str:
+        return next((k for k, p in self._side_pages.items() if p is page), "")
+
+    def side_open(self, key: str) -> bool:
+        """Whether the map or the dashboard is shown (beside the plots or in a window of its own)."""
+        page = self._side_pages.get(key)
+        return page is not None and (key in self._floating or self.side.indexOf(page) >= 0)
+
+    def show_side(self, key: str) -> QWidget:
+        """Show the map or the dashboard: beside the plots (or its own window, if it has one)."""
+        page = self.side_page(key)
+        if key in self._floating:
+            self._floating[key].show()
+            self._floating[key].raise_()
+            return page
+        if self.side.indexOf(page) < 0:
+            self.side.addTab(page, self.SIDE_TITLES[key])
+        self.side.setCurrentWidget(page)
+        if not self.side.isVisible():
+            self.side.setVisible(True)
+            total = sum(self.center.sizes()) or self.width()
+            stored = self._layout().get("sizes")
+            if isinstance(stored, list) and len(stored) == 2 and min(stored) > 50:
+                self.center.setSizes([int(v) for v in stored])
+            else:
+                self.center.setSizes([int(total * 0.58), int(total * 0.42)])
+        self._save_layout()
+        return page
+
+    def close_side(self, key: str) -> None:
+        """Close the map or the dashboard (beside the plots or its window)."""
+        page = self._side_pages.get(key)
+        if page is None:
+            return
+        win = self._floating.pop(key, None)
+        if win is not None:
+            page.setParent(self)  # a widget without a parent may be freed on another thread
+            win.deleteLater()
+        index = self.side.indexOf(page)
+        if index >= 0:
+            self.side.removeTab(index)
+        page.setParent(self)  # a widget without a parent may be freed on another thread
+        page.hide()
+        self.side.setVisible(self.side.count() > 0)
+        self._save_layout()
+
+    def float_side(self, key: str) -> QWidget | None:
+        """The map or the dashboard in a window of its own; closing that window docks it beside the plots again."""
+        page = self._side_pages.get(key)
+        if page is None or key in self._floating:
+            return None
+        index = self.side.indexOf(page)
+        if index >= 0:
+            self.side.removeTab(index)
+        self.side.setVisible(self.side.count() > 0)
+        win = _SideWindow(self, key, page)
+        win.setWindowTitle(f"{self.SIDE_TITLES[key]} · Data Inspector")
+        self._floating[key] = win
+        win.resize(1000, 720)
+        win.show()
+        self._save_layout()
+        return win
+
+    def dock_side(self, key: str) -> None:
+        """Back beside the plots from its own window."""
+        win = self._floating.pop(key, None)
+        page = self._side_pages.get(key)
+        if win is None or page is None:
+            return
+        page.setParent(self)  # a widget without a parent may be freed on another thread
+        win.deleteLater()
+        self.show_side(key)
+        page.show()
+
+    def _layout(self) -> dict[str, Any]:
+        if self.qsettings is None:
+            return {}
+        try:
+            data = json.loads(str(self.qsettings.value("inspector/layout", "{}")))
+        except ValueError:
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def _save_layout(self) -> None:
+        """Remember what is beside the plots (and in its own window) and how wide, for the next time."""
+        if self.qsettings is None or self._restoring_layout:
+            return
+        tabs = [self._side_key(self.side.widget(i)) for i in range(self.side.count())]
+        data: dict[str, Any] = {"tabs": tabs, "floating": list(self._floating),
+                                "current": self._side_key(self.side.currentWidget())}  # fmt: skip
+        if self.side.isVisible() and min(self.center.sizes() or [0]) > 50:
+            data["sizes"] = self.center.sizes()
+        else:
+            data["sizes"] = self._layout().get("sizes")
+        self.qsettings.setValue("inspector/layout", json.dumps(data))
+
+    def _restore_layout(self) -> None:
+        data = self._layout()
+        self._restoring_layout = True
+        try:
+            for key in data.get("tabs", []):
+                if key in self.SIDE_TITLES:
+                    self.show_side(key)
+            for key in data.get("floating", []):
+                if key in self.SIDE_TITLES:
+                    self.show_side(key)
+                    self.float_side(key)
+            if data.get("current") in self._side_pages and data["current"] not in self._floating:
+                self.side.setCurrentWidget(self._side_pages[data["current"]])
+        finally:
+            self._restoring_layout = False
+
+    def map_window(self) -> Any:
+        """The map of the GPS route, beside the plots (or in its window)."""
+        page: Any = self.show_side("map")
+        page.reload()
+        return page
+
+    def dashboard_panel(self) -> Any:
+        """The dashboard: the values at the cursor as instruments (the cursor goes on if it is off)."""
+        dash: Any = self.show_side("dashboard")
+        self._dashboard_signals()
+        if not dash.dashboard.instruments:
+            dash.suggest()
+        if self.cursor_t is None:
+            self.set_cursor(True)
+        self._update_dashboard()
+        return dash
+
+    def _plotted_with_units(self) -> list[tuple[str, str]]:
+        runs = self.checked_runs()
+        names = [n for n in self.project.shown_signals()]
+        return [(n, next((self.unit(r, n) for r in runs if n in self.shown_names(r)), "")) for n in names]
+
+    def _dashboard_signals(self) -> None:
+        dash = getattr(self, "_dashboard", None)
+        if dash is None:
+            return
+        runs = self.checked_runs()
+        units: dict[str, str] = {}
+        for r in runs:
+            for n in self.shown_names(r):
+                units.setdefault(n, self.unit(r, n))
+        dash.set_signals(sorted(units.items()))
+
+    def _update_dashboard(self) -> None:
+        """The dashboard's instruments at the cursor, of the first ticked run."""
+        dash = getattr(self, "_dashboard", None)
+        runs = self.checked_runs()
+        if dash is None or not self.side_open("dashboard") or not runs or self.cursor_t is None:
+            return
+        run = runs[0]
+        t = np.asarray(run.result.t, dtype=float)
+        at = np.array([self.cursor_t])
+        values: dict[str, float] = {}
+        for name in dash.dashboard.signals():
+            v = self.values(run, name)
+            if v is not None and len(t):
+                values[name] = float(on_times(at, t, v)[0])
+        dash.set_values(values)
 
     def _right_view(self, item: pg.PlotItem) -> pg.ViewBox:
         """The second view of a plot, for its right y axis (shares the time axis), made when first needed."""
@@ -2338,13 +2568,13 @@ class DataInspector(QWidget):
         from nervus.gui.views.inspector_report import write_report
 
         m = getattr(self, "_map", None)
-        return write_report(self, path, title, m if m is not None and m.isVisible() else None)
+        return write_report(self, path, title, m if m is not None and self.side_open("map") else None)
 
     def _save_report(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "Save a report", "report.pdf", "PDF (*.pdf)")
         if path:
             self.summary.setText(f"Saved {self.save_report(path)}" + (
-                "" if getattr(self, "_map", None) is not None and self._map.isVisible()
+                "" if self.side_open("map")
                 else " (open the Map first to have the trip and the map in it)"))  # fmt: skip
 
     # ------------------------------------------------------------------ projects

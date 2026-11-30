@@ -704,3 +704,43 @@ def test_units_and_measured_samples(window, tmp_path) -> None:  # type: ignore[n
     insp.set_unit("speed", "km/h")
     assert insp.unit(run, "Speed (OBD)") == "km/h"
     insp.set_units(METRIC)
+
+
+def test_map_and_dashboard_beside_the_plots(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+    from nervus.gui.views.data_inspector import DataInspector
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    insp.plot_signals([["Speed (OBD)"], ["Engine RPM"]])
+    m = insp.map_window()
+    m.fetch = lambda z, x, y: None
+    m.background.setChecked(False)
+    # docked: a tab beside the plots
+    assert insp.side.isVisible() and insp.side.indexOf(m) >= 0 and insp.side_open("map")
+    # the dashboard: the values at the cursor (the cursor goes on)
+    dash = insp.dashboard_panel()
+    assert insp.cursor_t is not None and insp.side.count() == 2
+    assert [i.signal for i in dash.dashboard.instruments] == ["Speed (OBD)", "Engine RPM"]  # the plotted ones
+    insp._cursors[0].setValue(60.0)
+    run = insp.checked_runs()[0]
+    speed = float(np.interp(60.0, run.result.t, insp.values(run, "Speed (OBD)")))
+    assert dash.widgets[0].value == pytest.approx(speed)
+    assert insp.time_text(60.0) == "1:00.0" and "t = 1:00.0" in insp.summary.text()
+    # in a window of its own, and docked again when that window closes
+    win = insp.float_side("map")
+    assert win is not None and win.isVisible() and insp.side.indexOf(m) < 0 and insp.side_open("map")
+    win.close()
+    assert insp.side.indexOf(m) >= 0 and "map" not in insp._floating
+    # the layout is remembered: the next Data Inspector has both tabs again
+    insp.float_side("dashboard")
+    other = DataInspector(window.sim_model, window)
+    assert other.side_open("map") and "dashboard" in other._floating
+    other.close_side("dashboard")
+    other.close_side("map")
+    assert not other.side.isVisible()
+    other.deleteLater()
+    insp.close_side("dashboard")
+    insp.close_side("map")
+    assert not insp.side.isVisible() and not insp.side_open("map")

@@ -76,7 +76,8 @@ The marks are a starting point for planning, not decisions.
 5. **Calibration on the map: the operating point live on the map and map editing tools.** Every calibration tool
    has these. (P1)
 6. **Fewer separate windows.** Dock the map, the statistics and the dashboards beside the plots, and save the
-   layout. (P1)
+   layout. (P1) *Done in the Data Inspector:* the map and a dashboard at the cursor as tabs beside the plots (or
+   in windows of their own), kept for the next time.
 
 ### Data and log analysis (the Data Inspector)
 
@@ -89,7 +90,7 @@ The marks are a starting point for planning, not decisions.
   (dots when zoomed in), don't bridge gaps longer than a limit, and give each signal a "sample rate and gaps"
   summary. (P1) *Done:* the *Samples* tool and the sampling in each signal's tooltip.
 - **The map opens in its own window.** It should also dock beside the plots, with the selection shared: select
-  a stretch on the map, see it in the plots, and the other way round. (P1)
+  a stretch on the map, see it in the plots, and the other way round. (P1) *Done:* docked beside the plots (selecting on the map is still open).
 - **The toolbar is crowded:** about 30 buttons in two rows. Group the rarer tools in menus and add a command
   palette (⌘K) that finds any action by name. (P2)
 - **Comparing runs assumes they start together.** Add a time shift per run (drag it, or align on an event such

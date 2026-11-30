@@ -601,15 +601,35 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     inspector.set_cursor(True)
     inspector._cursors[0].setValue(40)
     grab(inspector, "data-inspector-xy.png")
+
+    def tiles(m) -> None:  # type: ignore[no-untyped-def]
+        start = time.time()
+        while time.time() < start + 30 and (time.time() < start + 5 or "tiles to load" in m.status.text()):
+            QApplication.processEvents()  # the map tiles load in the background
+            time.sleep(0.1)
+
+    # the map and the dashboard beside the plots, at the cursor
+    inspector.plot_signals([["Vehicle speed"], ["Engine RPM"]])
+    inspector.resize(1500, 860)
     m = inspector.map_window()  # the example drive's (made-up) route in Stockholm, on OpenStreetMap
-    m.resize(1200, 820)
-    start = time.time()
-    while time.time() < start + 30 and (time.time() < start + 5 or "tiles to load" in m.status.text()):
-        QApplication.processEvents()  # the map tiles load in the background
-        time.sleep(0.1)
+    tiles(m)
+    inspector._cursors[0].setValue(70)
+    QApplication.processEvents()
+    grab(inspector, "data-inspector-docked.png")
+    inspector.dashboard_panel()
+    inspector._cursors[0].setValue(70)
+    QApplication.processEvents()
+    grab(inspector, "data-inspector-dashboard.png")
+    inspector.close_side("dashboard")
+    # the map in a window of its own
+    own = inspector.float_side("map")
+    own.resize(1200, 820)
+    tiles(m)
     m.hover_at(len(m.route_x) * 3 // 5)  # the values where the mouse is
     QApplication.processEvents()
     grab(m, "data-inspector-map.png")
+    own.close()  # docked again
+    inspector.resize(1300, 820)
     # a report: speed with engine speed on the right axis, the estimated gear, the time of day, the map by gear
     inspector.add_derived("Gear", "gear({Engine RPM}, {Vehicle speed})", "", plot=False)
     inspector.plot_signals([["Vehicle speed", "Engine RPM"], ["Gear"]])
@@ -620,7 +640,7 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     QApplication.processEvents()
     report_shot(inspector.save_report(str(Path(tempfile.mkdtemp()) / "report.pdf")), "data-inspector-report.png")
     inspector.tools["clock"].setChecked(False)
-    m.close()
+    inspector.close_side("map")
     inspector.set_cursor(False)
     line = inspector.line_dialog(False, 50.0, 1)
     line.label.setText("speed limit")

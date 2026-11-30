@@ -18,6 +18,12 @@ All notable changes to this project are documented here. The format follows
 - **Units ▾** (Data Inspector): metric, US or UK units, or per quantity (km/h or mph, °C or °F, L/100 km or mpg,
   kPa, bar or psi), in the plots, statistics, map and trip summary; computed signals use the file's units
   (`nervus.units`).
+- Data Inspector: the **map and a dashboard beside the plots**, as tabs that follow the cursor; **⧉** gives a tab
+  a window of its own (closing it docks it again), and what is open is kept for the next time. The **dashboard**
+  shows the values at the cursor as gauges, bars and numbers, to replay a drive. The map has *Run* and *Colour
+  by* above it and the rest under *Details*.
+- Data Inspector: *Time of day*, *Samples* and *Wheel zoom* are under *Show ▾*, so the tools fit in two rows;
+  the cursor and selection times are in m:ss for long runs.
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

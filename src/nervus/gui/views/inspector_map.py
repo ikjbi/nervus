@@ -291,7 +291,7 @@ class MapWindow(QWidget):
     chosen values; click it for every value at that point."""
 
     def __init__(self, inspector: Any) -> None:
-        super().__init__(inspector, Qt.WindowType.Window)
+        super().__init__(inspector)  # docked beside the Data Inspector's plots, or in a window of its own
         self.inspector = inspector
         self.setWindowTitle("Map")
         self.resize(1100, 780)
@@ -365,9 +365,20 @@ class MapWindow(QWidget):
         self.profile_plots: list[pg.PlotItem] = []
         self._profile_lines: list[tuple[pg.InfiniteLine, pg.InfiniteLine]] = []
 
+        # above the map: the run and the colour; beside it (Details): the rest, open when there is room
+        self.details = QToolButton()
+        self.details.setText("Details")
+        self.details.setCheckable(True)
+        self.details.setToolTip("The position signals, the signals along the route and the trip summary")
+        self._details_chosen = False
+        top = QHBoxLayout()
+        top.setContentsMargins(0, 0, 0, 0)
+        top.addWidget(QLabel("Run"))
+        top.addWidget(self.run, 1)
+        top.addWidget(QLabel("Colour by"))
+        top.addWidget(self.color_by, 2)
+        top.addWidget(self.details)
         form = QFormLayout()
-        form.addRow("Run", self.run)
-        form.addRow("Colour by", self.color_by)
         pos_row = QHBoxLayout()
         pos_row.addWidget(self.position, 1)
         pos_row.addWidget(self.change_position)
@@ -379,8 +390,9 @@ class MapWindow(QWidget):
         pform.addRow("Longitude", self.lon)
         self.position_box.setVisible(False)
         self.change_position.toggled.connect(self.position_box.setVisible)
-        side = QWidget()
+        side = self.side = QWidget()
         sv = QVBoxLayout(side)
+        sv.setContentsMargins(4, 0, 0, 0)
         sv.addLayout(form)
         sv.addWidget(self.position_box)
         sv.addWidget(self.background)
@@ -404,7 +416,9 @@ class MapWindow(QWidget):
         splitter.setStretchFactor(0, 1)
         splitter.setSizes([800, 300])
         layout = QVBoxLayout(self)
+        layout.addLayout(top)
         layout.addWidget(splitter, 1)
+        self.details.toggled.connect(self._details_toggled)
         row = QHBoxLayout()
         row.addWidget(self.status, 1)
         layout.addLayout(row)
@@ -423,6 +437,20 @@ class MapWindow(QWidget):
         self.view.scene().sigMouseMoved.connect(self._map_moved)
         self.view.scene().sigMouseClicked.connect(self._map_clicked)
         self.profile.scene().sigMouseMoved.connect(self._profile_moved)
+
+    def _details_toggled(self, on: bool) -> None:
+        self.side.setVisible(on)
+        if self.details.underMouse() or self.details.hasFocus():
+            self._details_chosen = True  # the user's choice: kept, whatever the width
+
+    def resizeEvent(self, event: Any) -> None:
+        """Details beside the map when there is room (a window of its own), not when docked in a narrow panel."""
+        super().resizeEvent(event)
+        if not self._details_chosen:
+            self.details.blockSignals(True)
+            self.details.setChecked(self.width() >= 900)
+            self.details.blockSignals(False)
+            self.side.setVisible(self.details.isChecked())
 
     # ------------------------------------------------------------------ data
 

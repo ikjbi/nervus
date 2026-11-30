@@ -42,10 +42,10 @@ The tools above the plots are in groups, each named under its buttons; a button 
 |---|---|
 | **History** | *Undo*, *Redo* |
 | **Plots** | *+ Plot*, *− Plot*, ▲ ▼ (move the active plot), *Arrange ▾*: all in one plot, one plot per signal, one plot per unit, and *Scroll* with the height of each plot |
-| **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Wheel zoom*, *Time of day*, *Samples*, *Units ▾* |
+| **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Show ▾* (*Time of day*, *Samples*, *Wheel zoom*), *Units ▾* |
 | **Plot type** | *X–Y…*, *Histogram*, *Normalise*, *Settings…* of the active plot |
 | **Annotate** | *Line ▾* (horizontal or vertical), *Zone…*, *Note…* |
-| **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find…*, *Map…* |
+| **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find…*, *Map*, *Dashboard* |
 | **Project** | *Open…*, *Save…*, *Export ▾* (a picture, a PDF report, the visible data or the selection as CSV) |
 
 In a narrow window the groups wrap onto a second line.
@@ -69,11 +69,11 @@ plot each (or **Normalise**) is clearer.
 
 **The time axis** shows the time into the run: in seconds for short runs (a simulation), and as m:ss or
 h:mm:ss for runs longer than a minute (a drive), with ticks on whole seconds, minutes or hours.
-**Time of day** (in *View*) adds the clock time the log was recorded (16:05:12) on an axis of its own above
+**Time of day** (in *View ▸ Show*) adds the clock time the log was recorded (16:05:12) on an axis of its own above
 the first plot, in the accent colour, so both are there and cannot be mixed up. It needs a log with dates or
 clock times in its time column (Car Scanner, Torque, CAN loggers). The cursor line shows both.
 
-**Samples** (in *View*) puts a dot wherever a log's value was really measured. A scanner reads one value after
+**Samples** (in *View ▸ Show*) puts a dot wherever a log's value was really measured. A scanner reads one value after
 the other, so between the dots the line is filled in. Hover a signal in the list to see how often it was
 measured and its longest gap (the coolant temperature may come only every few seconds). Where a value was not
 logged for much longer than usual, the line is left open instead of drawn across.
@@ -117,6 +117,8 @@ selection as a zone*, *Selection as CSV…*, and *Clear the selection* (or Esc).
 
 ## Lines, zones and notes
 
+![](../images/data-inspector-line.png)
+
 - **— Line…** adds a horizontal line at a value (a limit, a target); **| Line…** a vertical line at a time (an
   event, such as a gear change). Choose its text, its style (solid, dashed, dotted, dash-dot), colour and width,
   and whether it is in the active plot only or in every plot. Without a click first, it goes in the middle;
@@ -129,6 +131,8 @@ selection as a zone*, *Selection as CSV…*, and *Clear the selection* (or Esc).
 Drag a line or the edges of a zone to move it; one shown in every plot moves in every plot. Double-click it to
 change it. **Settings…** lists the lines, zones and notes of the active plot (and those of every plot) in a
 table, to edit their positions, texts and looks, or remove them.
+
+![](../images/data-inspector-zone.png)
 
 ## Finding where something happens
 
@@ -216,11 +220,15 @@ Right-click a signal ▸ *Use as x axis of the active plot* is the quick way to 
 shows where every series is at the cursor's time, so you can follow the car while you drag the cursor through
 the drive.
 
+![](../images/data-inspector-xy.png)
+
 ## Map
 
-**Map…** draws a run's GPS route on an OpenStreetMap map. The position is found by itself (*Latitude* and
-*Longitude*, as Car Scanner's vertical CSV has them); *Position ▸ Change…* chooses other signals, and only
-signals that can be latitudes and longitudes are offered.
+**Map** draws a run's GPS route on an OpenStreetMap map, in a tab beside the plots (see
+[Beside the plots](#beside-the-plots-map-and-dashboard)). The position is found by itself (*Latitude* and
+*Longitude*, as Car Scanner's vertical CSV has them); *Details ▸ Position ▸ Change…* chooses other signals, and
+only signals that can be latitudes and longitudes are offered. *Run* and *Colour by* are above the map; the rest
+is under *Details*, which opens by itself when the map has room (in a window of its own).
 
 - **Colour by** colours the route by any signal: speed, fuel consumption, engine speed, a computed signal, or
   *Gear (estimated)* (offered when the run has engine speed and vehicle speed, as `gear()` in computed signals).
@@ -240,6 +248,22 @@ average consumption (over the time the fuel rate was logged).
 The map tiles are downloaded from openstreetmap.org as they are needed and kept in a cache (map data ©
 OpenStreetMap contributors). Turn *Map background* off to draw the route without them, for example without a
 network, or if the route should not leave your computer: the tile requests show the area you look at.
+
+## Beside the plots: map and dashboard
+
+**Map** and **Dashboard** (in *Analyse*) open as tabs beside the plots, so the route, the instruments and the
+plots are seen together and follow the same cursor. Drag the line between them to share the width. **⧉** (at
+the right of the tabs) gives a tab a window of its own, for a second screen; closing that window puts it back
+beside the plots. Close a tab with its ×. What is open, and how wide, is kept for the next time.
+
+![](../images/data-inspector-docked.png)
+
+The **dashboard** shows the values at the cursor as gauges, bars and numbers, like the dashboards of the
+[OBD recorder and the Calibration window](dashboard.md): move the cursor, or click the route on the map, to replay
+the drive. It starts with an instrument for each plotted signal; *+ Instrument*, *Suggest* (the plotted
+signals again), the columns, and *Open…*/*Save…* (`.nervdash` files) work as there. It shows the first ticked run.
+
+![](../images/data-inspector-dashboard.png)
 
 ## A report of the drive
 

@@ -4,10 +4,10 @@ recording, in the OBD recorder and the Calibration window. The layout is a :clas
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -65,6 +65,9 @@ class InstrumentWidget(QWidget):
         self.setMinimumSize(170, 150)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setToolTip(f"{instrument.signal}: double-click to change it, right-click for more")
+
+    def sizeHint(self) -> QSize:
+        return QSize(220, 200)
 
     def set_value(self, value: float | None) -> None:
         if value is not None and math.isfinite(value):
@@ -338,6 +341,8 @@ class DashboardWidget(QWidget):
         super().__init__(parent)
         self.dashboard = Dashboard()
         self.available: list[tuple[str, str]] = []
+        self.suggest_from: Callable[[], list[tuple[str, str]]] | None = None
+        """What *Suggest* makes instruments for (default: every available signal)."""
         self.widgets: list[InstrumentWidget] = []
         self._values: dict[str, float] = {}
         add = QPushButton("+ Instrument")
@@ -396,10 +401,11 @@ class DashboardWidget(QWidget):
         self.rebuild()
 
     def suggest(self) -> None:
-        if not self.available:
+        signals = self.suggest_from() if self.suggest_from is not None else self.available
+        if not signals:
             self.hint.setText("Choose what to record first: the dashboard suggests an instrument for each.")
             return
-        self.set_dashboard(suggest_dashboard(self.available, self.dashboard.title))
+        self.set_dashboard(suggest_dashboard(signals, self.dashboard.title))
         self.changed.emit()
 
     def rebuild(self) -> None:
@@ -418,6 +424,9 @@ class DashboardWidget(QWidget):
             self.widgets.append(w)
         for c in range(8):
             self.grid.setColumnStretch(c, 1 if c < cols else 0)
+        rows = (len(self.widgets) + cols - 1) // cols
+        for r in range(rows + 8):  # the instruments keep their height; the room below stays empty
+            self.grid.setRowStretch(r, 1 if r == rows else 0)
         self.hint.setVisible(not self.widgets)
 
     def set_values(self, values: Mapping[str, float]) -> None:
