@@ -5889,6 +5889,10 @@ logs have GPS) and <strong>Table</strong>. Note anything that looked wrong, froz
 <em>reconnecting</em> and did the recording go on?</p>
 <p><strong>5. Optional: manufacturer PIDs.</strong> If you have a Torque PID list for your car, import it under <em>Manufacturer
 PIDs…</em> and press <strong>Test</strong> on a few rows; note which answer.</p>
+<p><strong>6. Optional: the OBD port's CAN.</strong> With the car on, <code>uv run python -m nervus.hwcheck can --interface elm327
+--channel ble:&lt;name&gt;</code> (or a serial port) listens for 5 s through the adapter; then <em>Tools ▸ CAN Monitor…</em>,
+interface <strong>elm327</strong>, to watch it. Does it see frames beyond the diagnostic answers (7E8)? Does it say <em>BUFFER
+FULL</em>?</p>
 <p>Send the report from step 1 and your notes (an issue, or in the chat). Do not send the VIN or the trouble codes
 unless you want to; nothing else in these steps identifies the car.</p>
 <h2 id="logs-from-your-scanner-app">Logs from your scanner app<a class="headerlink" href="#logs-from-your-scanner-app" title="Permanent link">&para;</a></h2>

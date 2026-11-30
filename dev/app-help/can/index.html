@@ -6337,6 +6337,14 @@ frames.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>With an OBD adapter.</strong> No CAN interface? Choose the interface <strong>elm327</strong> and as the channel the adapter's
+serial port, <code>ble:vLinker</code> (part of a Bluetooth LE name) or <code>wifi:192.168.0.10:35000</code>: the adapter's <em>monitor
+all</em> mode (<code>AT MA</code>) shows every frame on the OBD port's CAN. It only listens, and a cheap adapter's buffer
+overflows on a busy bus (frames in between are lost; OBDLink adapters keep up far better). Many cars put only the
+diagnostic answers on the OBD port; others show their own traffic there too.</p>
+<p>In the <strong>Trace</strong>, diagnostic frames (7DF and 7E0–7EF) are named: <code>OBD live data engine speed</code>, <code>answer: … = 2000
+rpm</code>, <code>read data F190 (VIN)</code>, a refusal with its reason; a message split over several frames is joined
+(first frame, consecutive frames, flow control) and named when it is complete.</p>
 <p>Under the tabs: <strong>Pause</strong>, a <strong>filter</strong> of identifiers (<code>7E8-7EF, 100, 18DA*</code>, and <code>!200</code> to hide one),
 <strong>Clear</strong>, and <strong>● Record…</strong>, which writes every frame to a BLF, ASC, candump, CSV or MF4 file; open it with
 <em>Tools → Open Vehicle Log</em> and the DBC file to look at the signals in the Data Inspector. The status line gives
@@ -6367,7 +6375,8 @@ bench or with the vehicle standing still, never while driving.</p>
 <p><img alt="The Reverse tab: the brake switch found (byte 2, bit 4 of 3E9) and engine speed fitted to the OBD answers (0C9, bytes 1-2, 0.25 rpm per bit)" src="../../images/can-reverse.png" /></p>
 <p>In Python: <code>nervus.can_reverse</code> (<code>bit_activity</code>, <code>find_action</code>, <code>fit_signal</code>, <code>obd_references</code>, <code>write_dbc</code>).</p>
 <h3 id="checking-an-interface">Checking an interface<a class="headerlink" href="#checking-an-interface" title="Permanent link">&para;</a></h3>
-<p><code>uv run python -m nervus.hwcheck can --interface pcan --channel PCAN_USBBUS1 --bitrate 500000</code> listens for
+<p><code>uv run python -m nervus.hwcheck can --interface pcan --channel PCAN_USBBUS1 --bitrate 500000</code> (or
+<code>--interface elm327 --channel ble:vLinker</code> with an OBD adapter) listens for
 5 s (it sends nothing) and reports the frames, the identifiers, the fastest messages, the bus load and the error
 frames, with a report file to keep or to send. No frames usually means the wrong bitrate, a bus that is asleep
 (ignition off) or the wiring (CAN H, CAN L and ground).</p>
