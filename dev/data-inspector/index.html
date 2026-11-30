@@ -1078,6 +1078,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Spectrum
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#x-y-plots" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6145,6 +6167,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Spectrum
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#x-y-plots" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6338,7 +6382,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>Plot type</strong></td>
-<td><em>X–Y…</em>, <em>Histogram</em>, <em>Normalise</em>, <em>Settings…</em> of the active plot</td>
+<td><em>X–Y…</em>, <em>Histogram</em>, <em>Spectrum</em>, <em>Normalise</em>, <em>Settings…</em> of the active plot</td>
 </tr>
 <tr>
 <td><strong>Annotate</strong></td>
@@ -6346,7 +6390,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>Analyse</strong></td>
-<td><em>Cursor</em>, <em>Cursor B</em>, <em>Statistics</em>, <em>Find…</em>, <em>Map</em>, <em>Operating map…</em>, <em>Dashboard</em>, <em>Table</em></td>
+<td><em>Cursor</em>, <em>Cursor B</em>, <em>Statistics</em>, <em>Find ▾</em> (<em>Find…</em>, <em>Performance…</em>, <em>Operating map…</em>), <em>Map</em>, <em>Dashboard</em>, <em>Table</em></td>
 </tr>
 <tr>
 <td><strong>Project</strong></td>
@@ -6528,7 +6572,10 @@ project.</p>
 <p>Arithmetic (<code>+ - * / **</code>), comparisons (1 or 0), <code>t</code> (the time), <code>pi</code>, <code>nan</code> and the functions <code>abs</code>, <code>sqrt</code>,
 <code>exp</code>, <code>log</code>, <code>log10</code>, <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>round</code>, <code>floor</code>, <code>ceil</code>, <code>sign</code>, <code>min(a, b)</code>, <code>max(a, b)</code>,
 <code>clip(x, lo, hi)</code> and <code>where(condition, a, b)</code> are allowed. Along the time: <code>smooth(x, seconds)</code> (a moving
-average), <code>lowpass(x, tau)</code> (a first-order filter), <code>ddt(x)</code> (the change per second) and <code>integral(x)</code>.</p>
+average), <code>median(x, seconds)</code> (a moving median: removes single misread spikes), <code>lowpass(x, tau)</code> (a first-order
+filter), <code>ddt(x)</code> (the change per second), <code>integral(x)</code> and <code>count(condition)</code> (how many times it became true
+so far: gear changes, knock events). For the fuel: <code>fuel_from_maf(maf)</code> (L/h from the air flow in g/s, petrol)
+and <code>maf_from_map(map, rpm, intake_temp, litres)</code> (the air flow without a MAF sensor).</p>
 <p><code>gear(rpm, speed)</code> estimates the gear from engine speed and vehicle speed alone, for a car that does not log
 it: in a gear their ratio is constant, so the ratios the car drives at most are its gears, numbered from the
 highest ratio (1st gear). Where no gear is clearly engaged (standing still, the clutch slipping, changing gear)
@@ -6536,6 +6583,17 @@ it is empty. It finds the gears the drive used: a gear that was hardly driven in
 it are numbered one lower, so check it against what you know of the car. The
 dialog says for which runs the signal can be computed, or why not. A computed signal is listed in the accent
 colour; right-click it to edit or delete it. Nothing is executed: the expression is evaluated from its syntax.</p>
+<h2 id="spectrum">Spectrum<a class="headerlink" href="#spectrum" title="Permanent link">&para;</a></h2>
+<p><strong>Spectrum</strong> (in <em>Plot type</em>) draws the active plot's signals as the amplitude of each frequency (an FFT, of the
+selection, between the cursors, or the whole run): a vibration, an oscillating controller, a misfire's
+frequency. A log read a few times a second shows only slow frequencies (up to half its sample rate; faster ones
+fold back to lower ones), so for vibration use a fast logger or an accelerometer.</p>
+<h2 id="performance">Performance<a class="headerlink" href="#performance" title="Permanent link">&para;</a></h2>
+<p><strong>Find ▾ ▸ Performance…</strong> finds the best runs in each drive from its vehicle speed: 0–100 km/h, 80–120 km/h,
+the quarter mile from a standstill (and the speed at its end), 100–0 km/h braking (the distance and the time), and
+the strongest acceleration and braking in g. Double-click one to see it in the plots.</p>
+<p><img alt="A made-up track day: the spectrum of a seat vibration (4.2 Hz) under the speed" src="../images/data-inspector-spectrum.png" /></p>
+<p><img alt="Its performance runs" src="../images/data-inspector-performance.png" /></p>
 <h2 id="x-y-plots">X-y plots<a class="headerlink" href="#x-y-plots" title="Permanent link">&para;</a></h2>
 <p>How does the fuel consumption depend on the speed? Put the consumption in a plot, press <strong>X–Y…</strong> and choose
 the speed as <em>Against (x)</em>. Then choose how it is drawn:</p>
