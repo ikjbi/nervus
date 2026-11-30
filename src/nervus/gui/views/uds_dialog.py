@@ -37,22 +37,36 @@ from nervus.gui.theme import current_theme
 from nervus.uds import DIDS, EXTENDED, PROGRAMMING, SESSIONS, UdsClient, UdsError
 
 CAN_SOURCE, SIMULATED = "CAN interface (python-can)", "Simulated ECU of a model (OBD Responder)"
+UDS, KWP = "UDS", "KWP2000"
 MASKS = (("Every stored code", 0xFF), ("Confirmed", 0x08), ("Pending", 0x04), ("Failing now", 0x01))
+
+
+def flash_history() -> Any:
+    """The history of flashes: backups, images and the log, in ``Documents/Nervus/flash``."""
+    from PySide6.QtCore import QStandardPaths
+
+    from nervus.flashing import FlashHistory
+
+    docs = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation) or str(Path.home())
+    return FlashHistory(Path(docs) / "Nervus" / "flash")
 
 
 class _Flasher(QObject):
     progress = Signal(int, int)
-    done = Signal(object)  # the segments written, or an error message
+    done = Signal(object)  # a FlashResult, or an error message
 
-    def __init__(self, client: UdsClient, image: Any, key: Any, level: int) -> None:
+    def __init__(self, client: UdsClient, image: Any, key: Any, level: int, name: str) -> None:
         super().__init__()
-        self.client, self.image, self.key, self.level = client, image, key, level
+        self.client, self.image, self.key, self.level, self.name = client, image, key, level, name
 
     @Slot()
     def run(self) -> None:
+        from nervus.flashing import flash_safely
+
         try:
-            self.done.emit(self.client.flash(self.image, self.key, self.level, self.progress.emit))
-        except Exception as exc:  # a refusal of the ECU, or the link went away: reported
+            self.done.emit(flash_safely(self.client, self.image, flash_history(), self.key, self.level,
+                                        self.progress.emit, name=self.name))  # fmt: skip
+        except Exception as exc:  # the link went away before anything was flashed: reported
             self.done.emit(str(exc) or type(exc).__name__)
 
 
@@ -73,6 +87,10 @@ class UdsWindow(QWidget):
         # ---- connection
         self.source = QComboBox()
         self.source.addItems([CAN_SOURCE, SIMULATED])
+        self.protocol = QComboBox()
+        self.protocol.addItems([UDS, KWP])
+        self.protocol.setToolTip("UDS (ISO 14229) for ECUs from about 2008; KWP2000 (ISO 14230) for older ones. "
+                                 "Flashing is over UDS.")  # fmt: skip
         self.interface = QComboBox()
         self.interface.setEditable(True)
         self.interface.addItems(["pcan", "kvaser", "vector", "socketcan", "slcan", "virtual"])
@@ -125,6 +143,9 @@ class UdsWindow(QWidget):
         read_codes.clicked.connect(self.read_codes)
         clear_codes = QPushButton("Clear…")
         clear_codes.clicked.connect(lambda: self.clear_codes())
+        snapshot = QPushButton("Snapshot")
+        snapshot.setToolTip("The selected code's snapshot (freeze frame): the values when it was set (UDS)")
+        snapshot.clicked.connect(lambda: self.read_snapshot())
         self.codes = QTableWidget(0, 3)
         self.codes.setHorizontalHeaderLabels(["Code", "Status", "Description"])
         for col, mode in ((0, QHeaderView.ResizeMode.ResizeToContents), (1, QHeaderView.ResizeMode.ResizeToContents),
@@ -134,7 +155,7 @@ class UdsWindow(QWidget):
         codes_page = QWidget()
         v = QVBoxLayout(codes_page)
         row = QHBoxLayout()
-        for button in (read_codes, self.mask_box, clear_codes):
+        for button in (read_codes, self.mask_box, clear_codes, snapshot):
             row.addWidget(button)
         row.addStretch(1)
         v.addLayout(row)
@@ -190,6 +211,10 @@ class UdsWindow(QWidget):
         self.flash_button = QPushButton("Flash…")
         self.flash_button.setObjectName("primary")
         self.flash_button.clicked.connect(lambda: self.flash())
+        self.last_good_button = QPushButton("The last software that worked…")
+        self.last_good_button.setToolTip("Flash the image of the last flash of this ECU that worked (from the "
+                                         "history in Documents/Nervus/flash)")  # fmt: skip
+        self.last_good_button.clicked.connect(lambda: self.flash_last_good())
         self.progress = QProgressBar()
         self.progress.setTextVisible(False)
         self.image_info = QLabel(" ")
@@ -202,10 +227,17 @@ class UdsWindow(QWidget):
         f.addRow("Image", row)
         f.addRow("Security level", self.level)
         f.addRow("", self.image_info)
-        f.addRow("", self.flash_button)
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.flash_button)
+        buttons.addWidget(self.last_good_button)
+        buttons.addStretch(1)
+        f.addRow("", buttons)
         f.addRow("Progress", self.progress)
-        f.addRow("", QLabel("<small>Programming: the programming session, security access, then for every segment "
-                            "erase, download and check (CRC-32), the dependency check and a reset.</small>"))  # fmt: skip
+        f.addRow("", QLabel("<small>Programming: the ECU's identification is read and, if its bootloader allows, the "
+                            "memory about to be overwritten is backed up. Then the programming session, security "
+                            "access, and for every segment erase, download and check (CRC-32), the dependency "
+                            "check and a reset. If it fails, the backup is flashed back. Every flash is logged in "
+                            "Documents/Nervus/flash.</small>"))  # fmt: skip
 
         self.log = QListWidget()
         tabs = QTabWidget()
@@ -218,6 +250,7 @@ class UdsWindow(QWidget):
         top = QHBoxLayout()
         top.addWidget(QLabel("Source"))
         top.addWidget(self.source)
+        top.addWidget(self.protocol)
         top.addWidget(pages, 1)
         top.addWidget(key_button)
         top.addWidget(self.connect_button)
@@ -251,6 +284,13 @@ class UdsWindow(QWidget):
     def _open(self) -> UdsClient:
         from nervus.uds import CanTransport, DirectTransport
 
+        kwp = self.protocol.currentText() == KWP
+        if self.source.currentText() == SIMULATED and kwp:
+            from nervus.kwp import KwpClient, KwpServer
+            from nervus.obd_sim import ecu
+
+            self.server = KwpServer(ecu(self.ecu_name.text().strip() or "ecu"), {0x87: b"NV-0001"})
+            return KwpClient(DirectTransport(self.server))  # type: ignore[return-value]
         if self.source.currentText() == SIMULATED:
             from nervus.datasets import MemoryImage
             from nervus.obd_sim import ecu
@@ -267,7 +307,12 @@ class UdsWindow(QWidget):
         if kwargs["interface"] != "virtual":
             kwargs["bitrate"] = self.bitrate.value()
         self._bus = can.Bus(**kwargs)
-        return UdsClient(CanTransport(self._bus, int(self.tx.text(), 16), int(self.rx.text(), 16)))
+        transport = CanTransport(self._bus, int(self.tx.text(), 16), int(self.rx.text(), 16))
+        if kwp:
+            from nervus.kwp import KwpClient
+
+            return KwpClient(transport)  # type: ignore[return-value]
+        return UdsClient(transport)
 
     def disconnect_ecu(self) -> None:
         if self._bus is not None:
@@ -314,6 +359,7 @@ class UdsWindow(QWidget):
     def read_codes(self) -> list[Any]:
         mask = int(self.mask_box.currentData())
         codes = self._call("read trouble codes", lambda c: c.dtcs(mask)) or []
+        self._codes = codes
         self.codes.setRowCount(len(codes))
         for r, d in enumerate(codes):
             text = str(d)
@@ -322,6 +368,26 @@ class UdsWindow(QWidget):
                 self.codes.setItem(r, col, QTableWidgetItem(value))
         self.status.setText(f"{len(codes)} trouble codes.")
         return codes
+
+    def read_snapshot(self, row: int | None = None) -> dict[str, tuple[float, str]] | None:
+        """The snapshot (freeze frame) of the selected code (or *row*), shown in the status line."""
+        from nervus.uds import snapshot_values
+
+        r = self.codes.currentRow() if row is None else row
+        codes = getattr(self, "_codes", [])
+        if not 0 <= r < len(codes) or not callable(getattr(self.client, "snapshot", None)):
+            self._error("Read the codes and select one (snapshots are read over UDS).")
+            return None
+        records = self._call(f"snapshot of {codes[r].code}", lambda c: c.snapshot(codes[r]))
+        if records is None:
+            return None
+        values: dict[str, tuple[float, str]] = {}
+        for _n, raw in records:
+            values.update(snapshot_values(raw))
+        text = ", ".join(f"{k} = {v:g} {u}".strip() for k, (v, u) in values.items()) or "no values Nervus decodes"
+        self.status.setText(f"Snapshot of {codes[r].code}: {text}")
+        self._log(f"snapshot of {codes[r].code}: {text}")
+        return values
 
     def clear_codes(self, confirm: bool = True) -> bool:
         if confirm and QMessageBox.question(self, "Clear trouble codes", "Clear every trouble code of the ECU? "
@@ -407,23 +473,33 @@ class UdsWindow(QWidget):
         self.image_info.setText(", ".join(f"0x{a:X}: {len(d)} bytes" for a, d in image.segments))
         return image
 
-    def flash(self, confirm: bool = True, wait: bool = False) -> bool:
-        """Program the chosen image (in a thread; *wait* blocks until it is done)."""
+    def flash(self, confirm: bool = True, wait: bool = False, path: str | None = None) -> bool:
+        """Program the chosen image (or *path*) in a thread, after showing what is in the ECU now and what will
+        be; *wait* blocks until it is done."""
+        from nervus.flashing import identification, image_crc
+
         if self.client is None:
             self._error("Connect first.")
             return False
-        image = self._describe_image(self.image_path.text())
+        path = path or self.image_path.text()
+        image = self._describe_image(path)
         if image is None:
             return False
-        if confirm and QMessageBox.question(
-            self, "Flash", f"Program {Path(self.image_path.text()).name} ({image.size} bytes) into the ECU? The ECU "
-            "is reset afterwards. Do this on a bench, never in a vehicle on the road.") != QMessageBox.StandardButton.Yes:  # fmt: skip
-            return False
+        if confirm:
+            now = identification(self.client)
+            ident = "\n".join(f"  {k}: {v}" for k, v in now.items()) or "  (the ECU does not say)"
+            segs = ", ".join(f"0x{a:X} ({len(d)} bytes)" for a, d in image.segments)
+            text = (f"In the ECU now:\n{ident}\n\nTo be flashed: {Path(path).name}\n  {segs}\n  CRC-32 "
+                    f"{image_crc(image)}\n\nThe memory is backed up first if the ECU allows it, and flashed back "
+                    "if programming fails. The ECU is reset afterwards. Do this on a bench, never in a vehicle on the "
+                    "road.\n\nFlash?")  # fmt: skip
+            if QMessageBox.question(self, "Flash", text) != QMessageBox.StandardButton.Yes:
+                return False
         self.flash_button.setEnabled(False)
         self.progress.setValue(0)
-        self._log(f"flashing {Path(self.image_path.text()).name}")
+        self._log(f"flashing {Path(path).name}")
         thread = QThread(self)
-        worker = _Flasher(self.client, image, self.seed_key, self.level.value())
+        worker = _Flasher(self.client, image, self.seed_key, self.level.value(), Path(path).stem)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.progress.connect(self._flash_progress)
@@ -443,13 +519,31 @@ class UdsWindow(QWidget):
     @Slot(object)
     def _flashed(self, result: Any) -> None:
         self.flash_button.setEnabled(True)
+        self.last_result = result
         if isinstance(result, str):
             self._error(f"flashing failed: {result}")
             return
+        if not result.ok:
+            self._error(result.message)
+            return
         self.progress.setValue(100)
-        text = "programmed " + ", ".join(f"0x{a:X} ({n} bytes)" for a, n in result) + "; the ECU was reset"
+        backup = f"; the software from before is kept in {result.backup}" if result.backup else ""
+        text = f"{result.message}; the ECU was reset{backup}"
         self.status.setText(text[0].upper() + text[1:] + ".")
         self._log(text)
+
+    def flash_last_good(self, confirm: bool = True, wait: bool = False) -> bool:
+        """Flash the image of the last flash of this ECU that worked (from the history)."""
+        from nervus.flashing import ecu_name, identification
+
+        if self.client is None:
+            self._error("Connect first.")
+            return False
+        good = flash_history().last_good(ecu_name(identification(self.client)))
+        if good is None:
+            self._error("No flash of this ECU that worked is in the history (Documents/Nervus/flash).")
+            return False
+        return self.flash(confirm, wait, str(good))
 
     # ------------------------------------------------------------------ messages
 

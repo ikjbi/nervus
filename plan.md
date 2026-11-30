@@ -410,8 +410,8 @@ and a command-line XCP tool, A2L export, MDF4 files, CAN with DBC files and OBD-
 - [x] A Diagnostics (UDS) window: codes, data, sessions, seed and key, flashing
 - [x] Diagnostics over UDS on CAN (`nervus.uds`): sessions, security access, read/write data by identifier, trouble
       codes with status, clear, routines, reset, ISO-TP both ways, response pending; a simulated UDS ECU; CLI
-- [ ] Diagnostics: KWP2000; freeze frames (snapshot records) over UDS; going back to a known software if
-      flashing fails
+- [x] Diagnostics: KWP2000 (`nervus.kwp`); freeze frames (snapshot records) over UDS; going back to a known
+      software if flashing fails (`nervus.flashing`: backup, restore, log)
 - [x] Experiments saved as files (`.nervexp`: target, A2L, measurements, dashboard, trigger), and scripting
       the Calibration window from the console (`calibration().read/write/value`)
 - [x] A virtual ECU (the generated code with an XCP slave on its memory) to try the tool without hardware

@@ -31,6 +31,7 @@ import threading
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Protocol
 
 from nervus.core.errors import NervusError, install_hint
@@ -44,6 +45,7 @@ SESSIONS = {DEFAULT: "default", PROGRAMMING: "programming", EXTENDED: "extended"
 SESSION_CONTROL, ECU_RESET, CLEAR_DTC, READ_DTC, READ_DID, SECURITY_ACCESS = 0x10, 0x11, 0x14, 0x19, 0x22, 0x27
 WRITE_DID, ROUTINE_CONTROL, TESTER_PRESENT = 0x2E, 0x31, 0x3E
 REQUEST_DOWNLOAD, TRANSFER_DATA, TRANSFER_EXIT = 0x34, 0x36, 0x37
+READ_MEMORY = 0x23
 ERASE_MEMORY, CHECK_MEMORY, CHECK_DEPENDENCIES = 0xFF00, 0x0202, 0xFF01
 """The routines of the flash sequence (the identifiers most bootloaders use; set others on the client)."""
 
@@ -294,9 +296,48 @@ class UdsClient:
         body = a[3:]
         return [Dtc(int.from_bytes(body[k : k + 3], "big"), body[k + 3]) for k in range(0, len(body) - 3, 4)]
 
+    def snapshot(self, dtc: Dtc, record: int = 0xFF) -> list[tuple[int, dict[int, bytes]]]:
+        """The snapshot records (freeze frames) of a trouble code: [(record number, {data identifier: bytes})].
+        The OBD-II identifiers (0xF400-0xF4FF) are cut by their known length; an unknown identifier takes the
+        rest of its record (its length is in the ECU's ODX description)."""
+        a = self.request(bytes([READ_DTC, 0x04]) + dtc.raw.to_bytes(3, "big") + bytes([record]))
+        body = a[6:]  # 59 04, the code (3 bytes) and its status
+        out: list[tuple[int, dict[int, bytes]]] = []
+        while len(body) >= 2:
+            number, count, k = body[0], body[1], 2
+            values: dict[int, bytes] = {}
+            for _ in range(count):
+                if k + 2 > len(body):
+                    break
+                did = int.from_bytes(body[k : k + 2], "big")
+                n = _did_length(did)
+                end = len(body) if n is None else k + 2 + n
+                values[did] = bytes(body[k + 2 : end])
+                k = end
+            out.append((number, values))
+            body = body[k:]
+        return out
+
     def clear_dtcs(self, group: int = 0xFFFFFF) -> None:
         """Clear the trouble codes (every group: 0xFFFFFF)."""
         self.request(bytes([CLEAR_DTC]) + group.to_bytes(3, "big"))
+
+    def read_memory(self, address: int, length: int, chunk: int = 0x400,
+                    progress: Callable[[int, int], None] | None = None) -> bytes:  # fmt: skip
+        """Read memory by address (service 0x23), in pieces of *chunk* bytes: what a bootloader may allow in the
+        extended or programming session, to back up the software before it is overwritten."""
+        out = bytearray()
+        while len(out) < length:
+            n = min(chunk, length - len(out))
+            a = self.request(bytes([READ_MEMORY, 0x44]) + (address + len(out)).to_bytes(4, "big")
+                             + n.to_bytes(4, "big"))  # fmt: skip
+            piece = a[1:]
+            if len(piece) != n:
+                raise UdsError(f"read memory at 0x{address + len(out):X}: {len(piece)} bytes instead of {n}")
+            out += piece
+            if progress is not None:
+                progress(len(out), length)
+        return bytes(out)
 
     def routine(self, rid: int, control: int = 0x01, data: bytes = b"") -> bytes:
         """Start (1), stop (2) or ask the result of (3) a routine; its answer data."""
@@ -436,6 +477,13 @@ class UdsServer:
                 raise _NegativeResponseError(0x31)
             self._need_extended(secure=True)
             return bytes([0x71, req[1]]) + req[2:4] + self.routines[rid](bytes(req[4:]))
+        if sid == READ_MEMORY and self.flash_memory is not None:
+            if self.session == DEFAULT:
+                raise _NegativeResponseError(0x7F)
+            if self.seed_key is not None and not self.unlocked:
+                raise _NegativeResponseError(0x33)
+            address, length = self._range(req[1:])
+            return bytes([0x63]) + self.flash_memory.read(address, length)
         if sid in (REQUEST_DOWNLOAD, TRANSFER_DATA, TRANSFER_EXIT) and self.flash_memory is not None:
             return self._download_service(sid, req)
         raise _NegativeResponseError(0x11)
@@ -548,6 +596,22 @@ class UdsServer:
 
     def _read_dtc(self, req: bytes) -> bytes:
         sub = req[1]
+        if sub == 0x04:  # the snapshot record of one code: the freeze frame of the OBD part
+            raw = int.from_bytes(req[2:5], "big")
+            status = next((st for r, st in self._codes() if r == raw), None)
+            if status is None:
+                raise _NegativeResponseError(0x31)
+            from nervus.obd import PIDS
+
+            body = bytearray()
+            n = 0
+            for name in ("rpm", "speed", "coolant_temp", "engine_load"):
+                if self.ecu is not None and name in self.ecu.values:
+                    spec = PIDS[name]
+                    value = self.ecu.freeze.get(name, self.ecu.values[name])
+                    body += bytes([0xF4, spec.pid]) + spec.encode(value)
+                    n += 1
+            return bytes([0x59, 0x04]) + req[2:5] + bytes([status, 0x01, n]) + bytes(body)
         if sub not in (0x01, 0x02, 0x0A):
             raise _NegativeResponseError(0x12)
         mask = req[2] if sub != 0x0A else 0xFF
@@ -556,6 +620,27 @@ class UdsServer:
         if sub == 0x01:  # the number of codes
             return bytes([0x59, 0x01, available, 0x01]) + len(found).to_bytes(2, "big")
         return bytes([0x59, sub, available]) + b"".join(raw.to_bytes(3, "big") + bytes([st]) for raw, st in found)
+
+
+def _did_length(did: int) -> int | None:
+    """The data length of an OBD-II identifier (0xF4xx: the PID's bytes), None for others."""
+    from nervus.obd import BY_NUMBER
+
+    if 0xF400 <= did <= 0xF4FF and (did & 0xFF) in BY_NUMBER:
+        return BY_NUMBER[did & 0xFF].n_bytes
+    return None
+
+
+def snapshot_values(values: dict[int, bytes]) -> dict[str, tuple[float, str]]:
+    """The OBD-II values of a snapshot record, decoded: {"rpm": (2100.0, "rpm"), ...}."""
+    from nervus.obd import BY_NUMBER
+
+    out = {}
+    for did, data in values.items():
+        spec = BY_NUMBER.get(did & 0xFF) if 0xF400 <= did <= 0xF4FF else None
+        if spec is not None and len(data) >= spec.n_bytes:
+            out[spec.name] = (float(spec.decode(data[: spec.n_bytes])), spec.unit)
+    return out
 
 
 class _NegativeResponseError(Exception):
@@ -637,6 +722,8 @@ def _main(argv: Sequence[str] | None = None) -> int:
     fl.add_argument("image", help="the memory image (.hex, .s19, ...)")
     fl.add_argument("--key", help="a Python file defining key(seed) -> bytes, for security access")
     fl.add_argument("--level", type=lambda s: int(s, 0), default=0x11, help="security access level (default 0x11)")
+    fl.add_argument("--history", default=str(Path.home() / "Documents" / "Nervus" / "flash"),
+                    help="where the backups, images and the log of flashes are kept")  # fmt: skip
     sm = sub.add_parser("simulate", help="answer UDS on the bus as a simulated ECU (until Ctrl+C)")
     sm.add_argument("--vin", default="NERVUS0SIMULATED0")
     args = ap.parse_args(argv)
@@ -696,8 +783,15 @@ def _main(argv: Sequence[str] | None = None) -> int:
             def show(done: int, total: int) -> None:
                 print(f"\r{100 * done / total:5.1f} % of {total} bytes", end="", flush=True)
 
-            written = ecu.flash(image, key, args.level, show)
-            print("\nprogrammed: " + ", ".join(f"0x{a:X} ({n} bytes)" for a, n in written))
+            from nervus.flashing import FlashHistory, flash_safely
+
+            history = FlashHistory(args.history)
+            result = flash_safely(ecu, image, history, key, args.level, show, name=Path(args.image).stem)
+            print(f"\n{result.message}")
+            if result.backup is not None:
+                print(f"the software from before: {result.backup}")
+            if not result.ok:
+                return 1
         else:
             for text in args.dids:
                 did = _parse_did(text)

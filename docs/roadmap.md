@@ -326,13 +326,13 @@ images; and a simulated ECU.
 **Should change**
 
 - **Back to a known software** when a flash fails (planned): keep the old image, check it, and offer to flash it
-  back. (P1)
+  back. (P1) *Done.*
 - **A confirmation before flashing** that shows the software in the ECU, the new one and their versions, and a
-  log of every flash. (P1)
+  log of every flash. (P1) *Done.*
 
 **Missing**
 
-- **KWP2000 and freeze frames (snapshot records)** (planned). (P1)
+- **KWP2000 and freeze frames (snapshot records)** (planned). (P1) *Done (KWP2000 on CAN; the K-line through an adapter is open).*
 - **ODX and PDX descriptions:** the services, data identifiers and trouble codes of an ECU, read from its ODX
   file, so values and codes are shown by name (ODIS, Monaco, CANape, DTS). (P2)
 - **DoIP:** UDS over Ethernet, as newer cars need (ODIS, ISTA, CANape). (P2)
@@ -380,10 +380,10 @@ images; and a simulated ECU.
   merge, saved from and loaded into the ECU ([Data sets](calibration.md#data-sets)); *open:* the history.
 - **Flashing** over UDS (ISO 14229) through the ECU's bootloader: program, verify, checksums, and back to a known
   software if something goes wrong. *Done:* [flashing](uds.md#flashing) HEX and S-record images from Python, the command line
-  and the Diagnostics window; *open:* going back to a known software.
+  and the Diagnostics window, with a backup flashed back if programming fails and a log of every flash.
 - **Diagnostics** over UDS and KWP2000: read and clear trouble codes with their freeze frames, read data by identifier,
   run routines. *Done:* [UDS on CAN](uds.md) from Python, the command line and the Diagnostics window,
-  with a simulated ECU; *open:* KWP2000, freeze frames.
+  with a simulated ECU; KWP2000 and snapshot records (freeze frames).
 
 ## 0.9: release candidate
 

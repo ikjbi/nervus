@@ -37,7 +37,16 @@ and for every segment of the image erase (routine FF00), RequestDownload, Transf
 ECU allows, RequestTransferExit and a check of the memory (routine 0202, CRC-32); then the dependency check
 (routine FF01) and a reset. The image is an Intel HEX or S-record file ([Data sets](calibration.md#data-sets)).
 
-In the window: **Flash ▸ Image…**, the security level, **Flash…**; it asks first and shows the progress.
+In the window: **Flash ▸ Image…**, the security level, **Flash…**. Before anything is written it shows what is
+in the ECU now (its part number, software number and version) and what will be (the segments and their CRC-32),
+and asks.
+
+**A way back.** Before erasing, Nervus reads the memory that is about to be overwritten, if the bootloader allows
+it (*read memory by address*, service 0x23, in the programming session), and keeps it as a HEX file. If the
+programming fails (the link drops, the ECU refuses a block), that backup is flashed back at once. Every flash is
+logged with the ECU, the image, its CRC and the software before and after, in `Documents/Nervus/flash` (the
+command line: `--history`); **The last software that worked…** flashes the image of the last flash of this ECU
+that worked, for when the bootloader does not allow reading.
 
 ![The tuned calibration of examples/data_sets.py flashed into the simulated ECU](images/uds-flash.png)
 
@@ -58,6 +67,9 @@ ecu.flash(
 python -m nervus.uds --interface pcan --channel PCAN_USBBUS1 flash ecu_tuned.s19 --key key.py
 ```
 
+`nervus.flashing.flash_safely(ecu, image, FlashHistory(folder), seed_key=…)` does the same with the backup, the
+way back and the log.
+
 The simulated ECU has a bootloader too (flash memory at 0x8000–0x17FFF and 0x80000–0x80FFF), so the whole way
 from a tuned data set to the ECU can be tried without hardware: `examples/data_sets.py` writes the tuned
 calibration into `examples/data/ecu_tuned.s19`; flash it in the window. Every refusal of the ECU (a wrong key,
@@ -66,6 +78,23 @@ memory that is not flash, a failed check) stops the programming with the ECU's r
 !!! warning "A wrong image can make an ECU unusable"
     Flash only images made for that ECU, on a bench, with a stable power supply. A real bootloader checks the
     software before it starts it, but recovering a failed flash may need the supplier's tools.
+
+## Snapshots (freeze frames)
+
+An ECU stores a **snapshot** with a trouble code: the values when the code was set. Select a code and press
+**Snapshot**: Nervus reads its snapshot records (ReadDTCInformation 0x04) and shows the OBD-II values in them
+(engine speed, vehicle speed, coolant temperature, load). Other identifiers in a snapshot are the maker's; their
+lengths are in the ECU's ODX description. In Python: `ecu.snapshot(dtc)` and `nervus.uds.snapshot_values()`.
+
+## KWP2000
+
+ECUs from before UDS (roughly 1998 to 2010) speak **KWP2000** (ISO 14230), on CAN or the K-line. Choose
+**KWP2000** next to the source: the trouble codes (ReadDiagnosticTroubleCodesByStatus, with *present now*,
+*stored*, *intermittent* and the warning lamp), clearing them (in an extended session), the identification
+(ReadEcuIdentification: `F190` reads `1A 90`, the VIN, as UDS took those numbers over) and local identifiers
+(`01` … `FF`, ReadDataByLocalIdentifier `21`) work as with UDS. The sessions differ between makers (`81` default,
+`85` programming, `92` extended in many). Flashing over KWP2000 is maker-specific and not offered. In Python:
+`nervus.kwp.KwpClient`, with the same methods as the UDS client.
 
 ## From the command line
 

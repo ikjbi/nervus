@@ -51,6 +51,11 @@ All notable changes to this project are documented here. The format follows
 - OBD recorder: **slow values less often** (temperatures, fuel level, voltage every tenth sweep), how often each
   value was read, every drive **written to a CSV file as it records**, and the link **opened again** by itself
   when it drops during a drive (`record(..., every=, stream=, reconnect=)`).
+- **Flashing with a way back**: before flashing, the ECU's identification is shown and the memory about to be
+  overwritten is backed up (read memory by address); a failed flash puts it back; every flash is logged, and
+  *The last software that worked…* flashes it again (`nervus.flashing`, also from the command line).
+- **Snapshots** (freeze frames) of UDS trouble codes, and **KWP2000** (ISO 14230) diagnostics: codes,
+  identification, local identifiers, sessions (`nervus.kwp`), with a simulated KWP2000 ECU.
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

@@ -37,6 +37,38 @@ def test_codes_data_and_flashing(window, tmp_path, qtbot) -> None:  # type: igno
     assert w.flash(confirm=False, wait=True)
     qtbot.waitUntil(lambda: w.progress.value() == 100, timeout=5000)
     assert w.server.flash_memory.read(0x8000, 1024) == bytes(range(256)) * 4
-    assert "programmed 0x8000 (1024 bytes)" in w.log.item(w.log.count() - 1).text()
+    assert w.last_result.ok and "flashed" in w.log.item(w.log.count() - 1).text()
+    assert w.last_result.backup is not None and w.last_result.backup.exists()  # the software from before
+    # again with another image; then back to the last one that worked (from the history)
+    MemoryImage([(0x8000, b"v2!!" * 256)]).save(tmp_path / "v2.hex")
+    w.image_path.setText(str(tmp_path / "v2.hex"))
+    assert w.flash(confirm=False, wait=True)
+    qtbot.waitUntil(lambda: w.server.flash_memory.read(0x8000, 4) == b"v2!!", timeout=5000)
+    assert w.flash_last_good(confirm=False, wait=True)
+    qtbot.waitUntil(lambda: w.flash_button.isEnabled(), timeout=5000)
+    assert w.server.flash_memory.read(0x8000, 4) == b"v2!!"  # v2 was the last that worked
     w.close()
     assert w.client is None
+
+
+def test_snapshot_and_kwp2000(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus import load, simulate
+    from nervus.gui.views.uds_dialog import KWP, SIMULATED
+
+    simulate(load(EXAMPLES / "obd_ecu.nervus"))  # P0302 in the simulated ECU "ecu"
+    w = window.show_uds()
+    w.source.setCurrentText(SIMULATED)
+    w.seed_key = key
+    assert w.connect_ecu()
+    codes = w.read_codes()
+    row = next(k for k, c in enumerate(codes) if c.code.startswith("P0302"))
+    values = w.read_snapshot(row)
+    assert values is not None and "rpm" in values and "Snapshot of P0302" in w.status.text()
+    w.disconnect_ecu()
+    w.protocol.setCurrentText(KWP)
+    assert w.connect_ecu()
+    codes = w.read_codes()
+    assert any(c.code == "P0302" for c in codes) and "Cylinder 2 misfire" in w.codes.item(0, 2).text()
+    assert w.read_identification() >= 1  # the VIN (1A 90) and the part number (1A 87)
+    assert w.read_snapshot(0) is None  # snapshots are read over UDS
+    w.close()
