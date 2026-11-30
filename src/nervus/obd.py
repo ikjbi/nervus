@@ -279,6 +279,25 @@ def parse_vin(text: str) -> str | None:
     return vin_from_bytes(b"".join(data for _n, data in parts))
 
 
+def _multi_values(text: str, pids: Sequence[Pid]) -> dict[str, float]:
+    """The values in a reply to a request of several PIDs: ``41 0C 1A F8 0D 32 05 7B`` (also as a multi-frame
+    message). Each PID is followed by its data bytes; the first answer of a PID wins (other ECUs may answer
+    too)."""
+    by_pid = {p.pid: p for p in pids}
+    out: dict[str, float] = {}
+    for r in _responses(text):
+        if not r or r[0] != 0x41:
+            continue
+        k = 1
+        while k < len(r):
+            spec = by_pid.get(r[k])
+            if spec is None or k + 1 + spec.n_bytes > len(r):
+                break  # a PID that was not asked for: its length is unknown
+            out.setdefault(spec.name, float(spec.decode(r[k + 1 : k + 1 + spec.n_bytes])))
+            k += 1 + spec.n_bytes
+    return out
+
+
 class Transport(Protocol):
     def write(self, data: bytes) -> object: ...
 
@@ -315,6 +334,8 @@ class Elm327:
         self.t = transport
         self.supported: set[int] = set()
         self._behind = False
+        self._multi: bool | None = None
+        """Whether the car answers several PIDs in one request (None: not tried yet)."""
 
     def command(self, cmd: str, expect: str | None = None, patience: int = 0) -> str:
         """Send one command and return its reply. *expect* is the start of the right reply (``410C`` for
@@ -363,6 +384,28 @@ class Elm327:
         if data is None or len(data) < pid.n_bytes:
             return None
         return float(pid.decode(data[: pid.n_bytes]))
+
+    MULTI = 6
+    """PIDs per request in :meth:`read_many` (what CAN cars answer at most)."""
+
+    def read_many(self, pids: Sequence[Pid]) -> dict[str, float | None]:
+        """Several PIDs, up to six per request: CAN cars (ISO 15765-4) answer ``010C0D05`` with every value in one
+        reply, so a sweep over many values is several times faster than one request per value. If the car does not
+        answer such requests (older protocols answer only the first PID), every later call asks one PID at a time.
+        """
+        out: dict[str, float | None] = {}
+        if self._multi is False or len(pids) == 1:
+            return {p.name: self.read(p) for p in pids}
+        for k in range(0, len(pids), self.MULTI):
+            group = list(pids[k : k + self.MULTI])
+            found = _multi_values(self.command("01" + "".join(f"{p.pid:02X}" for p in group), "41"), group)
+            if self._multi is None:  # the first time: does the car answer every PID in one reply?
+                self._multi = len(found) == len(group) or (len(found) > 1)
+                if not self._multi:
+                    return {p.name: self.read(p) for p in pids}
+            for p in group:
+                out[p.name] = found.get(p.name)
+        return out
 
     def trouble_codes(self, kind: str = "stored") -> list[str]:
         """Diagnostic trouble codes: ``stored`` (mode 03, these light the MIL), ``pending`` (07, seen once but
@@ -429,10 +472,9 @@ def record(
             now = clock() - t0
             if (duration > 0 and now > duration) or (should_stop is not None and should_stop()):
                 break
-            values = {}
-            for p in chosen:
-                v = elm.read(p)
-                values[p.name] = np.nan if v is None else v
+            many = getattr(elm, "read_many", None)
+            read = many(chosen) if callable(many) else {p.name: elm.read(p) for p in chosen}
+            values = {p.name: (np.nan if read.get(p.name) is None else float(read[p.name])) for p in chosen}  # type: ignore[arg-type]
             times.append(now)
             rows.append([values[p.name] for p in chosen])
             if on_sample is not None:

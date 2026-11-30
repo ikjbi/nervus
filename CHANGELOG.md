@@ -55,6 +55,8 @@ All notable changes to this project are documented here. The format follows
   logged; the Data Inspector reads logs this way, so gaps are shown as gaps.
 
 ### Changed
+- OBD-II recording asks CAN cars for up to six PIDs per request (the way scanner apps do): a sweep over many
+  values is several times faster; older cars are asked one PID at a time. The simulated ECU answers such requests.
 - The Data Inspector draws large logs much faster: an hour of 80 values at 16 Hz plots in about a second (it
   could take minutes), and loading a wide CSV is about a third faster. The plots are reused rather than built
   again on every change.

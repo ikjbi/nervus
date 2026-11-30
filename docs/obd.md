@@ -81,6 +81,11 @@ the car does not report are greyed out. Tick the PIDs, set a duration (or record
 interval, and press **Record**. Each PID gets its own plot while it records. Afterwards, **Save…** writes a
 `.nervres` or `.csv` file and **Open in Data Inspector** adds the drive as a run, to compare with a simulation.
 
+**How fast?** Each answer takes the adapter and the car some tens of milliseconds. Cars with CAN (most cars since
+2008) answer up to six PIDs in one request, and Nervus asks them that way, so a sweep over six values takes about
+as long as one value; older cars (K-line) are asked one PID at a time. If the drive goes away during a recording
+(the engine is switched off before **Stop**), what was recorded is kept.
+
 ![Recording from the simulated engine ECU of examples/obd_ecu.py](images/obd-record.png)
 
 ## Logs from scanner apps and CAN loggers

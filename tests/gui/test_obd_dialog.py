@@ -83,11 +83,12 @@ def test_a_failed_connect_closes_the_link_and_a_dropped_link_keeps_the_drive(win
 
         n = 0
 
-        def read(self, pid):  # type: ignore[no-untyped-def]
-            self.n += 1
-            if self.n > 9:
-                raise OSError("Connection reset by peer")
-            return super().read(pid)
+        def command(self, cmd, expect=None, patience=0):  # type: ignore[no-untyped-def]
+            if cmd.startswith("01") and len(cmd) > 4:  # a sweep: the link goes away after a few
+                self.n += 1
+                if self.n > 4:
+                    raise OSError("Connection reset by peer")
+            return super().command(cmd, expect, patience)
 
         def close(self) -> None:
             closed.append("dropping")

@@ -107,6 +107,13 @@ class SimulatedEcu:
                 a = (0x80 if mil else 0) | min(len(confirmed), 0x7F)
                 b = 0x07 | (0x40 if incomplete else 0)  # misfire, fuel system, components; components complete?
                 return bytes([0x41, 0x01, a, b, 0x00, 0x00])
+            if len(req) > 2:  # several PIDs in one request (CAN): the supported ones, each with its data
+                out = bytearray([0x41])
+                for q in req[1:7]:
+                    spec = BY_NUMBER.get(q)
+                    if spec is not None and spec.name in self.values:
+                        out += bytes([q]) + spec.encode(self.values[spec.name])
+                return bytes(out) if len(out) > 1 else None
             spec = BY_NUMBER.get(pid)
             if spec is None or spec.name not in self.values:
                 return None

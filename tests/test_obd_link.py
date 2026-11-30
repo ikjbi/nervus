@@ -6,6 +6,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
 import pytest
 
 from nervus.obd import PIDS, Elm327, RecordingInterruptedError, _main, record
@@ -282,3 +283,45 @@ def test_a_slow_protocol_search_is_waited_for(car: SimulatedEcu) -> None:
     elm = Elm327(Searching())
     assert PIDS["rpm"].pid in elm.initialize()
     assert elm.read(PIDS["rpm"]) == 1500.0
+
+
+def test_several_pids_per_request(car: SimulatedEcu) -> None:
+    car.update({"speed": 40, "engine_load": 30, "throttle": 20, "intake_temp": 25, "maf": 12.5, "map": 50})
+    elm = Elm327(car)
+    elm.initialize()
+    names = ["rpm", "speed", "coolant_temp", "engine_load", "throttle", "intake_temp", "maf", "map"]
+    before = len(car.log)
+    values = elm.read_many([PIDS[n] for n in names])
+    assert len(car.log) - before == 2  # 8 values: 6 + 2, in two requests (one is a multi-frame answer)
+    assert values["rpm"] == 1500.0 and values["coolant_temp"] == 85.0 and values["map"] == 50.0
+    assert values["maf"] == pytest.approx(12.5)
+    res = record(elm, ["rpm", "speed", "coolant_temp"], duration=0, should_stop=lambda: len(car.log) > before + 6)
+    assert np.all(res["rpm"] == 1500.0) and len(res.t) >= 3
+
+
+def test_older_cars_get_one_pid_per_request(car: SimulatedEcu) -> None:
+    """A K-line car answers only the first PID of a request for several: Nervus then asks one at a time."""
+
+    class OnlyFirst:
+        def __init__(self) -> None:
+            self.reply = b""
+            self.requests: list[str] = []
+
+        def write(self, data: bytes) -> int:
+            cmd = data.decode().strip()
+            self.requests.append(cmd)
+            if len(cmd) > 4 and cmd.startswith("01"):
+                cmd = cmd[:4]  # only the first PID is answered
+            self.reply = (car.elm327(cmd) + "\r\r>").encode()
+            return len(data)
+
+        def read_until(self, expected: bytes) -> bytes:
+            return self.reply
+
+    link = OnlyFirst()
+    elm = Elm327(link)
+    elm.initialize()
+    pids = [PIDS["rpm"], PIDS["speed"], PIDS["coolant_temp"]]
+    assert elm.read_many(pids) == {"rpm": 1500.0, "speed": 40.0, "coolant_temp": 85.0}
+    n = len(link.requests)
+    assert elm.read_many(pids)["speed"] == 40.0 and len(link.requests) - n == 3  # one by one from now on
