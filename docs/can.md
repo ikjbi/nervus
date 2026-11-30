@@ -182,6 +182,13 @@ bench or with the vehicle standing still, never while driving.
 In Python, `nervus.can_monitor.BusMonitor` keeps the same statistics from frames you give it (for example from
 `can.Bus.recv()` or a log), and `replay(bus, "drive.blf", stop_event)` sends a log.
 
+### Checking an interface
+
+`uv run python -m nervus.hwcheck can --interface pcan --channel PCAN_USBBUS1 --bitrate 500000` listens for
+5 s (it sends nothing) and reports the frames, the identifiers, the fastest messages, the bus load and the error
+frames, with a report file to keep or to send. No frames usually means the wrong bitrate, a bus that is asleep
+(ignition off) or the wiring (CAN H, CAN L and ground).
+
 ## Pack and unpack in Python
 
 ```python

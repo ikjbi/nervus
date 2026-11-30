@@ -67,3 +67,15 @@ WiFi all work (see [Connecting the adapter](obd.md#connecting-the-adapter)). To 
 CAN adapter with an **OBD-II to DB9 cable** (cars) or a **J1939 9-pin Deutsch cable** (trucks) works; check which
 pins the adapter uses for CAN-H and CAN-L before you buy the cable. Nervus only *reads* from a vehicle (see
 [Safety and the law](roadmap.md#safety-and-the-law)).
+
+## Tell us what works
+
+Nervus is tested against simulated cars, ECUs and buses; real adapters, interfaces and boards differ. If you try
+one, run the hardware check and send the report it writes (an issue on GitHub is fine):
+
+```bash
+uv run python -m nervus.hwcheck obd --ble vLinker
+uv run python -m nervus.hwcheck can --interface socketcan --channel can0 --bitrate 500000
+```
+
+The reports leave out the VIN and the trouble codes. What has been tried is listed here as reports come in.

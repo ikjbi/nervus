@@ -49,6 +49,21 @@ uv run python -m nervus.obd record --wifi 192.168.0.10:35000 --pids rpm,speed --
 The standalone Nervus applications include everything needed. From a source checkout, install it with
 `uv sync --extra obd` (pyserial for serial ports, bleak for Bluetooth LE).
 
+## Checking an adapter
+
+Before a drive, check the adapter with the car (ignition on):
+
+```bash
+uv run python -m nervus.hwcheck obd --ble vLinker          # or --port /dev/cu.OBDII, or --wifi
+uv run python -m nervus.hwcheck obd --port COM5 --custom my_car.nervpid
+```
+
+It connects, asks the adapter what it is and the car which PIDs it reports, measures how fast one PID and a sweep
+over all of them are answered (and whether the car takes several PIDs per request), counts the trouble codes,
+reads the VIN, and tries your manufacturer PIDs. Every step says whether it worked; a report
+(`hwcheck-<date>.md`) is written next to you. It leaves out the VIN and the codes themselves, so it can be sent
+with a bug report as it is. Only read requests are sent.
+
 ## Reading from the command line
 
 ```bash

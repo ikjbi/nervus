@@ -36,6 +36,9 @@ All notable changes to this project are documented here. The format follows
   bytes highlighted), count and cycle time; a trace; DBC signals decoded, plotted and on a dashboard; frames sent
   once or periodically (also from DBC messages); a log replayed onto the bus; recording to BLF, ASC, candump, CSV
   or MF4; ID filters, bus load and error frames. *Listen only* until you untick it (`nervus.can_monitor`).
+- **Hardware check**: `python -m nervus.hwcheck obd …` checks an OBD-II adapter in a car step by step (the
+  adapter, the protocol, which PIDs, how fast, several PIDs per request, codes, VIN, manufacturer PIDs) and
+  `… can …` listens to a CAN bus; each writes a report without the VIN or the codes, to send with a bug report.
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and
