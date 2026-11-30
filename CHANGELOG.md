@@ -24,6 +24,9 @@ All notable changes to this project are documented here. The format follows
   2nd, 5th, 10th or 100th; `XcpMaster.start_daq_lists()` sets up one DAQ list per rate. Experiments keep the rates.
 - Scripting the Calibration window from the console: `calibration().read(name)`, `.write(name, value, row,
   column)`, `.value(measurement)`.
+- **Allow writes** in the Calibration window: off when connecting to a real ECU (on for a model's virtual ECU),
+  for edits and data sets alike; a step of more than a quarter of the allowed range is asked about first
+  (`write(..., force=True)` in scripts).
 
 ### Fixed
 - Units made only of signs (`%`, `°`) shared one COMPU_METHOD name in generated A2L files, so one of them got the

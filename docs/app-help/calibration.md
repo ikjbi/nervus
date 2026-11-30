@@ -68,9 +68,17 @@ table that uses the same breakpoint variable (`rpm_axis` below the advance, knoc
 INCA, CANape and the Calibration window show them as curves and maps with their axes, and a DCM data set has
 them as KENNLINIE / KENNFELD with their STUETZSTELLENVERTEILUNG.
 
+**Allow writes** must be ticked before anything is written. It is off when you connect to a real ECU, so
+looking at the calibration never changes it by accident, and on for the virtual ECU of a model. Changing a
+calibration changes how the engine or the vehicle behaves: write only on a bench, or in a test vehicle standing
+still or on a closed track, never in traffic.
+
 Edit a cell and press Enter: Nervus checks the value against the limits in the A2L file, converts it to the
 ECU's raw value (with the conversion method of the A2L file), writes only the bytes that change, and reads the
 characteristic back. Every write is listed in the **write log** with the old and the new value.
+
+A step of more than a quarter of the allowed range (from 2 to 8 of 0 … 10, say) is asked about before it is
+written, as a typo (`80` for `8.0`) usually is. A refused write is listed in the write log too.
 
 **Working page / Reference page.** ECUs keep two copies of their calibration: the **working page** in RAM,
 which you change, and the **reference page** with the original, safe values. Switching to the reference page

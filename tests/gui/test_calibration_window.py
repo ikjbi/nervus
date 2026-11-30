@@ -183,3 +183,34 @@ def test_save_and_open_an_experiment_and_script_the_ecu(window, qtbot, tmp_path,
     with pytest.raises(RuntimeError, match="not connected"):
         cal.disconnect_ecu()
         cal.read("ECU_P.Kp")
+
+
+def test_writes_are_locked_and_large_steps_asked_about(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtWidgets import QMessageBox
+
+    from nervus import load
+
+    window.diagram_model.set_diagram(load(Path(__file__).parents[2] / "examples" / "throttle_ecu.nervus"))
+    cal = window.show_calibration()
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu() and cal.allow_writes.isChecked()  # the virtual ECU of a model: writable
+    cal.allow_writes.setChecked(False)  # as for a real ECU
+    with pytest.raises(PermissionError, match="Writes are off"):
+        cal.write("ECU_P.Kp", 2.0)
+    assert cal.read("ECU_P.Kp") == 1.5 and "refused" in cal.log[-1]
+    cal.save_data_set(str(tmp_path / "now.dcm"))
+    assert cal.load_data_set(str(tmp_path / "now.dcm"), confirm=False) is None
+    cal.allow_writes.setChecked(True)
+    kp = cal.a2l.characteristics["ECU_P.Kp"]
+    kp.lower, kp.upper = 0.0, 10.0  # limits as a real A2L file has them
+    cal.write("ECU_P.Kp", 3.0)  # a step of 15 % of the range: written
+    with pytest.raises(PermissionError, match="step of 55%"):
+        cal.write("ECU_P.Kp", 8.5)
+    asked = []
+    monkeypatch.setattr("nervus.gui.views.calibration.QMessageBox.question",
+                        lambda *a: asked.append(a[2]) or QMessageBox.StandardButton.No)  # fmt: skip
+    assert not cal.write_value("ECU_P.Kp", 0, 0, 8.5) and asked and cal.read("ECU_P.Kp") == 3.0
+    cal.write("ECU_P.Kp", 8.5, force=True)
+    assert cal.read("ECU_P.Kp") == 8.5
+    cal.disconnect_ecu()

@@ -12,6 +12,7 @@ import pyqtgraph as pg
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFileDialog,
@@ -45,6 +46,8 @@ from nervus.triggers import Trigger, TriggerGate
 TARGETS = ("Virtual ECU of this model", "XCP on UDP", "XCP on TCP", "XCP on CAN")
 WINDOW = 10.0
 """Seconds of measurement shown in the plot."""
+MAX_STEP = 0.25
+"""A write that changes a value by more than this part of its allowed range is asked about first."""
 RATES = (1, 2, 5, 10, 100)
 """Every how many task cycles a measurement can be sent (DAQ prescalers)."""
 DATA_SET_FILTER = "Data sets (*.dcm *.cdfx *.cdf);;DCM (DAMOS) (*.dcm);;CDF 2.0 (*.cdfx *.cdf)"
@@ -109,6 +112,12 @@ class CalibrationWindow(QWidget):
         self.page.addItems(["Working page", "Reference page"])
         self.page.setEnabled(False)
         self.page.setToolTip("The reference page holds the safe calibration; switch to it in one click")
+        self.allow_writes = QCheckBox("Allow writes")
+        self.allow_writes.setToolTip(
+            "Writing changes the ECU's behaviour: allow it only on a bench or in a test vehicle standing still. "
+            "Off when connecting to a real ECU; on for the virtual ECU of a model."
+        )
+        self.allow_writes.setEnabled(False)
         self.record_btn = QPushButton("● Record")
         self.record_btn.setCheckable(True)
         self.record_btn.setEnabled(False)
@@ -136,6 +145,7 @@ class CalibrationWindow(QWidget):
         row2.addWidget(key_btn)
         row2.addWidget(self.connect_btn)
         row2.addWidget(self.page)
+        row2.addWidget(self.allow_writes)
         row2.addWidget(self.record_btn)
         row2.addWidget(self.save_set_btn)
         row2.addWidget(self.load_set_btn)
@@ -384,8 +394,9 @@ class CalibrationWindow(QWidget):
             QMessageBox.warning(self, "Connect", f"Could not connect:\n{exc}")
             return False
         self.connect_btn.setText("Disconnect")
-        for w in (self.page, self.record_btn, self.save_set_btn, self.load_set_btn):
+        for w in (self.page, self.record_btn, self.save_set_btn, self.load_set_btn, self.allow_writes):
             w.setEnabled(True)
+        self.allow_writes.setChecked(self.vecu is not None)  # a real ECU: read only until allowed
         self.status.setText(f"Connected: MAX_CTO {info['max_cto']}, MAX_DTO {info['max_dto']}"
                             + (f"; virtual ECU, base period {self.vecu.period * 1000:g} ms" if self.vecu else ""))  # fmt: skip
         self.t0 = time.monotonic()
@@ -747,9 +758,12 @@ class CalibrationWindow(QWidget):
         values = c.decode(self.master.upload(c.address, c.size(self.a2l)), self.a2l, com)["values"]
         return values[0] if c.type == "VALUE" and len(values) == 1 else values
 
-    def write(self, name: str, value: float, row: int = 0, column: int = 0) -> None:
-        """Write one value of a characteristic (checked against its limits), as editing its cell does."""
-        self.write_value(name, row, column, value)
+    def write(self, name: str, value: float, row: int = 0, column: int = 0, force: bool = False) -> None:
+        """Write one value of a characteristic (checked against its limits), as editing its cell does. Raises
+        ``PermissionError`` when writes are off or the step is large (more than a quarter of the allowed range)
+        and *force* is not set."""
+        if not self.write_value(name, row, column, value, force=force or False):
+            raise PermissionError(self.status.text() or f"{name} was not written")
 
     def value(self, measurement: str) -> float | None:
         """The latest measured value of a ticked measurement (None before the first)."""
@@ -875,22 +889,30 @@ class CalibrationWindow(QWidget):
             return
         self.write_value(c.name, item.row(), item.column(), value)
 
-    def write_value(self, name: str, row: int, column: int, value: float) -> None:
-        """Write one value of a characteristic (row and column of the editor) to the ECU, and log it."""
+    def write_value(self, name: str, row: int, column: int, value: float, force: bool | None = None) -> bool:
+        """Write one value of a characteristic (row and column of the editor) to the ECU, and log it. Only when
+        *Allow writes* is on; a step of more than a quarter of the A2L range is written only after asking (or with
+        *force* True; False refuses it without asking). Returns whether it was written."""
         assert self.a2l is not None
         c = self.a2l.characteristics[name]
+        if not self.allow_writes.isChecked():
+            self._refuse("Writes are off: tick Allow writes (only on a bench or a test vehicle standing still).")
+            return False
         if not self.a2l.writable(c.address, c.size(self.a2l)):
             QMessageBox.warning(self, "Calibration", f"{name} is not in a calibration memory segment; not written.")
-            return
+            return False
         com = {ax.reference: self._axis(ax.reference) for ax in c.axes if ax.attribute == "COM_AXIS"}
         raw = self.master.upload(c.address, c.size(self.a2l))
         values = c.decode(raw, self.a2l, com)["values"]
+        old = values[row][column] if c.type == "MAP" else values[column]
+        if not self._plausible(c, old, value, force):
+            self.show_characteristic(name)
+            return False
         if c.type == "MAP":
-            old = values[row][column]
             values[row][column] = value
         else:
-            old = values[column]
             values[column] = value
+        written = False
         try:
             new = c.encode(values, self.a2l, raw)
             changed = [k for k in range(len(raw)) if raw[k] != new[k]]
@@ -901,7 +923,25 @@ class CalibrationWindow(QWidget):
         else:
             where = f"[{row}][{column}]" if c.type == "MAP" else f"[{column}]" if c.type != "VALUE" else ""
             self._log(f"{name}{where}: {old:.6g} → {value:.6g}")
+            written = True
         self.show_characteristic(name)
+        return written
+
+    def _plausible(self, c: Characteristic, old: float, new: float, force: bool | None) -> bool:
+        """Whether to write a step from *old* to *new*: a quarter of the allowed range or less, or confirmed."""
+        span = c.upper - c.lower
+        if not (0 < span < 1e11) or abs(new - old) <= MAX_STEP * span or force:
+            return True
+        text = (f"{c.name}: {old:.6g} → {new:.6g} is a step of {abs(new - old) / span:.0%} of its allowed range "
+                f"({c.lower:g} … {c.upper:g}).")  # fmt: skip
+        if force is False:
+            self._refuse(text + " Not written (force=True writes it).")
+            return False
+        return QMessageBox.question(self, "Calibration", text + "\n\nWrite it?") == QMessageBox.StandardButton.Yes
+
+    def _refuse(self, text: str) -> None:
+        self.status.setText(text)
+        self._log(f"refused: {text}")
 
     # data sets ------------------------------------------------------------------------------------------------
 
@@ -926,6 +966,9 @@ class CalibrationWindow(QWidget):
         from nervus.datasets import apply, compare, read_data_file
 
         assert self.a2l is not None
+        if not self.allow_writes.isChecked():
+            self._refuse("Writes are off: tick Allow writes to load a data set into the ECU.")
+            return None
         wanted = read_data_file(path)
         now = self.data_set()
         diffs = [d for d in compare(now, wanted, 1e-9) if d.what in ("values", "text", "axes")]

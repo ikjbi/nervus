@@ -416,7 +416,8 @@ and a command-line XCP tool, A2L export, MDF4 files, CAN with DBC files and OBD-
       the Calibration window from the console (`calibration().read/write/value`)
 - [x] A virtual ECU (the generated code with an XCP slave on its memory) to try the tool without hardware
 - [ ] Existing open-source pieces to evaluate: pyxcp, asammdf, python-can, cantools, canmatrix, udsoncan, pya2l
-- [ ] Safety: write-protection, plausibility limits for calibration values, and only on a bench or a test vehicle
+- [x] Safety: writes off until allowed for a real ECU, A2L limits, large steps asked about, the reference page
+      write protected; the docs say bench or test vehicle only
 
 ## Safety note
 

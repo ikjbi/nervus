@@ -375,10 +375,11 @@
       "summary": "Trust check on open."
     },
     "src/nervus/gui/views/calibration.py": {
-      "commit": "6157be864498cf0ba6d243cf403d47d1afa409a6",
+      "commit": "b6a85800b32aa03e5939c8241b2b894346b217c2",
       "dirty": true,
       "focus": [
-        "bugs"
+        "bugs",
+        "security"
       ],
       "functions": [
         {
@@ -391,6 +392,10 @@
         },
         {
           "name": "CalibrationWindow._edited",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow._plausible",
           "note": ""
         },
         {
@@ -434,6 +439,10 @@
           "note": ""
         },
         {
+          "name": "CalibrationWindow.write",
+          "note": ""
+        },
+        {
           "name": "CalibrationWindow.write_value",
           "note": ""
         },
@@ -442,11 +451,11 @@
           "note": ""
         }
       ],
-      "hash": "6ae24392ccfde6793ff67ebeaeaed17e0cd3d31f",
+      "hash": "c791d90554718cdd59cf15b3a99ce010cbab9421",
       "mode": "diff",
-      "review_count": 7,
-      "reviewed_at": "2026-11-30T12:36:21+00:00",
-      "summary": "Every column, rates grouped into DAQ lists, polling honours rates."
+      "review_count": 8,
+      "reviewed_at": "2026-11-30T13:02:15+00:00",
+      "summary": "Allow writes lock (off for real ECUs), large-step check with force, refusals logged; data sets honour the lock."
     },
     "src/nervus/gui/views/console_panel.py": {
       "commit": "3bcc914926129dbc6d95e429354545fd7592c44e",
@@ -2552,7 +2561,19 @@
         "bugs"
       ],
       "scope": "Several DAQ rates"
+    },
+    {
+      "commit": "b6a85800b32aa03e5939c8241b2b894346b217c2",
+      "date": "2026-11-30T13:02:15+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "Calibration write safety"
     }
   ],
-  "updated_at": "2026-11-30T12:36:21+00:00"
+  "updated_at": "2026-11-30T13:02:15+00:00"
 }
