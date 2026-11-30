@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-11-30
+
+A Data Inspector for analysing drives, calibration data sets (HEX, S-records, DCM, CDF), diagnostics and
+flashing over UDS, faster OBD-II logging, and the fixes of a code review.
+
 ### Added
 - Data Inspector **histograms**: a plot shows how many seconds each signal spent at each value (time-weighted,
   so unevenly logged values count right; between the cursors if both are shown); `time_histogram()` in
