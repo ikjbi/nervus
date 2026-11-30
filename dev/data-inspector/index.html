@@ -6474,19 +6474,29 @@ shows where every series is at the cursor's time, so you can follow the car whil
 the drive.</p>
 <p><img alt="Engine speed and the computed gear ratio over time, and engine speed against vehicle speed" src="../images/data-inspector-xy.png" /></p>
 <h2 id="map">Map<a class="headerlink" href="#map" title="Permanent link">&para;</a></h2>
-<p><strong>Map…</strong> draws a run's GPS route (its <em>Latitude</em> and <em>Longitude</em>, chosen by their names; Car Scanner's vertical
-CSV has them) on an OpenStreetMap map, coloured by any signal: speed, fuel consumption, engine speed, a computed
-gear ratio. A dot shows where the car is at the Data Inspector's cursor; click the route to put the cursor
-there. Next to the map, the <strong>trip</strong>: duration, distance (from the GPS), average and top speed, time standing
-still, and with a fuel rate in L/h the fuel used and the average consumption (over the time the fuel rate was
-logged).</p>
-<p><img alt="A drive on the map, coloured by engine speed, with the trip summary" src="../images/data-inspector-map.png" /></p>
+<p><strong>Map…</strong> draws a run's GPS route on an OpenStreetMap map. The position is found by itself (<em>Latitude</em> and
+<em>Longitude</em>, as Car Scanner's vertical CSV has them); <em>Position ▸ Change…</em> chooses other signals, and only
+signals that can be latitudes and longitudes are offered.</p>
+<ul>
+<li><strong>Colour by</strong> colours the route by any signal: speed, fuel consumption, engine speed, a computed signal, or
+  <em>Gear (estimated)</em> (offered when the run has engine speed and vehicle speed, as <code>gear()</code> in computed signals).</li>
+<li><strong>Along the route</strong>: tick signals to draw them against the distance driven, one plot each under the map
+  (speed, engine speed, the estimated gear and the fuel consumption are ticked to begin with).</li>
+<li><strong>Hover</strong> the route, or the plots under it: a box shows when you were there (the time of day, the time into
+  the run, the distance) and the ticked signals' values, and a line marks the point in the plots.</li>
+<li><strong>Click</strong> the route: the Data Inspector's cursor goes there, and a window lists every signal's value at that
+  point. Filter it, and colour the route by a signal or show it along the route from there.</li>
+</ul>
+<p>A dot shows where the car is at the Data Inspector's cursor. Next to the map, the <strong>trip</strong>: duration, distance
+(from the GPS), average and top speed, time standing still, and with a fuel rate in L/h the fuel used and the
+average consumption (over the time the fuel rate was logged).</p>
+<p><img alt="A drive on the map, coloured by speed, with the signals along the route and the values where the mouse is" src="../images/data-inspector-map.png" /></p>
 <p>The map tiles are downloaded from openstreetmap.org as they are needed and kept in a cache (map data ©
 OpenStreetMap contributors). Turn <em>Map background</em> off to draw the route without them, for example without a
 network, or if the route should not leave your computer: the tile requests show the area you look at.</p>
 <h2 id="a-report-of-the-drive">A report of the drive<a class="headerlink" href="#a-report-of-the-drive" title="Permanent link">&para;</a></h2>
 <p><em>Export ▾ ▸ Report (PDF)…</em> writes a printable report of what you see: the runs and when the drive started;
-the trip summary and the map, if the <strong>Map</strong> is open; the plots as they are now; and the statistics table (of
+the trip summary, the map and the signals along the route, if the <strong>Map</strong> is open; the plots as they are now; and the statistics table (of
 the selection, between the cursors, or of the visible time, like <strong>Statistics</strong>), with your notes and their
 times. Arrange the plots, select the stretch you care about and colour the map first: the report shows it so.</p>
 <p><img alt="A report: the trip and its map, then the plots and their statistics" src="../images/data-inspector-report.png" /></p>
