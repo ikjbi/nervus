@@ -1683,6 +1683,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-report-of-the-drive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A report of the drive
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#renaming-signals" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6069,6 +6080,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-report-of-the-drive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A report of the drive
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#renaming-signals" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6192,7 +6214,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>View</strong></td>
-<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Wheel zoom</em></td>
+<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Wheel zoom</em>, <em>Time of day</em></td>
 </tr>
 <tr>
 <td><strong>Plot type</strong></td>
@@ -6208,7 +6230,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>Project</strong></td>
-<td><em>Open…</em>, <em>Save…</em>, <em>Export ▾</em> (a picture, the visible data or the selection as CSV)</td>
+<td><em>Open…</em>, <em>Save…</em>, <em>Export ▾</em> (a picture, a PDF report, the visible data or the selection as CSV)</td>
 </tr>
 </tbody>
 </table>
@@ -6222,6 +6244,13 @@ maximum), to compare shapes of different units (the cursor still shows the real 
 <p>Right-click a signal to move it to another plot or to a new one. A plot's own lines, zones and notes move with
 it when you split or join plots; nothing is copied or lost. Every plot shows its time values, so you see where
 you are also when zoomed in.</p>
+<p><strong>Two units in one plot</strong>: right-click a signal ▸ <em>On the right axis</em> draws it against a second y axis on the
+right of its plot, with its own range: vehicle speed on the left in km/h, engine speed on the right in rpm.
+The legend marks it <em>(right)</em>. Use it for two signals whose timing you compare; to compare their values, a
+plot each (or <strong>Normalise</strong>) is clearer.</p>
+<p><strong>Time of day</strong> (in <em>View</em>) labels the time axis with the clock time the log was recorded (16:05:12) instead
+of seconds from its start, for logs with dates or clock times in their time column (Car Scanner, Torque, CAN
+loggers). The cursor line shows both.</p>
 <p><strong>Scroll</strong> (under <em>Arrange</em>): with many plots, each one gets very low; <em>Scroll</em> gives every plot its own height
 (220 px; change it in the same menu) and you scroll down the page to the others.</p>
 <p>A series keeps its colour when you hide others. Beyond eight series in one view, colours repeat with dashed
@@ -6332,6 +6361,11 @@ project.</p>
 <td>rpm/(km/h)</td>
 </tr>
 <tr>
+<td>gear</td>
+<td><code>gear({Engine RPM}, {Vehicle speed})</code></td>
+<td>1, 2, 3, ...</td>
+</tr>
+<tr>
 <td>acceleration</td>
 <td><code>ddt({Vehicle speed}) / 3.6</code></td>
 <td>m/s²</td>
@@ -6361,7 +6395,12 @@ project.</p>
 <p>Arithmetic (<code>+ - * / **</code>), comparisons (1 or 0), <code>t</code> (the time), <code>pi</code>, <code>nan</code> and the functions <code>abs</code>, <code>sqrt</code>,
 <code>exp</code>, <code>log</code>, <code>log10</code>, <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>round</code>, <code>floor</code>, <code>ceil</code>, <code>sign</code>, <code>min(a, b)</code>, <code>max(a, b)</code>,
 <code>clip(x, lo, hi)</code> and <code>where(condition, a, b)</code> are allowed. Along the time: <code>smooth(x, seconds)</code> (a moving
-average), <code>lowpass(x, tau)</code> (a first-order filter), <code>ddt(x)</code> (the change per second) and <code>integral(x)</code>. The
+average), <code>lowpass(x, tau)</code> (a first-order filter), <code>ddt(x)</code> (the change per second) and <code>integral(x)</code>.</p>
+<p><code>gear(rpm, speed)</code> estimates the gear from engine speed and vehicle speed alone, for a car that does not log
+it: in a gear their ratio is constant, so the ratios the car drives at most are its gears, numbered from the
+highest ratio (1st gear). Where no gear is clearly engaged (standing still, the clutch slipping, changing gear)
+it is empty. It finds the gears the drive used: a gear that was hardly driven in is missed and the ones above
+it are numbered one lower, so check it against what you know of the car. The
 dialog says for which runs the signal can be computed, or why not. A computed signal is listed in the accent
 colour; right-click it to edit or delete it. Nothing is executed: the expression is evaluated from its syntax.</p>
 <h2 id="x-y-plots">X-y plots<a class="headerlink" href="#x-y-plots" title="Permanent link">&para;</a></h2>
@@ -6388,6 +6427,12 @@ logged).</p>
 <p>The map tiles are downloaded from openstreetmap.org as they are needed and kept in a cache (map data ©
 OpenStreetMap contributors). Turn <em>Map background</em> off to draw the route without them, for example without a
 network, or if the route should not leave your computer: the tile requests show the area you look at.</p>
+<h2 id="a-report-of-the-drive">A report of the drive<a class="headerlink" href="#a-report-of-the-drive" title="Permanent link">&para;</a></h2>
+<p><em>Export ▾ ▸ Report (PDF)…</em> writes a printable report of what you see: the runs and when the drive started;
+the trip summary and the map, if the <strong>Map</strong> is open; the plots as they are now; and the statistics table (of
+the selection, between the cursors, or of the visible time, like <strong>Statistics</strong>), with your notes and their
+times. Arrange the plots, select the stretch you care about and colour the map first: the report shows it so.</p>
+<p><img alt="" src="../../images/data-inspector-report.png" /></p>
 <h2 id="renaming-signals">Renaming signals<a class="headerlink" href="#renaming-signals" title="Permanent link">&para;</a></h2>
 <p>Logs often have long or foreign names (<code>Kylvätsketemperatur</code>, <code>Engine Coolant Temperature(°C)</code>). Give them the
 names you want; <strong>the files are never changed</strong>: the new names are part of the project (below).</p>
