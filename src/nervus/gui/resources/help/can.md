@@ -168,6 +168,12 @@ frames.
 file counts it: Intel the least significant bit, Motorola the most significant), **Save…** a DBC file, or **Use in
 the monitor** at once. With the Reverse tab, that is how a car's own messages get a description.
 
+**Scripts.** From the scripting console (*View ▸ Console*), `mon = can_monitor()` gives the window:
+`mon.on_message(0x3E9, fn)` calls `fn(message)` for every frame of that identifier (`None`: every frame),
+`mon.send(0x3F0, b"\x01")` sends one (with *Listen only* off), and `mon.values()` holds the latest DBC signals; so a
+script can answer a frame, count events or check a value, as CANoe's CAPL nodes do. A function that raises an error
+is dropped and the status line says so.
+
 **With an OBD adapter.** No CAN interface? Choose the interface **elm327** and as the channel the adapter's
 serial port, `ble:vLinker` (part of a Bluetooth LE name) or `wifi:192.168.0.10:35000`: the adapter's *monitor
 all* mode (`AT MA`) shows every frame on the OBD port's CAN. It only listens, and a cheap adapter's buffer

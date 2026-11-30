@@ -89,6 +89,8 @@ class CanMonitorWindow(QWidget):
         self._send_confirmed = False
         self.ask = True
         """Ask before the first frame is sent (tests and scripts set it False)."""
+        self.handlers: list[tuple[int | None, Any]] = []
+        """Scripts: (identifier or None for every frame, function of the received python-can message)."""
 
         # connection -------------------------------------------------------------------------------------
         self.interface = QComboBox()
@@ -374,6 +376,29 @@ class CanMonitorWindow(QWidget):
                 lambda _c=False, m=m: self.add_transmit(Transmit(m.frame_id, bytes(int(x) for x in pack(m, {})),
                                                                  m.is_extended, m.cycle_time or 0.0, m.name)))  # fmt: skip
 
+    # scripting (from the console: mon = can_monitor()) -----------------------------------------------------------
+
+    def on_message(self, can_id: int | None, fn: Any) -> Any:
+        """Call ``fn(message)`` for every received frame of *can_id* (None: every frame), in the GUI thread, as the
+        frames are shown. A function that raises is dropped. Returns *fn* (to :meth:`remove_handler` it)."""
+        self.handlers.append((can_id, fn))
+        return fn
+
+    def remove_handler(self, fn: Any) -> None:
+        self.handlers = [(i, f) for i, f in self.handlers if f is not fn]
+
+    def send(self, can_id: int, data: bytes, extended: bool = False) -> bool:
+        """Send one frame (only with *Listen only* off; the first send asks, unless ``ask`` is False)."""
+        row = self.add_transmit(Transmit(can_id, bytes(data), extended))
+        try:
+            return self.send_selected([row]) == 1
+        finally:
+            self.tx_table.removeRow(row)
+
+    def values(self) -> dict[str, float]:
+        """The latest value of every decoded DBC signal."""
+        return {name: v for name, (_t, v) in self.monitor.values.items()}
+
     def edit_dbc(self) -> Any:
         from nervus.gui.views.dbc_editor import DbcEditor
 
@@ -409,6 +434,16 @@ class CanMonitorWindow(QWidget):
         t = stamp - self.t0
         data = bytes(msg.data)
         self.monitor.feed(t, msg.arbitration_id, msg.is_extended_id, data, bool(msg.is_error_frame), direction)
+        if direction == "rx" and not msg.is_error_frame:
+            for can_id, fn in list(self.handlers):
+                if can_id is None or can_id == msg.arbitration_id:
+                    try:
+                        fn(msg)
+                    except Exception as exc:  # a script's error: said once, and the handler is dropped
+                        self.handlers.remove((can_id, fn))
+                        self.stats.setText(
+                            f"<span style='color:{current_theme().error}'>A script stopped: {exc}</span>"
+                        )
         if self.reverse.capturing and not msg.is_error_frame:
             self.reverse.add(t, msg.arbitration_id, msg.is_extended_id, data)
         if msg.is_error_frame or not self._keep(msg.arbitration_id):

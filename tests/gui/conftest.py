@@ -20,6 +20,14 @@ from PySide6.QtCore import QStandardPaths  # noqa: E402
 QStandardPaths.setTestModeEnabled(True)  # recordings and caches go to ~/.qttest, not the user's folders
 
 
+@pytest.fixture(scope="session")
+def qapp_args():  # type: ignore[no-untyped-def]
+    """pytest-qt asks for these just before it creates the QApplication: clear the macOS "hidden" flag on the Qt
+    plugins once more there (macOS sets it again on files under a synced folder, and Qt then aborts)."""
+    unhide_qt_plugins()
+    return ["pytest-qt-nervus"]
+
+
 @pytest.fixture(autouse=True)
 def _collect_in_the_gui_thread():  # type: ignore[no-untyped-def]
     """No garbage collection while a test runs (it could free Qt objects in a simulation's thread and crash);

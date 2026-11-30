@@ -152,3 +152,26 @@ def test_dbc_editor(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
     assert mon.monitor.decode(0x1A0, False, bytes([0, 250, 0x10]))["Accelerator"][0] == 100
     ed.close()
     mon.close()
+
+
+def test_scripts_on_bus_events(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    mon = window.show_can_monitor()
+    car = can.Bus(interface="virtual", channel="script_test")
+    assert mon.connect_bus(can.Bus(interface="virtual", channel="script_test"))
+    try:
+        seen = []
+        mon.on_message(0x3E9, lambda m: seen.append(bytes(m.data)))
+        broken = mon.on_message(None, lambda m: 1 / 0)
+        mon.listen_only.setChecked(False)
+        mon.ask = False
+        # an answer from a script: when 3E9 says the brake is pressed, send 3F0
+        mon.on_message(0x3E9, lambda m: mon.send(0x3F0, b"\x01") if m.data[2] & 0x10 else None)
+        car.send(can.Message(arbitration_id=0x3E9, data=bytes([0, 0, 0x10]), is_extended_id=False))
+        qtbot.waitUntil(lambda: mon.poll() == 0 and bool(seen), timeout=3000)
+        assert seen == [bytes([0, 0, 0x10])] and all(f is not broken for _i, f in mon.handlers)
+        got = car.recv(1.0)
+        assert got is not None and got.arbitration_id == 0x3F0
+    finally:
+        mon.disconnect_bus()
+        car.shutdown()
+    mon.close()

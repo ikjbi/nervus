@@ -252,7 +252,7 @@ What exists:
 
   (P2) *Done for OBD-II, UDS and KWP2000 with ISO-TP; J1939 transport open.*
 - **Scripts on bus events:** run Python on a message, a signal change or a timer, as a node that answers or
-  checks (CANoe's CAPL, BUSMASTER nodes). (P2)
+  checks (CANoe's CAPL, BUSMASTER nodes). (P2) *Done: from the console.*
 - **More interfaces:**
   - gs_usb (candleLight, CANable 2.0), which python-can supports;
   - an ELM327 or OBDLink as a bus monitor (`AT MA`, the STN monitor mode), so a cheap adapter can also listen

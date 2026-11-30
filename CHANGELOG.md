@@ -86,6 +86,7 @@ All notable changes to this project are documented here. The format follows
   (`nervus.gps`; `record(..., extra=)`).
 - CAN Monitor: a **DBC editor** (messages and signals in tables, saved as a DBC file or used at once);
   `nervus.can.write_dbc` writes DBC files that read back the same.
+- CAN Monitor **scripts** from the console (`can_monitor().on_message(id, fn)`, `send`, `values`).
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and
@@ -96,6 +97,7 @@ All notable changes to this project are documented here. The format follows
   CAN and ECU tools, by category and priority.
 
 ### Fixed
+- The GUI tests clear the macOS hidden flag of the Qt plugins right before Qt starts (it aborted now and then).
 - *Stop* during a long variable-step simulation without breakpoints is seen after every solver step (it used to
   wait for the whole time span).
 - A rare crash (or hang) when Python freed Qt objects while a simulation or test ran in a background thread:

@@ -17,7 +17,8 @@ from nervus.gui.models.diagram_model import DiagramModel
 from nervus.gui.models.simulation_model import SimulationModel
 
 BANNER = """Nervus console. In scope: model (the open model), res (the last result), runs, simulate, load, save,
-np, plt, blocks (all block classes), calibration() (the Calibration window: read, write, value), and help().
+np, plt, blocks (all block classes), calibration() (the Calibration window: read, write, value),
+can_monitor() (the CAN Monitor: on_message, send, values), and help().
 Changes to the model can be undone in one step."""
 
 
@@ -116,6 +117,9 @@ class ConsolePanel(QWidget):
         show = getattr(window, "show_calibration", None)
         if callable(show):
             ns["calibration"] = show  # cal = calibration(); cal.read("ECU_P.Kp"); cal.write("ECU_P.Kp", 2.0)
+        show_can = getattr(window, "show_can_monitor", None)
+        if callable(show_can):
+            ns["can_monitor"] = show_can  # mon = can_monitor(); mon.on_message(0x3E9, lambda m: print(m.data))
         with contextlib.suppress(ImportError):
             import matplotlib.pyplot as plt
 
