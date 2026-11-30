@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
@@ -855,3 +855,66 @@ class XyDialog(QDialog):
                 self.plot.histogram = 0
             self.inspector.changed()
         super().accept()
+
+
+class PerformanceDialog(QDialog):
+    """The best acceleration and braking runs of each ticked run (from its vehicle speed in km/h)."""
+
+    def __init__(self, inspector: DataInspector) -> None:
+        super().__init__(inspector)
+        self.inspector = inspector
+        self.setWindowTitle("Performance")
+        self.resize(640, 360)
+        self.table = QTableWidget(0, 5)
+        self.table.setHorizontalHeaderLabels(["Run", "What", "Result", "From", "To"])
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.table.verticalHeader().setVisible(False)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.cellDoubleClicked.connect(lambda r, _c: self.zoom_to(r))
+        self.note = QLabel("Double-click a row to see it. The times count from the last moment below the start "
+                           "speed; a log read a few times a second gives them to a few tenths of a second.")  # fmt: skip
+        self.note.setWordWrap(True)
+        self.note.setObjectName("muted")
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.table, 1)
+        layout.addWidget(self.note)
+        close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        close.rejected.connect(self.close)
+        layout.addWidget(close)
+        self.rows: list[tuple[Any, Any]] = []
+        self.compute()
+
+    def _speed(self, run: Any) -> str | None:
+        insp = self.inspector
+        names = list(insp.shown_names(run))
+        return next((n for n in names if insp.unit(run, n, raw=True) == "km/h" and not any(
+            w in n.lower() for w in ("gps", "average", "genomsnitt", "medel"))), None)  # fmt: skip
+
+    def compute(self) -> list[tuple[Any, Any]]:
+        from nervus.inspector_project import performance
+
+        insp = self.inspector
+        self.rows = []
+        for run in insp.checked_runs():
+            name = self._speed(run)
+            v = insp.values(run, name, raw=True) if name else None
+            if v is None:
+                continue
+            for p in performance(insp.run_t(run), v):
+                self.rows.append((run, p))
+        self.table.setRowCount(len(self.rows))
+        for r, (run, p) in enumerate(self.rows):
+            value = f"{p.value:.2f} {p.unit}" if p.unit == "g" else f"{p.value:.1f} {p.unit}"
+            for c, text in enumerate((run.label, p.what, value, insp.time_text(p.start), insp.time_text(p.end))):
+                self.table.setItem(r, c, QTableWidgetItem(text))
+        if not self.rows:
+            self.note.setText("No vehicle speed in km/h in the ticked runs, or no acceleration from standstill.")
+        return self.rows
+
+    def zoom_to(self, row: int) -> None:
+        if 0 <= row < len(self.rows):
+            p = self.rows[row][1]
+            margin = max(2.0, (p.end - p.start) * 0.3)
+            self.inspector.show_time(p.start - margin, p.end + margin)
+            self.inspector.move_cursor_to(p.start)

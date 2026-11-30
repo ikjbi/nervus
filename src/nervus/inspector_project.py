@@ -123,6 +123,8 @@ class Plot:
     log_y: bool = False
     histogram: int = 0
     """A histogram with this many bins instead of a curve: how long each signal was at each value (0: off)."""
+    spectrum: bool = False
+    """The amplitude of each frequency instead of the curve (an FFT): vibration, oscillation, noise."""
     xy_mode: str = "line"
     """How an x-y plot draws: ``line`` (in time order), ``points``, or ``binned`` (the mean of each signal in
     *xy_bins* equal ranges of the x signal: fuel consumption against speed, say)."""
@@ -136,7 +138,7 @@ class Plot:
     @property
     def over_time(self) -> bool:
         """Drawn against time (not against another signal, not a histogram)."""
-        return not self.x_signal and not self.histogram
+        return not self.x_signal and not self.histogram and not self.spectrum
 
 
 @dataclass
@@ -474,6 +476,28 @@ def _smooth(t: np.ndarray, x: np.ndarray, seconds: float = 1.0) -> np.ndarray:
         return np.where(count > 0, (c[hi] - c[lo]) / count, np.nan)
 
 
+def _median(t: np.ndarray, x: np.ndarray, seconds: float = 1.0) -> np.ndarray:
+    """A centred moving median over *seconds*: removes single spikes (a misread value) and keeps steps sharp."""
+    x = np.asarray(x, dtype=float)
+    if seconds <= 0 or len(x) < 3:
+        return x
+    lo = np.searchsorted(t, t - seconds / 2, side="left")
+    hi = np.searchsorted(t, t + seconds / 2, side="right")
+    out = np.empty_like(x)
+    for k in range(len(x)):
+        window = x[lo[k] : hi[k]]
+        window = window[np.isfinite(window)]
+        out[k] = float(np.median(window)) if window.size else np.nan
+    return out
+
+
+def _count(t: np.ndarray, x: np.ndarray) -> np.ndarray:
+    """How many times *x* became true (non-zero) up to each moment: gear changes, knock events, stops."""
+    on = np.nan_to_num(np.asarray(x, dtype=float)) != 0
+    rises = np.concatenate(([on[0]], on[1:] & ~on[:-1])) if len(on) else on
+    return np.cumsum(rises).astype(float)
+
+
 def _lowpass(t: np.ndarray, x: np.ndarray, tau: float = 1.0) -> np.ndarray:
     """A first-order low-pass filter with time constant *tau* seconds."""
     x = np.asarray(x, dtype=float)
@@ -558,7 +582,8 @@ def _maf_from_map(*args: Any) -> np.ndarray:
 
 
 _TIMED: dict[str, Callable[..., Any]] = {"smooth": _smooth, "lowpass": _lowpass, "ddt": _ddt,
-                                         "derivative": _ddt, "integral": _integral}  # fmt: skip
+                                         "derivative": _ddt, "integral": _integral, "median": _median,
+                                         "count": _count}  # fmt: skip
 FUNCTIONS = tuple(sorted({*_UNARY, *_TIMED}))
 """The functions an expression may call."""
 
@@ -764,3 +789,98 @@ def operating_map(t: np.ndarray, x: np.ndarray, y: np.ndarray, z: np.ndarray | N
             out = np.full((nx, ny), np.inf if stat == "min" else -np.inf)
             (np.minimum if stat == "min" else np.maximum).at(out, (i, j), zv)
     return np.where(counts > 0, out, np.nan), seconds
+
+
+def amplitude_spectrum(t: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The amplitude of each frequency in a signal (an FFT with a Hann window, the mean removed): (frequencies in
+    Hz, amplitudes in the signal's unit). Uneven samples are put on even ones first; gaps are left out."""
+    t, y = np.asarray(t, dtype=float), np.asarray(y, dtype=float)
+    ok = np.isfinite(t) & np.isfinite(y)
+    t, y = t[ok], y[ok]
+    if len(t) < 8:
+        return np.zeros(0), np.zeros(0)
+    dt = float(np.median(np.diff(t)))
+    if dt <= 0:
+        return np.zeros(0), np.zeros(0)
+    even = np.arange(t[0], t[-1], dt)
+    v = np.interp(even, t, y)
+    v = v - v.mean()
+    window = np.hanning(len(v))
+    amp = 2 * np.abs(np.fft.rfft(v * window)) / max(float(window.sum()), 1e-12)
+    return np.fft.rfftfreq(len(v), dt), amp
+
+
+@dataclass
+class Performance:
+    """A timed run from a drive: what, from when to when, and the result."""
+
+    what: str
+    start: float
+    end: float
+    value: float
+    unit: str
+
+
+def performance(t: np.ndarray, speed_kmh: np.ndarray) -> list[Performance]:
+    """The best acceleration and braking runs in a drive (from its vehicle speed in km/h): 0–100 km/h, 80–120 km/h,
+    the quarter mile (402 m) from a standstill with its speed at the end, 100–0 km/h braking (time and distance),
+    and the strongest acceleration and braking (g). A run counts from the last moment below its start speed."""
+    t, v = np.asarray(t, dtype=float), np.asarray(speed_kmh, dtype=float)
+    ok = np.isfinite(t) & np.isfinite(v)
+    t, v = t[ok], v[ok]
+    out: list[Performance] = []
+    if len(t) < 3:
+        return out
+
+    def best_up(lo: float, hi: float, name: str) -> None:
+        best: Performance | None = None
+        k = 0
+        while k < len(v):
+            if v[k] <= lo + 0.5:
+                start = k
+                while k + 1 < len(v) and v[k + 1] >= v[k] - 0.5 and v[k + 1] < hi:  # still accelerating
+                    k += 1
+                    if v[k] <= lo + 0.5:
+                        start = k
+                if k + 1 < len(v) and v[k + 1] >= hi:
+                    t0 = float(np.interp(lo, v[start : k + 2], t[start : k + 2])) if v[start] < lo else float(t[start])
+                    t1 = float(np.interp(hi, [v[k], v[k + 1]], [t[k], t[k + 1]]))
+                    if best is None or t1 - t0 < best.value:
+                        best = Performance(name, t0, t1, t1 - t0, "s")
+            k += 1
+        if best is not None:
+            out.append(best)
+
+    best_up(0, 100, "0–100 km/h")
+    best_up(80, 120, "80–120 km/h")
+    # the quarter mile from a standstill
+    dist = np.concatenate(([0.0], np.cumsum(np.diff(t) * (v[1:] + v[:-1]) / 2 / 3.6)))
+    best_q: Performance | None = None
+    for k in map(int, np.flatnonzero((v[:-1] < 1.0) & (v[1:] >= 1.0))):
+        target = dist[k] + 402.336
+        j = int(np.searchsorted(dist, target))
+        if j < len(dist) and np.all(v[k + 1 : j + 1] > 0.5):
+            t1 = float(np.interp(target, dist[j - 1 : j + 1], t[j - 1 : j + 1]))
+            if best_q is None or t1 - t[k] < best_q.value:
+                best_q = Performance(f"¼ mile (at {v[j]:.0f} km/h)", float(t[k]), t1, t1 - float(t[k]), "s")
+    if best_q is not None:
+        out.append(best_q)
+    # braking from 100 km/h to a stop
+    best_b: Performance | None = None
+    for k in map(int, np.flatnonzero((v[:-1] >= 100) & (v[1:] < 100))):
+        j = k + 1
+        while j < len(v) and v[j] > 1.0 and v[j] <= v[j - 1] + 0.5:
+            j += 1
+        if j < len(v) and v[j] <= 1.0:
+            meters = float(dist[j] - dist[k])
+            if best_b is None or meters < best_b.value:
+                best_b = Performance(f"100–0 km/h braking ({t[j] - t[k]:.1f} s)", float(t[k]), float(t[j]), meters, "m")
+    if best_b is not None:
+        out.append(best_b)
+    acc = np.gradient(v / 3.6, t) / 9.81
+    if len(acc):
+        k = int(np.argmax(acc))
+        out.append(Performance("Strongest acceleration", float(t[k]), float(t[k]), float(acc[k]), "g"))
+        k = int(np.argmin(acc))
+        out.append(Performance("Strongest braking", float(t[k]), float(t[k]), float(-acc[k]), "g"))
+    return out

@@ -66,6 +66,7 @@ from nervus.inspector_project import (
     Source,
     Style,
     Zone,
+    amplitude_spectrum,
     binned_mean,
     evaluate,
     time_histogram,
@@ -468,6 +469,10 @@ class DataInspector(QWidget):
                                     "⌘/Ctrl + wheel or a pinch zooms", True),
             ("xy", "X–Y…", "Draw the active plot against another signal (fuel consumption against speed): a line, "
                            "points coloured by a third signal, or the mean in ranges of the x signal", False),
+            ("spectrum", "Spectrum", "The active plot as a spectrum: the amplitude of each frequency (an FFT of the "
+                                     "selection, between the cursors, or all): vibration, oscillation, noise", True),
+            ("performance", "Performance…", "The best 0–100 km/h, 80–120 km/h, quarter mile, 100–0 km/h braking and "
+                                            "the strongest acceleration in the drive", False),
             ("histogram", "Histogram", "The active plot as a histogram: how long each signal was at each value "
                                        "(in the selection, between the cursors, or all)", True),
             ("normalize", "Normalise", "Scale the signals of the active plot from 0 to 1 to compare their shapes", True),
@@ -619,6 +624,8 @@ class DataInspector(QWidget):
         a["tall"].toggled.connect(self.set_tall)
         a["normalize"].toggled.connect(self.set_normalized)
         a["histogram"].toggled.connect(lambda on: self.set_histogram(30 if on else 0))
+        a["spectrum"].toggled.connect(lambda on: self.set_spectrum(on))
+        a["performance"].triggered.connect(lambda: self.performance_dialog())
         a["xy"].triggered.connect(lambda: self.xy_dialog())
         self.plot_height_box.valueChanged.connect(self._set_plot_height)
         a["hline"].triggered.connect(lambda: self.line_dialog(False))
@@ -724,11 +731,14 @@ class DataInspector(QWidget):
                                   "plain wheel zooms", ["clock", "samples", "wheel"]),
                       menu_button("Units", "Show speeds, temperatures, distances, consumption and pressures in "
                                   "other units (km/h or mph, °C or °F, L/100 km or mpg)", [self._units_menu()])]),
-            ("Plot type", [button("xy"), button("histogram"), button("normalize"), button("settings")]),
+            ("Plot type", [button("xy"), button("histogram"), button("spectrum"), button("normalize"),
+                           button("settings")]),
             ("Annotate", [menu_button("Line", "A horizontal line (a value) or a vertical line (a time)",
                                       ["hline", "vline"]), button("zone"), button("note")]),
-            ("Analyse", [button("cursor"), button("cursor2"), button("stats"), button("find"), button("map"), button("opmap"),
-                         button("dashboard"), button("table")]),
+            ("Analyse", [button("cursor"), button("cursor2"), button("stats"),
+                         menu_button("Find", "Where a condition holds, the performance runs, the operating map",
+                                     ["find", "performance", "opmap"]),
+                         button("map"), button("dashboard"), button("table")]),
             ("Project", [button("open"), button("saveproj"),
                          menu_button("Export", "The plots as a picture, or the data as CSV",
                                      ["image", "report", "csv", "csv_selection"])]),
@@ -1331,7 +1341,11 @@ class DataInspector(QWidget):
 
     def _sync_buttons(self) -> None:
         plot = self.project.plots[self.active] if self.project.plots else Plot()
-        for key, on in (("normalize", plot.normalized), ("histogram", bool(plot.histogram))):
+        for key, on in (
+            ("normalize", plot.normalized),
+            ("histogram", bool(plot.histogram)),
+            ("spectrum", plot.spectrum),
+        ):
             tb = self.tools[key]
             tb.blockSignals(True)
             tb.setChecked(on)
@@ -1436,9 +1450,27 @@ class DataInspector(QWidget):
         self.project.plots[self.active if index is None else index].normalized = on
         self.changed()
 
+    def set_spectrum(self, on: bool, index: int | None = None) -> None:
+        """Draw a plot (the active one) as the spectrum of its signals (False: as curves again)."""
+        plot = self.project.plots[self.active if index is None else index]
+        plot.spectrum = on
+        if on:
+            plot.histogram = 0
+        self.changed()
+
+    def performance_dialog(self) -> Any:
+        from nervus.gui.views.inspector_dialogs import PerformanceDialog
+
+        dlg = PerformanceDialog(self)
+        dlg.show()
+        return dlg
+
     def set_histogram(self, bins: int, index: int | None = None) -> None:
         """Draw a plot (the active one) as a histogram with *bins* bins (0: as curves again)."""
-        self.project.plots[self.active if index is None else index].histogram = max(0, int(bins))
+        plot = self.project.plots[self.active if index is None else index]
+        plot.histogram = max(0, int(bins))
+        if plot.histogram:
+            plot.spectrum = False
         self.changed()
 
     def _range_changed_by_user(self, vb: pg.ViewBox) -> None:
@@ -1757,7 +1789,7 @@ class DataInspector(QWidget):
                     span = self.selection or (
                         tuple(sorted((self.cursor_t, self.cursor_b)))
                         if self.cursor_t is not None and self.cursor_b is not None else None)  # fmt: skip
-                    if plot.histogram and span is not None:
+                    if (plot.histogram or plot.spectrum) and span is not None:
                         a, b = span
                         inside = (t >= a) & (t <= b)
                         out.append((k, run, shown, t[inside], y[inside]))
@@ -1878,7 +1910,10 @@ class DataInspector(QWidget):
                 if style.markers or style.line == "none" or (plot.x_signal and len(xs) < 3000):
                     kwargs.update(symbol="o", symbolSize=4 if style.line != "none" else 5, symbolPen=None,
                                   symbolBrush=pg.mkBrush(color))  # fmt: skip
-                if plot.histogram:
+                if plot.spectrum:
+                    freq, amp = amplitude_spectrum(xs, y)
+                    item.plot(freq, amp, pen=pg.mkPen(color, width=1.5), name=label)
+                elif plot.histogram:
                     edges, seconds = time_histogram(xs, y, plot.histogram)
                     fill = QColor(color)
                     fill.setAlpha(90)
@@ -1897,7 +1932,11 @@ class DataInspector(QWidget):
                     self._draw_samples(item if shown not in plot.right else self._right_view(item), run, shown,
                                        xs, y, color)  # fmt: skip
             legend.setVisible(bool(mine) and (len(mine) > 1 or n > 1))
-            if plot.histogram:
+            if plot.spectrum:
+                ylabel = plot.ylabel or (
+                    "amplitude" + (f" [{next(iter(units))}]" if len(units) == 1 and next(iter(units)) else "")
+                )
+            elif plot.histogram:
                 ylabel = plot.ylabel or "time (s)"
             elif plot.normalized:
                 ylabel = plot.ylabel or "normalised (0–1)"
@@ -1937,7 +1976,9 @@ class DataInspector(QWidget):
             for note in plot.notes:
                 self._draw_note(item, note, t)
             if not plot.over_time:
-                if plot.histogram:
+                if plot.spectrum:
+                    item.setLabel("bottom", "frequency", units="Hz")
+                elif plot.histogram:
                     item.setLabel("bottom", " / ".join(sorted(u for u in units if u)) or "value")
                 else:
                     item.setLabel("bottom", plot.x_signal + self._x_unit(plot.x_signal))

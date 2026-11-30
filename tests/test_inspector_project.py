@@ -203,3 +203,33 @@ def test_operating_map() -> None:
     with pytest.raises(ValueError):
         operating_map(t, rpm, load, None, [1000], [20], "mean")
     assert nice_breakpoints(np.array([780.0, 6300.0]), 8)[:3] == [0.0, 1000.0, 2000.0]
+
+
+def test_spectrum_and_performance() -> None:
+    from nervus.inspector_project import amplitude_spectrum, performance
+
+    t = np.arange(0, 10, 0.01)
+    f, a = amplitude_spectrum(t, 2.0 + 0.5 * np.sin(2 * np.pi * 7.0 * t))
+    assert f[np.argmax(a)] == pytest.approx(7.0, abs=0.1) and a.max() == pytest.approx(0.5, rel=0.05)
+    # standstill, 0-100 in 8 s (12.5 km/h per s), hold, brake at 1 g from 100
+    t = np.arange(0, 40, 0.05)
+    v = np.where(t < 2, 0.0, np.minimum(100.0, 12.5 * (t - 2)))
+    v = np.where(t > 20, np.maximum(0.0, 100 - 9.81 * 3.6 * (t - 20)), v)
+    found = {p.what.split(" (")[0]: p for p in performance(t, v)}
+    assert found["0–100 km/h"].value == pytest.approx(8.0, abs=0.1) and found["0–100 km/h"].start == pytest.approx(
+        2.0, abs=0.1
+    )
+    assert found["100–0 km/h braking"].value == pytest.approx(39.3, abs=1.5)  # v²/(2a) = 27.8² / 19.6
+    assert found["Strongest braking"].value == pytest.approx(1.0, abs=0.05)
+    assert "¼ mile" in found
+
+
+def test_median_and_count() -> None:
+    from nervus.inspector_project import evaluate
+
+    t = np.arange(10.0)
+    x = np.array([1, 1, 1, 50, 1, 1, 0, 0, 1, 1.0])
+    out = evaluate("median({x}, 3)", t, lambda n: x)
+    assert out[3] == 1.0  # the spike is gone
+    on = evaluate("count({x} > 0.5)", t, lambda n: x)
+    assert list(on) == [1, 1, 1, 1, 1, 1, 1, 1, 2, 2]

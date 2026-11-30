@@ -811,3 +811,33 @@ def test_aligning_runs_and_comparing_by_distance(window) -> None:  # type: ignor
     assert insp.project.plots[0].x_signal == "Distance" and insp.project.derived_named("Distance").unit == "km"
     curve = insp.plot.listDataItems()[0]
     assert curve.xData[-1] == pytest.approx(1.4, abs=0.2)  # about 1.4 km
+
+
+def test_spectrum_and_performance(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus.sim import SimResult
+
+    t = np.arange(0, 40, 0.05)
+    v = np.where(t < 2, 0.0, np.minimum(110.0, 12.5 * (t - 2)))
+    v = np.where(t > 20, np.maximum(0.0, 110 - 30 * (t - 20)), v)
+    shake = 0.2 * np.sin(2 * np.pi * 4.0 * t)
+    res = SimResult(t, {"Vehicle speed:0": v.reshape(-1, 1), "Accel:0": shake.reshape(-1, 1)},
+                    units={"Vehicle speed:0": "km/h", "Accel:0": "g"})  # fmt: skip
+    window.sim_model.clear_runs()
+    window.sim_model.add_run(res, "track")
+    insp = window.show_inspector()
+    insp.plot_signals([["Accel"]])
+    insp.tools["spectrum"].setChecked(True)
+    assert insp.project.plots[0].spectrum and not insp.project.plots[0].over_time
+    curve = insp.plot.listDataItems()[0]
+    assert curve.xData[int(np.argmax(curve.yData))] == pytest.approx(4.0, abs=0.1)
+    assert insp.plot.getAxis("bottom").labelText == "frequency"
+    insp.tools["histogram"].setChecked(True)
+    assert not insp.project.plots[0].spectrum  # one or the other
+    dlg = insp.performance_dialog()
+    whats = [p.what for _r, p in dlg.rows]
+    assert "0–100 km/h" in whats and any(w.startswith("100–0 km/h braking") for w in whats)
+    zero_to_100 = next(p for _r, p in dlg.rows if p.what == "0–100 km/h")
+    assert zero_to_100.value == pytest.approx(8.0, abs=0.1)
+    dlg.zoom_to(0)
+    assert insp.cursor_t == pytest.approx(dlg.rows[0][1].start)
+    dlg.close()

@@ -43,9 +43,9 @@ The tools above the plots are in groups, each named under its buttons; a button 
 | **History** | *Undo*, *Redo* |
 | **Plots** | *+ Plot*, *− Plot*, ▲ ▼ (move the active plot), *Arrange ▾*: all in one plot, one plot per signal, one plot per unit, against the distance, and *Scroll* with the height of each plot |
 | **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Show ▾* (*Time of day*, *Samples*, *Wheel zoom*), *Units ▾* |
-| **Plot type** | *X–Y…*, *Histogram*, *Normalise*, *Settings…* of the active plot |
+| **Plot type** | *X–Y…*, *Histogram*, *Spectrum*, *Normalise*, *Settings…* of the active plot |
 | **Annotate** | *Line ▾* (horizontal or vertical), *Zone…*, *Note…* |
-| **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find…*, *Map*, *Operating map…*, *Dashboard*, *Table* |
+| **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find ▾* (*Find…*, *Performance…*, *Operating map…*), *Map*, *Dashboard*, *Table* |
 | **Project** | *Open…*, *Save…*, *Export ▾* (a picture, a PDF report, the visible data or the selection as CSV) |
 
 In a narrow window the groups wrap onto a second line.
@@ -195,7 +195,10 @@ project.
 Arithmetic (`+ - * / **`), comparisons (1 or 0), `t` (the time), `pi`, `nan` and the functions `abs`, `sqrt`,
 `exp`, `log`, `log10`, `sin`, `cos`, `tan`, `round`, `floor`, `ceil`, `sign`, `min(a, b)`, `max(a, b)`,
 `clip(x, lo, hi)` and `where(condition, a, b)` are allowed. Along the time: `smooth(x, seconds)` (a moving
-average), `lowpass(x, tau)` (a first-order filter), `ddt(x)` (the change per second) and `integral(x)`.
+average), `median(x, seconds)` (a moving median: removes single misread spikes), `lowpass(x, tau)` (a first-order
+filter), `ddt(x)` (the change per second), `integral(x)` and `count(condition)` (how many times it became true
+so far: gear changes, knock events). For the fuel: `fuel_from_maf(maf)` (L/h from the air flow in g/s, petrol)
+and `maf_from_map(map, rpm, intake_temp, litres)` (the air flow without a MAF sensor).
 
 `gear(rpm, speed)` estimates the gear from engine speed and vehicle speed alone, for a car that does not log
 it: in a gear their ratio is constant, so the ratios the car drives at most are its gears, numbered from the
@@ -204,6 +207,23 @@ it is empty. It finds the gears the drive used: a gear that was hardly driven in
 it are numbered one lower, so check it against what you know of the car. The
 dialog says for which runs the signal can be computed, or why not. A computed signal is listed in the accent
 colour; right-click it to edit or delete it. Nothing is executed: the expression is evaluated from its syntax.
+
+## Spectrum
+
+**Spectrum** (in *Plot type*) draws the active plot's signals as the amplitude of each frequency (an FFT, of the
+selection, between the cursors, or the whole run): a vibration, an oscillating controller, a misfire's
+frequency. A log read a few times a second shows only slow frequencies (up to half its sample rate; faster ones
+fold back to lower ones), so for vibration use a fast logger or an accelerometer.
+
+## Performance
+
+**Find ▾ ▸ Performance…** finds the best runs in each drive from its vehicle speed: 0–100 km/h, 80–120 km/h,
+the quarter mile from a standstill (and the speed at its end), 100–0 km/h braking (the distance and the time), and
+the strongest acceleration and braking in g. Double-click one to see it in the plots.
+
+![](figures/data-inspector-spectrum.png)
+
+![](figures/data-inspector-performance.png)
 
 ## X-y plots
 

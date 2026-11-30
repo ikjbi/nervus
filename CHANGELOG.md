@@ -67,6 +67,8 @@ All notable changes to this project are documented here. The format follows
   misfire counts per cylinder), and a **car profile** (*Car…*) for the fuel used from the air flow when the car
   gives no fuel rate, and its cost on the map (`nervus.car`; `fuel_from_maf()`, `maf_from_map()` in computed
   signals). The hardware check reports the ECUs, readiness and mode 06 too.
+- Data Inspector: a **Spectrum** plot type (FFT), **Performance…** (0–100 km/h, 80–120 km/h, the quarter mile,
+  100–0 km/h braking, the strongest acceleration), and `median()` and `count()` in computed signals.
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

@@ -117,15 +117,15 @@ The marks are a starting point for planning, not decisions.
   everyday view (CANape, MDA, HP Tuners and EFI Live "histograms"). It can feed the Calibration window directly:
   "make the map from this log". (P1) *Done.*
 - **Event lists:** a table of every time a condition held (coolant > 105 °C, hard braking, a gear change), with
-  its duration, to jump between them. *Find* finds them one at a time today. (P2)
+  its duration, to jump between them. *Find* finds them one at a time today. (P2) *Done:* *Find…* lists them.
 - **Splitting a long log** into trips (at standstills or ignition off), and laps or segments from a GPS line or
   a point you click on the map (MoTeC, AiM, RaceChrono). (P2)
 - **Spectrum and order analysis:** FFT, spectrogram, and order tracking against engine speed, for vibration and
-  noise (vSignalyzer, MDA, HEAD acoustics). (P2)
+  noise (vSignalyzer, MDA, HEAD acoustics). (P2) *Done: the spectrum; order tracking open.*
 - **More signal maths:** percentiles and time in a range in the statistics; resampling; a median filter; a
-  counter of events; a look-up table from a CSV; unit-aware arithmetic. (P2)
+  counter of events; a look-up table from a CSV; unit-aware arithmetic. (P2) *Partly: median and count.*
 - **Performance numbers:** 0–100 km/h, 80–120 km/h, ¼ mile, braking distance, and power from acceleration and the
-  car's mass (Torque, Dragy, RaceChrono). (P2)
+  car's mass (Torque, Dragy, RaceChrono). (P2) *Done: the times and g; power open.*
 - **Video synchronised with the log:** a dashcam or phone video that plays with the cursor (MoTeC, AiM, CANape,
   RaceRender). (P2)
 - **The map:**

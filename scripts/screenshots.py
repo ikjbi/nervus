@@ -11,6 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import numpy as np
 from PySide6.QtCore import QSettings, Qt
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -822,7 +823,34 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     derived.close()
     inspector.set_cursor(False)
     inspector.show_stats(False)
+    # a made-up track day: the spectrum of a vibration, and the performance runs
+    from nervus.sim import SimResult
+
+    tt = np.arange(0, 40, 0.05)
+    speed = np.where(tt < 2, 0.0, np.minimum(130.0, 11.0 * (tt - 2)))
+    speed = np.where(tt > 22, np.maximum(0.0, 130 - 32 * (tt - 22)), speed)
+    shake = 0.15 * np.sin(2 * np.pi * 4.2 * tt) + 0.05 * np.sin(2 * np.pi * 8.5 * tt) + 0.02 * np.cos(7 * tt)
+    win.sim_model.add_run(SimResult(tt, {"Vehicle speed:0": speed.reshape(-1, 1), "Seat vibration:0":
+                                         shake.reshape(-1, 1)}, units={"Vehicle speed:0": "km/h",
+                                                                       "Seat vibration:0": "g"}), "track day")  # fmt: skip
+    inspector.project.zones.clear()
+    for plot in inspector.project.plots:
+        plot.zones.clear()
+        plot.lines.clear()
+        plot.notes.clear()
+    inspector.project.lines.clear()
+    inspector.select(["track day"], [])
+    inspector.plot_signals([["Vehicle speed"], ["Seat vibration"]])
+    inspector.set_spectrum(True, 1)
+    perf = inspector.performance_dialog()
+    perf.move(inspector.x() + 600, inspector.y() + 120)
+    QApplication.processEvents()
+    grab(inspector, "data-inspector-spectrum.png")
+    grab(perf, "data-inspector-performance.png")
+    perf.close()
     inspector.close()
+    for name in ("data-inspector-spectrum.png", "data-inspector-performance.png"):
+        shutil.copy(OUT / name, figures / name)
     splash_pixmap(2.0).save(str(OUT / "splash.png"))
     print("wrote", OUT / "splash.png")
     obd = win.show_obd()
