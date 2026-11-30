@@ -205,12 +205,22 @@ the drive.
 
 ## Map
 
-**Map…** draws a run's GPS route (its *Latitude* and *Longitude*, chosen by their names; Car Scanner's vertical
-CSV has them) on an OpenStreetMap map, coloured by any signal: speed, fuel consumption, engine speed, a computed
-gear ratio. A dot shows where the car is at the Data Inspector's cursor; click the route to put the cursor
-there. Next to the map, the **trip**: duration, distance (from the GPS), average and top speed, time standing
-still, and with a fuel rate in L/h the fuel used and the average consumption (over the time the fuel rate was
-logged).
+**Map…** draws a run's GPS route on an OpenStreetMap map. The position is found by itself (*Latitude* and
+*Longitude*, as Car Scanner's vertical CSV has them); *Position ▸ Change…* chooses other signals, and only
+signals that can be latitudes and longitudes are offered.
+
+- **Colour by** colours the route by any signal: speed, fuel consumption, engine speed, a computed signal, or
+  *Gear (estimated)* (offered when the run has engine speed and vehicle speed, as `gear()` in computed signals).
+- **Along the route**: tick signals to draw them against the distance driven, one plot each under the map
+  (speed, engine speed, the estimated gear and the fuel consumption are ticked to begin with).
+- **Hover** the route, or the plots under it: a box shows when you were there (the time of day, the time into
+  the run, the distance) and the ticked signals' values, and a line marks the point in the plots.
+- **Click** the route: the Data Inspector's cursor goes there, and a window lists every signal's value at that
+  point. Filter it, and colour the route by a signal or show it along the route from there.
+
+A dot shows where the car is at the Data Inspector's cursor. Next to the map, the **trip**: duration, distance
+(from the GPS), average and top speed, time standing still, and with a fuel rate in L/h the fuel used and the
+average consumption (over the time the fuel rate was logged).
 
 ![](../images/data-inspector-map.png)
 
@@ -221,7 +231,7 @@ network, or if the route should not leave your computer: the tile requests show 
 ## A report of the drive
 
 *Export ▾ ▸ Report (PDF)…* writes a printable report of what you see: the runs and when the drive started;
-the trip summary and the map, if the **Map** is open; the plots as they are now; and the statistics table (of
+the trip summary, the map and the signals along the route, if the **Map** is open; the plots as they are now; and the statistics table (of
 the selection, between the cursors, or of the visible time, like **Statistics**), with your notes and their
 times. Arrange the plots, select the stretch you care about and colour the map first: the report shows it so.
 
