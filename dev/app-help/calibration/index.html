@@ -6002,6 +6002,11 @@ with the <em>key</em> computed by the supplier's algorithm. Put that algorithm i
 <p>The <strong>virtual ECU</strong> needs a C compiler (as for <a href="../codegen/">software-in-the-loop tests</a>). Nervus generates the
 code, compiles it, takes the addresses of the variables from the compiled code and writes them into the A2L file,
 so it behaves like a real ECU: the same windows, the same protocol, the same file.</p>
+<p><strong>The right A2L file.</strong> When the A2L file names the software it describes (<code>EPK</code> and <code>ADDR_EPK</code> in <code>MOD_PAR</code>),
+Nervus reads that identifier from the ECU on connecting. If they differ, the ECU runs other software, its
+addresses may not fit, and <em>Allow writes</em> stays off until the right A2L file is loaded. In Python,
+<code>XcpMaster.checksum(address, size)</code> asks the ECU for a CRC-32 over a block (BUILD_CHECKSUM), to compare its memory
+with an image without reading it.</p>
 <h2 id="measure">Measure<a class="headerlink" href="#measure" title="Permanent link">&para;</a></h2>
 <p>Tick measurements in the list on the left. They appear in the plot (the last 10 seconds) and in the table
 with their current value. Nervus asks the ECU to send them by itself at every cycle of its task (<strong>DAQ lists</strong>,
