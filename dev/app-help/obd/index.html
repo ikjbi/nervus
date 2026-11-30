@@ -1394,6 +1394,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#codes-and-readiness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codes and readiness
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#manufacturer-pids" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5916,6 +5927,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#codes-and-readiness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codes and readiness
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#manufacturer-pids" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6119,6 +6141,30 @@ interval, and press <strong>Record</strong>. Each PID gets its own plot while it
 <p>The <strong>Dashboard</strong> tab shows the values as gauges, bars, numbers, lamps and texts, with warning and alarm limits,
 and the <strong>Trigger</strong> row records only what you want: from <code>throttle &gt; 90</code> to <code>throttle &lt; 20</code>, with the seconds
 before. See <a href="../dashboard/">Dashboards and recording triggers</a>.</p>
+<p><strong>Fast and slow values.</strong> <em>Slow values less often</em> (on to begin with) reads the temperatures, the fuel level,
+the battery voltage and the time since start only every tenth sweep, so engine speed, speed and throttle are read
+several times as often. When the recording ends, the status says how often each value was read. In the Data
+Inspector, <em>Samples</em> shows where each was really read.</p>
+<p><strong>Nothing is lost.</strong> Every recording is also written, sample by sample, to a CSV file in
+<code>Documents/Nervus/recordings</code> (the status names it), so a crash or a flat battery in the adapter keeps the drive.
+If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
+a minute and records on, with a gap; the status says so.</p>
+<h2 id="codes-and-readiness">Codes and readiness<a class="headerlink" href="#codes-and-readiness" title="Permanent link">&para;</a></h2>
+<p>The <strong>Codes &amp; readiness</strong> tab of the recorder reads, with one press:</p>
+<ul>
+<li>whether the car is <strong>ready for an emissions inspection</strong>: the warning lamp (MIL) and every emission monitor
+  the engine has (catalyst, EVAP, oxygen sensors, EGR, … for a petrol engine; the particulate filter, NOx and
+  boost for a diesel), complete or not since the codes were last cleared. A monitor that is not complete needs
+  more driving (often a cold start, a steady motorway stretch and a stop), for example after a battery change;</li>
+<li>the <strong>trouble codes</strong>, stored, pending and permanent, each with its meaning (<em>P0302: Cylinder 2 misfire
+  detected</em>; manufacturer codes are named as such);</li>
+<li>the <strong>freeze frame</strong>: the engine speed, load, temperatures, fuel trims and speed when the code was set, and
+  which code set it;</li>
+<li>the VIN.</li>
+</ul>
+<p><strong>Report (PDF)…</strong> saves it all, for example before buying a used car or going to the inspection. Nothing is
+cleared: clearing codes also resets the monitors, so a car looks ready only after it has been driven again.</p>
+<p><img alt="The codes and readiness of a simulated car with a misfire on cylinder 2" src="../../images/obd-codes.png" /></p>
 <h2 id="manufacturer-pids">Manufacturer PIDs<a class="headerlink" href="#manufacturer-pids" title="Permanent link">&para;</a></h2>
 <p>The standard PIDs stop at what emissions law asks for. The gear, the oil temperature, the battery's state of
 charge, the soot in the particulate filter and much more are only in the makers' own data, read with <strong>mode 22</strong>

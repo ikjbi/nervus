@@ -6321,10 +6321,10 @@ have it. The priorities:</p>
 <li><strong>Tested with real adapters:</strong> the vLinker, OBDLink CX and MX+, Veepeak, and cheap ELM327 clones, on macOS,
   Windows and Linux. Publish a list of what works. (P1)</li>
 <li><strong>Reconnect by itself</strong> when the Bluetooth link drops during a drive, and write the recording to disk as it
-  goes, so a crash or dropout loses nothing. (P1)</li>
+  goes, so a crash or dropout loses nothing. (P1) <em>Done.</em></li>
 <li><strong>The speed of reading.</strong> Ask for up to six PIDs in one request (allowed on CAN cars), use the adapter's
   adaptive timing (<code>AT AT2</code>), and use STN commands on OBDLink adapters. Read fast values (engine speed, throttle)
-  more often than slow ones (temperatures), and show the samples per second of each PID (Torque, OBDLink). (P1)</li>
+  more often than slow ones (temperatures), and show the samples per second of each PID (Torque, OBDLink). (P1) <em>Done: slow values less often and the rates shown; STN commands open.</em></li>
 <li><strong>A clearer read-only stance.</strong> Every OBD app can clear trouble codes (mode 04). Decide whether Nervus should,
   with a warning that it also resets the readiness monitors; today it refuses. (P2)</li>
 </ul>
@@ -6334,9 +6334,9 @@ have it. The priorities:</p>
   the unit and the range; import of Torque's custom PID CSV files; and shared profiles per car model (Torque,
   Car Scanner, OBD Fusion). (P1) <em>Done, except shared profiles per car model.</em></li>
 <li><strong>Readiness monitors:</strong> mode 01 PID 01 decoded (MIL on, the number of codes, each monitor complete or not),
-  plus a "ready for inspection?" report as PDF (OBD Auto Doctor). (P1)</li>
+  plus a "ready for inspection?" report as PDF (OBD Auto Doctor). (P1) <em>Done.</em></li>
 <li><strong>Trouble codes with their meaning:</strong> the text of the generic P, C, B and U codes, manufacturer codes where they
-  are known, and the freeze frame per code (all apps). (P1)</li>
+  are known, and the freeze frame per code (all apps). (P1) <em>Done for the generic codes.</em></li>
 <li><strong>Every ECU in the car:</strong> scan the addresses (7E0–7E7, and 29-bit), list the ECUs that answer with their
   names, and read the codes of each (Car Scanner's connection overview, VCDS auto-scan, FORScan). (P2)</li>
 <li><strong>Mode 06</strong>, the on-board test results such as misfire counts per cylinder and catalyst tests (OBD Auto
