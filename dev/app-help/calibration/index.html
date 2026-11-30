@@ -1461,6 +1461,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#offline-a-memory-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offline: a memory image
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a2l-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5883,6 +5894,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#offline-a-memory-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offline: a memory image
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a2l-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6116,6 +6138,13 @@ experiment file, so keep the experiment next to its A2L file and the folder can 
 <p><strong>Label lists.</strong> <em>Experiment ▾ ▸ Save label list…</em> writes the measured variables and the shown characteristic as
 a <code>.lab</code> file, the label list INCA and CANape read; <em>Open label list…</em> measures a list's variables (those the A2L
 file has) and shows its first characteristic, so a set of labels moves between the tools.</p>
+<h2 id="offline-a-memory-image">Offline: a memory image<a class="headerlink" href="#offline-a-memory-image" title="Permanent link">&para;</a></h2>
+<p>Choose the target <strong>Offline: a memory image (HEX, S19)</strong>, the A2L file, and <strong>Connect</strong>: Nervus asks for the image
+(a HEX or S-record file read from the ECU, or the one from the supplier) and opens it in the place of the ECU. The
+editors, the 3-D view, <em>Edit ▾</em>, <em>Undo</em> and the data sets work on the image as on an ECU (there is nothing to
+measure). <strong>Experiment ▾ ▸ Save the image…</strong> writes it back, as Intel HEX or S-records by the file's suffix, to
+flash with the Diagnostics window. Many ECUs check a checksum over their calibration: correct it with the
+ECU maker's tool before flashing, or the ECU may refuse the new calibration.</p>
 <h2 id="a2l-files">A2L files<a class="headerlink" href="#a2l-files" title="Permanent link">&para;</a></h2>
 <p>Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),
 characteristics of type <code>VALUE</code>, <code>VAL_BLK</code>, <code>CURVE</code> and <code>MAP</code>, axis points stored in the record (<code>STD_AXIS</code>),
