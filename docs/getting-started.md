@@ -48,6 +48,14 @@ tutorial beside it, take a one-minute **tour** of the editor, open a beginner ex
 tutorial, or pick a recent model. **Help ▸ Welcome** brings the window back, and **Help ▸ Editor Tour** repeats
 the tour; untick *Show this window at startup* to start on an empty model instead.
 
+Came for your car or an ECU rather than a model? Under **Your car and ECU** the welcome window goes straight to
+**Record a drive** (an [OBD-II adapter](obd.md)), **Open a drive log…** (the [Data Inspector](data-inspector.md)),
+**Look at a CAN bus** (the [CAN Monitor](can.md#a-real-bus-the-can-monitor)) and **Connect to an ECU**
+([measurement and calibration](calibration.md)).
+
+**View ▸ Preferences…** (⌘, / Ctrl+,; on macOS under *Nervus*) sets the theme, the units (metric, US, UK), the
+time axis (m:ss for long runs, or always seconds) and the number format of CSV files (`1.5` or `1,5`).
+
 To learn the editor, follow the tutorial [Your first model](tutorials/first-model.md), which builds a cruise
 control step by step; the [editor guide](editor.md) lists everything it can do. The rest of this page builds a
 model in Python, and [Scripting and testing models from Python](tutorials/python-scripting.md) goes further.

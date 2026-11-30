@@ -1826,7 +1826,9 @@ class DataInspector(QWidget):
         first_time: pg.PlotItem | None = None
         duration = max((float(r.result.t[-1] - r.result.t[0]) for r in self.checked_runs() if len(r.result.t)),
                        default=0.0)  # fmt: skip
-        long_run = duration >= LONG_RUN
+        from nervus.gui.views.preferences import time_format
+
+        long_run = duration >= LONG_RUN and time_format(self.qsettings) == "auto"
         for k, plot in enumerate(project.plots):
             item = self.plot_items[k]
             vb = item.vb
@@ -2698,11 +2700,14 @@ class DataInspector(QWidget):
                 columns.append((name, np.interp(base[m], self.run_t(run), y)))
         if not path.lower().endswith(".csv"):
             path += ".csv"
+        from nervus.gui.views.preferences import csv_format
+
+        sep, mark = csv_format(self.qsettings)
         with open(path, "w", newline="", encoding="utf-8") as fh:
-            w = csv.writer(fh)
+            w = csv.writer(fh, delimiter=sep)
             w.writerow([c[0] for c in columns])
             for k in range(int(m.sum())):
-                w.writerow([f"{c[1][k]:.6g}" for c in columns])
+                w.writerow([f"{c[1][k]:.6g}".replace(".", mark) for c in columns])
         return path
 
     def _export_view(self, selection: bool = False) -> None:

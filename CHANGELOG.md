@@ -56,6 +56,10 @@ All notable changes to this project are documented here. The format follows
   *The last software that worked…* flashes it again (`nervus.flashing`, also from the command line).
 - **Snapshots** (freeze frames) of UDS trouble codes, and **KWP2000** (ISO 14230) diagnostics: codes,
   identification, local identifiers, sessions (`nervus.kwp`), with a simulated KWP2000 ECU.
+- **Preferences…** (View; ⌘, / Ctrl+,): the theme, the units, the time axis and the CSV number format (`1,5`
+  with semicolons for European spreadsheets) in one place.
+- The welcome window's **Your car and ECU**: record a drive, open a drive log, look at a CAN bus, connect to an
+  ECU.
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

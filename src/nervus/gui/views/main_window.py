@@ -281,6 +281,10 @@ class MainWindow(QMainWindow):
         self.act_settings = self._action(
             "Simulation &Settings…", self.edit_settings, "Ctrl+E", "Solver and time span", "settings"
         )
+        self.act_preferences = self._action(
+            "&Preferences…", self.show_preferences, "Ctrl+,", "The theme, the units, the time axis and CSV numbers"
+        )
+        self.act_preferences.setMenuRole(QAction.MenuRole.PreferencesRole)
         self.act_codegen = self._action(
             "Generate &C Code…",
             self.generate_code,
@@ -396,6 +400,7 @@ class MainWindow(QMainWindow):
         ):
             m.addAction(dock.toggleViewAction())
         m.addSeparator()
+        m.addAction(self.act_preferences)
         theme_menu = m.addMenu("&Theme")
         for mode, label in ((ThemeMode.SYSTEM, "Follow System"), (ThemeMode.LIGHT, "Light"), (ThemeMode.DARK, "Dark")):
             a = theme_menu.addAction(label)
@@ -1062,6 +1067,13 @@ class MainWindow(QMainWindow):
         for item in self.scene.blocks.values():
             item.setSelected(True)
 
+    def show_preferences(self) -> Any:
+        from nervus.gui.views.preferences import PreferencesDialog
+
+        dlg = PreferencesDialog(self)
+        dlg.open()
+        return dlg
+
     def set_theme(self, mode: ThemeMode) -> None:
         ThemeManager.instance().set_mode(mode)
         self.qsettings.setValue("theme", mode.value)
@@ -1277,6 +1289,10 @@ class MainWindow(QMainWindow):
         dlg.exampleRequested.connect(self.open_example_with_tutorial)
         dlg.recentRequested.connect(self._open_path)
         dlg.tutorialsRequested.connect(lambda: self._help_browser().show_page("page:tutorials"))
+        dlg.driveRequested.connect(self.show_obd)
+        dlg.logRequested.connect(lambda: self.show_inspector().open_log())
+        dlg.canRequested.connect(self.show_can_monitor)
+        dlg.ecuRequested.connect(self.show_calibration)
         dlg.show()
         self._welcome = dlg
         return dlg

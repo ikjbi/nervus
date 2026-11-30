@@ -348,8 +348,8 @@ images; and a simulated ECU.
 - **One window with docks and tabs** for the editor, Data Inspector, map, dashboards, calibration and
   diagnostics, with saved layouts. The windows open separately today. (P1)
 - **Start pages:** "Record a drive" (adapter, record, map), "Open a log" and "Connect to an ECU" as guided
-  first steps on the welcome page. (P1)
-- **Preferences** for units, decimal comma, the time format and the theme in one place. (P1)
+  first steps on the welcome page. (P1) *Done* (on the welcome window).
+- **Preferences** for units, decimal comma, the time format and the theme in one place. (P1) *Done.*
 - **Updates:** a "new version" notice, and a crash log to attach to a bug report. (P2)
 - **Signed applications** on macOS and Windows, so they open without the right-click ▸ Open step (postponed
   over the cost). (P2)

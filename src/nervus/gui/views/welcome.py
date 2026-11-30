@@ -76,6 +76,10 @@ class WelcomeDialog(QDialog):
     """The model to open and the help page of its tutorial."""
     recentRequested = Signal(Path)
     tutorialsRequested = Signal()
+    driveRequested = Signal()
+    logRequested = Signal()
+    canRequested = Signal()
+    ecuRequested = Signal()
 
     def __init__(self, settings: QSettings, recent: list[Path], parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -105,6 +109,20 @@ class WelcomeDialog(QDialog):
             (self.tour_button, self.tourRequested),
             (self.new_button, self.newModelRequested),
             (self.open_button, self.openRequested),
+        ):
+            button.clicked.connect(lambda _c=False, s=signal: self._emit_and_close(s))
+            start.addWidget(button)
+        start.addSpacing(6)
+        start.addWidget(_heading("Your car and ECU"))
+        self.drive_button = QCommandLinkButton("Record a drive", "An OBD-II adapter: live values, codes, a dashboard")
+        self.log_button = QCommandLinkButton("Open a drive log…", "From Torque, Car Scanner, a CAN logger, an MDF file")
+        self.can_button = QCommandLinkButton("Look at a CAN bus", "Every message live, with a DBC file")
+        self.ecu_button = QCommandLinkButton("Connect to an ECU", "Measure and calibrate over XCP, with an A2L file")
+        for button, signal in (
+            (self.drive_button, self.driveRequested),
+            (self.log_button, self.logRequested),
+            (self.can_button, self.canRequested),
+            (self.ecu_button, self.ecuRequested),
         ):
             button.clicked.connect(lambda _c=False, s=signal: self._emit_and_close(s))
             start.addWidget(button)
