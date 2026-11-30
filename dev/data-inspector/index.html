@@ -1111,6 +1111,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sample-by-sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sample by sample
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-operating-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The operating map
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-report-of-the-drive" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6156,6 +6178,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sample-by-sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sample by sample
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-operating-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The operating map
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-report-of-the-drive" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6286,7 +6330,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>Plots</strong></td>
-<td><em>+ Plot</em>, <em>− Plot</em>, ▲ ▼ (move the active plot), <em>Arrange ▾</em>: all in one plot, one plot per signal, one plot per unit, and <em>Scroll</em> with the height of each plot</td>
+<td><em>+ Plot</em>, <em>− Plot</em>, ▲ ▼ (move the active plot), <em>Arrange ▾</em>: all in one plot, one plot per signal, one plot per unit, against the distance, and <em>Scroll</em> with the height of each plot</td>
 </tr>
 <tr>
 <td><strong>View</strong></td>
@@ -6302,7 +6346,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>Analyse</strong></td>
-<td><em>Cursor</em>, <em>Cursor B</em>, <em>Statistics</em>, <em>Find…</em>, <em>Map</em>, <em>Dashboard</em></td>
+<td><em>Cursor</em>, <em>Cursor B</em>, <em>Statistics</em>, <em>Find…</em>, <em>Map</em>, <em>Operating map…</em>, <em>Dashboard</em>, <em>Table</em></td>
 </tr>
 <tr>
 <td><strong>Project</strong></td>
@@ -6540,6 +6584,26 @@ beside the plots. Close a tab with its ×. What is open, and how wide, is kept f
 the drive. It starts with an instrument for each plotted signal; <em>+ Instrument</em>, <em>Suggest</em> (the plotted
 signals again), the columns, and <em>Open…</em>/<em>Save…</em> (<code>.nervdash</code> files) work as there. It shows the first ticked run.</p>
 <p><img alt="The dashboard at the cursor, 1:10 into the drive" src="../images/data-inspector-dashboard.png" /></p>
+<h2 id="sample-by-sample">Sample by sample<a class="headerlink" href="#sample-by-sample" title="Permanent link">&para;</a></h2>
+<p><strong>Table</strong> (in <em>Analyse</em>) lists the plotted signals of a run sample by sample, beside the plots. The row at the
+cursor is selected and follows it; selecting a row (or moving with the arrow keys in the table) puts the cursor
+there. Grey values were filled in between measured samples (see <em>Samples</em>). Select rows and press ⌘C / Ctrl+C
+to copy them, with a header, into a spreadsheet.</p>
+<p>With the plots focused, <strong>←</strong> and <strong>→</strong> move the cursor one sample of the first ticked run, <strong>Shift+←</strong> and
+<strong>Shift+→</strong> ten; the view follows when the cursor leaves it.</p>
+<p><img alt="The table beside the plots: the row at the cursor is selected" src="../images/data-inspector-table.png" /></p>
+<h2 id="the-operating-map">The operating map<a class="headerlink" href="#the-operating-map" title="Permanent link">&para;</a></h2>
+<p><strong>Operating map…</strong> (in <em>Analyse</em>) shows a run as a table over two signals, like a calibration map: engine speed
+down the side, load across the top, each sample counted in the cell of its nearest breakpoints. In each cell:
+the mean of a third signal (lambda, the knock retard, the fuel rate, the throttle), the time spent there, its
+share of the drive, the number of samples, or the lowest or highest value. Cells the drive did not reach stay
+empty; <em>at least</em> leaves out cells with too little time to trust. Hover a cell for the seconds spent there,
+and <strong>Copy</strong> it with its breakpoints for a spreadsheet.</p>
+<p><img alt="Engine speed × load of the example drive, each cell the mean throttle position" src="../images/data-inspector-opmap.png" /></p>
+<p>With a map shown in the <a href="../calibration/">Calibration window</a>, <strong>Axes from the Calibration map</strong> takes its
+breakpoints, and <strong>Write into the Calibration map…</strong> writes the cells the drive reached into it (the others keep
+their values), with the window's checks and its <em>Undo</em>. That is how a map is filled from measurements: the
+mean lambda where it ran rich, the time spent to see which cells matter.</p>
 <h2 id="a-report-of-the-drive">A report of the drive<a class="headerlink" href="#a-report-of-the-drive" title="Permanent link">&para;</a></h2>
 <p><em>Export ▾ ▸ Report (PDF)…</em> writes a printable report of what you see: the runs and when the drive started;
 the trip summary, the map and the signals along the route, if the <strong>Map</strong> is open; the plots as they are now; and the statistics table (of
@@ -6591,6 +6655,14 @@ antialiasing. An hour of 80 values logged 16 times a second (4.8 million values)
 <p>With two runs ticked, Nervus shows the largest difference of every plotted signal under the plots.
 <em>Difference to first run</em> plots every run minus the first ticked run. This is how a test result is checked
 against a baseline, or a model against a measurement.</p>
+<p><strong>Lining runs up.</strong> Two drives rarely start at the same moment. Right-click a run ▸ <strong>Shift in time…</strong> shows it
+some seconds later (or earlier); <strong>Align the ticked runs on…</strong> shifts them so that a condition, such as
+<code>{Speed (OBD)} &gt; 5</code> (driving off), first holds at the same time as in the first ticked run. A shifted run is in
+italics, its tooltip says by how much, and the shift is saved with the project. Its plots, cursor values,
+statistics, differences, table and map follow; its clock time stays its own.</p>
+<p><strong>By distance.</strong> <em>Arrange ▸ Against the distance</em> draws every plot against the distance driven (a computed
+<em>Distance</em> from the vehicle speed), so two drives of the same road line up place by place even when one was
+slower, as MoTeC and AiM compare laps.</p>
 
 
 
