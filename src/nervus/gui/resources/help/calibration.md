@@ -121,6 +121,26 @@ DCM files with `FESTWERT` (also verbal values, `TEXT "Drive"`), `FESTWERTEBLOCK`
 axis points are taken from the ECU's memory; if the data set has other ones, Nervus says so. CDF files with the
 categories `VALUE` (also a text), `VALUE_ARRAY`/`VAL_BLK`, `CURVE`, `MAP`, `ASCII` and `COM_AXIS` are read.
 
+## Experiments and scripts
+
+**Experiment ▾ → Save experiment…** keeps this session as a `.nervexp` file: the target (the virtual ECU of
+a subsystem, or XCP with its address), the A2L file, the seed and key file, the ticked measurements, the open
+characteristic, the dashboard and the recording trigger. **Open experiment…** sets the window up the same way;
+press **Connect** and the measurements and the characteristic come back. Paths are saved relative to the
+experiment file, so keep the experiment next to its A2L file and the folder can be moved or shared.
+
+A seed and key file is Python code, so opening an experiment never runs it by itself: Nervus asks first.
+
+In the **Python console** (View → Console), `calibration()` is this window, to script a test on the bench:
+
+```python
+cal = calibration()
+cal.read("ECU_P.Kp")  # 1.5: a value; a list for a curve; rows for a map
+cal.write("ECU_P.Kp", 2.0)  # checked against the A2L limits, logged in the write log
+cal.write("ECU_P.advance_map", 30.0, row=3, column=1)
+cal.value("ECU_B.error")  # the latest value of a ticked measurement
+```
+
 ## A2L files
 
 Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),

@@ -17,6 +17,11 @@ All notable changes to this project are documented here. The format follows
 - Generated A2L files describe Lookup Table blocks as **CURVE** and **MAP** characteristics over **AXIS_PTS**
   (shared by tables with the same breakpoints), so calibration tools and DCM data sets show them as curves and
   maps; the virtual ECU serves the axis points.
+- **Experiments**: *Experiment ▸ Save/Open* keeps a Calibration window session (target, A2L and seed-and-key
+  files, measurements, open characteristic, dashboard, trigger) as a `.nervexp` file with relative paths; a seed
+  and key file is only run after asking (`nervus.experiment`).
+- Scripting the Calibration window from the console: `calibration().read(name)`, `.write(name, value, row,
+  column)`, `.value(measurement)`.
 
 ### Fixed
 - Units made only of signs (`%`, `°`) shared one COMPU_METHOD name in generated A2L files, so one of them got the

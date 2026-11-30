@@ -138,3 +138,41 @@ def test_a_map_in_3d_and_a_data_set(window, qtbot, tmp_path) -> None:  # type: i
     cal.show_characteristic("ECU_P.knock_step")
     assert not cal.editor_views.isTabVisible(1)
     cal.disconnect_ecu()
+
+
+def test_save_and_open_an_experiment_and_script_the_ecu(window, qtbot, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from nervus import load
+    from nervus.experiment import Experiment
+
+    window.diagram_model.set_diagram(load(Path(__file__).parents[2] / "examples" / "throttle_ecu.nervus"))
+    cal = window.show_calibration()
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    cal.watch(["ECU_B.error"])
+    cal.dashboard.suggest()
+    cal.start_when.setText("{ECU_B.error} > 1")
+    cal.show_characteristic("ECU_P.Kp")
+    # scripting, as in the console: calibration().read(...)
+    assert cal.read("ECU_P.Kp") == 1.5
+    cal.write("ECU_P.Kp", 2.0)
+    assert cal.read("ECU_P.Kp") == 2.0
+    qtbot.waitUntil(lambda: cal.value("ECU_B.error") is not None, timeout=3000)
+    assert cal.value("nothing") is None
+    path = cal.experiment().save(tmp_path / "bench")
+    cal.disconnect_ecu()
+    cal.watched = []
+    cal.start_when.setText("")
+    cal.dashboard.set_dashboard(type(cal.dashboard.dashboard)())
+    exp = Experiment.load(path)
+    exp.seed_key = str(tmp_path / "key.py")  # named, but not run unless the user agrees
+    (tmp_path / "key.py").write_text("raise SystemExit('must not run')\n", encoding="utf-8")
+    cal.apply_experiment(exp, load_seed_key_file=False)
+    assert cal.seed_key is None and cal.start_when.text() == "{ECU_B.error} > 1"
+    assert [i.signal for i in cal.dashboard.dashboard.instruments] == ["ECU_B.error"]
+    assert cal.connect_ecu()
+    assert cal.watched == ["ECU_B.error"] and cal.current is not None and cal.current.name == "ECU_P.Kp"
+    assert window.console.namespace["calibration"]() is cal  # the console's shortcut to this window
+    with pytest.raises(RuntimeError, match="not connected"):
+        cal.disconnect_ecu()
+        cal.read("ECU_P.Kp")

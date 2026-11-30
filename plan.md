@@ -411,7 +411,8 @@ and a command-line XCP tool, A2L export, MDF4 files, CAN with DBC files and OBD-
       codes with status, clear, routines, reset, ISO-TP both ways, response pending; a simulated UDS ECU; CLI
 - [ ] Diagnostics: KWP2000; freeze frames (snapshot records) over UDS; going back to a known software if
       flashing fails
-- [ ] Experiments saved as files (the windows, the variables, the layout), and scripting (Python)
+- [x] Experiments saved as files (`.nervexp`: target, A2L, measurements, dashboard, trigger), and scripting
+      the Calibration window from the console (`calibration().read/write/value`)
 - [x] A virtual ECU (the generated code with an XCP slave on its memory) to try the tool without hardware
 - [ ] Existing open-source pieces to evaluate: pyxcp, asammdf, python-can, cantools, canmatrix, udsoncan, pya2l
 - [ ] Safety: write-protection, plausibility limits for calibration values, and only on a bench or a test vehicle

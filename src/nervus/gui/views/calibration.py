@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QMenu,
     QMessageBox,
     QPushButton,
     QSplitter,
@@ -34,6 +35,7 @@ from PySide6.QtWidgets import (
 )
 
 from nervus.a2l import A2lError, A2lFile, Characteristic, Measurement, load_a2l
+from nervus.experiment import Experiment
 from nervus.gui.theme import Theme, ThemeManager, current_theme
 from nervus.gui.views.dashboard import DashboardWidget
 from nervus.gui.views.surface import SurfaceView
@@ -80,6 +82,10 @@ class CalibrationWindow(QWidget):
         self.t0 = time.monotonic()
         self.log: list[str] = []
         self.gate: TriggerGate | None = None
+        self.a2l_path = ""
+        self.seed_key_path = ""
+        self._pending: Experiment | None = None
+        """An experiment's measurements and characteristic, shown once connected."""
 
         # connection ---------------------------------------------------------------------------------------
         self.target = QComboBox()
@@ -128,6 +134,15 @@ class CalibrationWindow(QWidget):
         row2.addWidget(self.record_btn)
         row2.addWidget(self.save_set_btn)
         row2.addWidget(self.load_set_btn)
+        exp_btn = QPushButton("Experiment ▾")
+        exp_btn.setToolTip(
+            "Save this session (target, A2L file, measurements, dashboard, trigger) as a file, or open one"
+        )
+        exp_menu = QMenu(exp_btn)
+        exp_menu.addAction("Open experiment…").triggered.connect(self._open_experiment)
+        exp_menu.addAction("Save experiment…").triggered.connect(self._save_experiment)
+        exp_btn.setMenu(exp_menu)
+        row2.addWidget(exp_btn)
         form.addRow("", row2)
         self.start_when = QLineEdit()
         self.start_when.setPlaceholderText("at once (e.g. nEng > 3000)")
@@ -288,6 +303,7 @@ class CalibrationWindow(QWidget):
         except (A2lError, OSError) as exc:
             QMessageBox.warning(self, "A2L file", f"Could not read {path}:\n{exc}")
             return False
+        self.a2l_path = str(Path(path).resolve())
         self.a2l_label.setText(f"{Path(path).name}: {len(self.a2l.measurements)} measurements, "
                                f"{len(self.a2l.characteristics)} characteristics")  # fmt: skip
         if self.a2l.xcp_ip and self.target.currentIndex() == 1:
@@ -306,6 +322,7 @@ class CalibrationWindow(QWidget):
         if path:
             try:
                 self.seed_key = load_seed_key(path)
+                self.seed_key_path = str(Path(path).resolve())
                 self.status.setText(f"Seed and key from {Path(path).name}")
             except Exception as exc:  # the user's file: show why it fails
                 QMessageBox.warning(self, "Seed and key", str(exc))
@@ -364,7 +381,13 @@ class CalibrationWindow(QWidget):
                             + (f"; virtual ECU, base period {self.vecu.period * 1000:g} ms" if self.vecu else ""))  # fmt: skip
         self.t0 = time.monotonic()
         self.data = {}
+        pending, self._pending = self._pending, None
+        if pending is not None and self.a2l is not None:  # what an opened experiment measured and showed
+            self.watched = [m for m in pending.measurements if m in self.a2l.measurements]
+            self._fill_tree()
         self._restart_measurement()
+        if pending is not None and self.a2l is not None and pending.characteristic in self.a2l.characteristics:
+            self.show_characteristic(pending.characteristic)
         self.timer.start()
         return True
 
@@ -623,6 +646,82 @@ class CalibrationWindow(QWidget):
                 from nervus.mdf import write_mdf
 
                 write_mdf(result, path, units=units, comment="Nervus calibration recording")
+
+    # experiments and scripting -------------------------------------------------------------------------------
+
+    def experiment(self) -> Experiment:
+        """This session as an :class:`~nervus.experiment.Experiment` (to save it)."""
+        vecu = self.target.currentIndex() == 0
+        return Experiment(self.target.currentText(), str(self.subsystem.currentData() or "") if vecu else "",
+                          "" if vecu else self.address.text().strip(), "" if vecu else self.a2l_path,
+                          self.seed_key_path, list(self.watched), self.current.name if self.current else "",
+                          self.dashboard.dashboard, self.trigger())  # fmt: skip
+
+    def apply_experiment(self, exp: Experiment, load_seed_key_file: bool | None = None) -> None:
+        """Set the window up as *exp* says; its measurements and characteristic are shown once connected (at once
+        if connected now). A seed and key file runs Python code, so it is loaded only when
+        *load_seed_key_file* is True, or None and the user agrees."""
+        if self.master is not None:
+            self.disconnect_ecu()
+        k = self.target.findText(exp.target)
+        self.target.setCurrentIndex(max(0, k))
+        if exp.subsystem:
+            self._fill_subsystems()
+            j = self.subsystem.findData(exp.subsystem)
+            if j >= 0:
+                self.subsystem.setCurrentIndex(j)
+        if exp.address:
+            self.address.setText(exp.address)
+        if exp.a2l and self.target.currentIndex() != 0:
+            self.load_a2l(exp.a2l)
+        if exp.seed_key:
+            if load_seed_key_file is None:
+                load_seed_key_file = QMessageBox.question(
+                    self, "Seed and key", f"The experiment uses the seed and key file\n{exp.seed_key}\n\nIt is "
+                    "Python code: load and run it only if you trust it. Load it?") == QMessageBox.StandardButton.Yes  # fmt: skip
+            if load_seed_key_file:
+                self.seed_key = load_seed_key(exp.seed_key)
+                self.seed_key_path = exp.seed_key
+        self.start_when.setText(exp.trigger.start)
+        self.stop_when.setText(exp.trigger.stop)
+        self.before.setValue(exp.trigger.before)
+        self.after.setValue(exp.trigger.after)
+        self.dashboard.set_dashboard(exp.dashboard)
+        self._pending = exp
+        self.status.setText("Experiment opened: press Connect")
+
+    def _open_experiment(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "Open an experiment", "", "Experiments (*.nervexp)")
+        if path:
+            try:
+                self.apply_experiment(Experiment.load(path))
+            except (ValueError, OSError) as exc:
+                QMessageBox.warning(self, "Open an experiment", str(exc))
+
+    def _save_experiment(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Save the experiment", "experiment.nervexp",
+                                              "Experiments (*.nervexp)")  # fmt: skip
+        if path:
+            self.status.setText(f"Saved {self.experiment().save(path)}")
+
+    def read(self, name: str) -> Any:
+        """The physical value of a characteristic read from the ECU: a number, a list (curve, array) or a list of
+        rows (map). For scripts: ``cal.read("ECU_P.Kp")``."""
+        if self.master is None or self.a2l is None:
+            raise RuntimeError("not connected")
+        c = self.a2l.characteristics[name]
+        com = {ax.reference: self._axis(ax.reference) for ax in c.axes if ax.attribute == "COM_AXIS"}
+        values = c.decode(self.master.upload(c.address, c.size(self.a2l)), self.a2l, com)["values"]
+        return values[0] if c.type == "VALUE" and len(values) == 1 else values
+
+    def write(self, name: str, value: float, row: int = 0, column: int = 0) -> None:
+        """Write one value of a characteristic (checked against its limits), as editing its cell does."""
+        self.write_value(name, row, column, value)
+
+    def value(self, measurement: str) -> float | None:
+        """The latest measured value of a ticked measurement (None before the first)."""
+        series = self.data.get(measurement)
+        return series[1][-1] if series and series[1] else None
 
     def trigger(self) -> Trigger:
         """The recording trigger set in the window (empty: record from Record to Stop recording)."""

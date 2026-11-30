@@ -93,3 +93,23 @@ def test_instruments_and_dashboards(tmp_path: Path) -> None:
     (tmp_path / "bad.nervdash").write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match="not a Nervus dashboard"):
         Dashboard.load(tmp_path / "bad.nervdash")
+
+
+def test_an_experiment_file_keeps_paths_relative(tmp_path: Path) -> None:
+    from nervus.experiment import Experiment
+
+    (tmp_path / "ecu").mkdir()
+    a2l = tmp_path / "ecu" / "engine.a2l"
+    exp = Experiment("XCP on UDP", "", "10.0.0.2:5555", str(a2l), str(tmp_path / "key.py"), ["nEng"], "Kp",
+                     suggest_dashboard([("nEng", "rpm")]), Trigger("nEng > 3000", before=1.0))  # fmt: skip
+    path = exp.save(tmp_path / "bench")
+    text = path.read_text(encoding="utf-8")
+    assert path.suffix == ".nervexp" and '"a2l": "ecu/engine.a2l"' in text and '"seed_key": "key.py"' in text
+    moved = tmp_path / "moved"
+    moved.mkdir()
+    (moved / "bench.nervexp").write_text(text, encoding="utf-8")
+    again = Experiment.load(moved / "bench.nervexp")
+    assert again.a2l == str((moved / "ecu" / "engine.a2l").resolve()) and again.measurements == ["nEng"]
+    assert again.dashboard == exp.dashboard and again.trigger == exp.trigger and again.characteristic == "Kp"
+    with pytest.raises(ValueError, match="not a Nervus experiment"):
+        Experiment.from_dict({"format": "other"})

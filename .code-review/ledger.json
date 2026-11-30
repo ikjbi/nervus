@@ -326,6 +326,33 @@
       "reviewed_at": "2026-11-29T22:36:07+00:00",
       "summary": "CDF 2.0 read/write, suffix dispatch, convert for data sets."
     },
+    "src/nervus/experiment.py": {
+      "commit": "3bcc914926129dbc6d95e429354545fd7592c44e",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "Experiment.from_dict",
+          "note": ""
+        },
+        {
+          "name": "Experiment.load",
+          "note": ""
+        },
+        {
+          "name": "Experiment.to_dict",
+          "note": ""
+        }
+      ],
+      "hash": "78e99ac167dbb3a0a776d8dc7189117befda25a0",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-30T12:26:33+00:00",
+      "summary": "Experiment JSON with relative paths; never runs code."
+    },
     "src/nervus/gui/controllers/file_controller.py": {
       "commit": "e7f0790916fbda92846f95ac58254baf45360aff",
       "dirty": true,
@@ -349,10 +376,11 @@
       "summary": "Trust check on open."
     },
     "src/nervus/gui/views/calibration.py": {
-      "commit": "6f511e934c076dcda9bae81833dd7d46576bd20c",
+      "commit": "3bcc914926129dbc6d95e429354545fd7592c44e",
       "dirty": true,
       "focus": [
-        "bugs"
+        "bugs",
+        "security"
       ],
       "functions": [
         {
@@ -380,7 +408,23 @@
           "note": ""
         },
         {
+          "name": "CalibrationWindow.apply_experiment",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.connect_ecu",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.experiment",
+          "note": ""
+        },
+        {
           "name": "CalibrationWindow.load_data_set",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.read",
           "note": ""
         },
         {
@@ -396,11 +440,30 @@
           "note": ""
         }
       ],
-      "hash": "9c378dbce63a0b1741c95e968921c419a835f1fa",
+      "hash": "ff3f0fea75f0c81ab741e4d35dd4d26151534a04",
       "mode": "diff",
-      "review_count": 5,
-      "reviewed_at": "2026-11-30T12:16:34+00:00",
-      "summary": "3-D tab; watched list pruned on reconnect (bug fixed)."
+      "review_count": 6,
+      "reviewed_at": "2026-11-30T12:26:33+00:00",
+      "summary": "Experiment menu, apply (seed key only after consent), pending measurements on connect; read/write/value."
+    },
+    "src/nervus/gui/views/console_panel.py": {
+      "commit": "3bcc914926129dbc6d95e429354545fd7592c44e",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "ConsolePanel._namespace",
+          "note": ""
+        }
+      ],
+      "hash": "1628900302e3aabc53a32bfe1a493dcdf7b7abf9",
+      "mode": "diff",
+      "review_count": 1,
+      "reviewed_at": "2026-11-30T12:26:33+00:00",
+      "summary": "calibration() in the namespace."
     },
     "src/nervus/gui/views/dashboard.py": {
       "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
@@ -2461,7 +2524,19 @@
         "bugs"
       ],
       "scope": "3-D maps; lookup tables as CURVE/MAP in A2L"
+    },
+    {
+      "commit": "3bcc914926129dbc6d95e429354545fd7592c44e",
+      "date": "2026-11-30T12:26:33+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "Experiments and scripting"
     }
   ],
-  "updated_at": "2026-11-30T12:16:34+00:00"
+  "updated_at": "2026-11-30T12:26:33+00:00"
 }

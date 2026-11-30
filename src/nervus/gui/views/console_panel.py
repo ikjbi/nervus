@@ -17,7 +17,8 @@ from nervus.gui.models.diagram_model import DiagramModel
 from nervus.gui.models.simulation_model import SimulationModel
 
 BANNER = """Nervus console. In scope: model (the open model), res (the last result), runs, simulate, load, save,
-np, plt, blocks (all block classes), and help(). Changes to the model can be undone in one step."""
+np, plt, blocks (all block classes), calibration() (the Calibration window: read, write, value), and help().
+Changes to the model can be undone in one step."""
 
 
 def _snapshot(model: DiagramModel) -> dict[str, Any] | None:
@@ -112,6 +113,9 @@ class ConsolePanel(QWidget):
 
         ns: dict[str, Any] = {"np": np, "nervus": nervus, "blocks": blocks, "simulate": nervus.simulate,
                               "load": nervus.load, "save": nervus.save, "window": window}  # fmt: skip
+        show = getattr(window, "show_calibration", None)
+        if callable(show):
+            ns["calibration"] = show  # cal = calibration(); cal.read("ECU_P.Kp"); cal.write("ECU_P.Kp", 2.0)
         with contextlib.suppress(ImportError):
             import matplotlib.pyplot as plt
 
