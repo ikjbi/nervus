@@ -167,6 +167,16 @@ frames.
 | **Dashboard** | DBC signals as gauges, bars and numbers, as in the [OBD recorder](dashboard.md) |
 | **Transmit** | frames to send: identifier, data in hex, a period. *From DBC ▾* starts from a message with its signals' start values. **Send once** sends the selected rows, **Send periodically** every row with a period until pressed again, and **Replay a log…** sends a recorded log (BLF, ASC, TRC, candump) with its timing. |
 
+**With an OBD adapter.** No CAN interface? Choose the interface **elm327** and as the channel the adapter's
+serial port, `ble:vLinker` (part of a Bluetooth LE name) or `wifi:192.168.0.10:35000`: the adapter's *monitor
+all* mode (`AT MA`) shows every frame on the OBD port's CAN. It only listens, and a cheap adapter's buffer
+overflows on a busy bus (frames in between are lost; OBDLink adapters keep up far better). Many cars put only the
+diagnostic answers on the OBD port; others show their own traffic there too.
+
+In the **Trace**, diagnostic frames (7DF and 7E0–7EF) are named: `OBD live data engine speed`, `answer: … = 2000
+rpm`, `read data F190 (VIN)`, a refusal with its reason; a message split over several frames is joined
+(first frame, consecutive frames, flow control) and named when it is complete.
+
 Under the tabs: **Pause**, a **filter** of identifiers (`7E8-7EF, 100, 18DA*`, and `!200` to hide one),
 **Clear**, and **● Record…**, which writes every frame to a BLF, ASC, candump, CSV or MF4 file; open it with
 *Tools → Open Vehicle Log* and the DBC file to look at the signals in the Data Inspector. The status line gives
@@ -205,7 +215,8 @@ In Python: `nervus.can_reverse` (`bit_activity`, `find_action`, `fit_signal`, `o
 
 ### Checking an interface
 
-`uv run python -m nervus.hwcheck can --interface pcan --channel PCAN_USBBUS1 --bitrate 500000` listens for
+`uv run python -m nervus.hwcheck can --interface pcan --channel PCAN_USBBUS1 --bitrate 500000` (or
+`--interface elm327 --channel ble:vLinker` with an OBD adapter) listens for
 5 s (it sends nothing) and reports the frames, the identifiers, the fastest messages, the bus load and the error
 frames, with a report file to keep or to send. No frames usually means the wrong bitrate, a bus that is asleep
 (ignition off) or the wiring (CAN H, CAN L and ground).

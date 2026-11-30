@@ -38,11 +38,22 @@ from PySide6.QtWidgets import (
 )
 
 from nervus.can import pack
-from nervus.can_monitor import RECORD_SUFFIXES, BusMonitor, Transmit, parse_data, parse_filter, replay
+from nervus.can_monitor import (
+    RECORD_SUFFIXES,
+    BusMonitor,
+    IsoTp,
+    Transmit,
+    describe_frame,
+    parse_data,
+    parse_filter,
+    replay,
+)
 from nervus.gui.theme import current_theme
 from nervus.gui.views.dashboard import DashboardWidget
 
-INTERFACES = ("socketcan", "pcan", "kvaser", "vector", "slcan", "gs_usb", "ixxat", "virtual")
+INTERFACES = ("socketcan", "pcan", "kvaser", "vector", "slcan", "gs_usb", "ixxat", "elm327", "virtual")
+ELM = "elm327"
+"""An ELM327 or OBDLink adapter as a listener (its monitor mode); the channel says how it is reached."""
 BITRATES = ("125000", "250000", "500000", "1000000")
 BYTES = 8
 """Data byte columns in the monitor (CAN FD frames show their first 8 bytes there, all in the trace)."""
@@ -71,6 +82,7 @@ class CanMonitorWindow(QWidget):
         self._keep = parse_filter("")
         self._row_of: dict[tuple[int, bool], int] = {}
         self._trace_lines: list[str] = []
+        self._isotp = IsoTp()
         self._tasks: list[Any] = []
         self._replay_stop = threading.Event()
         self._replay: threading.Thread | None = None
@@ -83,7 +95,8 @@ class CanMonitorWindow(QWidget):
         self.interface.setEditable(True)
         self.interface.addItems(INTERFACES)
         self.channel = QLineEdit("can0")
-        self.channel.setToolTip("can0 (SocketCAN), PCAN_USBBUS1 (PEAK), 0 (Kvaser, Vector), /dev/ttyACM0 (slcan)")
+        self.channel.setToolTip("can0 (SocketCAN), PCAN_USBBUS1 (PEAK), 0 (Kvaser, Vector), /dev/ttyACM0 (slcan); "
+                                "elm327: a serial port, ble:vLinker or wifi:192.168.0.10:35000")  # fmt: skip
         self.bitrate = QComboBox()
         self.bitrate.setEditable(True)
         self.bitrate.addItems(BITRATES)
@@ -255,6 +268,8 @@ class CanMonitorWindow(QWidget):
             self.stats.setText("The CAN Monitor needs python-can: uv sync --extra can")
             return False
         try:
+            if bus is None and self.interface.currentText().strip() == ELM:
+                bus = self._elm_bus()
             if bus is None:
                 kwargs: dict[str, Any] = {"interface": self.interface.currentText().strip(),
                                           "channel": self.channel.text().strip() or None}  # fmt: skip
@@ -279,6 +294,22 @@ class CanMonitorWindow(QWidget):
         self.stats.setText("Connected: listening")
         self.timer.start()
         return True
+
+    def _elm_bus(self) -> Any:
+        """An ELM327 in monitor mode: the channel is a serial port, ``ble:NAME`` or ``wifi:HOST:PORT``."""
+        from nervus.can_elm import ElmBus
+        from nervus.obd_link import open_transport
+
+        channel = self.channel.text().strip()
+        if channel.lower().startswith("ble:"):
+            transport = open_transport(ble=channel[4:])
+        elif channel.lower().startswith("wifi"):
+            transport = open_transport(wifi=channel.partition(":")[2])
+        else:
+            transport = open_transport(port=channel)
+        self.listen_only.setChecked(True)  # an adapter in monitor mode only listens
+        bitrate = int(self.bitrate.currentText()) if self.bitrate.currentText().isdigit() else 500_000
+        return ElmBus(transport, bitrate)
 
     def disconnect_bus(self) -> None:
         self.timer.stop()
@@ -366,7 +397,9 @@ class CanMonitorWindow(QWidget):
         if msg.is_error_frame or not self._keep(msg.arbitration_id):
             return
         ident = f"{msg.arbitration_id:08X}" if msg.is_extended_id else f"{msg.arbitration_id:03X}     "
-        self._trace_lines.append(f"{t:10.4f}  {direction}  {ident}  [{len(data):2d}]  {data.hex(' ').upper()}")
+        meaning = "" if msg.is_extended_id else describe_frame(msg.arbitration_id, data, self._isotp)
+        self._trace_lines.append(f"{t:10.4f}  {direction}  {ident}  [{len(data):2d}]  {data.hex(' ').upper():<24}"
+                                 + (f"  {meaning}" if meaning else ""))  # fmt: skip
 
     def refresh(self) -> None:
         """Show what the monitor holds: the table, the trace, the plot, the dashboard and the statistics."""

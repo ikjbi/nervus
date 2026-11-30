@@ -74,6 +74,9 @@ All notable changes to this project are documented here. The format follows
 - Data Inspector: **Split into trips** (at gaps and long standstills). Calibration window: **label lists**
   (`.lab`, INCA and CANape). Diagnostics: a **tester present** keeps a session open, and an **ECU report** (PDF).
 - Calibration window: **offline calibration** of a memory image (HEX, S19) with its A2L file, saved back as an image.
+- CAN Monitor: an **ELM327 or OBDLink adapter as a listener** (interface *elm327*, its monitor mode;
+  `nervus.can_elm`, also in the hardware check), and **diagnostic frames named** in the trace (OBD-II, UDS,
+  KWP2000; multi-frame messages joined).
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

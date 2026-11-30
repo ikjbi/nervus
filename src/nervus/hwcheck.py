@@ -205,8 +205,9 @@ def _main(argv: Sequence[str] | None = None) -> int:
     op.add_argument("--wifi", metavar="HOST[:PORT]", nargs="?", const="", help="a WiFi adapter")
     op.add_argument("--custom", metavar="FILE", help="manufacturer PIDs to try (.nervpid or a Torque .csv)")
     cp = sub.add_parser("can", help="a CAN interface on a bus (only listens)")
-    cp.add_argument("--interface", required=True, help="socketcan, pcan, kvaser, vector, slcan, gs_usb, ...")
-    cp.add_argument("--channel", help="can0, PCAN_USBBUS1, ...")
+    cp.add_argument("--interface", required=True, help="socketcan, pcan, kvaser, vector, slcan, gs_usb, … or elm327 "
+                    "(an OBD adapter as a listener)")  # fmt: skip
+    cp.add_argument("--channel", help="can0, PCAN_USBBUS1, …; for elm327: ble:NAME, wifi:HOST:PORT or a serial port")
     cp.add_argument("--bitrate", type=int, default=500_000)
     cp.add_argument("--seconds", type=float, default=5.0)
     for p in (op, cp):
@@ -243,10 +244,20 @@ def _main(argv: Sequence[str] | None = None) -> int:
         setup = f"{args.interface} {args.channel or ''} at {args.bitrate // 1000} kbit/s".replace("  ", " ")
         print(f"Listening on {setup} for {args.seconds:g} s (nothing is sent).")
         try:
-            kwargs: dict[str, Any] = {"interface": args.interface, "channel": args.channel}
-            if args.interface != "virtual":
-                kwargs["bitrate"] = args.bitrate
-            bus = can.Bus(**kwargs)
+            if args.interface == "elm327":  # an OBD adapter as a listener: --channel ble:NAME, wifi:HOST, a port
+                from nervus.can_elm import ElmBus
+                from nervus.obd_link import open_transport
+
+                ch = args.channel or ""
+                transport = (open_transport(ble=ch[4:]) if ch.lower().startswith("ble:") else
+                             open_transport(wifi=ch.partition(":")[2]) if ch.lower().startswith("wifi") else
+                             open_transport(port=ch))  # fmt: skip
+                bus: Any = ElmBus(transport, args.bitrate)
+            else:
+                kwargs: dict[str, Any] = {"interface": args.interface, "channel": args.channel}
+                if args.interface != "virtual":
+                    kwargs["bitrate"] = args.bitrate
+                bus = can.Bus(**kwargs)
         except Exception as exc:  # no driver, no device
             steps = [Step("Open the interface", False, str(exc) or type(exc).__name__)]
             print(steps[0].line())

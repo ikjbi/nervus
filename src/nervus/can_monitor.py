@@ -297,3 +297,87 @@ def replay(bus: Any, path: str | Path, stop: threading.Event, speed: float = 1.0
 
 RECORD_SUFFIXES = (".blf", ".asc", ".log", ".csv", ".mf4")
 """What python-can's Logger writes (``.mf4`` needs asammdf)."""
+
+
+# ---------------------------------------------------------------------------------------------- protocols
+
+_OBD_IDS = range(0x7DF, 0x7F0)
+"""Where diagnostic requests (7DF, 7E0-7E7) and answers (7E8-7EF) go on an 11-bit OBD-II bus."""
+SERVICES = {0x01: "OBD live data", 0x02: "OBD freeze frame", 0x03: "OBD stored codes", 0x04: "OBD clear codes",
+            0x06: "OBD test results", 0x07: "OBD pending codes", 0x09: "OBD vehicle info", 0x0A: "OBD permanent codes",
+            0x10: "session", 0x11: "ECU reset", 0x14: "clear codes", 0x18: "KWP codes", 0x19: "read codes",
+            0x1A: "KWP identification", 0x21: "read local id", 0x22: "read data", 0x23: "read memory",
+            0x27: "security access", 0x28: "communication control", 0x2E: "write data", 0x2F: "I/O control",
+            0x31: "routine", 0x34: "request download", 0x36: "transfer data", 0x37: "transfer exit",
+            0x3E: "tester present", 0x85: "DTC setting"}  # fmt: skip
+"""Diagnostic services by their identifier (an answer is the identifier + 0x40)."""
+
+
+def describe_payload(payload: bytes) -> str:
+    """A diagnostic message's meaning: ``read data F190 (VIN)``, ``answer: engine speed = 2000 rpm``."""
+    from nervus.obd import BY_NUMBER
+    from nervus.uds import DIDS, NRC
+
+    if not payload:
+        return ""
+    sid = payload[0]
+    if sid == 0x7F and len(payload) >= 3:
+        name = SERVICES.get(payload[1], f"service {payload[1]:02X}")
+        return f"refused {name}: {NRC.get(payload[2], f'code {payload[2]:02X}')}"
+    answer = 0x40 <= sid < 0x80 or sid in (0xC1, 0xC3, 0xC7)
+    base = sid - 0x40 if answer else sid
+    name = SERVICES.get(base, f"service {base:02X}")
+    detail = ""
+    if base == 0x01 and len(payload) >= 2:
+        spec = BY_NUMBER.get(payload[1])
+        if spec is not None:
+            detail = f" {spec.description.lower()}"
+            if answer and len(payload) >= 2 + spec.n_bytes:
+                detail += f" = {spec.decode(payload[2 : 2 + spec.n_bytes]):g} {spec.unit}"
+    elif base in (0x22, 0x2E) and len(payload) >= 3:
+        did = int.from_bytes(payload[1:3], "big")
+        detail = f" {did:04X}" + (f" ({DIDS[did]})" if did in DIDS else "")
+    return ("answer: " if answer else "") + name + detail
+
+
+class IsoTp:
+    """Joins diagnostic messages split over several CAN frames (ISO 15765-2), per identifier."""
+
+    def __init__(self) -> None:
+        self._open: dict[int, tuple[int, bytearray]] = {}
+
+    def feed(self, can_id: int, data: bytes) -> tuple[str, bytes | None]:
+        """(what the frame is, the whole message when it is complete)."""
+        if not data:
+            return "", None
+        kind = data[0] >> 4
+        if kind == 0:  # single frame
+            n = data[0] & 0x0F
+            return "", bytes(data[1 : 1 + n])
+        if kind == 1 and len(data) >= 2:  # first frame
+            n = ((data[0] & 0x0F) << 8) | data[1]
+            self._open[can_id] = (n, bytearray(data[2:]))
+            return f"first frame of {n} bytes", None
+        if kind == 2:  # consecutive frame
+            if can_id not in self._open:
+                return "consecutive frame", None
+            n, buf = self._open[can_id]
+            buf += data[1:]
+            if len(buf) >= n:
+                del self._open[can_id]
+                return "last frame", bytes(buf[:n])
+            return f"consecutive frame {data[0] & 0x0F}", None
+        if kind == 3:
+            return "flow control", None
+        return "", None
+
+
+def describe_frame(can_id: int, data: bytes, isotp: IsoTp) -> str:
+    """The meaning of a diagnostic frame (OBD-II, UDS, KWP2000 on 7DF and 7E0-7EF), or ''."""
+    if can_id not in _OBD_IDS:
+        return ""
+    what, payload = isotp.feed(can_id, bytes(data))
+    if payload is None:
+        return what
+    text = describe_payload(payload)
+    return f"{what}: {text}" if what else text

@@ -250,7 +250,7 @@ What exists:
   - ISO-TP transfers joined, and UDS and OBD requests and answers shown by name (CANalyzer, Wireshark);
   - J1939 transport protocol (BAM and RTS/CTS) and the DM1 trouble codes.
 
-  (P2)
+  (P2) *Done for OBD-II, UDS and KWP2000 with ISO-TP; J1939 transport open.*
 - **Scripts on bus events:** run Python on a message, a signal change or a timer, as a node that answers or
   checks (CANoe's CAPL, BUSMASTER nodes). (P2)
 - **More interfaces:**
@@ -258,7 +258,7 @@ What exists:
   - an ELM327 or OBDLink as a bus monitor (`AT MA`, the STN monitor mode), so a cheap adapter can also listen
     to the bus.
 
-  (P2)
+  (P2) *Done: elm327 (the monitor mode); gs_usb through python-can.*
 - **Two real interfaces joined** as a gateway, with filters and changes on the way (a man-in-the-middle for
   tests), and several interfaces on one time base. (P3)
 - **Other buses:** LIN (LDF files), automotive Ethernet with DoIP (modern cars' diagnostics), SOME/IP, and
