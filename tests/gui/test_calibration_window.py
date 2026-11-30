@@ -314,3 +314,33 @@ def test_operating_map_from_a_log_into_a_calibration_map(window, qtbot) -> None:
         assert cal.undo() and np.array_equal(np.asarray(cal.shown_values), before)
     finally:
         cal.disconnect_ecu()
+
+
+def test_offline_calibration_of_a_memory_image(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The virtual ECU's memory as an image file, edited without an ECU, saved and read back."""
+    from nervus import load
+    from nervus.datasets import MemoryImage, from_image
+    from nervus.gui.views.calibration import OFFLINE
+
+    window.diagram_model.set_diagram(load(Path(__file__).parents[2] / "examples" / "ignition_knock.nervus"))
+    cal = window.show_calibration()
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    a2l_path = cal.vecu.a2l_path
+    c = cal.a2l.characteristics["ECU_P.advance_map"]
+    image = MemoryImage([(c.address, cal.master.upload(c.address, c.size(cal.a2l)))])
+    for ap in cal.a2l.axis_pts.values():
+        image.write(ap.address, cal.master.upload(ap.address, ap.size(cal.a2l)), extend=True)
+    image.save(tmp_path / "ecu.hex")
+    cal.disconnect_ecu()
+    cal.load_a2l(a2l_path)
+    cal.target.setCurrentText(OFFLINE)
+    cal.address.setText(str(tmp_path / "ecu.hex"))
+    assert cal.connect_ecu() and "Offline" in cal.status.text() and cal.allow_writes.isChecked()
+    cal.show_characteristic("ECU_P.advance_map")
+    assert cal.write_value("ECU_P.advance_map", 2, 1, 33.0, force=True)
+    out = cal.save_image(str(tmp_path / "tuned.s19"))
+    tuned = from_image(MemoryImage.load(out), cal.a2l, ["ECU_P.advance_map"])
+    assert tuned["ECU_P.advance_map"].values[2][1] == 33.0
+    cal.disconnect_ecu()

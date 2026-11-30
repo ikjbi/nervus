@@ -294,7 +294,7 @@ What exists:
 
 - **CCP** for older ECUs (planned). (P2)
 - **Offline calibration:** open a HEX or binary image with its A2L file, edit it without an ECU, and save it with
-  its checksums corrected (INCA, CANape, WinOLS, TunerPro). (P2)
+  its checksums corrected (INCA, CANape, WinOLS, TunerPro). (P2) *Done, except correcting checksums.*
 - **XCP features:**
   - checksums of memory (`BUILD_CHECKSUM`) and the EPK check that the A2L file fits the software;
   - flashing over XCP (PGM);

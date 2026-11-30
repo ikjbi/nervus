@@ -46,7 +46,8 @@ from nervus.gui.views.surface import SurfaceView
 from nervus.sim.result import SimResult
 from nervus.triggers import Trigger, TriggerGate
 
-TARGETS = ("Virtual ECU of this model", "XCP on UDP", "XCP on TCP", "XCP on CAN")
+OFFLINE = "Offline: a memory image (HEX, S19)"
+TARGETS = ("Virtual ECU of this model", "XCP on UDP", "XCP on TCP", "XCP on CAN", OFFLINE)
 WINDOW = 10.0
 """Seconds of measurement shown in the plot."""
 MAX_STEP = 0.25
@@ -191,6 +192,8 @@ class CalibrationWindow(QWidget):
         exp_menu = QMenu(exp_btn)
         exp_menu.addAction("Open experiment…").triggered.connect(self._open_experiment)
         exp_menu.addAction("Save experiment…").triggered.connect(self._save_experiment)
+        exp_menu.addSeparator()
+        exp_menu.addAction("Save the image… (offline)").triggered.connect(self._save_image)
         exp_menu.addSeparator()
         exp_menu.addAction("Open label list…").triggered.connect(self._open_lab)
         exp_menu.addAction("Save label list…").triggered.connect(self._save_lab)
@@ -385,6 +388,8 @@ class CalibrationWindow(QWidget):
         vecu = self.target.currentIndex() == 0
         self.subsystem.setVisible(vecu)
         self.address.setVisible(not vecu)
+        if self.target.currentText() == OFFLINE:
+            self.address.setPlaceholderText("the image file (HEX, S19): Connect asks for it")
         if self.target.currentText() == "XCP on CAN" and ":" not in self.address.text().split(".")[-1]:
             self.address.setText("virtual:nervus:500000:0x7F0:0x7F1")
         elif self.target.currentText() != "XCP on CAN" and self.address.text().startswith(
@@ -458,15 +463,29 @@ class CalibrationWindow(QWidget):
         from nervus.xcp import XcpMaster
 
         try:
-            if self.target.currentIndex() == 0:
-                transport = self._start_vecu()
-            else:
+            if self.target.currentText() == OFFLINE:
                 if self.a2l is None:
-                    QMessageBox.information(self, "Calibration", "Choose the ECU's A2L file first.")
+                    QMessageBox.information(self, "Calibration", "Choose the A2L file of the image first.")
                     return False
-                transport = self._transport()
-            self.master = XcpMaster(transport, timeout=0.3)
-            info = self.master.connect()
+                path = self.address.text().strip()
+                if not path or not Path(path).is_file():
+                    path, _ = QFileDialog.getOpenFileName(self, "The memory image", "", "Memory images (*.hex *.ihex "
+                                                          "*.s19 *.s28 *.s37 *.srec *.mot)")  # fmt: skip
+                    if not path:
+                        return False
+                    self.address.setText(path)
+                self.master = ImageMaster(path)
+                info = self.master.connect()
+            else:
+                if self.target.currentIndex() == 0:
+                    transport = self._start_vecu()
+                else:
+                    if self.a2l is None:
+                        QMessageBox.information(self, "Calibration", "Choose the ECU's A2L file first.")
+                        return False
+                    transport = self._transport()
+                self.master = XcpMaster(transport, timeout=0.3)
+                info = self.master.connect()
             if self.seed_key is not None:
                 self.master.unlock(self.seed_key)
         except Exception as exc:  # no answer, a wrong address, a missing compiler, ...
@@ -477,9 +496,16 @@ class CalibrationWindow(QWidget):
         self.connect_btn.setText("Disconnect")
         for w in (self.page, self.record_btn, self.save_set_btn, self.load_set_btn, self.allow_writes):
             w.setEnabled(True)
-        self.allow_writes.setChecked(self.vecu is not None)  # a real ECU: read only until allowed
-        self.status.setText(f"Connected: MAX_CTO {info['max_cto']}, MAX_DTO {info['max_dto']}"
-                            + (f"; virtual ECU, base period {self.vecu.period * 1000:g} ms" if self.vecu else ""))  # fmt: skip
+        offline = isinstance(self.master, ImageMaster)
+        self.allow_writes.setChecked(self.vecu is not None or offline)  # a real ECU: read only until allowed
+        self.record_btn.setEnabled(not offline)
+        self.page.setEnabled(not offline)
+        if offline:
+            self.status.setText(f"Offline: {Path(self.master.path).name}. Changes go into the image; Experiment ▾ "
+                                "▸ Save the image… writes it (correct the ECU's checksums with its own tool).")  # fmt: skip
+        else:
+            self.status.setText(f"Connected: MAX_CTO {info['max_cto']}, MAX_DTO {info['max_dto']}"
+                                + (f"; virtual ECU, base period {self.vecu.period * 1000:g} ms" if self.vecu else ""))  # fmt: skip
         self.t0 = time.monotonic()
         self.data = {}
         self._baseline.clear()  # changed cells are marked against what this ECU had when connected
@@ -652,7 +678,7 @@ class CalibrationWindow(QWidget):
                 lambda _k, name=name, box=rate: self.set_rate(name, int(box.currentData()))
             )
             self.values.setCellWidget(r, 3, rate)
-        if self.master is None or self.a2l is None:
+        if self.master is None or self.a2l is None or isinstance(self.master, ImageMaster):
             return
         self.daq = False
         if not self.watched:
@@ -669,8 +695,8 @@ class CalibrationWindow(QWidget):
             self.status.setText(f"Measuring by polling ({exc})" if "fit" in str(exc) else "Measuring by polling")
 
     def _acquire(self) -> None:
-        if self.master is None or self.a2l is None:
-            return
+        if self.master is None or self.a2l is None or isinstance(self.master, ImageMaster):
+            return  # offline: nothing runs, nothing to measure
         now = time.monotonic() - self.t0
         new: dict[str, list[tuple[float, float]]] = {}
         try:
@@ -826,6 +852,23 @@ class CalibrationWindow(QWidget):
                 self.apply_experiment(Experiment.load(path))
             except (ValueError, OSError) as exc:
                 QMessageBox.warning(self, "Open an experiment", str(exc))
+
+    def save_image(self, path: str) -> str:
+        """Offline: the changed memory image, as Intel HEX or S-records (by the file's suffix)."""
+        if not isinstance(self.master, ImageMaster):
+            raise ValueError("only offline: open a memory image (the target) first")
+        out = self.master.image.save(path)
+        self._log(f"image saved: {out}")
+        return str(out)
+
+    def _save_image(self) -> None:
+        if not isinstance(self.master, ImageMaster):
+            self.status.setText("Save the image: choose the offline target and open an image first.")
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "Save the image", Path(self.master.path).name,
+                                              "Intel HEX (*.hex);;S-records (*.s19 *.s28 *.s37)")  # fmt: skip
+        if path:
+            self.save_image(path)
 
     def save_lab(self, path: str) -> str:
         """The measured variables and the shown characteristic as a label list (``.lab``, for INCA and CANape)."""
@@ -1409,3 +1452,40 @@ def _copy(values: list[Any]) -> list[Any]:
 
 def _flat(values: list[Any]) -> list[float]:
     return [float(x) for v in values for x in (v if isinstance(v, list) else [v])]
+
+
+class ImageMaster:
+    """A memory image (HEX or S-records) in the place of an ECU: the editors read and write it offline."""
+
+    def __init__(self, path: str | Path) -> None:
+        from nervus.datasets import MemoryImage
+
+        self.path = str(path)
+        self.image = MemoryImage.load(path)
+
+    def connect(self) -> dict[str, int]:
+        return {"max_cto": 0, "max_dto": 0}
+
+    def unlock(self, *_args: Any) -> None:
+        pass
+
+    def upload(self, address: int, n: int) -> bytes:
+        return self.image.read(address, n)
+
+    def download(self, address: int, data: bytes) -> None:
+        self.image.write(address, data)
+
+    def start_daq_lists(self, *_args: Any) -> None:
+        raise ValueError("offline: nothing to measure")
+
+    def read_daq(self, *_args: Any) -> dict[str, list[tuple[float, float]]]:
+        return {}
+
+    def stop_daq(self) -> None:
+        pass
+
+    def set_page(self, *_args: Any) -> None:
+        raise ValueError("offline: an image has one page")
+
+    def disconnect(self) -> None:
+        pass

@@ -73,6 +73,7 @@ All notable changes to this project are documented here. The format follows
   **Check for Updates…** (asked for, never automatic).
 - Data Inspector: **Split into trips** (at gaps and long standstills). Calibration window: **label lists**
   (`.lab`, INCA and CANape). Diagnostics: a **tester present** keeps a session open, and an **ECU report** (PDF).
+- Calibration window: **offline calibration** of a memory image (HEX, S19) with its A2L file, saved back as an image.
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

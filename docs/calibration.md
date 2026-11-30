@@ -181,6 +181,15 @@ cal.value("ECU_B.error")  # the latest value of a ticked measurement
 a `.lab` file, the label list INCA and CANape read; *Open label list…* measures a list's variables (those the A2L
 file has) and shows its first characteristic, so a set of labels moves between the tools.
 
+## Offline: a memory image
+
+Choose the target **Offline: a memory image (HEX, S19)**, the A2L file, and **Connect**: Nervus asks for the image
+(a HEX or S-record file read from the ECU, or the one from the supplier) and opens it in the place of the ECU. The
+editors, the 3-D view, *Edit ▾*, *Undo* and the data sets work on the image as on an ECU (there is nothing to
+measure). **Experiment ▾ ▸ Save the image…** writes it back, as Intel HEX or S-records by the file's suffix, to
+flash with the Diagnostics window. Many ECUs check a checksum over their calibration: correct it with the
+ECU maker's tool before flashing, or the ECU may refuse the new calibration.
+
 ## A2L files
 
 Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),
