@@ -94,6 +94,35 @@ The **Dashboard** tab shows the values as gauges, bars, numbers, lamps and texts
 and the **Trigger** row records only what you want: from `throttle > 90` to `throttle < 20`, with the seconds
 before. See [Dashboards and recording triggers](dashboard.md).
 
+**Fast and slow values.** *Slow values less often* (on to begin with) reads the temperatures, the fuel level,
+the battery voltage and the time since start only every tenth sweep, so engine speed, speed and throttle are read
+several times as often. When the recording ends, the status says how often each value was read. In the Data
+Inspector, *Samples* shows where each was really read.
+
+**Nothing is lost.** Every recording is also written, sample by sample, to a CSV file in
+`Documents/Nervus/recordings` (the status names it), so a crash or a flat battery in the adapter keeps the drive.
+If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
+a minute and records on, with a gap; the status says so.
+
+## Codes and readiness
+
+The **Codes & readiness** tab of the recorder reads, with one press:
+
+- whether the car is **ready for an emissions inspection**: the warning lamp (MIL) and every emission monitor
+  the engine has (catalyst, EVAP, oxygen sensors, EGR, … for a petrol engine; the particulate filter, NOx and
+  boost for a diesel), complete or not since the codes were last cleared. A monitor that is not complete needs
+  more driving (often a cold start, a steady motorway stretch and a stop), for example after a battery change;
+- the **trouble codes**, stored, pending and permanent, each with its meaning (*P0302: Cylinder 2 misfire
+  detected*; manufacturer codes are named as such);
+- the **freeze frame**: the engine speed, load, temperatures, fuel trims and speed when the code was set, and
+  which code set it;
+- the VIN.
+
+**Report (PDF)…** saves it all, for example before buying a used car or going to the inspection. Nothing is
+cleared: clearing codes also resets the monitors, so a car looks ready only after it has been driven again.
+
+![The codes and readiness of a simulated car with a misfire on cylinder 2](figures/obd-codes.png)
+
 ## Manufacturer PIDs
 
 The standard PIDs stop at what emissions law asks for. The gear, the oil temperature, the battery's state of

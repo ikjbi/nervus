@@ -12,6 +12,7 @@ import pyqtgraph as pg
 from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDoubleSpinBox,
@@ -32,7 +33,7 @@ from PySide6.QtWidgets import (
 from nervus.gui.models.simulation_model import SimulationModel
 from nervus.gui.theme import current_theme
 from nervus.gui.views.dashboard import DashboardWidget
-from nervus.obd import PIDS, Elm327, RecordingInterruptedError, record
+from nervus.obd import PIDS, SLOW_EVERY, SLOW_PIDS, Elm327, ObdError, RecordingInterruptedError, record
 from nervus.obd_custom import CustomPid
 from nervus.sim import SimResult
 from nervus.triggers import Trigger, holds
@@ -100,18 +101,36 @@ def _close(client: Any) -> None:
             close()
 
 
+def recording_path() -> str:
+    """Where a recording is written as it comes (a CSV file per drive), so nothing is lost if the link or Nervus
+    stops: the Nervus folder in the documents (``~/Documents/Nervus/recordings``)."""
+    from datetime import datetime
+    from pathlib import Path
+
+    from PySide6.QtCore import QStandardPaths
+
+    docs = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation) or str(Path.home())
+    folder = Path(docs) / "Nervus" / "recordings"
+    folder.mkdir(parents=True, exist_ok=True)
+    return str(folder / f"obd-{datetime.now():%Y%m%d-%H%M%S}.csv")
+
+
 class _Recorder(QObject):
     sample = Signal(float, object)  # time, {pid: value}
     finished = Signal(object)  # SimResult
     failed = Signal(str)
     interrupted = Signal(object, str)  # what was recorded, why it stopped
+    status = Signal(str)  # the link failed / reconnected
 
     def __init__(self, client: Any, pids: list[str], duration: float, interval: float, stop: threading.Event,
-                 trigger: Trigger | None = None, custom: list[CustomPid] | None = None) -> None:  # fmt: skip
+                 trigger: Trigger | None = None, custom: list[CustomPid] | None = None,
+                 every: dict[str, int] | None = None, stream: str | None = None,
+                 reconnect: Any = None) -> None:  # fmt: skip
         super().__init__()
         self.client, self.pids, self.duration, self.interval, self.stop = client, pids, duration, interval, stop
         self.trigger = trigger
         self.custom = list(custom or [])
+        self.every, self.stream, self.reconnect = every, stream, reconnect
 
     @Slot()
     def run(self) -> None:
@@ -125,6 +144,10 @@ class _Recorder(QObject):
                 should_stop=self.stop.is_set,
                 trigger=self.trigger,
                 custom=self.custom,
+                every=self.every,
+                stream=self.stream,
+                reconnect=self.reconnect,
+                on_status=self.status.emit,
             )
         except RecordingInterruptedError as exc:
             self.interrupted.emit(exc.result, str(exc))
@@ -230,6 +253,10 @@ class ObdRecordDialog(QDialog):
         self.interval.setValue(0.0)
         self.interval.setSpecialValueText("as fast as possible")
         self.interval.setSuffix(" s")
+        self.slow_less = QCheckBox("Slow values less often")
+        self.slow_less.setChecked(True)
+        self.slow_less.setToolTip("Read temperatures, the fuel level, the battery voltage and the like only every "
+                                  f"{SLOW_EVERY}th sweep, so engine speed, speed and throttle are read more often")  # fmt: skip
         self.record_button = QPushButton("Record")
         self.record_button.setObjectName("primary")
         self.record_button.setEnabled(False)
@@ -248,6 +275,10 @@ class ObdRecordDialog(QDialog):
         self.views = QTabWidget()
         self.views.addTab(self.plots, "Plots")
         self.views.addTab(self.dashboard, "Dashboard")
+        from nervus.gui.views.obd_diagnosis import DiagnosisPanel
+
+        self.diagnosis = DiagnosisPanel(self)
+        self.views.addTab(self.diagnosis, "Codes && readiness")
         self.pid_list.itemChanged.connect(lambda _i: self._offer_signals())
         self._offer_signals()
         self.start_when = QLineEdit()
@@ -285,6 +316,7 @@ class ObdRecordDialog(QDialog):
         timing.addWidget(self.duration)
         timing.addWidget(QLabel("interval"))
         timing.addWidget(self.interval)
+        timing.addWidget(self.slow_less)
         timing.addStretch(1)
         top.addRow("", timing)
         trig = QHBoxLayout()
@@ -313,6 +345,7 @@ class ObdRecordDialog(QDialog):
         self._disconnect()
         opened = None
         try:
+            self._opener = None if client is not None else self._open  # what reconnects a dropped link
             opened = client if client is not None else self._open()
             supported = opened.initialize()
         except Exception as exc:  # any failure of the link: shown, and the link closed so it can be tried again
@@ -474,6 +507,17 @@ class ObdRecordDialog(QDialog):
             return PIDS[name].unit
         return next((p.unit for p in self.custom if p.name == name), "")
 
+    def _reconnect(self) -> Any:
+        """Open the link again (in the recording's thread) after it failed during a drive."""
+        _close(self.client)
+        opener = getattr(self, "_opener", None)
+        if opener is None:
+            raise ObdError("cannot reconnect")
+        client = opener()
+        client.initialize()
+        self.client = client
+        return client
+
     def chosen_pids(self) -> list[str]:
         return [
             str(self.pid_list.item(k).data(Qt.ItemDataRole.UserRole))
@@ -514,14 +558,19 @@ class ObdRecordDialog(QDialog):
         self.inspect_button.setEnabled(False)
         self.status.setText(f"Waiting until {trigger.start.strip()}…" if trigger.start.strip() else "Recording…")
         thread = QThread(self)
+        every = {n: SLOW_EVERY for n in pids if n in SLOW_PIDS} if self.slow_less.isChecked() else {}
+        self.stream_path = recording_path()
         worker = _Recorder(self.client, pids, self.duration.value(), self.interval.value(), self._stop,
-                           trigger if trigger.active else None, self.custom)  # fmt: skip
+                           trigger if trigger.active else None, self.custom, every, self.stream_path,
+                           self._reconnect if getattr(self, "_opener", None) is not None else None)  # fmt: skip
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.sample.connect(self._on_sample)
         worker.finished.connect(self._on_finished)
         worker.failed.connect(self._on_failed)
         worker.interrupted.connect(self._on_interrupted)
+        worker.status.connect(lambda text: self.status.setText(f"<span style='color:{current_theme().warning}'>"
+                                                               f"{text}</span>"))  # fmt: skip
         worker.finished.connect(
             thread.quit, Qt.ConnectionType.DirectConnection
         )  # thread-safe; also while the GUI waits
@@ -612,7 +661,17 @@ class ObdRecordDialog(QDialog):
         self.record_button.setText("Record")
         self.save_button.setEnabled(True)
         self.inspect_button.setEnabled(self.sim_model is not None)
-        self.status.setText(f"Recorded {len(result.t)} samples in {result.t[-1] if len(result.t) else 0:.1f} s.")
+        duration = float(result.t[-1] - result.t[0]) if len(result.t) > 1 else 0.0
+        rates = []
+        if duration > 0:
+            for name in result.names():
+                times = result.measured_times(name)
+                n = len(times) if times is not None else len(result.t)
+                rates.append(f"{name} {n / duration:.2g}/s")
+        self.status.setText(f"Recorded {len(result.t)} samples in {duration:.1f} s"
+                            + (f" (read: {', '.join(rates)})" if rates else "")
+                            + (f"; also written to {self.stream_path}" if getattr(self, "stream_path", "") else "")
+                            + ".")  # fmt: skip
 
     @Slot(str)
     def _on_failed(self, message: str) -> None:

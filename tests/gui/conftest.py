@@ -15,6 +15,10 @@ from nervus.gui.qtfix import unhide_qt_plugins
 
 unhide_qt_plugins()  # before pytest-qt creates the QApplication
 
+from PySide6.QtCore import QStandardPaths  # noqa: E402
+
+QStandardPaths.setTestModeEnabled(True)  # recordings and caches go to ~/.qttest, not the user's folders
+
 
 @pytest.fixture(autouse=True)
 def _collect_in_the_gui_thread():  # type: ignore[no-untyped-def]

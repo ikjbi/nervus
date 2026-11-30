@@ -184,6 +184,20 @@ class CanObd:
             return None
         return float(pid.decode(reply[3 : 3 + pid.n_bytes]))
 
+    def readiness(self) -> Any:
+        """The warning lamp, the number of codes and the emission monitors (mode 01 PID 01)."""
+        from nervus.dtc import readiness
+
+        reply = self.request(bytes([0x01, 0x01]))
+        return readiness(reply[2:6]) if reply is not None and len(reply) >= 6 else None
+
+    def freeze_frame_code(self, frame: int = 0) -> str | None:
+        """The trouble code that stored the freeze frame (mode 02 PID 02), or None."""
+        reply = self.request(bytes([0x02, 0x02, frame]))
+        if reply is None or len(reply) < 5 or reply[3:5] == b"\x00\x00":
+            return None
+        return decode_dtc(reply[3:5])
+
     def vin(self) -> str | None:
         reply = self.request(bytes([0x09, 0x02]))
         if reply is None:

@@ -137,7 +137,7 @@ def test_decode_and_describe_dtc() -> None:
     assert decode_dtc(bytes([0x92, 0x34])) == "B1234"
     assert describe_dtc("P0420").startswith("Catalyst")
     assert describe_dtc("P1234") == "manufacturer-specific powertrain code"
-    assert describe_dtc("U0100") == "generic (SAE) network code"
+    assert describe_dtc("U0100") == "Lost communication with ECM/PCM A"
 
 
 def test_parse_vin_can_multiframe() -> None:
@@ -203,3 +203,45 @@ def test_describe_dtc_generic_ranges() -> None:
     assert describe_dtc("U2100") == "manufacturer-specific network code"
     assert describe_dtc("B2123") == "manufacturer-specific body code"
     assert describe_dtc("C0035") == "generic (SAE) chassis code"
+
+
+def test_record_slow_values_less_often_to_a_file_and_reconnecting(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.obd import Elm327, record
+    from nervus.obd_sim import SimulatedEcu
+
+    car = SimulatedEcu({"rpm": 2000.0, "coolant_temp": 85.0})
+    elm = Elm327(car)
+    elm.initialize()
+    clock = iter(x * 0.1 for x in range(10000))
+    path = tmp_path / "drive.csv"
+    res = record(elm, ["rpm", "coolant_temp"], 2.0, clock=lambda: next(clock), sleep=lambda _s: None,
+                 every={"coolant_temp": 5}, stream=path)  # fmt: skip
+    assert len(res.measured_times("rpm")) == len(res.t) and len(res.measured_times("coolant_temp")) * 5 >= len(res.t)
+    assert len(res.measured_times("coolant_temp")) < len(res.t) / 3
+    assert set(res["coolant_temp"]) == {85.0}  # held between its readings
+    lines = path.read_text().splitlines()
+    assert lines[0] == "time [s],rpm [rpm],coolant_temp [°C]" and len(lines) == len(res.t) + 1
+
+    class Flaky:
+        """A link that fails once after a few requests, as a Bluetooth adapter out of range does."""
+
+        def __init__(self) -> None:
+            self.n = 0
+
+        def write(self, data: bytes) -> int:
+            self.n += 1
+            if self.n == 12:
+                raise OSError("Bluetooth link lost")
+            return car.write(data)
+
+        def read_until(self, expected: bytes = b">") -> bytes:
+            return car.read_until(expected)
+
+    flaky = Elm327(Flaky())
+    flaky.initialize()
+    heard: list[str] = []
+    clock = iter(x * 0.1 for x in range(10000))
+    res = record(flaky, ["rpm"], 2.0, clock=lambda: next(clock), sleep=lambda _s: None,
+                 reconnect=lambda: Elm327(car), on_status=heard.append)  # fmt: skip
+    assert heard[0].startswith("the link failed") and heard[1].startswith("reconnected")
+    assert res.t[-1] > 1.5 and set(res["rpm"]) == {2000.0}

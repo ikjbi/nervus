@@ -168,10 +168,10 @@ So yes: Nervus can connect to an OBD-II adapter over Bluetooth, show the values 
 - **Tested with real adapters:** the vLinker, OBDLink CX and MX+, Veepeak, and cheap ELM327 clones, on macOS,
   Windows and Linux. Publish a list of what works. (P1)
 - **Reconnect by itself** when the Bluetooth link drops during a drive, and write the recording to disk as it
-  goes, so a crash or dropout loses nothing. (P1)
+  goes, so a crash or dropout loses nothing. (P1) *Done.*
 - **The speed of reading.** Ask for up to six PIDs in one request (allowed on CAN cars), use the adapter's
   adaptive timing (`AT AT2`), and use STN commands on OBDLink adapters. Read fast values (engine speed, throttle)
-  more often than slow ones (temperatures), and show the samples per second of each PID (Torque, OBDLink). (P1)
+  more often than slow ones (temperatures), and show the samples per second of each PID (Torque, OBDLink). (P1) *Done: slow values less often and the rates shown; STN commands open.*
 - **A clearer read-only stance.** Every OBD app can clear trouble codes (mode 04). Decide whether Nervus should,
   with a warning that it also resets the readiness monitors; today it refuses. (P2)
 
@@ -181,9 +181,9 @@ So yes: Nervus can connect to an OBD-II adapter over Bluetooth, show the values 
   the unit and the range; import of Torque's custom PID CSV files; and shared profiles per car model (Torque,
   Car Scanner, OBD Fusion). (P1) *Done, except shared profiles per car model.*
 - **Readiness monitors:** mode 01 PID 01 decoded (MIL on, the number of codes, each monitor complete or not),
-  plus a "ready for inspection?" report as PDF (OBD Auto Doctor). (P1)
+  plus a "ready for inspection?" report as PDF (OBD Auto Doctor). (P1) *Done.*
 - **Trouble codes with their meaning:** the text of the generic P, C, B and U codes, manufacturer codes where they
-  are known, and the freeze frame per code (all apps). (P1)
+  are known, and the freeze frame per code (all apps). (P1) *Done for the generic codes.*
 - **Every ECU in the car:** scan the addresses (7E0–7E7, and 29-bit), list the ECUs that answer with their
   names, and read the codes of each (Car Scanner's connection overview, VCDS auto-scan, FORScan). (P2)
 - **Mode 06**, the on-board test results such as misfire counts per cylinder and catalyst tests (OBD Auto

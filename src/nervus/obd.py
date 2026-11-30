@@ -29,6 +29,7 @@ import argparse
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
@@ -37,6 +38,7 @@ from nervus.core.errors import install_hint
 from nervus.sim.result import SimResult, SimStats
 
 if TYPE_CHECKING:
+    from nervus.dtc import Readiness
     from nervus.obd_custom import CustomPid
     from nervus.triggers import Trigger
 
@@ -154,28 +156,6 @@ def supported_from_bitmask(base: int, data: bytes) -> set[int]:
 # ---------------------------------------------------------------------------- trouble codes, VIN
 
 DTC_LETTERS = "PCBU"  # powertrain, chassis, body, network
-DTC_DESCRIPTIONS = {
-    "P0101": "Mass air flow sensor range/performance",
-    "P0113": "Intake air temperature sensor high input",
-    "P0118": "Engine coolant temperature sensor high input",
-    "P0128": "Coolant temperature below thermostat regulating temperature",
-    "P0133": "O2 sensor slow response (bank 1 sensor 1)",
-    "P0171": "System too lean (bank 1)",
-    "P0172": "System too rich (bank 1)",
-    "P0300": "Random/multiple cylinder misfire detected",
-    "P0301": "Cylinder 1 misfire detected",
-    "P0302": "Cylinder 2 misfire detected",
-    "P0303": "Cylinder 3 misfire detected",
-    "P0304": "Cylinder 4 misfire detected",
-    "P0335": "Crankshaft position sensor circuit",
-    "P0401": "Exhaust gas recirculation flow insufficient",
-    "P0420": "Catalyst system efficiency below threshold (bank 1)",
-    "P0442": "Evaporative emission system small leak",
-    "P0455": "Evaporative emission system large leak",
-    "P0500": "Vehicle speed sensor",
-    "P0505": "Idle air control system",
-    "P0562": "System voltage low",
-}
 
 
 def decode_dtc(two_bytes: bytes) -> str:
@@ -185,13 +165,10 @@ def decode_dtc(two_bytes: bytes) -> str:
 
 
 def describe_dtc(code: str) -> str:
-    """A short description for common generic codes; otherwise the code's category (SAE J2012: P0, P2 and the
-    P34-P39 range are generic; for B, C and U only 0 is generic, 1 and 2 are manufacturer-specific)."""
-    if code in DTC_DESCRIPTIONS:
-        return DTC_DESCRIPTIONS[code]
-    system = {"P": "powertrain", "C": "chassis", "B": "body", "U": "network"}[code[0]]
-    generic = code[1] == "0" or (code[0] == "P" and (code[1] == "2" or (code[1] == "3" and code[2] in "456789")))
-    return f"{'generic (SAE)' if generic else 'manufacturer-specific'} {system} code"
+    """The meaning of a trouble code (see :func:`nervus.dtc.describe`)."""
+    from nervus.dtc import describe
+
+    return describe(code)
 
 
 def _responses(text: str) -> list[bytes]:
@@ -457,10 +434,60 @@ class Elm327:
         self._set_header("")
         return parse_vin(self.command("0902", "4902"))
 
+    def readiness(self) -> Readiness | None:
+        """The warning lamp, the number of codes and the emission monitors (mode 01 PID 01)."""
+        from nervus.dtc import readiness
+
+        self._set_header("")
+        data = parse_response(self.command("0101", "4101"), 1, 1)
+        return readiness(data) if data is not None and len(data) >= 4 else None
+
+    def freeze_frame_code(self, frame: int = 0) -> str | None:
+        """The trouble code that stored the freeze frame (mode 02 PID 02), or None."""
+        self._set_header("")
+        data = parse_response(self.command(f"0202{frame:02X}", "4202"), 2, 2)
+        if data is None or len(data) < 3 or data[1:3] == b"\x00\x00":
+            return None
+        return decode_dtc(data[1:3])
+
     def close(self) -> None:
         close = getattr(self.t, "close", None)
         if callable(close):
             close()
+
+
+FREEZE_PIDS = ("rpm", "speed", "coolant_temp", "engine_load", "stft_b1", "ltft_b1", "map", "intake_temp",
+               "throttle", "maf", "run_time")  # fmt: skip
+"""The values read from the freeze frame (those the car supports)."""
+
+
+@dataclass
+class Diagnosis:
+    """What a scan of the car found: readiness, trouble codes, the freeze frame and the VIN."""
+
+    readiness: Readiness | None
+    codes: dict[str, list[str]]
+    """``stored``, ``pending`` and ``permanent`` codes."""
+    freeze_code: str | None
+    freeze: dict[str, float]
+    vin: str | None
+
+
+def diagnose(client: Any) -> Diagnosis:
+    """Read the readiness monitors, the trouble codes, the freeze frame and the VIN (only read requests)."""
+    ready = client.readiness() if callable(getattr(client, "readiness", None)) else None
+    codes = {kind: client.trouble_codes(kind) for kind in ("stored", "pending", "permanent")}
+    code = client.freeze_frame_code() if callable(getattr(client, "freeze_frame_code", None)) else None
+    freeze: dict[str, float] = {}
+    if code is not None or any(codes.values()):
+        for name in FREEZE_PIDS:
+            spec = PIDS[name]
+            if client.supported and spec.pid not in client.supported:
+                continue
+            v = client.freeze_frame(spec)
+            if v is not None:
+                freeze[name] = v
+    return Diagnosis(ready, codes, code, freeze, client.vin())
 
 
 class ObdClient(Protocol):
@@ -469,6 +496,12 @@ class ObdClient(Protocol):
     supported: set[int]
 
     def read(self, pid: Pid) -> float | None: ...
+
+
+SLOW_PIDS = frozenset({"coolant_temp", "intake_temp", "ambient_temp", "oil_temp", "fuel_level", "baro",
+                       "module_voltage", "run_time"})  # fmt: skip
+"""Values that change slowly: read every :data:`SLOW_EVERY` sweeps when ``record(..., slow_less_often=True)``."""
+SLOW_EVERY = 10
 
 
 def record(
@@ -482,6 +515,11 @@ def record(
     should_stop: Callable[[], bool] | None = None,
     trigger: Trigger | None = None,
     custom: Sequence[CustomPid] = (),
+    every: dict[str, int] | None = None,
+    stream: str | Path | None = None,
+    reconnect: Callable[[], ObdClient] | None = None,
+    reconnect_for: float = 60.0,
+    on_status: Callable[[str], None] | None = None,
 ) -> SimResult:
     """Poll ``pids`` (names from :data:`PIDS`, or of the manufacturer PIDs in *custom*) for ``duration`` seconds
     into a result.
@@ -491,6 +529,12 @@ def record(
     With a *trigger* (see :mod:`nervus.triggers`), only the samples from its start (and its seconds before) to
     its stop are kept, and ``duration`` counts from the start; ``on_sample`` still sees every sample. The
     result's ``start_of_day`` is the clock time of its t = 0.
+
+    *every* reads a PID only every n-th sweep (``{"coolant_temp": 10}``), so the fast ones are read more often;
+    between its readings a value keeps its last one, and the result's ``sample_times`` say when it was really
+    read. *stream* writes every kept sample to a CSV file as it comes (flushed), so a crash or a dropped link
+    loses nothing. With *reconnect* (a function that opens the link again), a link that fails is opened again
+    for up to *reconnect_for* seconds and the recording goes on, with a gap; *on_status* hears about it.
     """
     from datetime import datetime
 
@@ -511,25 +555,68 @@ def record(
     unsupported = [p.name for p in standard if elm.supported and p.pid not in elm.supported]
     if unsupported:
         raise ObdError(f"the car does not report: {', '.join(unsupported)}")
-    read_custom = getattr(elm, "read_custom", None)
-    if own and not callable(read_custom):
+    if own and not callable(getattr(elm, "read_custom", None)):
         raise ObdError("this connection cannot read manufacturer PIDs")
+    rate = {p.name: max(1, int((every or {}).get(p.name, 1))) for p in chosen}
     t0 = clock()
     times: list[float] = []
     rows: list[list[float]] = []
+    masks: list[list[bool]] = []
+    last = {p.name: np.nan for p in chosen}
+    shift: list[float] = []  # the time of the first kept sample, when a trigger started the recording
+    out = None
+    if stream is not None:
+        out = Path(stream).open("w", encoding="utf-8", newline="")  # noqa: SIM115 (closed on every way out)
+        out.write("time [s]," + ",".join(f"{p.name} [{p.unit}]" if p.unit else p.name for p in chosen) + "\n")
+        out.flush()
+
+    def keep(at: float, row: list[float], mask: list[bool]) -> None:
+        if not times and gate.trigger.start.strip():
+            shift.append(at)
+        times.append(at)
+        rows.append(row)
+        masks.append(mask)
+        if out is not None:
+            x = at - (shift[0] if shift else 0.0)
+            out.write(f"{x:.4f}," + ",".join("" if not np.isfinite(v) else f"{v:.6g}" for v in row) + "\n")
+            out.flush()
 
     def result() -> SimResult:
-        if times and times[0] != 0.0 and gate.trigger.start.strip():  # triggered: t = 0 at its first kept sample
-            first = times[0]
+        nonlocal wall_day
+        if shift:  # triggered: t = 0 at its first kept sample
+            first = shift[0]
             times[:] = [x - first for x in times]
-            nonlocal wall_day
             wall_day += first
+            shift.clear()
         data = np.array(rows, dtype=float).reshape(len(times), len(chosen))
+        measured = np.array(masks, dtype=bool).reshape(len(times), len(chosen))
+        tt = np.array(times)
         signals = {f"{p.name}:0": data[:, k : k + 1] for k, p in enumerate(chosen)}
         units = {f"{p.name}:0": p.unit for p in chosen}
+        sampled = {f"{p.name}:0": tt[measured[:, k]] for k, p in enumerate(chosen)} if any(
+            r > 1 for r in rate.values()) else {}  # fmt: skip
         stats = SimStats("obd", None, len(times), len(times), float(times[-1]) if times else 0.0)
-        return SimResult(np.array(times), signals, {}, {}, stats, units=units, start_of_day=wall_day % 86400)
+        return SimResult(tt, signals, {}, {}, stats, units=units, start_of_day=wall_day % 86400,
+                         sample_times=sampled)  # fmt: skip
 
+    def sweep(n: int) -> tuple[dict[str, float], list[bool]]:
+        due_std = [p for p in standard if n % rate[p.name] == 0]
+        due_own = [c for c in own if n % rate[c.name] == 0]
+        many = getattr(elm, "read_many", None)
+        read = (many(due_std) if callable(many) else {p.name: elm.read(p) for p in due_std}) if due_std else {}
+        if due_own:
+            read_custom = elm.read_custom  # type: ignore[attr-defined]
+            read = {**read, **{c.name: read_custom(c) for c in due_own}}
+        mask = []
+        for p in chosen:
+            got = read.get(p.name) if p.name in read else None
+            fresh = p.name in read and got is not None
+            if p.name in read:
+                last[p.name] = np.nan if got is None else float(got)
+            mask.append(fresh)
+        return dict(last), mask
+
+    n = 0
     try:
         while True:
             now = clock() - t0
@@ -538,14 +625,33 @@ def record(
                 should_stop is not None and should_stop()
             ):
                 break
-            many = getattr(elm, "read_many", None)
-            read = many(standard) if callable(many) else {p.name: elm.read(p) for p in standard}
-            if own:
-                read = {**read, **{c.name: read_custom(c) for c in own}}  # type: ignore[misc]
-            values = {p.name: (np.nan if read.get(p.name) is None else float(read[p.name])) for p in chosen}  # type: ignore[arg-type]
-            for at, row in gate.feed(now, values, [values[p.name] for p in chosen]):
-                times.append(at)
-                rows.append(row)
+            try:
+                values, mask = sweep(n)
+            except Exception as exc:  # the link failed: open it again, if we may
+                if reconnect is None:
+                    raise
+                if on_status is not None:
+                    on_status(f"the link failed ({exc}); reconnecting…")
+                deadline = clock() + reconnect_for
+                while True:
+                    if should_stop is not None and should_stop():
+                        raise
+                    try:
+                        elm = reconnect()
+                        if not elm.supported:
+                            elm.initialize()  # type: ignore[attr-defined]
+                        break
+                    except Exception:  # still gone: try again until the deadline
+                        if clock() > deadline:
+                            raise exc from None
+                        sleep(1.0)
+                if on_status is not None:
+                    on_status("reconnected: recording again")
+                n = 0
+                continue
+            n += 1
+            for at, (row, m) in gate.feed(now, values, ([values[p.name] for p in chosen], mask)):
+                keep(at, row, m)
             if on_sample is not None:
                 on_sample(now, values)
             if gate.done:
@@ -553,9 +659,13 @@ def record(
             if interval > 0:
                 sleep(max(0.0, interval - (clock() - t0 - now)))
     except Exception as exc:  # the adapter went away (engine off, out of range): keep what was recorded
+        if out is not None:
+            out.close()
         if not times:
             raise
         raise RecordingInterruptedError(f"the recording stopped after {len(times)} samples: {exc}", result()) from exc
+    if out is not None:
+        out.close()
     return result()
 
 

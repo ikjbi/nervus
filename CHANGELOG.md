@@ -45,6 +45,12 @@ All notable changes to this project are documented here. The format follows
   and *Arrange ▸ Against the distance* to compare drives place by place.
 - Data Inspector: the **operating map** (engine speed × load, each cell the mean of a signal, the time spent or
   how often), copied for a spreadsheet or written into a map of the Calibration window.
+- OBD recorder: **Codes & readiness**: ready for an emissions inspection (the lamp and every monitor), the
+  trouble codes with their meanings (`nervus.dtc`, the generic SAE J2012 codes and their families), the freeze
+  frame and the code that stored it, the VIN; saved as a PDF report.
+- OBD recorder: **slow values less often** (temperatures, fuel level, voltage every tenth sweep), how often each
+  value was read, every drive **written to a CSV file as it records**, and the link **opened again** by itself
+  when it drops during a drive (`record(..., every=, stream=, reconnect=)`).
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

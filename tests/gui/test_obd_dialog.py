@@ -227,3 +227,20 @@ def test_manufacturer_pids(window, qtbot, tmp_path) -> None:  # type: ignore[no-
     assert [p.name for p in again.custom] == ["oil_t", "gear"]
     again.close()
     dlg.close()
+
+
+def test_codes_and_readiness(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    car = SimulatedEcu({"rpm": 2000.0, "speed": 50.0, "coolant_temp": 85.0}, {"P0302": CONFIRMED})
+    car.freeze = {"rpm": 2900.0}
+    dlg = window.show_obd()
+    panel = dlg.diagnosis
+    assert panel.read() is None  # not connected
+    assert dlg.connect_car(Elm327(car))
+    d = panel.read()
+    assert d is not None and d.codes["stored"] == ["P0302"] and d.freeze_code == "P0302"
+    text = panel.text.toPlainText()
+    assert "Cylinder 2 misfire detected" in text and "stored when P0302 was set" in text and "2900" in text
+    assert "inspection" in text and "Monitors" in text
+    path = panel.save_report(str(tmp_path / "check"))
+    assert path.endswith(".pdf") and (tmp_path / "check.pdf").read_bytes().startswith(b"%PDF")
+    dlg.close()

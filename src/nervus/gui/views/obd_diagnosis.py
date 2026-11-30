@@ -1,0 +1,115 @@
+"""The OBD recorder's *Codes & readiness* tab: the warning lamp, the emission monitors (ready for an inspection?),
+the trouble codes with their meanings, the freeze frame and the VIN; saved as a PDF report. Only reads."""
+
+from __future__ import annotations
+
+import html
+from datetime import datetime
+from typing import Any
+
+from PySide6.QtCore import QMarginsF
+from PySide6.QtGui import QPageLayout, QPageSize, QPdfWriter, QTextDocument
+from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QPushButton, QTextBrowser, QVBoxLayout, QWidget
+
+from nervus.dtc import describe
+from nervus.gui.theme import current_theme
+from nervus.obd import PIDS, Diagnosis, diagnose
+
+KINDS = {"stored": "stored (they light the lamp)", "pending": "pending (seen once, not confirmed)",
+         "permanent": "permanent (cleared only by the car itself)"}  # fmt: skip
+
+
+def diagnosis_html(d: Diagnosis, for_print: bool = False) -> str:
+    """The findings as HTML (for the tab and the PDF report)."""
+    t = current_theme()
+    good, bad = ("#1a7f37", "#c62828") if for_print else (t.series[2] if len(t.series) > 2 else t.accent, t.error)
+    parts: list[str] = []
+    r = d.readiness
+    if r is not None:
+        ok, why = r.ready_for_inspection()
+        parts.append(f"<h2 style='color:{good if ok else bad}'>{'Ready' if ok else 'Not ready'} for an emissions "
+                     f"inspection</h2><p>{html.escape(why)}. Rules differ by country and model year.</p>")  # fmt: skip
+        parts.append(f"<p>Warning lamp (MIL): <b>{'on' if r.mil else 'off'}</b> · codes the car counts: "
+                     f"<b>{r.codes}</b> · engine: {'diesel' if r.diesel else 'petrol'}</p>")  # fmt: skip
+        rows = "".join(f"<tr><td>{html.escape(m.name)}</td><td style='color:{good if m.complete else bad}'>"
+                       f"{'complete' if m.complete else 'not complete'}</td><td>{'continuous' if m.continuous else ''}"
+                       "</td></tr>" for m in r.monitors)  # fmt: skip
+        parts.append("<h3>Monitors</h3><table cellpadding='3'><tr><th align='left'>Monitor</th><th align='left'>"
+                     f"State</th><th></th></tr>{rows}</table>")  # fmt: skip
+    else:
+        parts.append("<p>The car did not report its readiness (mode 01 PID 01).</p>")
+    parts.append("<h3>Trouble codes</h3>")
+    if not any(d.codes.values()):
+        parts.append("<p>None.</p>")
+    for kind, codes in d.codes.items():
+        if codes:
+            rows = "".join(f"<tr><td><b>{c}</b></td><td>{html.escape(describe(c))}</td></tr>" for c in codes)
+            parts.append(f"<p>{KINDS[kind]}:</p><table cellpadding='3'>{rows}</table>")
+    if d.freeze:
+        cause = f" (stored when {d.freeze_code} was set)" if d.freeze_code else ""
+        rows = "".join(f"<tr><td>{html.escape(PIDS[n].description)}</td><td align='right'>{v:.4g}</td>"
+                       f"<td>{html.escape(PIDS[n].unit)}</td></tr>" for n, v in d.freeze.items())  # fmt: skip
+        parts.append(f"<h3>Freeze frame{cause}</h3><table cellpadding='3'>{rows}</table>")
+    parts.append(f"<p>VIN: {html.escape(d.vin) if d.vin else 'not reported'}</p>")
+    return "".join(parts)
+
+
+class DiagnosisPanel(QWidget):
+    """Read and show the car's codes and readiness (with :func:`nervus.obd.diagnose`)."""
+
+    def __init__(self, dialog: Any) -> None:
+        super().__init__(dialog)
+        self.dialog = dialog
+        self.result: Diagnosis | None = None
+        self.read_btn = QPushButton("Read codes and readiness")
+        self.read_btn.setToolTip("Only reads: the codes are not cleared (that also resets the monitors)")
+        self.read_btn.clicked.connect(lambda: self.read())
+        self.report_btn = QPushButton("Report (PDF)…")
+        self.report_btn.setEnabled(False)
+        self.report_btn.clicked.connect(self._save_report)
+        self.text = QTextBrowser()
+        self.text.setHtml("<p>Connect, then read the trouble codes, the freeze frame and whether the emission "
+                          "monitors are complete (ready for an inspection).</p>")  # fmt: skip
+        row = QHBoxLayout()
+        row.addWidget(self.read_btn)
+        row.addWidget(self.report_btn)
+        row.addStretch(1)
+        layout = QVBoxLayout(self)
+        layout.addLayout(row)
+        layout.addWidget(self.text, 1)
+
+    def read(self) -> Diagnosis | None:
+        client = self.dialog.client
+        if client is None or self.dialog.is_recording:
+            self.text.setHtml("<p>Connect first (and stop a recording).</p>")
+            return None
+        try:
+            self.result = diagnose(client)
+        except Exception as exc:  # the link failed
+            self.text.setHtml(f"<p style='color:{current_theme().error}'>{html.escape(str(exc))}</p>")
+            return None
+        self.text.setHtml(diagnosis_html(self.result))
+        self.report_btn.setEnabled(True)
+        return self.result
+
+    def save_report(self, path: str) -> str:
+        assert self.result is not None
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        doc = QTextDocument()
+        doc.setDefaultStyleSheet("body { font-family: Helvetica, Arial; font-size: 10pt; } th { background: #eee; }")
+        doc.setHtml(f"<h1>Vehicle check</h1><p style='color:#666'>{datetime.now():%Y-%m-%d %H:%M} · Nervus</p>"
+                    + diagnosis_html(self.result, for_print=True))  # fmt: skip
+        writer = QPdfWriter(path)
+        writer.setTitle("Vehicle check")
+        writer.setCreator("Nervus")
+        writer.setResolution(150)
+        writer.setPageLayout(QPageLayout(QPageSize(QPageSize.PageSizeId.A4), QPageLayout.Orientation.Portrait,
+                                         QMarginsF(15, 15, 15, 15), QPageLayout.Unit.Millimeter))  # fmt: skip
+        doc.print_(writer)
+        return path
+
+    def _save_report(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Save the report", "vehicle-check.pdf", "PDF (*.pdf)")
+        if path:
+            self.save_report(path)

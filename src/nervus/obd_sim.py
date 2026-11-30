@@ -60,6 +60,8 @@ class SimulatedEcu:
         self.vin = vin
         self.clear_requests = 0
         """How many mode 04 requests arrived (a model can react, e.g. clear its monitors)."""
+        self.freeze: dict[str, float] = {}
+        """The freeze frame's values (mode 02); a value not given here is its current one."""
         self.identifiers: dict[int, bytes] = {}
         """Manufacturer data: mode 22 identifiers (0x1310) and mode 21 local identifiers, with their data bytes."""
         self.header = "7DF"
@@ -139,6 +141,17 @@ class SimulatedEcu:
             if req[1] in self.identifiers:
                 return bytes([0x61, req[1]]) + self.identifiers[req[1]]
             return bytes([0x7F, 0x21, 0x31])
+        if mode == 0x02 and len(req) >= 3:  # the freeze frame: the values when the first code was confirmed
+            confirmed = self._codes(CONFIRMED)
+            if not confirmed:
+                return None
+            pid, frame = req[1], req[2]
+            if pid == 0x02:  # which code stored the frame
+                return bytes([0x42, 0x02, frame]) + encode_dtc(confirmed[0])
+            spec = BY_NUMBER.get(pid)
+            if spec is None or spec.name not in self.values:
+                return None
+            return bytes([0x42, pid, frame]) + spec.encode(self.freeze.get(spec.name, self.values[spec.name]))
         if mode == 0x09 and len(req) >= 2 and req[1] == 0x02:
             return bytes([0x49, 0x02, 0x01]) + self.vin.encode("ascii")[:17].ljust(17, b"0")
         if mode == 0x09 and len(req) >= 2 and req[1] == 0x00:

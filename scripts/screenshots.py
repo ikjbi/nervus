@@ -477,6 +477,16 @@ def pid_shots(win) -> None:  # type: ignore[no-untyped-def]
     grab(ed, "obd-pids.png")
     shutil.copy(OUT / "obd-pids.png", ROOT / "src" / "nervus" / "gui" / "resources" / "figures" / "obd-pids.png")
     ed.reject()
+    from nervus.obd_sim import CONFIRMED
+
+    car.dtcs = {"P0302": CONFIRMED | 0x80}
+    car.freeze = {"rpm": 2350.0, "speed": 62.0}
+    dlg.source.setCurrentIndex(dlg.source.count() - 1)  # the simulated ECU (connected to directly)
+    dlg.resize(820, 1250)
+    dlg.views.setCurrentWidget(dlg.diagnosis)
+    dlg.diagnosis.read()
+    grab(dlg.diagnosis, "obd-codes.png")
+    shutil.copy(OUT / "obd-codes.png", ROOT / "src" / "nervus" / "gui" / "resources" / "figures" / "obd-codes.png")
     dlg.close()
 
 
