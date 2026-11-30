@@ -6268,7 +6268,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>View</strong></td>
-<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Wheel zoom</em>, <em>Time of day</em></td>
+<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Wheel zoom</em>, <em>Time of day</em>, <em>Samples</em>, <em>Units ▾</em></td>
 </tr>
 <tr>
 <td><strong>Plot type</strong></td>
@@ -6302,9 +6302,20 @@ you are also when zoomed in.</p>
 right of its plot, with its own range: vehicle speed on the left in km/h, engine speed on the right in rpm.
 The legend marks it <em>(right)</em>. Use it for two signals whose timing you compare; to compare their values, a
 plot each (or <strong>Normalise</strong>) is clearer.</p>
-<p><strong>Time of day</strong> (in <em>View</em>) labels the time axis with the clock time the log was recorded (16:05:12) instead
-of seconds from its start, for logs with dates or clock times in their time column (Car Scanner, Torque, CAN
-loggers). The cursor line shows both.</p>
+<p><strong>The time axis</strong> shows the time into the run: in seconds for short runs (a simulation), and as m:ss or
+h:mm:ss for runs longer than a minute (a drive), with ticks on whole seconds, minutes or hours.
+<strong>Time of day</strong> (in <em>View</em>) adds the clock time the log was recorded (16:05:12) on an axis of its own above
+the first plot, in the accent colour, so both are there and cannot be mixed up. It needs a log with dates or
+clock times in its time column (Car Scanner, Torque, CAN loggers). The cursor line shows both.</p>
+<p><strong>Samples</strong> (in <em>View</em>) puts a dot wherever a log's value was really measured. A scanner reads one value after
+the other, so between the dots the line is filled in. Hover a signal in the list to see how often it was
+measured and its longest gap (the coolant temperature may come only every few seconds). Where a value was not
+logged for much longer than usual, the line is left open instead of drawn across.</p>
+<p><strong>Units ▾</strong> (in <em>View</em>) shows speeds, temperatures, distances, fuel consumption, fuel rates, volumes and
+pressures in the units you choose: <em>Metric</em>, <em>US</em> or <em>UK</em> at once, or one quantity at a time (km/h or mph, °C or
+°F, L/100 km, mpg or km/L, kPa, bar or psi). The plots, statistics, cursor values, map and trip summary follow,
+and the choice is kept for the next time. Units chosen on purpose (m/s, K) stay as they are, and computed
+signals are computed from the file's own units, so <code>{Vehicle speed} / 3.6</code> is still m/s.</p>
 <p><strong>Scroll</strong> (under <em>Arrange</em>): with many plots, each one gets very low; <em>Scroll</em> gives every plot its own height
 (220 px; change it in the same menu) and you scroll down the page to the others.</p>
 <p>A series keeps its colour when you hide others. Beyond eight series in one view, colours repeat with dashed
