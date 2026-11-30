@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-11-30
+
+Measurement and calibration: dashboards, recording triggers, 3-D maps, experiments, several measurement rates
+and locked writes.
+
 ### Added
 - **Dashboards** in the OBD recorder and the Calibration window: the live values as gauges, bars, numbers, lamps
   and state texts, with warning and alarm limits (counting up or down), peak marks, suggested instruments with
