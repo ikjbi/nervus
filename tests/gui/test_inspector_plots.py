@@ -744,3 +744,70 @@ def test_map_and_dashboard_beside_the_plots(window, qtbot) -> None:  # type: ign
     insp.close_side("dashboard")
     insp.close_side("map")
     assert not insp.side.isVisible() and not insp.side_open("map")
+
+
+def test_sample_table_and_stepping_the_cursor(window) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtCore import Qt
+
+    from nervus.examples import examples_dir
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    insp.plot_signals([["Speed (OBD)"], ["Engine RPM"]])
+    table = insp.table_panel()
+    run = insp.checked_runs()[0]
+    t = run.result.t
+    assert insp.cursor_t is not None and table.model.columnCount() == 3
+    assert table.model.headerData(1, Qt.Orientation.Horizontal) == "Speed (OBD) [km/h]"
+    # ← → step the cursor one sample; the table follows
+    insp.move_cursor_to(float(t[10]))
+    assert insp.step_cursor(1) == pytest.approx(t[11]) and table.view.currentIndex().row() == 11
+    assert insp.step_cursor(-10) == pytest.approx(t[1])
+    assert insp.step_cursor(-100) == pytest.approx(t[0])  # not before the start
+    # selecting a row moves the cursor
+    table.view.selectRow(40)
+    assert insp.cursor_t == pytest.approx(t[40])
+    text = table.copy()
+    assert text.splitlines()[0].startswith("time\tSpeed (OBD) [km/h]") and len(text.splitlines()) == 2
+    # a signal added to the plots appears in the table
+    insp.plot_signals([["Speed (OBD)", "Engine Load"]])
+    assert table.model.columnCount() == 3 and "Engine Load" in table.model.names
+    insp.close_side("table")
+
+
+def test_aligning_runs_and_comparing_by_distance(window) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtCore import Qt
+
+    from nervus.examples import examples_dir
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    path = str(examples_dir() / "data" / "obd_scanner_log.csv")
+    assert insp.load_file(path) and insp.load_file(path)
+    for k in range(insp.runs.count()):
+        insp.runs.item(k).setCheckState(Qt.CheckState.Checked)
+    first, second = insp.checked_runs()
+    insp.plot_signals([["Speed (OBD)"]])
+    # one run shown 5 s later: its curve, cursor values and the difference follow
+    insp.shift_run(second.label, 5.0)
+    assert insp.run_t(second)[0] == pytest.approx(first.result.t[0] + 5.0)
+    assert insp.project.offsets == {second.label: 5.0}
+    assert "later" in insp.runs.item(1).toolTip() and insp.runs.item(1).font().italic()
+    xs = [c.xData[0] for c in insp.plot.listDataItems()]
+    assert xs[1] - xs[0] == pytest.approx(5.0)
+    # aligned again on an event: the speed first above 5 km/h
+    shifts = insp.align_runs("{Speed (OBD)} > 5")
+    assert shifts[second.label] == pytest.approx(0.0, abs=1e-9) and not insp.project.offsets
+    insp.shift_run(second.label, -3.0)
+    data = insp.project.to_dict()
+    from nervus.inspector_project import InspectorProject
+
+    assert InspectorProject.from_dict(data).offsets == {second.label: -3.0}  # saved with the project
+    with pytest.raises(ValueError, match="never holds"):
+        insp.align_runs("{Speed (OBD)} > 500")
+    # against the distance: a computed Distance as every time plot's x
+    assert insp.against_distance() == "Distance"
+    assert insp.project.plots[0].x_signal == "Distance" and insp.project.derived_named("Distance").unit == "km"
+    curve = insp.plot.listDataItems()[0]
+    assert curve.xData[-1] == pytest.approx(1.4, abs=0.2)  # about 1.4 km

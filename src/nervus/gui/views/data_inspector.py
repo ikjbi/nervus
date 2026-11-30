@@ -384,6 +384,8 @@ class DataInspector(QWidget):
 
         # ---- left: runs and signals
         self.runs = QListWidget()
+        self.runs.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.runs.customContextMenuRequested.connect(self._run_menu)
         self.signals = QListWidget()
         self.signals.setSortingEnabled(True)
         self.signals.setEditTriggers(QAbstractItemView.EditTrigger.EditKeyPressed
@@ -448,6 +450,8 @@ class DataInspector(QWidget):
             ("one", "All in one plot", "Every plotted signal in one plot", False),
             ("split", "One plot per signal", "Split: one plot per signal", False),
             ("unit", "One plot per unit", "One plot per unit (rpm, km/h, °C, …)", False),
+            ("distance", "Against the distance", "Every plot against the distance driven (computed from the vehicle "
+                                                 "speed), to compare drives of the same road place by place", False),
             ("tall", "Scroll: every plot its own height", "Give every plot its own height and scroll down to the "
                                                           "others, instead of squeezing them into the window", True),
             ("fit", "Fit", "Show everything in every plot (F); after zooming in or out", False),
@@ -482,6 +486,10 @@ class DataInspector(QWidget):
                               "to highlight as zones", False),
             ("dashboard", "Dashboard", "The values at the cursor as gauges, bars and numbers: move the cursor to "
                                        "replay the drive", False),
+            ("opmap", "Operating map…", "A table over two signals (engine speed × load): in each cell the mean of a "
+                                        "third, or the time spent there; into a calibration map", False),
+            ("table", "Table", "The plotted signals sample by sample, following the cursor (copy them to a "
+                               "spreadsheet); ← → step the cursor sample by sample", False),
             ("map", "Map", "The GPS route on a map, coloured by a signal (speed, fuel consumption, gear), with a "
                             "trip summary", False),
             ("open", "Open…", f"Open a Data Inspector project ({SUFFIX}): its logs, names and plots", False),
@@ -600,6 +608,7 @@ class DataInspector(QWidget):
         a["one"].triggered.connect(lambda: self._relayout(self.project.one_plot))
         a["split"].triggered.connect(lambda: self._relayout(self.project.split))
         a["unit"].triggered.connect(lambda: self._relayout(lambda: self.project.group(self._units())))
+        a["distance"].triggered.connect(lambda: self.against_distance())
         a["fit"].triggered.connect(self.fit)
         a["zoombox"].toggled.connect(self.set_zoom_box)
         a["select"].toggled.connect(self.set_select_mode)
@@ -632,6 +641,8 @@ class DataInspector(QWidget):
         a["find"].triggered.connect(lambda: self.find_dialog())
         a["map"].triggered.connect(lambda: self.map_window())
         a["dashboard"].triggered.connect(lambda: self.dashboard_panel())
+        a["table"].triggered.connect(lambda: self.table_panel())
+        a["opmap"].triggered.connect(lambda: self.operating_map())
         a["open"].triggered.connect(self._open_project)
         a["saveproj"].triggered.connect(self._save_project)
         esc = QAction(self)
@@ -643,10 +654,16 @@ class DataInspector(QWidget):
             (QKeySequence("F"), self.fit),
             (QKeySequence.StandardKey.Undo, self.undo),
             (QKeySequence.StandardKey.Redo, self.redo),
+            (QKeySequence(Qt.Key.Key_Right), lambda: self.step_cursor(1)),
+            (QKeySequence(Qt.Key.Key_Left), lambda: self.step_cursor(-1)),
+            (QKeySequence("Shift+Right"), lambda: self.step_cursor(10)),
+            (QKeySequence("Shift+Left"), lambda: self.step_cursor(-10)),
         ):
             act = QAction(self)
             act.setShortcut(keys)
-            if keys == QKeySequence("F"):  # only in the plots: F is typed in the search and in names
+            if isinstance(keys, QKeySequence) and keys.toString() in ("F", "Right", "Left", "Shift+Right",
+                                                                     "Shift+Left"):  # fmt: skip
+                # only in the plots: F is typed in the search and in names, the arrows move in lists
                 act.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
                 self.scroll_area.addAction(act)
             else:
@@ -701,7 +718,7 @@ class DataInspector(QWidget):
             ("History", [button("undo"), button("redo")]),
             ("Plots", [button("add"), button("remove"), button("up"), button("down"),
                        menu_button("Arrange", "Put the signals into plots, and the plots' heights",
-                                   ["one", "split", "unit", None, "tall", height])]),
+                                   ["one", "split", "unit", "distance", None, "tall", height])]),
             ("View", [button("fit"), button("zoombox"), button("select", select_menu),
                       menu_button("Show", "The time of day above the plots, the measured samples, and whether the "
                                   "plain wheel zooms", ["clock", "samples", "wheel"]),
@@ -710,8 +727,8 @@ class DataInspector(QWidget):
             ("Plot type", [button("xy"), button("histogram"), button("normalize"), button("settings")]),
             ("Annotate", [menu_button("Line", "A horizontal line (a value) or a vertical line (a time)",
                                       ["hline", "vline"]), button("zone"), button("note")]),
-            ("Analyse", [button("cursor"), button("cursor2"), button("stats"), button("find"), button("map"),
-                         button("dashboard")]),
+            ("Analyse", [button("cursor"), button("cursor2"), button("stats"), button("find"), button("map"), button("opmap"),
+                         button("dashboard"), button("table")]),
             ("Project", [button("open"), button("saveproj"),
                          menu_button("Export", "The plots as a picture, or the data as CSV",
                                      ["image", "report", "csv", "csv_selection"])]),
@@ -849,12 +866,47 @@ class DataInspector(QWidget):
                 Qt.CheckState.Checked if (run.label in checked or (not checked and last)) else Qt.CheckState.Unchecked
             )
             stats = run.result.stats
-            item.setToolTip((run.path or "") + f"\n{len(run.result.t)} points" + (f", {stats.solver}" if stats else ""))
+            tip = (run.path or "") + f"\n{len(run.result.t)} points" + (f", {stats.solver}" if stats else "")
+            off = self.project.offsets.get(run.label, 0.0)
+            if off:
+                tip += f"\nshown {abs(off):g} s {'later' if off > 0 else 'earlier'} (right-click to change)"
+                font = item.font()
+                font.setItalic(True)
+                item.setFont(font)
+            item.setToolTip(tip)
             self.runs.addItem(item)
         self.runs.blockSignals(False)
         alive = {id(r.result) for r in self.sim.runs}
         self._derived_cache = {k: v for k, v in self._derived_cache.items() if k[0] in alive}
         self._runs_changed()
+
+    def _run_menu(self, pos: QPoint) -> None:
+        item = self.runs.itemAt(pos)
+        menu = QMenu(self)
+        if item is not None:
+            label = item.text()
+            menu.addAction("Shift in time…").triggered.connect(lambda: self._ask_shift(label))
+            if self.project.offsets.get(label):
+                menu.addAction("Take the shift away").triggered.connect(lambda: self.shift_run(label, 0.0))
+        menu.addAction("Align the ticked runs on…").triggered.connect(self._ask_align)
+        menu.exec(self.runs.mapToGlobal(pos))
+
+    def _ask_shift(self, label: str) -> None:
+        value, ok = QInputDialog.getDouble(self, "Shift in time", f"Show {label} this many seconds later (negative: "
+                                           "earlier):", self.project.offsets.get(label, 0.0), -1e7, 1e7, 3)  # fmt: skip
+        if ok:
+            self.shift_run(label, value)
+
+    def _ask_align(self) -> None:
+        text, ok = QInputDialog.getText(self, "Align the runs", "Line the ticked runs up where this first holds "
+                                        "(as in the first ticked run):", text="{Speed} > 5")  # fmt: skip
+        if ok and text.strip():
+            try:
+                shifts = self.align_runs(text.strip())
+            except ValueError as exc:
+                self.summary.setText(str(exc))
+                return
+            self.summary.setText("Shifted: " + ", ".join(f"{k} {v:+.3g} s" for k, v in shifts.items()))
 
     def checked_runs(self) -> list[Run]:
         labels = set(self.checked_run_labels())
@@ -1526,6 +1578,7 @@ class DataInspector(QWidget):
         if getattr(self, "_map", None) is not None:
             self._map.update_cursor()
         self._update_dashboard()
+        self._update_table()
         self.summary.setText(self._cursor_text())
         self._stats_timer.start()
 
@@ -1536,7 +1589,7 @@ class DataInspector(QWidget):
         if t0 is None:
             return out
         for _p, run, shown, _x, _y in self._series():
-            t, y = run.result.t, self.values(run, shown)
+            t, y = self.run_t(run), self.values(run, shown)
             if y is not None and len(t):
                 out[self._series_name(run, shown)] = float(np.interp(t0, t, y))
         return out
@@ -1633,7 +1686,7 @@ class DataInspector(QWidget):
             if name in seen:
                 continue
             seen.add(name)
-            t, y = run.result.t, self.values(run, shown)
+            t, y = self.run_t(run), self.values(run, shown)
             if y is None:
                 continue
             m = (t >= lo) & (t <= hi) & np.isfinite(y)
@@ -1689,12 +1742,12 @@ class DataInspector(QWidget):
                     y = self.values(run, shown)
                     if y is None:
                         continue
-                    t = np.asarray(run.result.t, dtype=float)
+                    t = self.run_t(run)
                     if ref is not None:
                         yr = self.values(ref, shown)
                         if run is ref or yr is None:
                             continue
-                        y = y - on_times(t, ref.result.t, yr)
+                        y = y - on_times(t, self.run_t(ref), yr)
                     if plot.normalized:
                         finite = y[np.isfinite(y)]
                         if finite.size:
@@ -1947,6 +2000,9 @@ class DataInspector(QWidget):
         self.summary.setText(self._cursor_text() if self.cursor_t is not None else self._summary())
         self._stats_timer.start()
         self._update_swatches(keys)
+        table = getattr(self, "_table", None)
+        if table is not None and self.side_open("table"):
+            table.reload()
         self.snapshot()
 
     # ------------------------------------------------------------------ undo
@@ -2073,7 +2129,7 @@ class DataInspector(QWidget):
 
     # ------------------------------------------------------------------ beside the plots: map and dashboard
 
-    SIDE_TITLES: ClassVar[dict[str, str]] = {"map": "Map", "dashboard": "Dashboard"}
+    SIDE_TITLES: ClassVar[dict[str, str]] = {"map": "Map", "dashboard": "Dashboard", "table": "Table"}
 
     def side_page(self, key: str) -> QWidget:
         """The map or the dashboard (made when first needed)."""
@@ -2083,6 +2139,11 @@ class DataInspector(QWidget):
 
                 self._map = MapWindow(self)
                 self._side_pages[key] = self._map
+            elif key == "table":
+                from nervus.gui.views.inspector_table import SampleTable
+
+                self._table = SampleTable(self)
+                self._side_pages[key] = self._table
             else:
                 from nervus.gui.views.dashboard import DashboardWidget
 
@@ -2210,6 +2271,123 @@ class DataInspector(QWidget):
         page.reload()
         return page
 
+    def operating_map(self) -> Any:
+        """The operating map dialog (Analyse ▸ Operating map…)."""
+        from nervus.gui.views.inspector_opmap import show
+
+        return show(self)
+
+    def table_panel(self) -> Any:
+        """The plotted signals sample by sample, beside the plots (the cursor goes on if it is off)."""
+        table: Any = self.show_side("table")
+        if self.cursor_t is None:
+            self.set_cursor(True)
+        table.reload()
+        return table
+
+    def _update_table(self) -> None:
+        table = getattr(self, "_table", None)
+        if table is not None and self.side_open("table"):
+            table.follow(self.cursor_t)
+
+    def run_t(self, run: Run) -> np.ndarray:
+        """A run's times as shown: its own, shifted by the run's offset (see :meth:`shift_run`)."""
+        return np.asarray(run.result.t, dtype=float) + self.project.offsets.get(run.label, 0.0)
+
+    def shift_run(self, label: str, seconds: float) -> None:
+        """Show a run *seconds* later (earlier if negative), to line it up with another; 0 takes the shift away."""
+        if seconds:
+            self.project.offsets[label] = float(seconds)
+        else:
+            self.project.offsets.pop(label, None)
+        self.rebuild_runs()
+        self.changed()
+
+    def align_runs(self, condition: str) -> dict[str, float]:
+        """Shift the ticked runs so that *condition* (``{Speed} > 5``) first holds at the same time in all of them
+        as in the first; returns the shifts. Raises ValueError (naming the run) where it never holds."""
+        runs = self.checked_runs()
+        events: dict[str, float] = {}
+        for run in runs:
+            t = np.asarray(run.result.t, dtype=float)
+
+            def get(n: str, r: Run = run) -> np.ndarray | None:
+                return self.values(r, n, raw=True)
+
+            holds = np.asarray(evaluate(condition, t, get), dtype=np.float64)
+            hits = np.flatnonzero(np.nan_to_num(holds) != 0)
+            if not len(hits):
+                raise ValueError(f"{run.label}: {condition} never holds")
+            events[run.label] = float(t[hits[0]])
+        if not runs:
+            return {}
+        ref = runs[0].label
+        target = events[ref] + self.project.offsets.get(ref, 0.0)
+        for run in runs[1:]:
+            off = target - events[run.label]
+            if abs(off) > 1e-12:
+                self.project.offsets[run.label] = off
+            else:
+                self.project.offsets.pop(run.label, None)
+        self.rebuild_runs()
+        self.changed()
+        return {r.label: self.project.offsets.get(r.label, 0.0) for r in runs}
+
+    def against_distance(self) -> str:
+        """Draw every time plot against the distance driven (a computed *Distance* from the vehicle speed), so two
+        drives of the same road line up place by place. Returns the distance signal's name ('' if none)."""
+        name = "Distance"
+        if self.project.derived_named(name) is None:
+            runs = self.checked_runs()
+            speed = next((n for r in runs for n in self.shown_names(r) if self.unit(r, n, raw=True) == "km/h"
+                          and "gps" not in n.lower() and "average" not in n.lower()
+                          and "genomsnitt" not in n.lower()), None)  # fmt: skip
+            if speed is None:
+                self.summary.setText("No vehicle speed in km/h to compute the distance from.")
+                return ""
+            if not self.add_derived(name, f"integral({{{speed}}}) / 3600", "km", plot=False):
+                return ""
+        for k, plot in enumerate(self.project.plots):
+            if plot.over_time and not plot.histogram:
+                plot.x_signal = name
+                plot.xy_mode = "line"
+            del k
+        self.changed()
+        return name
+
+    def move_cursor_to(self, t: float) -> None:
+        """Put cursor A at time *t* (the view follows if *t* is outside it)."""
+        if self.cursor_t is None:
+            self.set_cursor(True)
+        plots = self._time_plots()
+        if plots:
+            (x0, x1), _ = plots[0].vb.viewRange()
+            if not x0 <= t <= x1:
+                plots[0].setXRange(t - (x1 - x0) / 2, t + (x1 - x0) / 2, padding=0)
+        lines = [c for c in self._cursors if getattr(c, "cursor", "A") == "A"]
+        if lines:
+            lines[0].setValue(t)  # moves the others and everything that follows the cursor
+        else:
+            self.cursor_t = t
+            self._update_dashboard()
+            self._update_table()
+
+    def step_cursor(self, n: int) -> float | None:
+        """Move cursor A *n* samples (of the first ticked run) on; returns its new time."""
+        runs = self.checked_runs()
+        if not runs or not len(runs[0].result.t):
+            return None
+        t = self.run_t(runs[0])
+        if self.cursor_t is None:
+            self.set_cursor(True)
+        assert self.cursor_t is not None
+        k = int(np.clip(np.searchsorted(t, self.cursor_t - 1e-9), 0, len(t) - 1))
+        if n > 0 and t[k] > self.cursor_t + 1e-9:
+            k -= 1  # between two samples: the next one is one step on
+        new = float(t[int(np.clip(k + n, 0, len(t) - 1))])
+        self.move_cursor_to(new)
+        return new
+
     def dashboard_panel(self) -> Any:
         """The dashboard: the values at the cursor as instruments (the cursor goes on if it is off)."""
         dash: Any = self.show_side("dashboard")
@@ -2316,8 +2494,8 @@ class DataInspector(QWidget):
                 for shown in plot.signals:
                     y = self.values(run, shown)
                     if xv is not None and y is not None and len(run.result.t):
-                        pts.append((float(np.interp(self.cursor_t, run.result.t, xv)),
-                                    float(np.interp(self.cursor_t, run.result.t, y))))  # fmt: skip
+                        pts.append((float(np.interp(self.cursor_t, self.run_t(run), xv)),
+                                    float(np.interp(self.cursor_t, self.run_t(run), y))))  # fmt: skip
             marker.setData(pos=pts)
 
     def _pen(self, color: str, style: str, width: float) -> Any:
@@ -2407,7 +2585,7 @@ class DataInspector(QWidget):
             if both:
                 parts = []
                 for s, ya, yb in both:
-                    d = ya - on_times(a.result.t, b.result.t, yb)
+                    d = ya - on_times(self.run_t(a), self.run_t(b), yb)
                     d = d[np.isfinite(d)]
                     parts.append(f"{s}: max |Δ| = {float(np.max(np.abs(d))):.3g}" if d.size else
                                  f"{s}: no common time to compare")  # fmt: skip
@@ -2501,7 +2679,7 @@ class DataInspector(QWidget):
         plotted = list(dict.fromkeys(self.project.shown_signals()))
         if not runs:
             raise ValueError("no run is ticked")
-        base = runs[0].result.t
+        base = self.run_t(runs[0])
         plots = self._time_plots()
         lo, hi = plots[0].vb.viewRange()[0] if plots else (-np.inf, np.inf)
         if selection:
@@ -2517,7 +2695,7 @@ class DataInspector(QWidget):
                     continue
                 unit = self.unit(run, shown)
                 name = self._series_name(run, shown) + (f" [{unit}]" if unit else "")
-                columns.append((name, np.interp(base[m], run.result.t, y)))
+                columns.append((name, np.interp(base[m], self.run_t(run), y)))
         if not path.lower().endswith(".csv"):
             path += ".csv"
         with open(path, "w", newline="", encoding="utf-8") as fh:

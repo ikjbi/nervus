@@ -632,7 +632,7 @@ class MapWindow(QWidget):
         self.position.setText(f"{self.lat.currentText()}, {self.lon.currentText()}")
         ok = np.isfinite(lat) & np.isfinite(lon) & (np.abs(lat) > 1e-6) & (np.abs(lon) > 1e-6)  # 0, 0: no fix
         self.route_k = np.flatnonzero(ok)
-        t = np.asarray(run.result.t, dtype=float)[ok]
+        t = self.inspector.run_t(run)[ok]  # shifted like the run in the plots
         x, y = mercator(lat[ok], lon[ok])
         self.route_t, self.route_x, self.route_y = t, x, y
         steps = np.zeros(len(t))
@@ -747,7 +747,7 @@ class MapWindow(QWidget):
         """When the car was at point *k*: the time of day (if the log has it), the time into the run and the
         distance driven."""
         run = self._run()
-        t = float(self.route_t[k])
+        t = float(self.route_t[k]) - (self.inspector.project.offsets.get(run.label, 0.0) if run is not None else 0.0)
         start = getattr(run.result, "start_of_day", None) if run is not None else None
         when = f"<b>{_time_of_day(start + t)}</b> · " if start is not None else ""
         return f"{when}{_clock(t - float(self.route_t[0]))} into the run · {self.route_km[k]:.2f} km"

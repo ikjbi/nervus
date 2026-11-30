@@ -184,3 +184,22 @@ def test_estimated_gears() -> None:
     ok = ~np.isnan(gear) & (rpm > 600)
     assert np.array_equal(found[ok], gear[ok])
     assert np.isnan(estimate_gears(np.full(5, 900.0), np.full(5, 30.0))).all()  # too little to tell
+
+
+def test_operating_map() -> None:
+    from nervus.inspector_project import nice_breakpoints, operating_map
+
+    t = np.arange(8.0)
+    rpm = np.array([1000, 1000, 2000, 2000, 2000, 3100, 3000, 3000.0])
+    load = np.array([20, 20, 50, 50, 80, 80, 80, 80.0])
+    lam = np.array([1.0, 1.0, 0.9, 0.9, 0.8, 0.85, 0.85, 0.85])
+    values, seconds = operating_map(t, rpm, load, lam, [1000, 2000, 3000], [20, 50, 80], "mean")
+    assert values[0, 0] == 1.0 and values[1, 1] == 0.9 and values[2, 2] == pytest.approx(0.85)
+    assert np.isnan(values[0, 2]) and seconds[2, 2] == 3.0 and seconds.sum() == 8.0
+    share, _ = operating_map(t, rpm, load, None, [1000, 2000, 3000], [20, 50, 80], "share")
+    assert share[2, 2] == pytest.approx(37.5)
+    hi, _ = operating_map(t, rpm, load, lam, [1000, 2000, 3000], [20, 50, 80], "max")
+    assert hi[1, 2] == 0.8
+    with pytest.raises(ValueError):
+        operating_map(t, rpm, load, None, [1000], [20], "mean")
+    assert nice_breakpoints(np.array([780.0, 6300.0]), 8)[:3] == [0.0, 1000.0, 2000.0]

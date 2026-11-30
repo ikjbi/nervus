@@ -39,6 +39,12 @@ All notable changes to this project are documented here. The format follows
 - **Hardware check**: `python -m nervus.hwcheck obd …` checks an OBD-II adapter in a car step by step (the
   adapter, the protocol, which PIDs, how fast, several PIDs per request, codes, VIN, manufacturer PIDs) and
   `… can …` listens to a CAN bus; each writes a report without the VIN or the codes, to send with a bug report.
+- Data Inspector: a **Table** of the plotted signals sample by sample that follows the cursor (filled-in values
+  grey, copy to a spreadsheet), and **← →** to step the cursor sample by sample.
+- Data Inspector: **runs shifted in time** or **aligned on a condition** (`{Speed} > 5`), saved with the project,
+  and *Arrange ▸ Against the distance* to compare drives place by place.
+- Data Inspector: the **operating map** (engine speed × load, each cell the mean of a signal, the time spent or
+  how often), copied for a spreadsheet or written into a map of the Calibration window.
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

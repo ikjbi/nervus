@@ -41,11 +41,11 @@ The tools above the plots are in groups, each named under its buttons; a button 
 | Group | Tools |
 |---|---|
 | **History** | *Undo*, *Redo* |
-| **Plots** | *+ Plot*, *− Plot*, ▲ ▼ (move the active plot), *Arrange ▾*: all in one plot, one plot per signal, one plot per unit, and *Scroll* with the height of each plot |
+| **Plots** | *+ Plot*, *− Plot*, ▲ ▼ (move the active plot), *Arrange ▾*: all in one plot, one plot per signal, one plot per unit, against the distance, and *Scroll* with the height of each plot |
 | **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Show ▾* (*Time of day*, *Samples*, *Wheel zoom*), *Units ▾* |
 | **Plot type** | *X–Y…*, *Histogram*, *Normalise*, *Settings…* of the active plot |
 | **Annotate** | *Line ▾* (horizontal or vertical), *Zone…*, *Note…* |
-| **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find…*, *Map*, *Dashboard* |
+| **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find…*, *Map*, *Operating map…*, *Dashboard*, *Table* |
 | **Project** | *Open…*, *Save…*, *Export ▾* (a picture, a PDF report, the visible data or the selection as CSV) |
 
 In a narrow window the groups wrap onto a second line.
@@ -265,6 +265,34 @@ signals again), the columns, and *Open…*/*Save…* (`.nervdash` files) work as
 
 ![](figures/data-inspector-dashboard.png)
 
+## Sample by sample
+
+**Table** (in *Analyse*) lists the plotted signals of a run sample by sample, beside the plots. The row at the
+cursor is selected and follows it; selecting a row (or moving with the arrow keys in the table) puts the cursor
+there. Grey values were filled in between measured samples (see *Samples*). Select rows and press ⌘C / Ctrl+C
+to copy them, with a header, into a spreadsheet.
+
+With the plots focused, **←** and **→** move the cursor one sample of the first ticked run, **Shift+←** and
+**Shift+→** ten; the view follows when the cursor leaves it.
+
+![](figures/data-inspector-table.png)
+
+## The operating map
+
+**Operating map…** (in *Analyse*) shows a run as a table over two signals, like a calibration map: engine speed
+down the side, load across the top, each sample counted in the cell of its nearest breakpoints. In each cell:
+the mean of a third signal (lambda, the knock retard, the fuel rate, the throttle), the time spent there, its
+share of the drive, the number of samples, or the lowest or highest value. Cells the drive did not reach stay
+empty; *at least* leaves out cells with too little time to trust. Hover a cell for the seconds spent there,
+and **Copy** it with its breakpoints for a spreadsheet.
+
+![](figures/data-inspector-opmap.png)
+
+With a map shown in the [Calibration window](calibration.md), **Axes from the Calibration map** takes its
+breakpoints, and **Write into the Calibration map…** writes the cells the drive reached into it (the others keep
+their values), with the window's checks and its *Undo*. That is how a map is filled from measurements: the
+mean lambda where it ran rich, the time spent to see which cells matter.
+
 ## A report of the drive
 
 *Export ▾ ▸ Report (PDF)…* writes a printable report of what you see: the runs and when the drive started;
@@ -330,3 +358,14 @@ antialiasing. An hour of 80 values logged 16 times a second (4.8 million values)
 With two runs ticked, Nervus shows the largest difference of every plotted signal under the plots.
 *Difference to first run* plots every run minus the first ticked run. This is how a test result is checked
 against a baseline, or a model against a measurement.
+
+**Lining runs up.** Two drives rarely start at the same moment. Right-click a run ▸ **Shift in time…** shows it
+some seconds later (or earlier); **Align the ticked runs on…** shifts them so that a condition, such as
+`{Speed (OBD)} > 5` (driving off), first holds at the same time as in the first ticked run. A shifted run is in
+italics, its tooltip says by how much, and the shift is saved with the project. Its plots, cursor values,
+statistics, differences, table and map follow; its clock time stays its own.
+
+**By distance.** *Arrange ▸ Against the distance* draws every plot against the distance driven (a computed
+*Distance* from the vehicle speed), so two drives of the same road line up place by place even when one was
+slower, as MoTeC and AiM compare laps.
+

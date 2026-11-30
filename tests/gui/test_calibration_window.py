@@ -278,3 +278,39 @@ def test_operating_point_and_editing_several_cells(window, qtbot) -> None:  # ty
         assert cal.edit_selection("smooth")
     finally:
         cal.disconnect_ecu()
+
+
+def test_operating_map_from_a_log_into_a_calibration_map(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    import numpy as np
+
+    from nervus import load
+    from nervus.examples import examples_dir
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    dlg = insp.operating_map()
+    assert (dlg.x_box.currentText(), dlg.y_box.currentText()) == ("Engine RPM", "Engine Load")
+    dlg.stat.setCurrentIndex(dlg.stat.findData("share"))
+    assert np.nansum(dlg.values) == pytest.approx(100.0)
+    dlg.z_box.setCurrentText("Throttle Position(Manifold)")
+    dlg.stat.setCurrentIndex(dlg.stat.findData("mean"))
+    assert np.isfinite(dlg.values).any() and "\t" in dlg.copy()
+    # into the ignition advance map of the virtual ECU, on its axes
+    window.diagram_model.set_diagram(load(Path(__file__).parents[2] / "examples" / "ignition_knock.nervus"))
+    cal = window.show_calibration()
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    try:
+        cal.show_characteristic("ECU_P.advance_map")
+        before = np.asarray(cal.shown_values)
+        assert not dlg.write_to_calibration()  # other breakpoints: refused
+        assert dlg.axes_from_calibration() and dlg.values.shape == before.shape
+        assert dlg.write_to_calibration(force=True)
+        after = np.asarray(cal.shown_values)
+        reached = np.isfinite(dlg.values)
+        assert np.allclose(after[reached], dlg.values[reached]) and np.array_equal(after[~reached], before[~reached])
+        assert cal.undo() and np.array_equal(np.asarray(cal.shown_values), before)
+    finally:
+        cal.disconnect_ecu()

@@ -166,6 +166,8 @@ class InspectorProject:
     derived: list[Derived] = field(default_factory=list)
     xrange: tuple[float, float] | None = None
     """The time range shown (None: everything)."""
+    offsets: dict[str, float] = field(default_factory=dict)
+    """Run label -> seconds it is shown later (to line runs up; see the Data Inspector's *Shift in time*)."""
 
     # ------------------------------------------------------------------ names
 
@@ -351,6 +353,7 @@ class InspectorProject:
                       [_make(Derived, d) for d in data.get("derived", [])])  # fmt: skip
         xr = data.get("xrange")
         project.xrange = (float(xr[0]), float(xr[1])) if xr and len(xr) == 2 else None
+        project.offsets = {str(k): float(v) for k, v in dict(data.get("offsets", {})).items()}
         if int(data.get("version", 1)) < 2:
             project._lift_shared_lines()
         return project
@@ -680,3 +683,73 @@ def binned_mean(x: np.ndarray, y: np.ndarray, bins: int = 20) -> tuple[np.ndarra
     with np.errstate(invalid="ignore", divide="ignore"):
         mean = np.where(count > 0, total / np.maximum(count, 1), np.nan)
     return (edges[:-1] + edges[1:]) / 2, mean, count
+
+
+OPERATING_STATS = ("mean", "time", "share", "count", "min", "max")
+"""What :func:`operating_map` puts in each cell: the time-weighted mean of a value, the seconds spent there, the
+share of the time (%), the number of samples, or the lowest or highest value."""
+
+
+def nice_breakpoints(values: np.ndarray, n: int = 8) -> list[float]:
+    """About *n* round breakpoints over the range of *values* (800, 1600, 2400, … for engine speed)."""
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    if not v.size:
+        return [0.0, 1.0]
+    lo, hi = float(np.min(v)), float(np.max(v))
+    if hi <= lo:
+        return [lo]
+    raw = (hi - lo) / max(1, n - 1)
+    mag = 10 ** np.floor(np.log10(raw))
+    step = next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw)
+    start = np.floor(lo / step) * step
+    out = list(np.arange(start, hi + step / 2, step))
+    return [float(round(x, 10)) for x in out]
+
+
+def operating_map(t: np.ndarray, x: np.ndarray, y: np.ndarray, z: np.ndarray | None, xb: list[float],
+                  yb: list[float], stat: str = "mean") -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+    """A table over the operating points of a log, like a calibration map: rows at the breakpoints *xb* of *x*
+    (engine speed, say), columns at *yb* of *y* (load). Each sample belongs to the cell of its nearest
+    breakpoints and counts for the time until the next sample. Returns (values, seconds per cell); a cell no
+    sample reached is NaN. *stat* is one of :data:`OPERATING_STATS` (``mean``, ``min`` and ``max`` need *z*)."""
+    if stat not in OPERATING_STATS:
+        raise ValueError(f"unknown statistic {stat!r}; one of {', '.join(OPERATING_STATS)}")
+    t = np.asarray(t, dtype=float)
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    zz = np.asarray(z, dtype=float) if z is not None else np.zeros_like(x)
+    if stat in ("mean", "min", "max") and z is None:
+        raise ValueError(f"the {stat} needs a value to take it of")
+    nx, ny = len(xb), len(yb)
+    seconds = np.zeros((nx, ny))
+    if len(t) < 2 or not nx or not ny:
+        return np.full((nx, ny), np.nan), seconds
+    dt = np.diff(t)
+    w = np.concatenate((dt, [float(np.median(dt))]))
+    ok = np.isfinite(x) & np.isfinite(y) & np.isfinite(zz) & np.isfinite(w)
+
+    def nearest(v: np.ndarray, b: list[float]) -> np.ndarray:
+        bb = np.asarray(b, dtype=float)
+        mids = (bb[1:] + bb[:-1]) / 2
+        return np.searchsorted(mids, v)
+
+    i, j = nearest(x[ok], xb), nearest(y[ok], yb)
+    ww, zv = w[ok], zz[ok]
+    np.add.at(seconds, (i, j), ww)
+    counts = np.zeros((nx, ny))
+    np.add.at(counts, (i, j), 1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        if stat == "mean":
+            total = np.zeros((nx, ny))
+            np.add.at(total, (i, j), ww * zv)
+            out = total / seconds
+        elif stat == "time":
+            out = seconds.copy()
+        elif stat == "share":
+            out = 100 * seconds / max(float(seconds.sum()), 1e-12)
+        elif stat == "count":
+            out = counts.copy()
+        else:
+            out = np.full((nx, ny), np.inf if stat == "min" else -np.inf)
+            (np.minimum if stat == "min" else np.maximum).at(out, (i, j), zv)
+    return np.where(counts > 0, out, np.nan), seconds

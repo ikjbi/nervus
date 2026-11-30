@@ -97,7 +97,7 @@ The marks are a starting point for planning, not decisions.
 - **The toolbar is crowded:** about 30 buttons in two rows. Group the rarer tools in menus and add a command
   palette (⌘K) that finds any action by name. (P2)
 - **Comparing runs assumes they start together.** Add a time shift per run (drag it, or align on an event such
-  as "speed first > 5"), and comparison **by distance** as well as by time, as MoTeC and AiM compare laps. (P1)
+  as "speed first > 5"), and comparison **by distance** as well as by time, as MoTeC and AiM compare laps. (P1) *Done.*
 - **The trip summary only knows a fuel rate in L/h.** Use L/100 km signals, or compute the fuel from MAF or MAP
   and the engine size when no fuel signal was logged, as Torque does. (P2)
 - **Signal names depend on the app and the language** (*Fordonshastighet*, *Speed (OBD)*, *Vehicle speed*).
@@ -109,13 +109,13 @@ The marks are a starting point for planning, not decisions.
 - **Units:** a preferred unit per quantity (km/h or mph, °C or °F, L/100 km or mpg) that converts on display;
   every OBD app has this. (P1) *Done:* *Units ▾*.
 - **A raw data table:** the samples of the plotted signals in a table that follows the cursor, with copy to a
-  spreadsheet (asammdf, CANape, PlotJuggler). (P1)
+  spreadsheet (asammdf, CANape, PlotJuggler). (P1) *Done.*
 - **Stepping sample by sample** with the arrow keys, with the values at the cursor in a side panel (CANape, MDA).
-  (P1)
+  (P1) *Done.*
 - **Operating-point maps from a log:** a 2-D table, say engine speed × load, with the time spent, the count or
   the mean of a third signal in each cell, for example lambda or knock retard. This is the calibration engineer's
   everyday view (CANape, MDA, HP Tuners and EFI Live "histograms"). It can feed the Calibration window directly:
-  "make the map from this log". (P1)
+  "make the map from this log". (P1) *Done.*
 - **Event lists:** a table of every time a condition held (coolant > 105 °C, hard braking, a gear change), with
   its duration, to jump between them. *Find* finds them one at a time today. (P2)
 - **Splitting a long log** into trips (at standstills or ignition off), and laps or segments from a GPS line or
