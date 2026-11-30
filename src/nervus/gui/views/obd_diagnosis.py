@@ -81,6 +81,10 @@ class DiagnosisPanel(QWidget):
         self.read_btn = QPushButton("Read codes and readiness")
         self.read_btn.setToolTip("Only reads: the codes are not cleared (that also resets the monitors)")
         self.read_btn.clicked.connect(lambda: self.read())
+        self.clear_btn = QPushButton("Clear codes…")
+        self.clear_btn.setToolTip("Mode 04: clears the stored and pending codes and the freeze frame, and resets the "
+                                  "readiness monitors (asks first)")  # fmt: skip
+        self.clear_btn.clicked.connect(lambda: self.clear())
         self.report_btn = QPushButton("Report (PDF)…")
         self.report_btn.setEnabled(False)
         self.report_btn.clicked.connect(self._save_report)
@@ -89,6 +93,7 @@ class DiagnosisPanel(QWidget):
                           "monitors are complete (ready for an inspection).</p>")  # fmt: skip
         row = QHBoxLayout()
         row.addWidget(self.read_btn)
+        row.addWidget(self.clear_btn)
         row.addWidget(self.report_btn)
         row.addStretch(1)
         layout = QVBoxLayout(self)
@@ -108,6 +113,33 @@ class DiagnosisPanel(QWidget):
         self.text.setHtml(diagnosis_html(self.result))
         self.report_btn.setEnabled(True)
         return self.result
+
+    def clear(self, confirm: bool = True) -> bool:
+        """Clear the codes (mode 04) after a warning; then read again."""
+        from PySide6.QtWidgets import QMessageBox
+
+        client = self.dialog.client
+        if client is None or self.dialog.is_recording or not callable(getattr(client, "clear_codes", None)):
+            self.text.setHtml("<p>Connect first (an ELM327 adapter), and stop a recording.</p>")
+            return False
+        if confirm and QMessageBox.question(
+            self, "Clear trouble codes",
+            "Clear the stored and pending trouble codes and the freeze frame?\n\nThis also resets the readiness "
+            "monitors: the car is NOT ready for an emissions inspection until it has been driven enough again (often "
+            "several days of normal driving). A fault that is still there sets its code again. Do this with the "
+            "engine off and the ignition on.") != QMessageBox.StandardButton.Yes:  # fmt: skip
+            return False
+        try:
+            ok = bool(client.clear_codes())
+        except Exception as exc:  # the link failed
+            self.text.setHtml(f"<p style='color:{current_theme().error}'>{html.escape(str(exc))}</p>")
+            return False
+        self.read()
+        prefix = ("<p><b>The codes were cleared.</b> The readiness monitors start again.</p>" if ok else
+                  "<p style='color:#c62828'>The car did not confirm the clearing (some cars want the engine "
+                  "off and the ignition on).</p>")  # fmt: skip
+        self.text.setHtml(prefix + self.text.toHtml())
+        return ok
 
     def save_report(self, path: str) -> str:
         assert self.result is not None

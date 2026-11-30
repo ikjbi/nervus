@@ -841,3 +841,32 @@ def test_spectrum_and_performance(window) -> None:  # type: ignore[no-untyped-de
     dlg.zoom_to(0)
     assert insp.cursor_t == pytest.approx(dlg.rows[0][1].start)
     dlg.close()
+
+
+def test_standard_signal_names(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    changes = insp.standard_names()
+    run = insp.checked_runs()[0]
+    assert changes[run.label]["Speed (OBD)"] == "Vehicle speed" and changes[run.label]["Engine RPM"] == "Engine speed"
+    assert "Vehicle speed" in insp.shown_names(run) and "Speed (OBD)" not in insp.shown_names(run)
+    assert insp.standard_names() == {}  # nothing left to rename
+
+
+def test_route_as_gpx(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+    from nervus.gpx import read_gpx
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    m = insp.map_window()
+    m.fetch = lambda z, x, y: None
+    m.background.setChecked(False)
+    path = m.export_gpx(str(tmp_path / "route"))
+    channels, start = read_gpx(path)
+    assert len(channels["Latitude"][0]) == len(m.route_t) and start == pytest.approx(16 * 3600 + 5 * 60 + 12, abs=1)
+    insp.close_side("map")

@@ -273,3 +273,32 @@ def test_fuel_estimated_from_the_air_flow(window, qtbot) -> None:  # type: ignor
     assert rec.unit("fuel_rate_est") == "L/h" and float(rec["fuel_rate_est"][0]) == pytest.approx(3.29, abs=0.05)
     assert "estimated from the air flow" in dlg.status.text()
     dlg.close()
+
+
+def test_clearing_codes(window) -> None:  # type: ignore[no-untyped-def]
+    car = SimulatedEcu({"rpm": 0.0}, {"P0302": CONFIRMED})
+    dlg = window.show_obd()
+    assert dlg.connect_car(Elm327(car))
+    assert dlg.diagnosis.clear(confirm=False)
+    assert car.clear_requests == 1 and "were cleared" in dlg.diagnosis.text.toPlainText()
+    d = dlg.diagnosis.result
+    assert d is not None and not d.codes["stored"]
+    dlg.close()
+
+
+def test_record_when_connected_and_open_it(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    car = SimulatedEcu({"rpm": 900.0, "speed": 0.0})
+    dlg = window.show_obd()
+    dlg.auto_record.setChecked(True)
+    dlg.auto_inspect.setChecked(True)
+    dlg.duration.setValue(0.2)
+    dlg.interval.setValue(0.02)
+    window.sim_model.clear_runs()
+    assert dlg.connect_car(Elm327(car)) and dlg.is_recording
+    qtbot.waitUntil(lambda: any(r.label == "OBD recording" for r in window.sim_model.runs), timeout=10000)
+    again = window.show_obd()
+    assert again.auto_record.isChecked() and again.auto_inspect.isChecked()  # kept for the next time
+    again.auto_record.setChecked(False)
+    again.auto_inspect.setChecked(False)
+    again.close()
+    dlg.close()

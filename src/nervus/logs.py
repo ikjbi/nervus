@@ -117,6 +117,14 @@ def is_can_log(path: str | Path) -> bool:
 
 def _read(path: str | Path, dbc: str | Path | None) -> Channels:
     p = Path(path)
+    if p.suffix.lower() == ".gpx":
+        from nervus.gpx import read_gpx
+
+        try:
+            gpx, start = read_gpx(p)
+        except (ValueError, OSError) as exc:
+            raise NervusError(str(exc)) from exc
+        return _found(gpx, start)
     if is_can_log(p) or dbc is not None or _python_can_csv(p):
         found = read_can_channels(p, dbc)
     else:

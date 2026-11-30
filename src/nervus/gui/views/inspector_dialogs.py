@@ -391,6 +391,12 @@ class RenameDialog(QDialog):
         self.apply_button = buttons.button(QDialogButtonBox.StandardButton.Apply)
         buttons.addButton(reset, QDialogButtonBox.ButtonRole.ResetRole)
         reset.setAutoDefault(False)
+        standard = QPushButton("Standard names")
+        standard.setToolTip("Fordonshastighet, Speed (OBD), Geschwindigkeit … → Vehicle speed; Motor RPM → Engine "
+                            "speed: the same names for logs from any app or language")  # fmt: skip
+        standard.setAutoDefault(False)
+        standard.clicked.connect(self._standard)
+        buttons.addButton(standard, QDialogButtonBox.ButtonRole.ActionRole)
         buttons.button(QDialogButtonBox.StandardButton.Close).setAutoDefault(False)
         self.apply_button.setDefault(True)
         form = QFormLayout()
@@ -419,6 +425,10 @@ class RenameDialog(QDialog):
 
     def _runs(self) -> list[Run]:
         return self.inspector.checked_runs() if self.scope.currentIndex() == 0 else list(self.inspector.sim.runs)
+
+    def _standard(self) -> None:
+        self.inspector.standard_names()
+        self.update_preview()
 
     def update_preview(self) -> None:
         self.changes = {}

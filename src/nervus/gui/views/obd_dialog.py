@@ -261,6 +261,10 @@ class ObdRecordDialog(QDialog):
         self.slow_less.setChecked(True)
         self.slow_less.setToolTip("Read temperatures, the fuel level, the battery voltage and the like only every "
                                   f"{SLOW_EVERY}th sweep, so engine speed, speed and throttle are read more often")  # fmt: skip
+        self.auto_record = QCheckBox("Record when connected")
+        self.auto_record.setToolTip("Start recording as soon as the car answers (with the ticked PIDs and trigger)")
+        self.auto_inspect = QCheckBox("Then open in the Data Inspector")
+        self.auto_inspect.setToolTip("When the recording stops, add it to the Data Inspector")
         self.record_button = QPushButton("Record")
         self.record_button.setObjectName("primary")
         self.record_button.setEnabled(False)
@@ -336,11 +340,20 @@ class ObdRecordDialog(QDialog):
         for b in (self.record_button, self.save_button, self.inspect_button):
             buttons.addWidget(b)
         buttons.addStretch(1)
+        buttons.addWidget(self.auto_record)
+        buttons.addWidget(self.auto_inspect)
         layout = QVBoxLayout(self)
         layout.addLayout(top)
         layout.addLayout(buttons)
         layout.addWidget(self.status)
         layout.addWidget(self.views, 1)
+        for box, key in ((self.auto_record, "obd/auto_record"), (self.auto_inspect, "obd/auto_inspect"),
+                         (self.slow_less, "obd/slow_less")):  # fmt: skip
+            if self.qsettings is not None:
+                stored = self.qsettings.value(key, None)
+                if stored is not None:
+                    box.setChecked(str(stored).lower() in ("true", "1"))
+                box.toggled.connect(lambda on, k=key: self.qsettings.setValue(k, on))
 
     # ------------------------------------------------------------------ connection
 
@@ -407,6 +420,8 @@ class ObdRecordDialog(QDialog):
         n = sum(1 for p in PIDS.values() if p.pid in supported)
         self.status.setText(f"Connected: the car reports {n} of the PIDs Nervus decodes.")
         self.record_button.setEnabled(True)
+        if self.auto_record.isChecked() and not self.is_recording:
+            self.start()
 
     def scan(self) -> None:
         """Look for Bluetooth LE adapters (in a thread: a scan takes a few seconds)."""
@@ -705,6 +720,8 @@ class ObdRecordDialog(QDialog):
         self.record_button.setText("Record")
         self.save_button.setEnabled(True)
         self.inspect_button.setEnabled(self.sim_model is not None)
+        if self.auto_inspect.isChecked() and self.sim_model is not None:
+            QTimer.singleShot(0, self.to_inspector)
         duration = float(result.t[-1] - result.t[0]) if len(result.t) > 1 else 0.0
         rates = []
         if duration > 0:

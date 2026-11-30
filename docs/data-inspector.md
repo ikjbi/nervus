@@ -259,6 +259,10 @@ is under *Details*, which opens by itself when the map has room (in a window of 
 - **Click** the route: the Data Inspector's cursor goes there, and a window lists every signal's value at that
   point. Filter it, and colour the route by a signal or show it along the route from there.
 
+**GPX.** *Details ▸ Export the route (GPX)…* writes the route, with its clock times, for a map service or a sports
+app; a GPX file from a phone, a watch or a GPS logger opens as a run (*Load…*): latitude, longitude, elevation and
+the speed from the GPS.
+
 A dot shows where the car is at the Data Inspector's cursor. Next to the map, the **trip**: duration, distance
 (from the GPS), average and top speed, time standing still, and with a fuel rate in L/h the fuel used and the
 average consumption (over the time the fuel rate was logged).
@@ -388,6 +392,11 @@ statistics, differences, table and map follow; its clock time stays its own.
 **Trips.** A whole day's log (a logger that runs all day, a phone app left on) holds several drives. Right-click
 the run ▸ **Split into trips**: it is cut at gaps of more than a minute (the ignition was off) and in the middle of
 standstills longer than five minutes, and each trip becomes a run of its own, with its own clock time.
+
+**Standard names.** Every app and language names the values differently. *Rename… ▸ Standard names* shows them
+under one name: *Fordonshastighet*, *Speed (OBD)* and *Geschwindigkeit* become *Vehicle speed*, *Motor RPM* and
+*Engine RPM* *Engine speed*, and so on for the temperatures, load, throttle, air flow, fuel rate and voltage (only
+where the unit fits, and the GPS speed stays apart). Projects and computed signals then work on logs from any app.
 
 **By distance.** *Arrange ▸ Against the distance* draws every plot against the distance driven (a computed
 *Distance* from the vehicle speed), so two drives of the same road line up place by place even when one was

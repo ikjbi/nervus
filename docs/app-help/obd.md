@@ -99,6 +99,9 @@ the battery voltage and the time since start only every tenth sweep, so engine s
 several times as often. When the recording ends, the status says how often each value was read. In the Data
 Inspector, *Samples* shows where each was really read.
 
+**By itself.** *Record when connected* starts the recording as soon as the car answers (with the ticked PIDs and
+the trigger), and *Then open in the Data Inspector* adds it there when it stops; both are kept for the next time.
+
 **Nothing is lost.** Every recording is also written, sample by sample, to a CSV file in
 `Documents/Nervus/recordings` (the status names it), so a crash or a flat battery in the adapter keeps the drive.
 If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
@@ -131,8 +134,10 @@ a hybrid system …) and lists each one's codes. The car's **on-board test resul
 last: every test the engine ran, its value and limits and whether it passed, failed ones first, with the
 **misfire counts per cylinder** (the last drive, and the average of the last ten).
 
-**Report (PDF)…** saves it all, for example before buying a used car or going to the inspection. Nothing is
-cleared: clearing codes also resets the monitors, so a car looks ready only after it has been driven again.
+**Report (PDF)…** saves it all, for example before buying a used car or going to the inspection. **Clear
+codes…** (mode 04) clears the stored and pending codes and the freeze frame, after a warning: it also resets the
+readiness monitors, so the car is *not ready* for an inspection until it has been driven enough again (often
+several days). Clear after a repair, not before an inspection.
 
 ![The codes and readiness of a simulated car with a misfire on cylinder 2](../images/obd-codes.png)
 

@@ -19,8 +19,9 @@ Nervus also reads **trouble codes** (stored, pending and permanent), the freeze 
 Manufacturer PIDs (mode 22 and 21: the gear, the oil temperature, …) are read with definitions such as Torque's,
 see :mod:`nervus.obd_custom`; ``record --custom my_car.nervpid --pids rpm,oil_temp``.
 
-Nervus only sends *read* requests (modes 01, 02, 03, 07, 09, 0A, and 21 and 22 for manufacturer PIDs). It never
-clears codes (mode 04 also resets the emissions readiness monitors), writes to, or reprograms the car's ECUs.
+Nervus sends *read* requests (modes 01, 02, 03, 06, 07, 09, 0A, and 21 and 22 for manufacturer PIDs). The one
+exception is :meth:`Elm327.clear_codes` (mode 04), only when asked for: it also resets the emissions readiness
+monitors. Nervus never writes to or reprograms the car's ECUs over OBD-II.
 """
 
 from __future__ import annotations
@@ -459,6 +460,15 @@ class Elm327:
     def vin(self) -> str | None:
         self._set_header("")
         return parse_vin(self.command("0902", "4902"))
+
+    def clear_codes(self) -> bool:
+        """Clear the stored and pending codes and the freeze frame (mode 04), of every emissions ECU. This also
+        resets the readiness monitors: the car is *not ready* for an inspection until it has been driven enough
+        (often several days). Permanent codes stay until the car itself finds the fault gone. True if the car
+        confirmed it."""
+        self._set_header("")
+        text = self.command("04", "44")
+        return "44" in text.replace(" ", "").upper()
 
     def monitor_tests(self) -> list[TestResult]:
         """The on-board monitoring test results (mode 06, CAN cars): every test the engine ran, with its

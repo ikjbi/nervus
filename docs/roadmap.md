@@ -102,7 +102,7 @@ The marks are a starting point for planning, not decisions.
   and the engine size when no fuel signal was logged, as Torque does. (P2) *Done: estimated from the air flow.*
 - **Signal names depend on the app and the language** (*Fordonshastighet*, *Speed (OBD)*, *Vehicle speed*).
   Recognise the standard PIDs by name and unit, and offer one standard name. Projects and computed signals then
-  work on logs from any app. (P2)
+  work on logs from any app. (P2) *Done: Standard names.*
 
 **Missing**
 
@@ -143,8 +143,8 @@ The marks are a starting point for planning, not decisions.
   or report (MDA batch, asammdf, CANape scripts). (P2)
 - **More file formats:**
   - in: MDF3, MATLAB `.mat`, Parquet, NI TDMS, Excel `.xlsx`, VBOX `.vbo`, GPX, RaceChrono and Torque trip
-    exports;
-  - out: MDF4 and `.mat` from the Data Inspector, and SVG or PDF of single plots.
+    exports (*GPX: done*);
+  - out: MDF4 and `.mat` from the Data Inspector (*done*, with GPX), and SVG or PDF of single plots.
 
   (P2)
 - **Very large files:** MDF files of several GB opened lazily, a signal read only when it is plotted, with a
@@ -173,7 +173,7 @@ So yes: Nervus can connect to an OBD-II adapter over Bluetooth, show the values 
   adaptive timing (`AT AT2`), and use STN commands on OBDLink adapters. Read fast values (engine speed, throttle)
   more often than slow ones (temperatures), and show the samples per second of each PID (Torque, OBDLink). (P1) *Done: slow values less often and the rates shown; STN commands open.*
 - **A clearer read-only stance.** Every OBD app can clear trouble codes (mode 04). Decide whether Nervus should,
-  with a warning that it also resets the readiness monitors; today it refuses. (P2)
+  with a warning that it also resets the readiness monitors; today it refuses. (P2) *Done: Clear codes… after a warning.*
 
 **Missing**
 
@@ -195,7 +195,7 @@ So yes: Nervus can connect to an OBD-II adapter over Bluetooth, show the values 
 - **A live map** during the recording, and the dashboard **full screen** (a HUD mode), with sounds on alarms
   (Torque, RaceChrono). (P2)
 - **Start by itself:** recording when the adapter connects or the engine starts, a new file per trip, and the
-  last trip opened in the Data Inspector afterwards. (P2)
+  last trip opened in the Data Inspector afterwards. (P2) *Done: when connected, and opened afterwards.*
 - **Service functions** through UDS routines: oil service reset, battery registration, DPF regeneration and the
   electric parking brake's service mode (Carly, OBDeleven, FORScan, Autel). These need per-make descriptions and
   care. (P3)

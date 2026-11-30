@@ -308,6 +308,7 @@ class MapWindow(QWidget):
         self.route_x = np.zeros(0)
         self.route_y = np.zeros(0)
         self.route_k = np.zeros(0, dtype=int)
+        self.route_lat = self.route_lon = np.zeros(0)
         """The sample of the run at each point of the route (points without a position are left out)."""
         self.route_km = np.zeros(0)
         """The distance driven to each point, in km."""
@@ -404,6 +405,10 @@ class MapWindow(QWidget):
         hint = QLabel("<small>Hover the route to see when you were there; click it for every value at that point "
                       "(and to put the Data Inspector's cursor there).</small>")  # fmt: skip
         hint.setWordWrap(True)
+        gpx = QPushButton("Export the route (GPX)…")
+        gpx.setToolTip("The route as a GPX file, for a map service or a sports app")
+        gpx.clicked.connect(self._export_gpx)
+        sv.addWidget(gpx)
         sv.addWidget(hint)
         left = self._left = QSplitter(Qt.Orientation.Vertical)
         left.addWidget(self.view)
@@ -635,6 +640,7 @@ class MapWindow(QWidget):
         t = self.inspector.run_t(run)[ok]  # shifted like the run in the plots
         x, y = mercator(lat[ok], lon[ok])
         self.route_t, self.route_x, self.route_y = t, x, y
+        self.route_lat, self.route_lon = np.asarray(lat, float)[ok], np.asarray(lon, float)[ok]
         steps = np.zeros(len(t))
         if len(t) > 1:
             la, lo = np.radians(lat[ok]), np.radians(lon[ok])
@@ -853,6 +859,29 @@ class MapWindow(QWidget):
             )
         except (ValueError, TypeError, AttributeError):
             return 0.0
+
+    def export_gpx(self, path: str) -> str:
+        """The route (with the clock times if the log has them) as a GPX file."""
+        from nervus.gpx import write_gpx
+
+        run = self._run()
+        if run is None or not len(self.route_t):
+            raise ValueError("no route to export")
+        offset = self.inspector.project.offsets.get(run.label, 0.0)
+        out = write_gpx(path, self.route_t - offset, self.route_lat, self.route_lon,
+                        getattr(run.result, "start_of_day", None), run.label)  # fmt: skip
+        self.status.setText(f"Saved {out}")
+        return str(out)
+
+    def _export_gpx(self) -> None:
+        from PySide6.QtWidgets import QFileDialog
+
+        if not len(self.route_t):
+            self.status.setText("There is no route to export.")
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "Export the route", "route.gpx", "GPX (*.gpx)")
+        if path:
+            self.export_gpx(path)
 
     def trip_summary(self, run: Any, lat: np.ndarray, lon: np.ndarray) -> str:
         """Duration, distance, speeds, fuel (with a fuel rate signal in L/h) and time standing still."""

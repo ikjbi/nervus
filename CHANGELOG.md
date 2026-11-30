@@ -77,6 +77,9 @@ All notable changes to this project are documented here. The format follows
 - CAN Monitor: an **ELM327 or OBDLink adapter as a listener** (interface *elm327*, its monitor mode;
   `nervus.can_elm`, also in the hardware check), and **diagnostic frames named** in the trace (OBD-II, UDS,
   KWP2000; multi-frame messages joined).
+- OBD: **Clear codes…** (mode 04, after a warning about the readiness monitors), **Record when connected** and
+  open it in the Data Inspector when it stops. Data Inspector: **standard signal names** (Swedish, German and app
+  names to one), and **GPX** routes in and out (`nervus.gpx`, `nervus.signal_names`).
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

@@ -76,9 +76,9 @@ from nervus.units import METRIC, QUANTITIES, UK, US, convert
 
 __all__ = ["DataInspector", "PlotSettingsDialog", "RenameDialog"]
 
-LOG_FILTER = "Vehicle logs (*.csv *.txt *.asc *.blf *.trc *.log);;All files (*)"
+LOG_FILTER = "Vehicle logs (*.csv *.txt *.asc *.blf *.trc *.log *.gpx);;All files (*)"
 LOAD_FILTER = (
-    "Results and logs (*.nervres *.mf4 *.mdf *.csv *.txt *.asc *.blf *.trc *.log);;Nervus results (*.nervres);;"
+    "Results and logs (*.nervres *.mf4 *.mdf *.csv *.txt *.asc *.blf *.trc *.log *.gpx);;Nervus results (*.nervres);;"
     "MDF4 measurements (*.mf4 *.mdf);;" + LOG_FILTER
 )
 PROJECT_FILTER = f"Data Inspector projects (*{SUFFIX})"
@@ -1256,6 +1256,27 @@ class DataInspector(QWidget):
         self.invalidate()
         self.names_changed()
         return True
+
+    def standard_names(self) -> dict[str, dict[str, str]]:
+        """Show the ticked runs' values under standard names (*Fordonshastighet*, *Speed (OBD)* → *Vehicle speed*;
+        :mod:`nervus.signal_names`), where the run has no value of that name yet. Returns what was renamed."""
+        from nervus.signal_names import standard_name
+
+        changes: dict[str, dict[str, str]] = {}
+        for run in self.checked_runs():
+            taken = set(self.shown_names(run))
+            for shown in sorted(self.file_names(run)):
+                std = standard_name(shown, self.unit(run, shown, raw=True))
+                if std is None or std == shown or std in taken:
+                    continue
+                changes.setdefault(run.label, {})[shown] = std
+                taken.add(std)
+        if changes:
+            self.apply_renames(changes)
+        n = sum(len(m) for m in changes.values())
+        self.summary.setText(f"{n} values shown under their standard names." if n else
+                             "No value needed another name (or the standard name was taken).")  # fmt: skip
+        return changes
 
     def apply_renames(self, changes: dict[str, dict[str, str]]) -> None:
         """{run label: {shown name: new name}}."""
