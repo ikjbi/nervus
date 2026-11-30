@@ -400,6 +400,48 @@ def about_shots(win) -> None:  # type: ignore[no-untyped-def]
     dlg.close()
 
 
+def drive_library_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The drive library over a folder of made-up drives (synthetic speeds and fuel rates, no real routes)."""
+    import os
+    import shutil
+    from datetime import datetime, timedelta
+
+    from nervus.sim import SimResult
+
+    folder = Path(tempfile.mkdtemp())
+    rng = np.random.default_rng(4)
+    start = datetime(2026, 9, 1, 7, 40)
+    for k in range(9):
+        minutes = int(rng.integers(12, 55))
+        t = np.arange(0, minutes * 60.0, 1.0)
+        cruise = float(rng.choice([45, 70, 95, 110]))
+        speed = np.clip(cruise * (1 - np.exp(-t / 60)) + 8 * np.sin(t / 37 + k), 0, None)
+        speed[-60:] *= np.linspace(1, 0, 60)
+        rpm = 800 + speed * 26 + 40 * np.sin(t / 5)
+        fuel = 0.7 + speed * 0.055 + 0.4 * rng.random(len(t))
+        cool = 90 - 70 * np.exp(-t / 300)
+        res = SimResult(t, {"Vehicle speed": speed[:, None], "Engine speed": rpm[:, None],
+                            "Fuel rate": fuel[:, None], "Coolant temperature": cool[:, None]},
+                        units={"Vehicle speed": "km/h", "Engine speed": "rpm", "Fuel rate": "L/h",
+                               "Coolant temperature": "°C"})  # fmt: skip
+        path = folder / f"drive_{k + 1:02d}.nervres"
+        res.save(path)
+        when = (start + timedelta(days=4 * k, hours=int(rng.integers(0, 10)))).timestamp()
+        os.utime(path, (when, when))
+    shutil.copy(ROOT / "examples" / "data" / "obd_scanner_log.csv", folder / "scanner_app.csv")
+    when = (start + timedelta(days=37, hours=9)).timestamp()
+    os.utime(folder / "scanner_app.csv", (when, when))
+    lib = win.show_drive_library()
+    lib.resize(1700, 520)
+    lib.folder.setText(str(folder))
+    lib.extra.setText("Coolant temperature, Engine speed")
+    lib.scan()
+    lib.folder.setText("~/Documents/Nervus/recordings")  # as it reads on a real computer
+    QApplication.processEvents()
+    grab(lib, "drive-library.png")
+    lib.close()
+
+
 def can_monitor_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The CAN Monitor on a virtual bus carrying the messages of examples/data/chassis.dbc and an OBD answer."""
     import threading
@@ -918,6 +960,7 @@ def main() -> None:
         ["dashboard"],
         ["pids"],
         ["canmonitor"],
+        ["drives"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -931,7 +974,7 @@ def main() -> None:
                  "settings": settings_shots, "calibration": calibration_shots,
                  "board": board_shots, "stateflow": stateflow_shots,
                  "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots,
-                 "pids": pid_shots, "canmonitor": can_monitor_shots}  # fmt: skip
+                 "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

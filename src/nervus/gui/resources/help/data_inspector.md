@@ -371,6 +371,18 @@ project.lines, project.plots[0].zones  # in every plot; in the first plot only
 replace_names(["Motor RPM", "Motor RPM x1000"], "Motor", "Engine")
 ```
 
+## Many drives
+
+**Tools ▸ Drive Library…** sums up every log in a folder (CSV logs, MDF files, results and GPX routes; by default
+the recordings in *Documents/Nervus/recordings*): its date, duration, distance, average and top speed, fuel used and
+consumption, and the mean and highest value of any signals named under **Also** (by their standard names, so logs
+from different apps line up). Click a column to sort by it, double-click a drive to open it here, and **Save CSV…**
+for a spreadsheet. Files that are not logs are listed in grey, with the reason as a tooltip.
+
+![](figures/drive-library.png)
+
+In Python, `nervus.drives.scan(folder, extra=[...])` gives the same rows, to run one analysis over many logs.
+
 ## Large logs
 
 A long drive with many values stays quick: every curve is drawn with at most a few points per pixel (the peaks

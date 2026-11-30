@@ -333,6 +333,12 @@ class MainWindow(QMainWindow):
         self.act_can_trace = self._action(
             "CAN Bus &Trace…", self.show_can_trace, None, "Frames on the simulated CAN buses of the last run"
         )
+        self.act_drives = self._action(
+            "&Drive Library…",
+            self.show_drive_library,
+            None,
+            "Every log in a folder summed up: distance, speeds, fuel and any signal, across drives",
+        )
         self.act_can_monitor = self._action(
             "CAN &Monitor…",
             self.show_can_monitor,
@@ -431,6 +437,7 @@ class MainWindow(QMainWindow):
         m.addAction(self.act_obd)
         m.addAction(self.act_uds)
         m.addAction(self.act_open_log)
+        m.addAction(self.act_drives)
         m.addAction(self.act_can_monitor)
         m.addAction(self.act_can_trace)
         m = mb.addMenu("&Code")
@@ -595,6 +602,13 @@ class MainWindow(QMainWindow):
         self._calibration.show()
         self._calibration.raise_()
         return self._calibration
+
+    def show_drive_library(self) -> Any:
+        from nervus.gui.views.drive_library import DriveLibrary
+
+        dlg = DriveLibrary(lambda path: self.show_inspector().load_file(path), self)
+        dlg.show()
+        return dlg
 
     def show_can_monitor(self) -> Any:
         from nervus.gui.views.can_monitor import CanMonitorWindow

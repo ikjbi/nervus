@@ -87,6 +87,8 @@ All notable changes to this project are documented here. The format follows
 - CAN Monitor: a **DBC editor** (messages and signals in tables, saved as a DBC file or used at once);
   `nervus.can.write_dbc` writes DBC files that read back the same.
 - CAN Monitor **scripts** from the console (`can_monitor().on_message(id, fn)`, `send`, `values`).
+- **Drive library** (Tools menu): every log in a folder summed up (distance, speeds, fuel, any signal), sortable,
+  opened in the Data Inspector or saved as CSV (`nervus.drives`).
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and
