@@ -918,6 +918,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The tools
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#several-plots" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -933,6 +944,17 @@
     <span class="md-ellipsis">
       
         Zooming and moving around
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#selecting-a-stretch-of-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Selecting a stretch of time
       
     </span>
   </a>
@@ -1032,6 +1054,17 @@
     <span class="md-ellipsis">
       
         X-y plots
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Map
       
     </span>
   </a>
@@ -5880,6 +5913,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The tools
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#several-plots" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5895,6 +5939,17 @@
     <span class="md-ellipsis">
       
         Zooming and moving around
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#selecting-a-stretch-of-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Selecting a stretch of time
       
     </span>
   </a>
@@ -5994,6 +6049,17 @@
     <span class="md-ellipsis">
       
         X-y plots
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Map
       
     </span>
   </a>
@@ -6104,58 +6170,63 @@ after its last sample, and where it was missing for much longer than usual), ins
 across. The cursor then reads <em>not logged</em>.</p>
 <p>Car Scanner's vertical CSV (CSV#1) also has the position with every value: it becomes the signals <em>Latitude</em> and
 <em>Longitude</em> (°), so the route can be drawn (see <a href="#x-y-plots">x-y plots</a>).</p>
-<h2 id="several-plots">Several plots<a class="headerlink" href="#several-plots" title="Permanent link">&para;</a></h2>
-<p>Signals you tick go to the <strong>active plot</strong>, the one with the blue frame. Click a plot to make it active.</p>
+<h2 id="the-tools">The tools<a class="headerlink" href="#the-tools" title="Permanent link">&para;</a></h2>
+<p>The tools above the plots are in groups, each named under its buttons; a button with ▾ opens a menu:</p>
 <table>
 <thead>
 <tr>
-<th>Button</th>
-<th>What it does</th>
+<th>Group</th>
+<th>Tools</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>+ Plot</strong></td>
-<td>adds an empty plot below and makes it active: the next signals you tick go there</td>
+<td><strong>History</strong></td>
+<td><em>Undo</em>, <em>Redo</em></td>
 </tr>
 <tr>
-<td><strong>− Plot</strong></td>
-<td>removes the active plot (its signals are hidden)</td>
+<td><strong>Plots</strong></td>
+<td><em>+ Plot</em>, <em>− Plot</em>, ▲ ▼ (move the active plot), <em>Arrange ▾</em>: all in one plot, one plot per signal, one plot per unit, and <em>Scroll</em> with the height of each plot</td>
 </tr>
 <tr>
-<td><strong>▲ ▼</strong></td>
-<td>moves the active plot up or down</td>
+<td><strong>View</strong></td>
+<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Wheel zoom</em></td>
 </tr>
 <tr>
-<td><strong>One plot</strong></td>
-<td>every plotted signal in one plot</td>
+<td><strong>Plot type</strong></td>
+<td><em>X–Y…</em>, <em>Histogram</em>, <em>Normalise</em>, <em>Settings…</em> of the active plot</td>
 </tr>
 <tr>
-<td><strong>Split</strong></td>
-<td>one plot per signal</td>
+<td><strong>Annotate</strong></td>
+<td><em>Line ▾</em> (horizontal or vertical), <em>Zone…</em>, <em>Note…</em></td>
 </tr>
 <tr>
-<td><strong>By unit</strong></td>
-<td>one plot per unit: rpm in one, km/h in another, °C in a third</td>
+<td><strong>Analyse</strong></td>
+<td><em>Cursor</em>, <em>Cursor B</em>, <em>Statistics</em>, <em>Find…</em>, <em>Map…</em></td>
 </tr>
 <tr>
-<td><strong>Normalise</strong></td>
-<td>scales every signal of the active plot from 0 (its minimum) to 1 (its maximum), to compare the shapes of signals with different units; the cursor still shows the real values</td>
-</tr>
-<tr>
-<td><strong>Histogram</strong></td>
-<td>draws the active plot as a histogram: how many seconds each signal spent at each value (between the cursors, if both are shown); the number of bins is in <strong>Settings…</strong></td>
+<td><strong>Project</strong></td>
+<td><em>Open…</em>, <em>Save…</em>, <em>Export ▾</em> (a picture, the visible data or the selection as CSV)</td>
 </tr>
 </tbody>
 </table>
+<p>In a narrow window the groups wrap onto a second line.</p>
+<h2 id="several-plots">Several plots<a class="headerlink" href="#several-plots" title="Permanent link">&para;</a></h2>
+<p>Signals you tick go to the <strong>active plot</strong>, the one with the blue frame. Click a plot to make it active.
+<strong>+ Plot</strong> adds an empty plot below and makes it active, <strong>− Plot</strong> removes the active plot, ▲ ▼ move it. Under
+<strong>Arrange</strong>: all plotted signals in one plot, one plot per signal, or one plot per unit (rpm in one, km/h in
+another, °C in a third). <strong>Normalise</strong> scales the signals of the active plot from 0 (its minimum) to 1 (its
+maximum), to compare shapes of different units (the cursor still shows the real values).</p>
 <p>Right-click a signal to move it to another plot or to a new one. A plot's own lines, zones and notes move with
-it when you split or join plots; nothing is copied or lost.</p>
-<p><strong>Scroll</strong>: with many plots, each one gets very low. <em>Scroll</em> gives every plot its own height (220 px; change
-it in the box next to the button) and you scroll down the page to the others.</p>
+it when you split or join plots; nothing is copied or lost. Every plot shows its time values, so you see where
+you are also when zoomed in.</p>
+<p><strong>Scroll</strong> (under <em>Arrange</em>): with many plots, each one gets very low; <em>Scroll</em> gives every plot its own height
+(220 px; change it in the same menu) and you scroll down the page to the others.</p>
 <p>A series keeps its colour when you hide others. Beyond eight series in one view, colours repeat with dashed
 lines.</p>
 <h2 id="zooming-and-moving-around">Zooming and moving around<a class="headerlink" href="#zooming-and-moving-around" title="Permanent link">&para;</a></h2>
-<p>The plots share the time axis: zoom or move one and the others follow.</p>
+<p>The plots share the time axis: zoom or move one and the others follow. The plain mouse wheel never zooms (it
+scrolls the page), so you do not zoom by accident.</p>
 <table>
 <thead>
 <tr>
@@ -6173,12 +6244,8 @@ lines.</p>
 <td>⌘ + wheel (Ctrl + wheel), or pinch on a trackpad</td>
 </tr>
 <tr>
-<td>zoom the values</td>
-<td>⌘ + Shift + wheel (Ctrl + Shift + wheel)</td>
-</tr>
-<tr>
 <td>move along the time</td>
-<td>swipe sideways on a trackpad, or drag a plot</td>
+<td>the second (horizontal) wheel of a mouse, also with ⌘/Ctrl held; a sideways swipe on a trackpad; or drag a plot</td>
 </tr>
 <tr>
 <td>zoom into a rectangle</td>
@@ -6190,9 +6257,15 @@ lines.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>Wheel zoom</strong> makes the plain wheel zoom (as in most plotting tools); without it the wheel scrolls the page,
-so you do not zoom by accident. The values axis follows the time you look at: zoom into a stretch of time and
-each plot shows the range of its signals in it (unless you gave it a fixed range).</p>
+<p><strong>Wheel zoom</strong> makes the plain wheel zoom (as in most plotting tools). The values axis follows the time you look
+at: zoom into a stretch of time and each plot shows the range of its signals in it (unless you gave it a fixed
+range).</p>
+<h2 id="selecting-a-stretch-of-time">Selecting a stretch of time<a class="headerlink" href="#selecting-a-stretch-of-time" title="Permanent link">&para;</a></h2>
+<p>Turn on <strong>Select</strong> and drag across a plot from one time to another: the stretch is marked in that plot (with
+<em>Select ▾ ▸ Select in every plot</em>: in every plot). Drag its edges to change it. While something is selected,
+the <strong>Statistics</strong> (min, max, mean, std) and the <strong>histograms</strong> use only the selected time, and the line under
+the plots says how long it is. From <em>Select ▾</em> (or right-click a plot): <em>Zoom to the selection</em>, <em>Highlight the
+selection as a zone</em>, <em>Selection as CSV…</em>, and <em>Clear the selection</em> (or Esc).</p>
 <h2 id="lines-zones-and-notes">Lines, zones and notes<a class="headerlink" href="#lines-zones-and-notes" title="Permanent link">&para;</a></h2>
 <p><img alt="A line: where, its text, style, colour and width, and which plots show it" src="../images/data-inspector-line.png" /></p>
 <ul>
@@ -6292,11 +6365,30 @@ average), <code>lowpass(x, tau)</code> (a first-order filter), <code>ddt(x)</cod
 dialog says for which runs the signal can be computed, or why not. A computed signal is listed in the accent
 colour; right-click it to edit or delete it. Nothing is executed: the expression is evaluated from its syntax.</p>
 <h2 id="x-y-plots">X-y plots<a class="headerlink" href="#x-y-plots" title="Permanent link">&para;</a></h2>
-<p>Draw a plot against a signal instead of time: right-click a signal ▸ <em>Use as x axis of the active plot</em>, or
-choose the <em>X axis</em> in <strong>Settings…</strong>. Engine speed against vehicle speed shows one line per gear; Latitude
-against Longitude draws the route. With the cursor on, a dot shows where every series is at the cursor's time,
-so you can follow the car along the route while you drag the cursor through the drive.</p>
+<p>How does the fuel consumption depend on the speed? Put the consumption in a plot, press <strong>X–Y…</strong> and choose
+the speed as <em>Against (x)</em>. Then choose how it is drawn:</p>
+<ul>
+<li><strong>A line</strong>, in time order: engine speed against vehicle speed shows one straight line per gear;</li>
+<li><strong>Points</strong>, coloured by a third signal (with a colour bar): consumption against speed, coloured by the engine
+  speed or the gear ratio, shows why the consumption is high where it is;</li>
+<li><strong>The mean in ranges</strong> of the x signal: the average consumption at 0–5 km/h, 5–10 km/h, ... as one curve
+  (choose the number of ranges).</li>
+</ul>
+<p>Right-click a signal ▸ <em>Use as x axis of the active plot</em> is the quick way to a line. With the cursor on, a dot
+shows where every series is at the cursor's time, so you can follow the car while you drag the cursor through
+the drive.</p>
 <p><img alt="Engine speed and the computed gear ratio over time, and engine speed against vehicle speed" src="../images/data-inspector-xy.png" /></p>
+<h2 id="map">Map<a class="headerlink" href="#map" title="Permanent link">&para;</a></h2>
+<p><strong>Map…</strong> draws a run's GPS route (its <em>Latitude</em> and <em>Longitude</em>, chosen by their names; Car Scanner's vertical
+CSV has them) on an OpenStreetMap map, coloured by any signal: speed, fuel consumption, engine speed, a computed
+gear ratio. A dot shows where the car is at the Data Inspector's cursor; click the route to put the cursor
+there. Next to the map, the <strong>trip</strong>: duration, distance (from the GPS), average and top speed, time standing
+still, and with a fuel rate in L/h the fuel used and the average consumption (over the time the fuel rate was
+logged).</p>
+<p><img alt="A drive on the map, coloured by engine speed, with the trip summary" src="../images/data-inspector-map.png" /></p>
+<p>The map tiles are downloaded from openstreetmap.org as they are needed and kept in a cache (map data ©
+OpenStreetMap contributors). Turn <em>Map background</em> off to draw the route without them, for example without a
+network, or if the route should not leave your computer: the tile requests show the area you look at.</p>
 <h2 id="renaming-signals">Renaming signals<a class="headerlink" href="#renaming-signals" title="Permanent link">&para;</a></h2>
 <p>Logs often have long or foreign names (<code>Kylvätsketemperatur</code>, <code>Engine Coolant Temperature(°C)</code>). Give them the
 names you want; <strong>the files are never changed</strong>: the new names are part of the project (below).</p>
