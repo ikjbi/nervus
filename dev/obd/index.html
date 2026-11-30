@@ -744,6 +744,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#manufacturer-pids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manufacturer PIDs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#logs-from-scanner-apps-and-can-loggers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5881,6 +5892,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#manufacturer-pids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manufacturer PIDs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#logs-from-scanner-apps-and-can-loggers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6077,6 +6099,63 @@ before. See <a href="../dashboard/">Dashboards and recording triggers</a>.</p>
 as long as one value; older cars (K-line) are asked one PID at a time. If the drive goes away during a recording
 (the engine is switched off before <strong>Stop</strong>), what was recorded is kept.</p>
 <p><img alt="Recording from the simulated engine ECU of examples/obd_ecu.py" src="../images/obd-record.png" /></p>
+<h2 id="manufacturer-pids">Manufacturer PIDs<a class="headerlink" href="#manufacturer-pids" title="Permanent link">&para;</a></h2>
+<p>The standard PIDs stop at what emissions law asks for. The gear, the oil temperature, the battery's state of
+charge, the soot in the particulate filter and much more are only in the makers' own data, read with <strong>mode 22</strong>
+(<em>read data by identifier</em>: <code>22 1310</code>) or <strong>mode 21</strong> (older cars), often from one ECU: the gearbox at <code>7E1</code>
+rather than the engine at <code>7E0</code>. Apps such as Torque and Car Scanner define them by the request, the ECU and a
+formula over the answer's bytes, and so does Nervus.</p>
+<p><strong>Manufacturer PIDs…</strong> (under the PID list) opens the editor: one row per value.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Example</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name</td>
+<td><code>oil_temp</code></td>
+<td>the signal's name in the recording (and in trigger conditions)</td>
+</tr>
+<tr>
+<td>Request</td>
+<td><code>22 1310</code></td>
+<td>mode and identifier, in hex</td>
+</tr>
+<tr>
+<td>ECU (header)</td>
+<td><code>7E0</code></td>
+<td>the CAN identifier the request goes to; empty: every emissions ECU (7DF)</td>
+</tr>
+<tr>
+<td>Formula</td>
+<td><code>A-40</code>, <code>(A*256+B)/10</code>, <code>signed(A)</code>, <code>{A:7}</code></td>
+<td>the value from the answer's data bytes <code>A</code>, <code>B</code>, <code>C</code>, …</td>
+</tr>
+<tr>
+<td>Unit, Min, Max</td>
+<td><code>°C</code>, <code>-40</code>, <code>160</code></td>
+<td>for the plots and the dashboard</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Import…</strong> reads a Torque custom PID file (<code>.csv</code>, as Torque exports it and many shared lists come) or a
+Nervus PID list (<code>.nervpid</code>); <strong>Export…</strong> writes either. <strong>Test</strong> reads the selected row once from the
+connected car: <em>no answer</em> means that ECU does not have that identifier, or the header is wrong. The PIDs are
+listed after the standard ones (in the accent colour), are ticked and recorded like them, and are kept for the
+next time. A formula is never run as code: only numbers, the byte names, arithmetic, comparisons and the functions
+<code>signed</code>, <code>signed16</code>, <code>bit</code>, <code>abs</code>, <code>min</code>, <code>max</code> and <code>round</code> are allowed.</p>
+<p><img alt="The manufacturer PID editor: an oil temperature from the engine and the gear from the gearbox, tested against a simulated car" src="../images/obd-pids.png" /></p>
+<p>The identifiers and formulas differ for every make, and often for every model year: they come from forums, the
+apps' shared lists or the maker's documentation. Check a value against what the car shows (the oil temperature
+gauge, the gear indicator) before trusting it. Reading them is a read request like the standard PIDs; Nervus
+does not send writing or coding requests.</p>
+<p>From the command line: <code>uv run python -m nervus.obd record --port … --custom my_car.nervpid --pids rpm,oil_temp,gear</code>.
+In Python, <code>record(elm, ["rpm", "oil_temp"], 60, custom=load_pids("my_car.nervpid"))</code> (see
+<code>nervus.obd_custom</code>).</p>
 <h2 id="logs-from-scanner-apps-and-can-loggers">Logs from scanner apps and CAN loggers<a class="headerlink" href="#logs-from-scanner-apps-and-can-loggers" title="Permanent link">&para;</a></h2>
 <p>Already have a log? <strong>Tools → Open Vehicle Log…</strong> (or <em>Load…</em> in the Data Inspector) opens it as a run in the
 Data Inspector, next to your simulations. Nervus reads:</p>
