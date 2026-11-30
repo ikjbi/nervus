@@ -1100,6 +1100,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#beside-the-plots-map-and-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beside the plots: map and dashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-report-of-the-drive" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6134,6 +6145,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#beside-the-plots-map-and-dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beside the plots: map and dashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-report-of-the-drive" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6268,7 +6290,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>View</strong></td>
-<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Wheel zoom</em>, <em>Time of day</em>, <em>Samples</em>, <em>Units ▾</em></td>
+<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Show ▾</em> (<em>Time of day</em>, <em>Samples</em>, <em>Wheel zoom</em>), <em>Units ▾</em></td>
 </tr>
 <tr>
 <td><strong>Plot type</strong></td>
@@ -6280,7 +6302,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>Analyse</strong></td>
-<td><em>Cursor</em>, <em>Cursor B</em>, <em>Statistics</em>, <em>Find…</em>, <em>Map…</em></td>
+<td><em>Cursor</em>, <em>Cursor B</em>, <em>Statistics</em>, <em>Find…</em>, <em>Map</em>, <em>Dashboard</em></td>
 </tr>
 <tr>
 <td><strong>Project</strong></td>
@@ -6304,10 +6326,10 @@ The legend marks it <em>(right)</em>. Use it for two signals whose timing you co
 plot each (or <strong>Normalise</strong>) is clearer.</p>
 <p><strong>The time axis</strong> shows the time into the run: in seconds for short runs (a simulation), and as m:ss or
 h:mm:ss for runs longer than a minute (a drive), with ticks on whole seconds, minutes or hours.
-<strong>Time of day</strong> (in <em>View</em>) adds the clock time the log was recorded (16:05:12) on an axis of its own above
+<strong>Time of day</strong> (in <em>View ▸ Show</em>) adds the clock time the log was recorded (16:05:12) on an axis of its own above
 the first plot, in the accent colour, so both are there and cannot be mixed up. It needs a log with dates or
 clock times in its time column (Car Scanner, Torque, CAN loggers). The cursor line shows both.</p>
-<p><strong>Samples</strong> (in <em>View</em>) puts a dot wherever a log's value was really measured. A scanner reads one value after
+<p><strong>Samples</strong> (in <em>View ▸ Show</em>) puts a dot wherever a log's value was really measured. A scanner reads one value after
 the other, so between the dots the line is filled in. Hover a signal in the list to see how often it was
 measured and its longest gap (the coolant temperature may come only every few seconds). Where a value was not
 logged for much longer than usual, the line is left open instead of drawn across.</p>
@@ -6485,9 +6507,11 @@ shows where every series is at the cursor's time, so you can follow the car whil
 the drive.</p>
 <p><img alt="Engine speed and the computed gear ratio over time, and engine speed against vehicle speed" src="../images/data-inspector-xy.png" /></p>
 <h2 id="map">Map<a class="headerlink" href="#map" title="Permanent link">&para;</a></h2>
-<p><strong>Map…</strong> draws a run's GPS route on an OpenStreetMap map. The position is found by itself (<em>Latitude</em> and
-<em>Longitude</em>, as Car Scanner's vertical CSV has them); <em>Position ▸ Change…</em> chooses other signals, and only
-signals that can be latitudes and longitudes are offered.</p>
+<p><strong>Map</strong> draws a run's GPS route on an OpenStreetMap map, in a tab beside the plots (see
+<a href="#beside-the-plots-map-and-dashboard">Beside the plots</a>). The position is found by itself (<em>Latitude</em> and
+<em>Longitude</em>, as Car Scanner's vertical CSV has them); <em>Details ▸ Position ▸ Change…</em> chooses other signals, and
+only signals that can be latitudes and longitudes are offered. <em>Run</em> and <em>Colour by</em> are above the map; the rest
+is under <em>Details</em>, which opens by itself when the map has room (in a window of its own).</p>
 <ul>
 <li><strong>Colour by</strong> colours the route by any signal: speed, fuel consumption, engine speed, a computed signal, or
   <em>Gear (estimated)</em> (offered when the run has engine speed and vehicle speed, as <code>gear()</code> in computed signals).</li>
@@ -6505,6 +6529,17 @@ average consumption (over the time the fuel rate was logged).</p>
 <p>The map tiles are downloaded from openstreetmap.org as they are needed and kept in a cache (map data ©
 OpenStreetMap contributors). Turn <em>Map background</em> off to draw the route without them, for example without a
 network, or if the route should not leave your computer: the tile requests show the area you look at.</p>
+<h2 id="beside-the-plots-map-and-dashboard">Beside the plots: map and dashboard<a class="headerlink" href="#beside-the-plots-map-and-dashboard" title="Permanent link">&para;</a></h2>
+<p><strong>Map</strong> and <strong>Dashboard</strong> (in <em>Analyse</em>) open as tabs beside the plots, so the route, the instruments and the
+plots are seen together and follow the same cursor. Drag the line between them to share the width. <strong>⧉</strong> (at
+the right of the tabs) gives a tab a window of its own, for a second screen; closing that window puts it back
+beside the plots. Close a tab with its ×. What is open, and how wide, is kept for the next time.</p>
+<p><img alt="The map beside the plots: the dot and the line under the map are where the cursor is" src="../images/data-inspector-docked.png" /></p>
+<p>The <strong>dashboard</strong> shows the values at the cursor as gauges, bars and numbers, like the dashboards of the
+<a href="../dashboard/">OBD recorder and the Calibration window</a>: move the cursor, or click the route on the map, to replay
+the drive. It starts with an instrument for each plotted signal; <em>+ Instrument</em>, <em>Suggest</em> (the plotted
+signals again), the columns, and <em>Open…</em>/<em>Save…</em> (<code>.nervdash</code> files) work as there. It shows the first ticked run.</p>
+<p><img alt="The dashboard at the cursor, 1:10 into the drive" src="../images/data-inspector-dashboard.png" /></p>
 <h2 id="a-report-of-the-drive">A report of the drive<a class="headerlink" href="#a-report-of-the-drive" title="Permanent link">&para;</a></h2>
 <p><em>Export ▾ ▸ Report (PDF)…</em> writes a printable report of what you see: the runs and when the drive started;
 the trip summary, the map and the signals along the route, if the <strong>Map</strong> is open; the plots as they are now; and the statistics table (of
