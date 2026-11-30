@@ -6013,6 +6013,10 @@ adapter (by its serial port, by a Bluetooth LE scan, or by its WiFi address, see
 the car does not report are greyed out. Tick the PIDs, set a duration (or record until <strong>Stop</strong>) and an
 interval, and press <strong>Record</strong>. Each PID gets its own plot while it records. Afterwards, <strong>Save…</strong> writes a
 <code>.nervres</code> or <code>.csv</code> file and <strong>Open in Data Inspector</strong> adds the drive as a run, to compare with a simulation.</p>
+<p><strong>How fast?</strong> Each answer takes the adapter and the car some tens of milliseconds. Cars with CAN (most cars since
+2008) answer up to six PIDs in one request, and Nervus asks them that way, so a sweep over six values takes about
+as long as one value; older cars (K-line) are asked one PID at a time. If the drive goes away during a recording
+(the engine is switched off before <strong>Stop</strong>), what was recorded is kept.</p>
 <p><img alt="Recording from the simulated engine ECU of examples/obd_ecu.py" src="../images/obd-record.png" /></p>
 <h2 id="logs-from-scanner-apps-and-can-loggers">Logs from scanner apps and CAN loggers<a class="headerlink" href="#logs-from-scanner-apps-and-can-loggers" title="Permanent link">&para;</a></h2>
 <p>Already have a log? <strong>Tools → Open Vehicle Log…</strong> (or <em>Load…</em> in the Data Inspector) opens it as a run in the
