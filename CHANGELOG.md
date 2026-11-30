@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-11-30
+
+The Data Inspector: the trip on a map, selections, x-y plots of one signal against another, grouped tools.
+
 ### Added
 - Data Inspector **map**: a run's GPS route on OpenStreetMap, coloured by any signal (speed, fuel consumption,
   engine speed, a computed gear ratio) with a colour bar, a dot at the cursor (click the route to move the
