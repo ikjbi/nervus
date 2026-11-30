@@ -6149,6 +6149,12 @@ Inspector, <em>Samples</em> shows where each was really read.</p>
 <code>Documents/Nervus/recordings</code> (the status names it), so a crash or a flat battery in the adapter keeps the drive.
 If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
 a minute and records on, with a gap; the status says so.</p>
+<p><strong>The car.</strong> <em>Car…</em> (under the PID list) keeps the car's fuel, engine size, mass, tank and fuel price. When the car
+reports no fuel rate (PID 5E; many petrol cars do not), the recording gets an estimated <strong>fuel_rate_est</strong> (L/h)
+from the air flow (MAF), or, without a MAF sensor, from the manifold pressure, engine speed and intake
+temperature with the engine size: petrol burns 14.7 g of air per g of fuel. The Data Inspector's map then shows the
+fuel used and, with a price, its cost. A diesel runs lean by a varying amount, so its fuel needs the fuel rate. In
+computed signals: <code>fuel_from_maf({MAF})</code> and <code>maf_from_map({MAP}, {RPM}, {Intake temperature}, 1.4)</code>.</p>
 <h2 id="codes-and-readiness">Codes and readiness<a class="headerlink" href="#codes-and-readiness" title="Permanent link">&para;</a></h2>
 <p>The <strong>Codes &amp; readiness</strong> tab of the recorder reads, with one press:</p>
 <ul>
@@ -6162,6 +6168,10 @@ a minute and records on, with a gap; the status says so.</p>
   which code set it;</li>
 <li>the VIN.</li>
 </ul>
+<p>With headers shown by the adapter, Nervus also asks <strong>which ECUs answer</strong> (the engine at 7E8, the gearbox at 7E9,
+a hybrid system …) and lists each one's codes. The car's <strong>on-board test results</strong> (mode 06, CAN cars) come
+last: every test the engine ran, its value and limits and whether it passed, failed ones first, with the
+<strong>misfire counts per cylinder</strong> (the last drive, and the average of the last ten).</p>
 <p><strong>Report (PDF)…</strong> saves it all, for example before buying a used car or going to the inspection. Nothing is
 cleared: clearing codes also resets the monitors, so a car looks ready only after it has been driven again.</p>
 <p><img alt="The codes and readiness of a simulated car with a misfire on cylinder 2" src="../../images/obd-codes.png" /></p>

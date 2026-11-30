@@ -6256,7 +6256,7 @@ have it. The priorities:</p>
 <li><strong>Comparing runs assumes they start together.</strong> Add a time shift per run (drag it, or align on an event such
   as "speed first &gt; 5"), and comparison <strong>by distance</strong> as well as by time, as MoTeC and AiM compare laps. (P1) <em>Done.</em></li>
 <li><strong>The trip summary only knows a fuel rate in L/h.</strong> Use L/100 km signals, or compute the fuel from MAF or MAP
-  and the engine size when no fuel signal was logged, as Torque does. (P2)</li>
+  and the engine size when no fuel signal was logged, as Torque does. (P2) <em>Done: estimated from the air flow.</em></li>
 <li><strong>Signal names depend on the app and the language</strong> (<em>Fordonshastighet</em>, <em>Speed (OBD)</em>, <em>Vehicle speed</em>).
   Recognise the standard PIDs by name and unit, and offer one standard name. Projects and computed signals then
   work on logs from any app. (P2)</li>
@@ -6338,11 +6338,11 @@ have it. The priorities:</p>
 <li><strong>Trouble codes with their meaning:</strong> the text of the generic P, C, B and U codes, manufacturer codes where they
   are known, and the freeze frame per code (all apps). (P1) <em>Done for the generic codes.</em></li>
 <li><strong>Every ECU in the car:</strong> scan the addresses (7E0–7E7, and 29-bit), list the ECUs that answer with their
-  names, and read the codes of each (Car Scanner's connection overview, VCDS auto-scan, FORScan). (P2)</li>
+  names, and read the codes of each (Car Scanner's connection overview, VCDS auto-scan, FORScan). (P2) <em>Done.</em></li>
 <li><strong>Mode 06</strong>, the on-board test results such as misfire counts per cylinder and catalyst tests (OBD Auto
-  Doctor, OBDLink), and <strong>mode 05</strong> for older cars. (P2)</li>
+  Doctor, OBDLink), and <strong>mode 05</strong> for older cars. (P2) <em>Done (mode 05 open).</em></li>
 <li><strong>Car profiles:</strong> fuel type, engine size, volumetric efficiency, mass, tank size and fuel price. These are
-  needed for fuel without a MAF signal, for power, and for cost per trip (Torque). (P2)</li>
+  needed for fuel without a MAF signal, for power, and for cost per trip (Torque). (P2) <em>Done: fuel and cost; power open.</em></li>
 <li><strong>GPS while recording live:</strong> a laptop has none. Read NMEA from a USB GPS or a phone over the network, so live
   recordings get a route on the map. (P2)</li>
 <li><strong>A live map</strong> during the recording, and the dashboard <strong>full screen</strong> (a HUD mode), with sounds on alarms
