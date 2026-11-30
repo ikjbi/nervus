@@ -38,6 +38,11 @@ def report_html(inspector: Any, title: str, map_window: Any | None) -> tuple[str
         parts.append(f"<p style='color:#666'>The route, coloured by {html.escape(colour)}. "
                      "Map data © OpenStreetMap contributors.</p>")  # fmt: skip
     new_page = "page-break-before: always" if "map" in images else ""  # the map fills the first page
+    if map_window is not None and len(map_window.route_x) and map_window.profile_plots:
+        parts.append(f"<h2 style='{new_page}'>Along the route</h2>")
+        images["route"] = _image(map_window.profile, 500)
+        parts.append("<p><img src='route' width='500'></p>")
+        new_page = ""
     parts.append(f"<h2 style='{new_page}'>Plots</h2>")
     images["plots"] = _image(inspector.area, 500)
     parts.append("<p><img src='plots' width='500'></p>")

@@ -546,10 +546,37 @@ def test_the_map_of_a_trip(window, qtbot) -> None:  # type: ignore[no-untyped-de
     assert len(m.route_x) > 100 and "Distance (GPS)" in m.summary.text() and "Top speed: 90 km/h" in m.summary.text()
     qtbot.waitUntil(lambda: bool(tiles), timeout=5000)
     qtbot.waitUntil(lambda: "could not be loaded" in m.status.text(), timeout=5000)
+    # only signals that can be positions are offered for the position
+    assert [m.lat.itemText(i) for i in range(m.lat.count())] == ["Latitude"]
+    assert "Speed (OBD)" not in [m.lon.itemText(i) for i in range(m.lon.count())]
+    assert "Latitude" not in m.signal_names() and "Gear (estimated)" in m.signal_names()
+    # signals along the route: suggested, drawn against the distance under the map
+    assert m.along() == ["Speed (OBD)", "Engine RPM", "Gear (estimated)"]
+    assert len(m.profile_plots) == 3 and m.route_km[-1] > 1
+    m.set_along("Engine Load", True)
+    assert m.along()[-1] == "Engine Load" and len(m.profile_plots) == 4
+    # hovering the route: when the car was there and the chosen values
     k = len(m.route_t) // 2
-    m._clicked(None, [type("P", (), {"index": lambda self: k})()])
+    m.hover_at(k)
+    text = m.hover_text_of(k)
+    assert text.startswith("<b>16:") and "into the run" in text and "Engine Load: <b>" in text
+    assert m.hover_marker.data["x"][0] == pytest.approx(m.route_x[k]) and m._profile_lines[0][0].isVisible()
+    assert m.nearest(m.route_x[k], m.route_y[k]) == k
+    m.hover_at(None)
+    assert not m.hover_text.isVisible()
+    # clicking it: the cursor goes there, and every value at that point
+    pop = m.click_point(k)
     assert insp.cursor_t == pytest.approx(m.route_t[k])
     assert m.marker.data["x"][0] == pytest.approx(m.route_x[k])
+    assert pop.table.rowCount() == len(m.signal_names())
+    pop.select("Engine Coolant Temperature")
+    pop._along()
+    assert "Engine Coolant Temperature" in m.along()
+    pop.filter.setText("rpm")
+    assert sum(not pop.table.isRowHidden(i) for i in range(pop.table.rowCount())) == 1
+    pop.select("Engine RPM")
+    pop._colour()
+    assert m.color_by.currentText() == "Engine RPM" and m.colorbar is not None
     m.background.setChecked(False)
     m.close()
 
@@ -591,5 +618,5 @@ def test_time_of_day_right_axis_gears_and_a_report(window, qtbot, tmp_path) -> N
 
     text, images = report_html(insp, "My drive", m)
     assert "started 16:05:12" in text and "Distance (GPS)" in text and "coloured by Gear" in text
-    assert set(images) == {"map", "plots"} and "<td>Engine RPM</td>" in text
+    assert set(images) == {"map", "route", "plots"} and "<td>Engine RPM</td>" in text
     m.close()

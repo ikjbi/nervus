@@ -602,12 +602,13 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     inspector._cursors[0].setValue(40)
     grab(inspector, "data-inspector-xy.png")
     m = inspector.map_window()  # the example drive's (made-up) route in Stockholm, on OpenStreetMap
-    m.resize(1100, 700)
-    m.color_by.setCurrentText("Engine RPM")
+    m.resize(1200, 820)
     start = time.time()
     while time.time() < start + 30 and (time.time() < start + 5 or "tiles to load" in m.status.text()):
         QApplication.processEvents()  # the map tiles load in the background
         time.sleep(0.1)
+    m.hover_at(len(m.route_x) * 3 // 5)  # the values where the mouse is
+    QApplication.processEvents()
     grab(m, "data-inspector-map.png")
     # a report: speed with engine speed on the right axis, the estimated gear, the time of day, the map by gear
     inspector.add_derived("Gear", "gear({Engine RPM}, {Vehicle speed})", "", plot=False)

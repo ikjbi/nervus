@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- The Data Inspector's **map**: signals **along the route** (ticked in a list; drawn against the distance under
+  the map, and in the report); **hovering** the route shows when you were there (the time of day) and their
+  values; **clicking** it lists every value at that point, to colour the route by one or show it along the route;
+  *Gear (estimated)* to colour by.
+
+### Changed
+- The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and
+  longitudes (choosing fuel consumption as the longitude drew nothing).
+
 ## [0.3.6] - 2026-11-30
 
 Measurement and calibration: dashboards, recording triggers, 3-D maps, experiments, several measurement rates
