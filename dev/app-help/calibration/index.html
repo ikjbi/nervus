@@ -5985,6 +5985,9 @@ so it behaves like a real ECU: the same windows, the same protocol, the same fil
 with their current value. Nervus asks the ECU to send them by itself at every cycle of its task (<strong>DAQ lists</strong>,
 with the ECU's time stamps). If the ECU cannot (no DAQ, or a value is too big for a CAN packet), Nervus reads
 them in turn (<strong>polling</strong>); the status line says which.</p>
+<p>The <strong>Every</strong> column sets how often each value is sent: every cycle of the ECU's task, or every 2nd, 5th, 10th
+or 100th cycle. A temperature does not need 100 values a second; measured every 10th cycle it leaves room in
+the packets for the fast values (on CAN, eight bytes each). Nervus sets up one DAQ list per rate.</p>
 <p><strong>● Record</strong> records the ticked measurements until you press it again. The recording opens in the
 <a href="../testing/#data-inspector">Data Inspector</a>, next to simulations, and can be saved as <strong>MDF4</strong> (for INCA,
 CANape and other tools) or as a Nervus result.</p>
