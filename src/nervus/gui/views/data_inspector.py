@@ -69,7 +69,6 @@ from nervus.inspector_project import (
     time_histogram,
 )
 from nervus.sim import SimResult
-from nervus.testing import compare_results
 
 __all__ = ["DataInspector", "PlotSettingsDialog", "RenameDialog"]
 
@@ -161,6 +160,18 @@ class _ClockAxis(pg.AxisItem):  # type: ignore[misc]
         if self.start is None:
             return list(super().tickStrings(values, scale, spacing))
         return [clock(self.start + v, spacing < 1) for v in values]
+
+
+def on_times(t: np.ndarray, tr: np.ndarray, yr: np.ndarray) -> np.ndarray:
+    """A run's values *yr* (at its times *tr*) at the times *t* of another run: interpolated between its samples
+    (gaps skipped), NaN outside its time (no value is made up there)."""
+    t, tr, yr = (np.asarray(v, dtype=float) for v in (t, tr, yr))
+    ok = np.isfinite(yr) & np.isfinite(tr)
+    if not ok.any():
+        return np.full(len(t), np.nan)
+    out = np.interp(t, tr[ok], yr[ok])
+    out[(t < tr[ok][0]) | (t > tr[ok][-1])] = np.nan
+    return out
 
 
 def clock(seconds: float, fraction: bool = False) -> str:
@@ -658,9 +669,14 @@ class DataInspector(QWidget):
 
     def clear_selection(self) -> None:
         if self.selection is None:
+            self._draw_selection()  # nothing selected: no selection shading may be left either
+            if self.project.zones:
+                self.summary.setText("Nothing is selected. A shaded stretch is a zone: double-click it to change or "
+                                     "remove it.")  # fmt: skip
             return
         self.selection = None
         self._draw_selection()
+        self.summary.setText("")
         self.refresh()
 
     def _selection_text(self) -> str:
@@ -673,6 +689,9 @@ class DataInspector(QWidget):
         for region, item in self._selection_items:
             item.removeItem(region)
         self._selection_items = []
+        for item in self.plot_items:  # any left over (from plots drawn again meanwhile)
+            for region in [i for i in item.items if getattr(i, "is_selection", False)]:
+                item.removeItem(region)
         if self.selection is None:
             return
         t = current_theme()
@@ -685,6 +704,7 @@ class DataInspector(QWidget):
             region = pg.LinearRegionItem(values=self.selection, brush=pg.mkBrush(fill),
                                          pen=pg.mkPen(t.accent, width=1.5), movable=True)  # fmt: skip
             region.setZValue(-5)
+            region.is_selection = True
             region.sigRegionChangeFinished.connect(lambda r: self.set_selection(*r.getRegion()))
             item.addItem(region, ignoreBounds=True)
             self._selection_items.append((region, item))
@@ -700,7 +720,10 @@ class DataInspector(QWidget):
         if self.selection is None:
             return None
         every = self.tools["select_all"].isChecked()
-        return self.add_zone(True, *self.selection, label, plot=None if every else self.selection_plot)
+        zone = self.add_zone(True, *self.selection, label, plot=None if every else self.selection_plot)
+        self.clear_selection()  # the selection is the zone now (else the two look like one)
+        self.summary.setText("The selection is a zone now: double-click it to change or remove it.")
+        return zone
 
     # ------------------------------------------------------------------ runs
 
@@ -1494,7 +1517,7 @@ class DataInspector(QWidget):
                         yr = self.values(ref, shown)
                         if run is ref or yr is None:
                             continue
-                        y = y - np.interp(t, ref.result.t, yr)
+                        y = y - on_times(t, ref.result.t, yr)
                     if plot.normalized:
                         finite = y[np.isfinite(y)]
                         if finite.size:
@@ -1995,16 +2018,15 @@ class DataInspector(QWidget):
         runs, signals = self.checked_runs(), self.project.shown_signals()
         if len(runs) >= 2 and signals:
             a, b = runs[1], runs[0]
-            both = [s for s in signals if self.values(a, s) is not None and self.values(b, s) is not None]
+            pairs = [(s, self.values(a, s), self.values(b, s)) for s in signals]
+            both = [(s, ya, yb) for s, ya, yb in pairs if ya is not None and yb is not None]
             if both:
-                try:
-                    diffs = {}
-                    for s in both:
-                        diffs[s] = compare_results(_named(a.result, self.values(a, s), s),
-                                                   _named(b.result, self.values(b, s), s), [s])[s]  # fmt: skip
-                except (KeyError, ValueError):
-                    diffs = {}
-                parts = [f"{k}: max |Δ| = {v:.3g}" for k, v in diffs.items()]
+                parts = []
+                for s, ya, yb in both:
+                    d = ya - on_times(a.result.t, b.result.t, yb)
+                    d = d[np.isfinite(d)]
+                    parts.append(f"{s}: max |Δ| = {float(np.max(np.abs(d))):.3g}" if d.size else
+                                 f"{s}: no common time to compare")  # fmt: skip
                 return f"{a.label} vs {b.label} — " + ", ".join(parts)
         if not runs:
             return "Tick one or more runs. Every simulation and test result appears here; Load… opens logs."
@@ -2254,9 +2276,3 @@ def _same_file(a: str, b: str) -> bool:
         return Path(a).resolve() == Path(b).resolve()
     except OSError:
         return a == b
-
-
-def _named(result: SimResult, y: np.ndarray | None, shown: str) -> SimResult:
-    """A result with one signal under its shown name (to compare renamed or computed signals of two runs)."""
-    values = np.asarray(y, dtype=float)
-    return SimResult(t=result.t, signals={f"{shown}:0": values.reshape(len(result.t), -1)})

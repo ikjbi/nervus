@@ -15,6 +15,12 @@ All notable changes to this project are documented here. The format follows
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and
   longitudes (choosing fuel consumption as the longitude drew nothing).
 
+### Fixed
+- Data Inspector: *Highlight the selection as a zone* turns the selection into the zone (the selection no longer
+  stays on top of it, so *Clear the selection* seemed to do nothing); clearing removes any selection shading.
+- *Difference to first run* with logs of different lengths or with gaps: no difference is made up outside the
+  first run's time, and the largest difference no longer shows as `nan`.
+
 ## [0.3.6] - 2026-11-30
 
 Measurement and calibration: dashboards, recording triggers, 3-D maps, experiments, several measurement rates

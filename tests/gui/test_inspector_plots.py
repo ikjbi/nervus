@@ -502,12 +502,19 @@ def test_selecting_a_stretch_of_time(insp, tmp_path: Path) -> None:  # type: ign
     assert (row["min"], row["max"]) == (1200, 1600) and row["range"] == (0.4, 1.2)
     text = Path(insp.export_view(str(tmp_path / "sel"), selection=True)).read_text().splitlines()
     assert len(text) == 3  # t = 0.5 and 1.0
-    zone = insp.selection_as_zone("fast")
-    assert zone is not None and (zone.start, zone.end) == (0.4, 1.2) and zone in insp.project.zones
     insp.zoom_to_selection()
     assert insp.plot.vb.viewRange()[0] == pytest.approx((0.36, 1.24))
+    insp.refresh()  # the plots drawn again: still one selection region each
     insp.clear_selection()
     assert insp.selection is None
+    assert not any(getattr(i, "is_selection", False) for p in insp.plot_items for i in p.items)
+    # the selection as a zone: then it is a zone, no longer selected
+    insp.set_selection(0.4, 1.2, plot=1)
+    zone = insp.selection_as_zone("fast")
+    assert zone is not None and (zone.start, zone.end) == (0.4, 1.2) and zone in insp.project.zones
+    assert insp.selection is None and "zone now" in insp.summary.text()
+    insp.clear_selection()
+    assert "double-click it" in insp.summary.text()
     insp.tools["zoombox"].trigger()  # the zoom box and selecting exclude each other
     assert not insp.selecting()
 
@@ -620,3 +627,14 @@ def test_time_of_day_right_axis_gears_and_a_report(window, qtbot, tmp_path) -> N
     assert "started 16:05:12" in text and "Distance (GPS)" in text and "coloured by Gear" in text
     assert set(images) == {"map", "route", "plots"} and "<td>Engine RPM</td>" in text
     m.close()
+
+
+def test_difference_between_runs_skips_gaps_and_other_times() -> None:
+    from nervus.gui.views.data_inspector import on_times
+
+    t = np.array([0.0, 1.0, 2.0, 3.0, 4.0])
+    tr = np.array([1.0, 2.0, 3.0])
+    out = on_times(t, tr, np.array([10.0, np.nan, 30.0]))  # a gap in the reference is bridged
+    assert np.isnan(out[0]) and np.isnan(out[4])  # outside the reference's time: nothing made up
+    assert list(out[1:4]) == [10.0, 20.0, 30.0]
+    assert np.isnan(on_times(t, tr, np.full(3, np.nan))).all()
