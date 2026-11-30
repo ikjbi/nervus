@@ -6006,12 +6006,18 @@ with the limits of the A2L file; the <strong>Trigger</strong> row starts and sto
   (double-click: back to the first view); the table's current cell is marked on it with its axis values, and
   clicking a point of the surface selects that cell in the table.</li>
 </ul>
-<p><img alt="The ignition advance map of examples/ignition_knock.nervus in 3-D, one value just changed" src="../images/calibration-map.png" /></p>
+<p><strong>The operating point.</strong> When the A2L file names the measurements a curve or map is read at (each axis's
+<em>input quantity</em>: engine speed and load for an ignition map), Nervus measures them and shows where the ECU
+reads the map now: a ring around the nearest cell in the table, a point with a fading trail on the 3-D view, a
+line on a curve, and the interpolated value under the table. That is the cell to change for the engine's
+present state.</p>
+<p><img alt="The ignition advance map of examples/ignition_knock.nervus: the ring and the point are where the ECU reads it now; the bold value was changed" src="../images/calibration-map.png" /></p>
 <p>The A2L file Nervus generates for a model describes each Lookup Table block as a calibration tool expects:
 its table as a <strong>CURVE</strong> (1-D) or <strong>MAP</strong> (2-D) and its breakpoints as <strong>AXIS_PTS</strong> objects, shared by every
 table that uses the same breakpoint variable (<code>rpm_axis</code> below the advance, knock-limit and MBT maps). So
 INCA, CANape and the Calibration window show them as curves and maps with their axes, and a DCM data set has
-them as KENNLINIE / KENNFELD with their STUETZSTELLENVERTEILUNG.</p>
+them as KENNLINIE / KENNFELD with their STUETZSTELLENVERTEILUNG. Each axis names the signal the block reads
+along it (<code>INPUT_QUANTITY</code>, here <code>ECU_B.rpm</code> and <code>ECU_B.load_pct</code>), so the operating point is shown.</p>
 <p><strong>Allow writes</strong> must be ticked before anything is written. It is off when you connect to a real ECU, so
 looking at the calibration never changes it by accident, and on for the virtual ECU of a model. Changing a
 calibration changes how the engine or the vehicle behaves: write only on a bench, or in a test vehicle standing
@@ -6021,6 +6027,36 @@ ECU's raw value (with the conversion method of the A2L file), writes only the by
 characteristic back. Every write is listed in the <strong>write log</strong> with the old and the new value.</p>
 <p>A step of more than a quarter of the allowed range (from 2 to 8 of 0 … 10, say) is asked about before it is
 written, as a typo (<code>80</code> for <code>8.0</code>) usually is. A refused write is listed in the write log too.</p>
+<p><strong>Several cells at once.</strong> Select cells (drag, or Shift/⌘-click) and use <strong>Edit ▾</strong> (or right-click):</p>
+<table>
+<thead>
+<tr>
+<th>Edit</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>Set to…</em>, <em>Add…</em>, <em>Multiply by…</em></td>
+<td>the same to every selected cell (+2° of advance, ×0.95 of fuel)</td>
+</tr>
+<tr>
+<td><em>Interpolate between the corners</em></td>
+<td>straight lines between the corner cells of the selection: a row or a column becomes linear, a block a smooth surface between its four corners</td>
+</tr>
+<tr>
+<td><em>Smooth</em></td>
+<td>each selected cell becomes the mean of itself and its neighbours</td>
+</tr>
+<tr>
+<td><em>Copy</em> / <em>Paste</em> (⌘C / ⌘V)</td>
+<td>tab-separated values, to and from a spreadsheet; pasted from the current cell on</td>
+</tr>
+</tbody>
+</table>
+<p>All selected values are written in one step, with the same checks as a single value (the limits, and one
+question if the largest step is big). <strong>Undo</strong> (⌘Z in the table) writes back the values before the last change,
+as many steps back as you made. Values changed since connecting are <strong>bold</strong>; hover one for the value it had.</p>
 <p><strong>Working page / Reference page.</strong> ECUs keep two copies of their calibration: the <strong>working page</strong> in RAM,
 which you change, and the <strong>reference page</strong> with the original, safe values. Switching to the reference page
 puts the safe calibration back in one click (it cannot be changed); switching back restores your changes.</p>
