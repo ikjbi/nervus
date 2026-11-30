@@ -28,6 +28,7 @@ for names that are Python identifiers, with functions such as ``smooth(x, 2)``, 
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import math
 import os
@@ -519,8 +520,9 @@ def estimate_gears(rpm: np.ndarray, speed: np.ndarray, max_gears: int = 8) -> np
     smooth = np.convolve(counts, np.array([1, 2, 3, 2, 1]) / 9, mode="same")
     centres = (edges[:-1] + edges[1:]) / 2
     padded = np.concatenate(([-1.0], smooth, [-1.0]))  # a peak may be in the first or the last bin
+    highest = float(np.max(smooth))
     peaks = [k for k in range(len(smooth)) if padded[k + 1] >= padded[k] and padded[k + 1] > padded[k + 2]
-             and smooth[k] >= 0.04 * smooth.max()]  # fmt: skip
+             and smooth[k] >= 0.04 * highest]  # fmt: skip
     # keep peaks at least 8 % apart in ratio (gears are further apart than that), the higher first
     kept: list[int] = []
     for k in sorted(peaks, key=lambda k: -smooth[k]):
@@ -587,7 +589,7 @@ def evaluate(expression: str, t: np.ndarray, signal: Callable[[str], np.ndarray 
         if isinstance(node, ast.BoolOp):  # and / or, value by value: 1 or 0
             parts = [np.asarray(ev(v), dtype=float) for v in node.values]
             truth = [np.nan_to_num(v, nan=0.0) != 0 for v in parts]
-            joined = np.logical_and.reduce(truth) if isinstance(node.op, ast.And) else np.logical_or.reduce(truth)
+            joined = functools.reduce(np.logical_and if isinstance(node.op, ast.And) else np.logical_or, truth)
             return np.asarray(joined, dtype=float)
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
             return np.asarray(np.nan_to_num(np.asarray(ev(node.operand), dtype=float), nan=0.0) == 0, dtype=float)
