@@ -783,3 +783,75 @@ class FindDialog(QDialog):
         for a, b in self.found:
             self.inspector.project.add_zone(Zone(True, a, b, label))
         self.inspector.changed()
+
+
+# --------------------------------------------------------------------------------------------- x-y plots
+
+
+XY_MODES = (("line", "A line, in time order"), ("points", "Points (coloured by a signal, if you choose one)"),
+            ("binned", "The mean in ranges of the x signal (fuel consumption at each speed)"))  # fmt: skip
+
+
+class XyDialog(QDialog):
+    """Draw a plot's signals against another signal: as a line, as points coloured by a third signal, or as the
+    mean of each signal in ranges of the x signal."""
+
+    def __init__(self, inspector: DataInspector, index: int) -> None:
+        super().__init__(inspector)
+        self.inspector, self.plot = inspector, inspector.project.plots[index]
+        self.setWindowTitle(f"Plot {index + 1}: against another signal")
+        names = inspector.all_signal_names()
+        self.x_signal = QComboBox()
+        self.x_signal.addItem("Time (an ordinary plot)", "")
+        for n in names:
+            self.x_signal.addItem(n, n)
+        self.x_signal.setCurrentIndex(max(0, self.x_signal.findData(self.plot.x_signal)))
+        self.mode = QComboBox()
+        for key, text in XY_MODES:
+            self.mode.addItem(text, key)
+        self.mode.setCurrentIndex(max(0, self.mode.findData(self.plot.xy_mode)))
+        self.color_by = QComboBox()
+        self.color_by.addItem("One colour per signal", "")
+        for n in names:
+            self.color_by.addItem(n, n)
+        self.color_by.setCurrentIndex(max(0, self.color_by.findData(self.plot.color_by)))
+        self.bins = QSpinBox()
+        self.bins.setRange(2, 500)
+        self.bins.setValue(self.plot.xy_bins)
+        self.bins.setSuffix(" ranges")
+        shown = ", ".join(self.plot.signals) or "none yet: tick signals first"
+        form = QFormLayout(self)
+        form.addRow("Signals (y)", QLabel(shown))
+        form.addRow("Against (x)", self.x_signal)
+        form.addRow("Draw as", self.mode)
+        form.addRow("Colour the points by", self.color_by)
+        form.addRow("Mean in", self.bins)
+        hint = QLabel(
+            "Fuel consumption against speed: put the consumption in the plot, choose the speed as x and "
+            "<i>the mean in ranges</i>; colour points by the engine speed or the gear ratio to see why."
+        )
+        hint.setWordWrap(True)
+        hint.setObjectName("muted")
+        form.addRow(hint)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        form.addRow(buttons)
+        self.mode.currentIndexChanged.connect(self._enable)
+        self._enable()
+
+    def _enable(self) -> None:
+        mode = self.mode.currentData()
+        self.color_by.setEnabled(mode == "points")
+        self.bins.setEnabled(mode == "binned")
+
+    def accept(self) -> None:
+        if self.plot in self.inspector.project.plots:
+            self.plot.x_signal = str(self.x_signal.currentData() or "")
+            self.plot.xy_mode = str(self.mode.currentData())
+            self.plot.color_by = str(self.color_by.currentData() or "")
+            self.plot.xy_bins = self.bins.value()
+            if self.plot.x_signal:
+                self.plot.histogram = 0
+            self.inspector.changed()
+        super().accept()

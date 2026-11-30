@@ -15,7 +15,7 @@ from typing import Any
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QEvent, QPointF, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QIcon, QKeySequence, QNativeGestureEvent, QPixmap, QWheelEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QInputDialog,
     QLabel,
+    QLayout,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
@@ -40,6 +41,7 @@ from PySide6.QtWidgets import (
     QToolButton,
     QVBoxLayout,
     QWidget,
+    QWidgetAction,
 )
 
 from nervus.gui.models.simulation_model import Run, SimulationModel
@@ -62,6 +64,7 @@ from nervus.inspector_project import (
     Source,
     Style,
     Zone,
+    binned_mean,
     evaluate,
     time_histogram,
 )
@@ -107,6 +110,8 @@ class _View(pg.ViewBox):  # type: ignore[misc]
             ("Vertical line here…", lambda: inspector.line_dialog(True, self._at(0), self.index)),
             ("Highlight a zone…", lambda: inspector.zone_dialog(plot=self.index)),
             ("Note here…", lambda: inspector.add_note_dialog(self.index, self.menu_pos)),
+            ("Zoom to the selection", lambda: inspector.zoom_to_selection()),
+            ("Highlight the selection as a zone", lambda: inspector.selection_as_zone()),
             ("Plot settings…", lambda: inspector.plot_settings(self.index)),
             ("Move plot up", lambda: inspector.move_plot(self.index, -1)),
             ("Move plot down", lambda: inspector.move_plot(self.index, 1)),
@@ -125,9 +130,24 @@ class _View(pg.ViewBox):  # type: ignore[misc]
         super().raiseContextMenu(ev)
 
     def wheelEvent(self, ev: Any, axis: int | None = None) -> None:
+        """Zoom only with ⌘/Ctrl held (or *Wheel zoom* on): otherwise the wheel is the page's. This is checked
+        here too, where every wheel event that reaches a plot ends up, whatever way it came."""
+        if not self.inspector.zooms(ev.modifiers()):
+            ev.ignore()
+            return
         if axis is None and not self.xy:
             axis = 1 if ev.modifiers() & Qt.KeyboardModifier.ShiftModifier else 0
         super().wheelEvent(ev, axis)
+
+    def mouseDragEvent(self, ev: Any, axis: int | None = None) -> None:
+        """With *Select* on, dragging marks a stretch of time (from where the drag started to where it is)."""
+        if self.inspector.selecting() and not self.xy and ev.button() == Qt.MouseButton.LeftButton:
+            ev.accept()
+            x0 = float(self.mapSceneToView(ev.buttonDownScenePos()).x())
+            x1 = float(self.mapSceneToView(ev.scenePos()).x())
+            self.inspector.set_selection(x0, x1, self.index, final=ev.isFinish())
+            return
+        super().mouseDragEvent(ev, axis)
 
 
 class _PlotArea(pg.GraphicsLayoutWidget):  # type: ignore[misc]
@@ -141,14 +161,15 @@ class _PlotArea(pg.GraphicsLayoutWidget):  # type: ignore[misc]
         self.grabGesture(Qt.GestureType.PinchGesture)
 
     def wheelEvent(self, ev: QWheelEvent) -> None:
-        mods = ev.modifiers()
-        if self.wheel_zooms or mods & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.MetaModifier):
-            super().wheelEvent(ev)
-            return
+        """Vertical wheel: the page scrolls; with ⌘/Ctrl, the time zooms. Horizontal wheel (a second wheel, or a
+        sideways swipe): the time moves, with or without ⌘/Ctrl."""
         d = ev.angleDelta()
-        if abs(d.x()) > abs(d.y()) and not mods & Qt.KeyboardModifier.ShiftModifier:
+        if abs(d.x()) > abs(d.y()):
             self.inspector.pan(-d.x() / 1200.0)
             ev.accept()
+            return
+        if self.inspector.zooms(ev.modifiers()):
+            super().wheelEvent(ev)
             return
         ev.ignore()  # to the scroll area: the page scrolls
 
@@ -161,6 +182,63 @@ class _PlotArea(pg.GraphicsLayoutWidget):  # type: ignore[misc]
             self.inspector.zoom(1.0 / (1.0 + ev.value()), self.mapToScene(ev.position().toPoint()))
             return True
         return super().event(ev)
+
+
+class _FlowLayout(QLayout):
+    """Widgets in a row that wraps onto the next line when there is no room (Qt's flow layout example)."""
+
+    def __init__(self, parent: QWidget | None = None, spacing: int = 4) -> None:
+        super().__init__(parent)
+        self._items: list[Any] = []
+        self.setContentsMargins(0, 0, 0, 2)
+        self.setSpacing(spacing)
+
+    def addItem(self, item: Any) -> None:
+        self._items.append(item)
+
+    def count(self) -> int:
+        return len(self._items)
+
+    def itemAt(self, k: int) -> Any:
+        return self._items[k] if 0 <= k < len(self._items) else None
+
+    def takeAt(self, k: int) -> Any:
+        return self._items.pop(k) if 0 <= k < len(self._items) else None
+
+    def expandingDirections(self) -> Qt.Orientation:
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return self._place(QRect(0, 0, width, 0), move=False)
+
+    def setGeometry(self, rect: QRect) -> None:
+        super().setGeometry(rect)
+        self._place(rect, move=True)
+
+    def sizeHint(self) -> QSize:
+        return self.minimumSize()
+
+    def minimumSize(self) -> QSize:
+        size = QSize()
+        for item in self._items:
+            size = size.expandedTo(item.minimumSize())
+        return size
+
+    def _place(self, rect: QRect, move: bool) -> int:
+        x, y, line = rect.x(), rect.y(), 0
+        gap = self.spacing()
+        for item in self._items:
+            hint = item.sizeHint()
+            if x + hint.width() > rect.right() and line > 0:
+                x, y, line = rect.x(), y + line + gap, 0
+            if move:
+                item.setGeometry(QRect(QPoint(x, y), hint))
+            x += hint.width() + gap
+            line = max(line, hint.height())
+        return y + line - rect.y()
 
 
 class DataInspector(QWidget):
@@ -187,6 +265,10 @@ class DataInspector(QWidget):
         self._names_cache: dict[tuple[int, int], dict[str, str]] = {}
         self._renames_version = 0
         self.tall = False
+        self.selection: tuple[float, float] | None = None
+        """The selected stretch of time (Select tool), or None."""
+        self.selection_plot = 0
+        self._selection_items: list[Any] = []
         self._markers: list[Any] = []
         self.plot_height = PLOT_HEIGHT
         self.setWindowTitle("Data Inspector")
@@ -247,78 +329,69 @@ class DataInspector(QWidget):
         lv.addWidget(self.diff)
 
         # ---- right: tools, plots, statistics
-        self.tool_buttons: dict[str, QToolButton] = {}
-        tool_rows = []
-        for group in (
-            (
-                ("undo", "↶", "Undo (⌘Z / Ctrl+Z): the last change of plots, lines, zones, names, styles"),
-                ("redo", "↷", "Redo (⇧⌘Z / Ctrl+Y)"),
-                None,
-                ("add", "+ Plot", "Add an empty plot below and make it active: signals you tick go there"),
-                ("remove", "− Plot", "Remove the active plot (its signals are hidden)"),
-                ("up", "▲", "Move the active plot up"),
-                ("down", "▼", "Move the active plot down"),
-                ("one", "One plot", "Every plotted signal in one plot"),
-                ("split", "Split", "One plot per signal"),
-                ("unit", "By unit", "One plot per unit (rpm, km/h, °C, …)"),
-                None,
-                ("fit", "Fit", "Show everything in every plot (F); after zooming in or out"),
-                ("zoombox", "Zoom box", "Drag a rectangle to zoom into it (otherwise dragging pans)"),
-                ("wheel", "Wheel zoom", "The mouse wheel zooms the time axis. Off: the wheel scrolls the page, and "
-                                        "⌘/Ctrl + wheel or a pinch zooms"),
-                ("tall", "Scroll", "Give every plot its own height and scroll down to the others, instead of "
-                                   "squeezing them all into the window"),
-                ("normalize", "Normalise", "Scale the signals of the active plot from 0 to 1 to compare their shapes"),
-                ("histogram", "Histogram", "The active plot as a histogram: how long each signal was at each value "
-                                           "(between the cursors, if both are shown)"),
-            ),
-            (
-                ("hline", "— Line…", "A horizontal line at a value (a limit, a target): text, style, colour, which plots"),
-                ("vline", "| Line…", "A vertical line at a time (an event): text, style, colour, which plots"),
-                ("zone", "Zone…", "Highlight a stretch of time or a band of values, in one plot or every plot"),
-                ("note", "Note…", "A text in the active plot, where it was last clicked"),
-                ("settings", "Settings…", "Title, axis labels, y range, x-y plot, and the lines, zones and notes"),
-                ("find", "Find…", "Where a condition holds ({Vehicle speed} > 50): the stretches of time, to zoom to "
-                                  "or to highlight as zones"),
-                None,
-                ("cursor", "Cursor", "A time cursor: the value of every plotted signal at that time"),
-                ("cursor2", "Cursor B", "A second cursor: the difference between the two, and statistics between them"),
-                ("stats", "Statistics", "Min, max, mean, at the cursors, of every plotted signal (between the cursors, "
-                                        "or in the visible time)"),
-                None,
-                ("image", "Image…", "Save the plots as a picture (PNG or SVG)"),
-                ("csv", "Export view…", "Save the plotted signals in the visible time range as CSV"),
-                ("open", "Open project…", f"Open a Data Inspector project ({SUFFIX}): its logs, names and plots"),
-                ("saveproj", "Save project…", "Save the logs, names, plots, lines, zones and labels (not the data)"),
-            ),
+        self.tools: dict[str, QAction] = {}
+        for key, text, tip, checkable in (
+            ("undo", "↶ Undo", "Undo (⌘Z / Ctrl+Z): the last change of plots, lines, zones, names, styles", False),
+            ("redo", "↷ Redo", "Redo (⇧⌘Z / Ctrl+Y)", False),
+            ("add", "+ Plot", "Add an empty plot below and make it active: signals you tick go there", False),
+            ("remove", "− Plot", "Remove the active plot (its signals are hidden)", False),
+            ("up", "▲", "Move the active plot up", False),
+            ("down", "▼", "Move the active plot down", False),
+            ("one", "All in one plot", "Every plotted signal in one plot", False),
+            ("split", "One plot per signal", "Split: one plot per signal", False),
+            ("unit", "One plot per unit", "One plot per unit (rpm, km/h, °C, …)", False),
+            ("tall", "Scroll: every plot its own height", "Give every plot its own height and scroll down to the "
+                                                          "others, instead of squeezing them into the window", True),
+            ("fit", "Fit", "Show everything in every plot (F); after zooming in or out", False),
+            ("zoombox", "Zoom box", "Drag a rectangle to zoom into it (otherwise dragging pans)", True),
+            ("select", "Select", "Drag across a plot to select a stretch of time: statistics and histograms then "
+                                 "use it; zoom to it, highlight it or export it (Esc clears it)", True),
+            ("select_all", "Select in every plot", "The selection marks every plot, not only the one dragged in",
+             True),
+            ("wheel", "Wheel zoom", "The plain mouse wheel zooms the time axis. Off: the wheel scrolls the page, and "
+                                    "⌘/Ctrl + wheel or a pinch zooms", True),
+            ("xy", "X–Y…", "Draw the active plot against another signal (fuel consumption against speed): a line, "
+                           "points coloured by a third signal, or the mean in ranges of the x signal", False),
+            ("histogram", "Histogram", "The active plot as a histogram: how long each signal was at each value "
+                                       "(in the selection, between the cursors, or all)", True),
+            ("normalize", "Normalise", "Scale the signals of the active plot from 0 to 1 to compare their shapes", True),
+            ("settings", "Settings…", "Title, axis labels, y range, x-y plot, and the lines, zones and notes", False),
+            ("hline", "Horizontal line…", "A line at a value (a limit, a target): text, style, colour, which plots",
+             False),
+            ("vline", "Vertical line…", "A line at a time (an event): text, style, colour, which plots", False),
+            ("zone", "Zone…", "Highlight a stretch of time or a band of values, in one plot or every plot", False),
+            ("note", "Note…", "A text in the active plot, where it was last clicked", False),
+            ("cursor", "Cursor", "A time cursor: the value of every plotted signal at that time", True),
+            ("cursor2", "Cursor B", "A second cursor: the difference between the two, and statistics between them",
+             True),
+            ("stats", "Statistics", "Min, max, mean, at the cursors, of every plotted signal (in the selection, "
+                                    "between the cursors, or in the visible time)", True),
+            ("find", "Find…", "Where a condition holds ({Vehicle speed} > 50): the stretches of time, to zoom to or "
+                              "to highlight as zones", False),
+            ("map", "Map…", "The GPS route on a map, coloured by a signal (speed, fuel consumption, gear), with a "
+                            "trip summary", False),
+            ("open", "Open…", f"Open a Data Inspector project ({SUFFIX}): its logs, names and plots", False),
+            ("saveproj", "Save…", "Save the logs, names, plots, lines, zones and labels as a project (not the data)",
+             False),
+            ("image", "Picture…", "Save the plots as a picture (PNG or SVG)", False),
+            ("csv", "Visible data as CSV…", "Save the plotted signals in the visible time range as CSV", False),
+            ("csv_selection", "Selection as CSV…", "Save the plotted signals in the selection as CSV", False),
+            ("zoom_selection", "Zoom to the selection", "Show the selected time in every plot", False),
+            ("zone_selection", "Highlight the selection as a zone", "A zone over the selected time", False),
+            ("clear_selection", "Clear the selection", "Esc", False),
         ):  # fmt: skip
-            tools = QHBoxLayout()
-            tools.setSpacing(2)
-            for spec in group:
-                if spec is None:
-                    tools.addSpacing(12)
-                    continue
-                key, text, tip = spec
-                tool = QToolButton()
-                tool.setText(text)
-                tool.setToolTip(tip)
-                tool.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-                tool.setAutoRaise(True)
-                self.tool_buttons[key] = tool
-                tools.addWidget(tool)
-            tools.addStretch(1)
-            tool_rows.append(tools)
-        for key in ("cursor", "cursor2", "stats", "zoombox", "wheel", "tall", "normalize", "histogram"):
-            self.tool_buttons[key].setCheckable(True)
+            act = QAction(text, self)
+            act.setToolTip(tip)
+            act.setCheckable(checkable)
+            self.tools[key] = act
         self.plot_height_box = QSpinBox()
         self.plot_height_box.setRange(80, 2000)
         self.plot_height_box.setSingleStep(20)
         self.plot_height_box.setValue(PLOT_HEIGHT)
-        self.plot_height_box.setSuffix(" px")
+        self.plot_height_box.setSuffix(" px per plot")
         self.plot_height_box.setToolTip("The height of each plot when they scroll")
         self.plot_height_box.setEnabled(False)
-        tool_rows[0].insertWidget(tool_rows[0].count() - 2, self.plot_height_box)
-
+        ribbon = self._ribbon()
         pg.setConfigOptions(antialias=True)
         self.area = _PlotArea(self)
         self.area.scene().sigMouseClicked.connect(self._scene_clicked)
@@ -352,8 +425,7 @@ class DataInspector(QWidget):
         rv = QVBoxLayout(right)
         rv.setContentsMargins(0, 0, 0, 0)
         rv.setSpacing(0)
-        for tools in tool_rows:
-            rv.addLayout(tools)
+        rv.addWidget(ribbon)
         rv.addWidget(plots_and_stats, 1)
         rv.addWidget(self.summary)
 
@@ -382,36 +454,48 @@ class DataInspector(QWidget):
         all_off.clicked.connect(lambda: self.check_all(False))
         rename.clicked.connect(self.rename_dialog)
         compute.clicked.connect(lambda: self.derived_dialog())
-        tb = self.tool_buttons
-        tb["add"].clicked.connect(self.add_plot)
-        tb["remove"].clicked.connect(lambda: self.remove_plot())
-        tb["up"].clicked.connect(lambda: self.move_plot(self.active, -1))
-        tb["down"].clicked.connect(lambda: self.move_plot(self.active, 1))
-        tb["one"].clicked.connect(lambda: self._relayout(self.project.one_plot))
-        tb["split"].clicked.connect(lambda: self._relayout(self.project.split))
-        tb["unit"].clicked.connect(lambda: self._relayout(lambda: self.project.group(self._units())))
-        tb["fit"].clicked.connect(self.fit)
-        tb["zoombox"].toggled.connect(self.set_zoom_box)
-        tb["wheel"].toggled.connect(self.set_wheel_zoom)
-        tb["tall"].toggled.connect(self.set_tall)
-        tb["normalize"].toggled.connect(self.set_normalized)
-        tb["histogram"].toggled.connect(lambda on: self.set_histogram(30 if on else 0))
+        a = self.tools
+        a["add"].triggered.connect(self.add_plot)
+        a["remove"].triggered.connect(lambda: self.remove_plot())
+        a["up"].triggered.connect(lambda: self.move_plot(self.active, -1))
+        a["down"].triggered.connect(lambda: self.move_plot(self.active, 1))
+        a["one"].triggered.connect(lambda: self._relayout(self.project.one_plot))
+        a["split"].triggered.connect(lambda: self._relayout(self.project.split))
+        a["unit"].triggered.connect(lambda: self._relayout(lambda: self.project.group(self._units())))
+        a["fit"].triggered.connect(self.fit)
+        a["zoombox"].toggled.connect(self.set_zoom_box)
+        a["select"].toggled.connect(self.set_select_mode)
+        a["select_all"].toggled.connect(lambda on: self._selection_scope(on))
+        a["wheel"].toggled.connect(self.set_wheel_zoom)
+        a["tall"].toggled.connect(self.set_tall)
+        a["normalize"].toggled.connect(self.set_normalized)
+        a["histogram"].toggled.connect(lambda on: self.set_histogram(30 if on else 0))
+        a["xy"].triggered.connect(lambda: self.xy_dialog())
         self.plot_height_box.valueChanged.connect(self._set_plot_height)
-        tb["hline"].clicked.connect(lambda: self.line_dialog(False))
-        tb["vline"].clicked.connect(lambda: self.line_dialog(True))
-        tb["zone"].clicked.connect(lambda: self.zone_dialog())
-        tb["note"].clicked.connect(lambda: self.add_note_dialog(self.active, self._click_pos.get(self.active)))
-        tb["settings"].clicked.connect(lambda: self.plot_settings())
-        tb["cursor"].toggled.connect(self.set_cursor)
-        tb["cursor2"].toggled.connect(self.set_cursor_b)
-        tb["stats"].toggled.connect(self.show_stats)
-        tb["image"].clicked.connect(self._save_image)
-        tb["csv"].clicked.connect(self._export_view)
-        tb["undo"].clicked.connect(self.undo)
-        tb["redo"].clicked.connect(self.redo)
-        tb["find"].clicked.connect(lambda: self.find_dialog())
-        tb["open"].clicked.connect(self._open_project)
-        tb["saveproj"].clicked.connect(self._save_project)
+        a["hline"].triggered.connect(lambda: self.line_dialog(False))
+        a["vline"].triggered.connect(lambda: self.line_dialog(True))
+        a["zone"].triggered.connect(lambda: self.zone_dialog())
+        a["note"].triggered.connect(lambda: self.add_note_dialog(self.active, self._click_pos.get(self.active)))
+        a["settings"].triggered.connect(lambda: self.plot_settings())
+        a["cursor"].toggled.connect(self.set_cursor)
+        a["cursor2"].toggled.connect(self.set_cursor_b)
+        a["stats"].toggled.connect(self.show_stats)
+        a["image"].triggered.connect(self._save_image)
+        a["csv"].triggered.connect(self._export_view)
+        a["csv_selection"].triggered.connect(lambda: self._export_view(selection=True))
+        a["zoom_selection"].triggered.connect(self.zoom_to_selection)
+        a["zone_selection"].triggered.connect(lambda: self.selection_as_zone())
+        a["clear_selection"].triggered.connect(self.clear_selection)
+        a["undo"].triggered.connect(self.undo)
+        a["redo"].triggered.connect(self.redo)
+        a["find"].triggered.connect(lambda: self.find_dialog())
+        a["map"].triggered.connect(lambda: self.map_window())
+        a["open"].triggered.connect(self._open_project)
+        a["saveproj"].triggered.connect(self._save_project)
+        esc = QAction(self)
+        esc.setShortcut(QKeySequence(Qt.Key.Key_Escape))
+        esc.triggered.connect(self.clear_selection)
+        self.addAction(esc)
         for keys, fn in (
             (QKeySequence.StandardKey.Find, lambda: self.filter.setFocus()),
             (QKeySequence("F"), self.fit),
@@ -430,6 +514,165 @@ class DataInspector(QWidget):
         ThemeManager.instance().themeChanged.connect(self._apply_theme)
         self._apply_theme(current_theme())
         self.rebuild_runs()
+
+    # ------------------------------------------------------------------ the toolbar
+
+    def _ribbon(self) -> QWidget:
+        """The tools in groups, each with its name under it: History, Plots, View, Plot type, Annotate, Analyse,
+        Project. Rarer tools are in the menus of the buttons with an arrow."""
+        a = self.tools
+
+        def button(key: str, menu: QMenu | None = None) -> QToolButton:
+            b = QToolButton()
+            b.setDefaultAction(a[key])
+            b.setAutoRaise(True)
+            b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+            if menu is not None:
+                b.setMenu(menu)
+                b.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+            return b
+
+        def menu_button(text: str, tip: str, items: list[Any]) -> QToolButton:
+            menu = QMenu(self)
+            for item in items:
+                if item is None:
+                    menu.addSeparator()
+                elif isinstance(item, QAction):
+                    menu.addAction(item)
+                else:
+                    menu.addAction(a[item])
+            b = QToolButton()
+            b.setText(text + " ▾")
+            b.setToolTip(tip)
+            b.setAutoRaise(True)
+            b.setMenu(menu)
+            b.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+            return b
+
+        height = QWidgetAction(self)
+        height.setDefaultWidget(self.plot_height_box)
+        select_menu = QMenu(self)
+        for key in ("select_all", None, "zoom_selection", "zone_selection", "csv_selection", None, "clear_selection"):
+            select_menu.addSeparator() if key is None else select_menu.addAction(a[key])
+        groups: list[tuple[str, list[QWidget]]] = [
+            ("History", [button("undo"), button("redo")]),
+            ("Plots", [button("add"), button("remove"), button("up"), button("down"),
+                       menu_button("Arrange", "Put the signals into plots, and the plots' heights",
+                                   ["one", "split", "unit", None, "tall", height])]),
+            ("View", [button("fit"), button("zoombox"), button("select", select_menu), button("wheel")]),
+            ("Plot type", [button("xy"), button("histogram"), button("normalize"), button("settings")]),
+            ("Annotate", [menu_button("Line", "A horizontal line (a value) or a vertical line (a time)",
+                                      ["hline", "vline"]), button("zone"), button("note")]),
+            ("Analyse", [button("cursor"), button("cursor2"), button("stats"), button("find"), button("map")]),
+            ("Project", [button("open"), button("saveproj"),
+                         menu_button("Export", "The plots as a picture, or the data as CSV",
+                                     ["image", "csv", "csv_selection"])]),
+        ]  # fmt: skip
+        bar = QWidget()
+        bar.setObjectName("ribbon")
+        bar.setStyleSheet(
+            'QToolButton { padding: 1px 4px; } QToolButton[popupMode="2"]::menu-indicator { image: none; }'
+        )
+        row = _FlowLayout(bar)  # groups wrap onto a second line in a narrow window
+        for title, widgets in groups:
+            group = QFrame()
+            group.setFrameShape(QFrame.Shape.StyledPanel)
+            gv = QVBoxLayout(group)
+            gv.setContentsMargins(1, 0, 1, 0)
+            gv.setSpacing(0)
+            buttons = QHBoxLayout()
+            buttons.setSpacing(0)
+            for w in widgets:
+                buttons.addWidget(w)
+            gv.addLayout(buttons)
+            caption = QLabel(title)
+            caption.setObjectName("muted")
+            caption.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+            font = caption.font()
+            font.setPointSizeF(font.pointSizeF() * 0.8)
+            caption.setFont(font)
+            gv.addWidget(caption)
+            row.addWidget(group)
+        return bar
+
+    # ------------------------------------------------------------------ the wheel and the selection
+
+    def zooms(self, modifiers: Any) -> bool:
+        """Whether a wheel event zooms: with ⌘/Ctrl held, or with *Wheel zoom* on."""
+        held = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.MetaModifier
+        return bool(self.area.wheel_zooms or modifiers & held)
+
+    def selecting(self) -> bool:
+        return self.tools["select"].isChecked()
+
+    def set_select_mode(self, on: bool) -> None:
+        """Dragging in a plot selects a stretch of time (instead of panning)."""
+        if on and self.tools["zoombox"].isChecked():
+            self.tools["zoombox"].setChecked(False)
+        if self.tools["select"].isChecked() != on:
+            self.tools["select"].setChecked(on)
+
+    def _selection_scope(self, every: bool) -> None:
+        self._draw_selection()
+
+    def set_selection(self, start: float, end: float, plot: int | None = None, final: bool = True) -> None:
+        """Select the time from *start* to *end* (in plot *plot*, or every plot with *Select in every plot*)."""
+        a, b = sorted((float(start), float(end)))
+        self.selection = (a, b)
+        if plot is not None:
+            self.selection_plot = plot
+        self._draw_selection()
+        self.summary.setText(self._selection_text())
+        if final:
+            self._stats_timer.start()
+            if any(p.histogram for p in self.project.plots):
+                self.refresh()
+
+    def clear_selection(self) -> None:
+        if self.selection is None:
+            return
+        self.selection = None
+        self._draw_selection()
+        self.refresh()
+
+    def _selection_text(self) -> str:
+        if self.selection is None:
+            return ""
+        a, b = self.selection
+        return f"Selected: {a:.3f} s to {b:.3f} s ({b - a:.3f} s). Statistics and histograms use it; Esc clears it."
+
+    def _draw_selection(self) -> None:
+        for region, item in self._selection_items:
+            item.removeItem(region)
+        self._selection_items = []
+        if self.selection is None:
+            return
+        t = current_theme()
+        fill = QColor(t.accent)
+        fill.setAlpha(55)
+        every = self.tools["select_all"].isChecked()
+        for k, (item, plot) in enumerate(zip(self.plot_items, self.project.plots, strict=False)):
+            if not plot.over_time or (not every and k != self.selection_plot):
+                continue
+            region = pg.LinearRegionItem(values=self.selection, brush=pg.mkBrush(fill),
+                                         pen=pg.mkPen(t.accent, width=1.5), movable=True)  # fmt: skip
+            region.setZValue(-5)
+            region.sigRegionChangeFinished.connect(lambda r: self.set_selection(*r.getRegion()))
+            item.addItem(region, ignoreBounds=True)
+            self._selection_items.append((region, item))
+
+    def zoom_to_selection(self) -> None:
+        if self.selection is not None:
+            a, b = self.selection
+            margin = (b - a) * 0.05
+            self.show_time(a - margin, b + margin)
+
+    def selection_as_zone(self, label: str = "") -> Zone | None:
+        """The selection as a zone, in the plot it was made in (every plot with *Select in every plot*)."""
+        if self.selection is None:
+            return None
+        every = self.tools["select_all"].isChecked()
+        return self.add_zone(True, *self.selection, label, plot=None if every else self.selection_plot)
 
     # ------------------------------------------------------------------ runs
 
@@ -810,7 +1053,7 @@ class DataInspector(QWidget):
     def _sync_buttons(self) -> None:
         plot = self.project.plots[self.active] if self.project.plots else Plot()
         for key, on in (("normalize", plot.normalized), ("histogram", bool(plot.histogram))):
-            tb = self.tool_buttons[key]
+            tb = self.tools[key]
             tb.blockSignals(True)
             tb.setChecked(on)
             tb.blockSignals(False)
@@ -877,23 +1120,28 @@ class DataInspector(QWidget):
         return dlg
 
     def set_zoom_box(self, on: bool) -> None:
+        if on and self.tools["select"].isChecked():
+            self.tools["select"].setChecked(False)
+        self._zoom_box(on)
+
+    def _zoom_box(self, on: bool) -> None:
         mode = pg.ViewBox.RectMode if on else pg.ViewBox.PanMode
         for item in self.plot_items:
             item.vb.setMouseMode(mode)
-        if self.tool_buttons["zoombox"].isChecked() != on:
-            self.tool_buttons["zoombox"].setChecked(on)
+        if self.tools["zoombox"].isChecked() != on:
+            self.tools["zoombox"].setChecked(on)
 
     def set_wheel_zoom(self, on: bool) -> None:
         self.area.wheel_zooms = on
-        if self.tool_buttons["wheel"].isChecked() != on:
-            self.tool_buttons["wheel"].setChecked(on)
+        if self.tools["wheel"].isChecked() != on:
+            self.tools["wheel"].setChecked(on)
 
     def set_tall(self, on: bool) -> None:
         """Every plot its own height, scrolling down to the others (instead of all squeezed into the window)."""
         self.tall = on
         self.plot_height_box.setEnabled(on)
-        if self.tool_buttons["tall"].isChecked() != on:
-            self.tool_buttons["tall"].setChecked(on)
+        if self.tools["tall"].isChecked() != on:
+            self.tools["tall"].setChecked(on)
         self._apply_height()
 
     def _set_plot_height(self, px: int) -> None:
@@ -1010,8 +1258,8 @@ class DataInspector(QWidget):
             if self.cursor_b is not None:
                 self.set_cursor_b(False)
                 return
-        if self.tool_buttons["cursor"].isChecked() != on:
-            self.tool_buttons["cursor"].setChecked(on)
+        if self.tools["cursor"].isChecked() != on:
+            self.tools["cursor"].setChecked(on)
         self.refresh()
 
     def set_cursor_b(self, on: bool) -> None:
@@ -1024,7 +1272,7 @@ class DataInspector(QWidget):
         else:
             self.cursor_b = None
         for key, state in (("cursor", self.cursor_t is not None), ("cursor2", on)):
-            b = self.tool_buttons[key]
+            b = self.tools[key]
             if b.isChecked() != state:
                 b.blockSignals(True)
                 b.setChecked(state)
@@ -1048,6 +1296,8 @@ class DataInspector(QWidget):
                 other.setValue(value)
                 other.blockSignals(False)
         self._update_markers()
+        if getattr(self, "_map", None) is not None:
+            self._map.update_cursor()
         self.summary.setText(self._cursor_text())
         self._stats_timer.start()
 
@@ -1124,14 +1374,16 @@ class DataInspector(QWidget):
 
     def show_stats(self, on: bool) -> None:
         self.stats.setVisible(on)
-        if self.tool_buttons["stats"].isChecked() != on:
-            self.tool_buttons["stats"].setChecked(on)
+        if self.tools["stats"].isChecked() != on:
+            self.tools["stats"].setChecked(on)
         self._update_stats()
 
     def statistics(self) -> list[dict[str, Any]]:
         """For every plotted series: unit, values at the cursors and min/max/mean/std between the cursors (both
         shown) or in the visible time."""
-        if self.cursor_t is not None and self.cursor_b is not None:
+        if self.selection is not None:
+            lo, hi = self.selection
+        elif self.cursor_t is not None and self.cursor_b is not None:
             lo, hi = sorted((self.cursor_t, self.cursor_b))
         elif self._time_plots():
             lo, hi = self._time_plots()[0].vb.viewRange()[0]
@@ -1177,7 +1429,8 @@ class DataInspector(QWidget):
                 self.stats.setItem(r, c, item)
         if rows:
             lo, hi = rows[0]["range"]
-            where = "between the cursors" if self.cursor_b is not None else "in the visible time"
+            where = ("in the selection" if self.selection is not None else
+                     "between the cursors" if self.cursor_b is not None else "in the visible time")  # fmt: skip
             self.stats.setToolTip(f"Min, max, mean and std {where}: {lo:.3f} s to {hi:.3f} s")
 
     # ------------------------------------------------------------------ drawing
@@ -1211,8 +1464,11 @@ class DataInspector(QWidget):
                             lo, hi = float(finite.min()), float(finite.max())
                             y = (y - lo) / (hi - lo) if hi > lo else y - lo
                     x = t
-                    if plot.histogram and self.cursor_t is not None and self.cursor_b is not None:
-                        a, b = sorted((self.cursor_t, self.cursor_b))
+                    span = self.selection or (
+                        tuple(sorted((self.cursor_t, self.cursor_b)))
+                        if self.cursor_t is not None and self.cursor_b is not None else None)  # fmt: skip
+                    if plot.histogram and span is not None:
+                        a, b = span
                         inside = (t >= a) & (t <= b)
                         out.append((k, run, shown, t[inside], y[inside]))
                         continue
@@ -1238,7 +1494,7 @@ class DataInspector(QWidget):
             item.addLegend(offset=(10, 10))
             vb.sigRangeChangedManually.connect(lambda _m, v=vb: self._range_changed_by_user(v))
             vb.sigXRangeChanged.connect(lambda *_a: self._stats_timer.start())
-            if self.tool_buttons["zoombox"].isChecked():
+            if self.tools["zoombox"].isChecked():
                 vb.setMouseMode(pg.ViewBox.RectMode)
             self.plot_items.append(item)
 
@@ -1252,6 +1508,12 @@ class DataInspector(QWidget):
         time_plots = self._time_plots()
         if project.xrange is None and time_plots and not time_plots[0].vb.autoRangeEnabled()[0]:
             old_x = tuple(time_plots[0].vb.viewRange()[0])
+        for owner, bar in getattr(self, "_colorbars", []):
+            owner.layout.removeItem(bar)
+            bar.setParentItem(None)
+            if bar.scene() is not None:
+                bar.scene().removeItem(bar)
+        self._colorbars: list[tuple[Any, Any]] = []
         self._ensure_plots(len(project.plots))
         self._cursors, self._drawn = [], {}
         self._markers = []
@@ -1315,8 +1577,7 @@ class DataInspector(QWidget):
                     item.plot(edges, seconds, stepMode="center", fillLevel=0, brush=pg.mkBrush(fill),
                               pen=pg.mkPen(color, width=1.5), name=label)  # fmt: skip
                 elif plot.x_signal:
-                    kwargs["pen"] = pen if style.line != "solid" or style.color else pg.mkPen(color, width=1)
-                    item.plot(xs, y, **kwargs)
+                    self._draw_xy(item, plot, run, xs, y, color, pen, style, label, kwargs)
                 else:
                     item.plot(xs, y, **kwargs)
             legend.setVisible(bool(mine) and (len(mine) > 1 or n > 1))
@@ -1353,7 +1614,7 @@ class DataInspector(QWidget):
                 item.enableAutoRange(x=True)
             else:
                 last_time = all(not p.over_time for p in project.plots[k + 1 :])
-                item.getAxis("bottom").setStyle(showValues=last_time)
+                item.getAxis("bottom").setStyle(showValues=True)  # every plot: where in time, also when zoomed in
                 item.setLabel("bottom", (project.xlabel or "time") if last_time else None,
                               units=None if project.xlabel or not last_time else "s")  # fmt: skip
                 if first_time is None:
@@ -1383,6 +1644,8 @@ class DataInspector(QWidget):
                 first_time.setXRange(*old_x, padding=0)
             else:
                 first_time.enableAutoRange(x=True)
+        self._selection_items = []  # the plots were cleared
+        self._draw_selection()
         self._mark_active()
         self._sync_buttons()
         self._apply_height()
@@ -1413,8 +1676,8 @@ class DataInspector(QWidget):
                 del self._undo[:-100]
             self._redo.clear()
             self._state = state
-        self.tool_buttons["undo"].setEnabled(bool(self._undo))
-        self.tool_buttons["redo"].setEnabled(bool(self._redo))
+        self.tools["undo"].setEnabled(bool(self._undo))
+        self.tools["redo"].setEnabled(bool(self._redo))
 
     def _restore(self, state: str) -> None:
         data = json.loads(state)
@@ -1429,8 +1692,8 @@ class DataInspector(QWidget):
             self._runs_changed()
         finally:
             self._restoring = False
-        self.tool_buttons["undo"].setEnabled(bool(self._undo))
-        self.tool_buttons["redo"].setEnabled(bool(self._redo))
+        self.tools["undo"].setEnabled(bool(self._undo))
+        self.tools["redo"].setEnabled(bool(self._redo))
         self.projectChanged.emit()
 
     def undo(self) -> None:
@@ -1463,6 +1726,52 @@ class DataInspector(QWidget):
             pix.fill(QColor(color))
             item.setIcon(QIcon(pix))
         self.signals.blockSignals(False)
+
+    def _draw_xy(self, item: pg.PlotItem, plot: Plot, run: Run, xs: np.ndarray, y: np.ndarray, color: str,
+                 pen: Any, style: Style, label: str, kwargs: dict[str, Any]) -> None:  # fmt: skip
+        """One series of an x-y plot: a line, points (coloured by another signal), or the mean in ranges of x."""
+        if plot.xy_mode == "binned":
+            centres, means, _count = binned_mean(xs, y, plot.xy_bins)
+            item.plot(centres, means, pen=pg.mkPen(color, width=2), symbol="o", symbolSize=7, symbolPen=None,
+                      symbolBrush=pg.mkBrush(color), name=label + " (mean)", connect="finite")  # fmt: skip
+            return
+        if plot.xy_mode == "points":
+            c = self.values(run, plot.color_by) if plot.color_by else None
+            if c is not None:
+                ok = np.isfinite(c) & np.isfinite(xs) & np.isfinite(y)
+                lo, hi = (float(np.min(c[ok])), float(np.max(c[ok]))) if ok.any() else (0.0, 1.0)
+                cmap = pg.colormap.get("viridis")
+                norm = (c[ok] - lo) / (hi - lo) if hi > lo else np.zeros(int(ok.sum()))
+                brushes = [pg.mkBrush(q) for q in cmap.map(norm, mode="qcolor")]
+                item.addItem(pg.ScatterPlotItem(xs[ok], y[ok], size=5, pen=None, brush=brushes, name=label))
+                unit = self.unit(run, plot.color_by)
+                bar = pg.ColorBarItem(values=(lo, hi), colorMap=cmap, interactive=False, width=14,
+                                      label=plot.color_by + (f" [{unit}]" if unit else ""))  # fmt: skip
+                item.layout.addItem(bar, 2, 5)
+                self._colorbars.append((item, bar))
+                return
+            item.plot(xs, y, pen=None, symbol="o", symbolSize=4, symbolPen=None, symbolBrush=pg.mkBrush(color),
+                      name=label)  # fmt: skip
+            return
+        kwargs["pen"] = pen if style.line != "solid" or style.color else pg.mkPen(color, width=1)
+        item.plot(xs, y, **kwargs)
+
+    def xy_dialog(self, index: int | None = None) -> Any:
+        from nervus.gui.views.inspector_dialogs import XyDialog
+
+        dlg = XyDialog(self, self.active if index is None else index)
+        dlg.show()
+        return dlg
+
+    def map_window(self) -> Any:
+        from nervus.gui.views.inspector_map import MapWindow
+
+        if getattr(self, "_map", None) is None:
+            self._map = MapWindow(self)
+        self._map.show()
+        self._map.raise_()
+        self._map.reload()
+        return self._map
 
     def _x_unit(self, name: str) -> str:
         for run in self.checked_runs():
@@ -1668,8 +1977,9 @@ class DataInspector(QWidget):
         elif path:
             run.result.to_csv(path if path.endswith(".csv") else path + ".csv")
 
-    def export_view(self, path: str) -> str:
-        """The plotted signals in the visible time range as CSV (every run on the time base of the first)."""
+    def export_view(self, path: str, selection: bool = False) -> str:
+        """The plotted signals in the visible time range (or the selection) as CSV (every run on the time base of
+        the first)."""
         import csv
 
         runs = self.checked_runs()
@@ -1679,6 +1989,10 @@ class DataInspector(QWidget):
         base = runs[0].result.t
         plots = self._time_plots()
         lo, hi = plots[0].vb.viewRange()[0] if plots else (-np.inf, np.inf)
+        if selection:
+            if self.selection is None:
+                raise ValueError("nothing is selected: drag across a plot with Select on")
+            lo, hi = self.selection
         m = (base >= lo) & (base <= hi)
         columns: list[tuple[str, np.ndarray]] = [("time [s]", base[m])]
         for run in runs:
@@ -1698,11 +2012,12 @@ class DataInspector(QWidget):
                 w.writerow([f"{c[1][k]:.6g}" for c in columns])
         return path
 
-    def _export_view(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Export the visible data", "view.csv", "CSV (*.csv)")
+    def _export_view(self, selection: bool = False) -> None:
+        title = "Export the selected data" if selection else "Export the visible data"
+        path, _ = QFileDialog.getSaveFileName(self, title, "selection.csv" if selection else "view.csv", "CSV (*.csv)")
         if path:
             try:
-                self.export_view(path)
+                self.export_view(path, selection)
             except (OSError, ValueError) as exc:
                 QMessageBox.warning(self, "Export view", str(exc))
 

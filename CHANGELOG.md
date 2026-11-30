@@ -5,6 +5,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Data Inspector **map**: a run's GPS route on OpenStreetMap, coloured by any signal (speed, fuel consumption,
+  engine speed, a computed gear ratio) with a colour bar, a dot at the cursor (click the route to move the
+  cursor), and a trip summary (distance, speeds, time standing still, fuel used and consumption).
+- Data Inspector **selection**: *Select* and drag across a plot (or every plot) to select a stretch of time;
+  statistics, histograms and *Selection as CSV* use it; zoom to it or highlight it as a zone.
+- **X–Y…** dialog: a plot against another signal as a line, as points coloured by a third signal (with a colour
+  bar), or as the mean in ranges of the x signal (fuel consumption at each speed).
+
+### Changed
+- The Data Inspector's tools are in named groups (History, Plots, View, Plot type, Annotate, Analyse, Project)
+  that wrap onto a second line in a narrow window; rarer tools are in menus.
+- The plain mouse wheel never zooms the Data Inspector (it was checked only on one of the ways a wheel event
+  reaches a plot); ⌘/Ctrl + wheel zooms, a horizontal wheel moves along the time (also with ⌘/Ctrl held).
+- Every Data Inspector plot shows its time values (only the bottom one did), so the time stays visible when
+  zoomed in.
+- The example log `examples/data/obd_scanner_log.csv` has a GPS route along Sveavägen in Stockholm.
+
 ## [0.3.3] - 2026-11-30
 
 A security fix: opening a model no longer runs its Python code.

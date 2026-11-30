@@ -155,3 +155,18 @@ def test_time_histogram() -> None:
     assert list(edges) == [0.5, 1.5, 2.5, 3.5] and list(seconds) == [2.0, 1.0, 11.0]
     edges, seconds = time_histogram(np.array([0.0]), np.array([1.0]))
     assert seconds.sum() == 0
+
+
+def test_binned_mean_and_the_map_math() -> None:
+    from nervus.gui.views.inspector_map import haversine_km, mercator, tile_box, tiles_for_view
+    from nervus.inspector_project import binned_mean
+
+    centres, means, count = binned_mean(np.array([0, 1, 2, 3, np.nan]), np.array([1, 3, 10, 20, 5]), bins=2)
+    assert list(centres) == [0.75, 2.25] and list(means) == [2.0, 15.0] and list(count) == [2, 2]
+    x, y = mercator(np.array([0.0, 59.3293]), np.array([0.0, 18.0686]))
+    assert (x[0], y[0]) == pytest.approx((0.0, 0.0), abs=1e-6) and x[1] == pytest.approx(2011384, rel=1e-4)
+    z, tiles = tiles_for_view(x[1] - 2000, x[1] + 2000, y[1] - 1500, y[1] + 1500, 800)
+    assert 13 <= z <= 16 and 1 <= len(tiles) <= 48
+    left, top, size = tile_box(z, *tiles[0])
+    assert left <= x[1] + 2000 and top >= y[1] - 1500 and size > 0
+    assert haversine_km(np.array([59.0, 59.1]), np.array([18.0, 18.0])) == pytest.approx(11.12, abs=0.01)

@@ -34,46 +34,64 @@ across. The cursor then reads *not logged*.
 Car Scanner's vertical CSV (CSV#1) also has the position with every value: it becomes the signals *Latitude* and
 *Longitude* (°), so the route can be drawn (see [x-y plots](#x-y-plots)).
 
+## The tools
+
+The tools above the plots are in groups, each named under its buttons; a button with ▾ opens a menu:
+
+| Group | Tools |
+|---|---|
+| **History** | *Undo*, *Redo* |
+| **Plots** | *+ Plot*, *− Plot*, ▲ ▼ (move the active plot), *Arrange ▾*: all in one plot, one plot per signal, one plot per unit, and *Scroll* with the height of each plot |
+| **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Wheel zoom* |
+| **Plot type** | *X–Y…*, *Histogram*, *Normalise*, *Settings…* of the active plot |
+| **Annotate** | *Line ▾* (horizontal or vertical), *Zone…*, *Note…* |
+| **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find…*, *Map…* |
+| **Project** | *Open…*, *Save…*, *Export ▾* (a picture, the visible data or the selection as CSV) |
+
+In a narrow window the groups wrap onto a second line.
+
 ## Several plots
 
 Signals you tick go to the **active plot**, the one with the blue frame. Click a plot to make it active.
-
-| Button | What it does |
-|---|---|
-| **+ Plot** | adds an empty plot below and makes it active: the next signals you tick go there |
-| **− Plot** | removes the active plot (its signals are hidden) |
-| **▲ ▼** | moves the active plot up or down |
-| **One plot** | every plotted signal in one plot |
-| **Split** | one plot per signal |
-| **By unit** | one plot per unit: rpm in one, km/h in another, °C in a third |
-| **Normalise** | scales every signal of the active plot from 0 (its minimum) to 1 (its maximum), to compare the shapes of signals with different units; the cursor still shows the real values |
-| **Histogram** | draws the active plot as a histogram: how many seconds each signal spent at each value (between the cursors, if both are shown); the number of bins is in **Settings…** |
+**+ Plot** adds an empty plot below and makes it active, **− Plot** removes the active plot, ▲ ▼ move it. Under
+**Arrange**: all plotted signals in one plot, one plot per signal, or one plot per unit (rpm in one, km/h in
+another, °C in a third). **Normalise** scales the signals of the active plot from 0 (its minimum) to 1 (its
+maximum), to compare shapes of different units (the cursor still shows the real values).
 
 Right-click a signal to move it to another plot or to a new one. A plot's own lines, zones and notes move with
-it when you split or join plots; nothing is copied or lost.
+it when you split or join plots; nothing is copied or lost. Every plot shows its time values, so you see where
+you are also when zoomed in.
 
-**Scroll**: with many plots, each one gets very low. *Scroll* gives every plot its own height (220 px; change
-it in the box next to the button) and you scroll down the page to the others.
+**Scroll** (under *Arrange*): with many plots, each one gets very low; *Scroll* gives every plot its own height
+(220 px; change it in the same menu) and you scroll down the page to the others.
 
 A series keeps its colour when you hide others. Beyond eight series in one view, colours repeat with dashed
 lines.
 
 ## Zooming and moving around
 
-The plots share the time axis: zoom or move one and the others follow.
+The plots share the time axis: zoom or move one and the others follow. The plain mouse wheel never zooms (it
+scrolls the page), so you do not zoom by accident.
 
 | To | Do |
 |---|---|
 | scroll down the page | the mouse wheel, or two fingers on a trackpad |
 | zoom the time | ⌘ + wheel (Ctrl + wheel), or pinch on a trackpad |
-| zoom the values | ⌘ + Shift + wheel (Ctrl + Shift + wheel) |
-| move along the time | swipe sideways on a trackpad, or drag a plot |
+| move along the time | the second (horizontal) wheel of a mouse, also with ⌘/Ctrl held; a sideways swipe on a trackpad; or drag a plot |
 | zoom into a rectangle | **Zoom box**, then drag a rectangle |
 | show everything again | **Fit**, or F with the mouse over the plots, or right-click ▸ *Fit* |
 
-**Wheel zoom** makes the plain wheel zoom (as in most plotting tools); without it the wheel scrolls the page,
-so you do not zoom by accident. The values axis follows the time you look at: zoom into a stretch of time and
-each plot shows the range of its signals in it (unless you gave it a fixed range).
+**Wheel zoom** makes the plain wheel zoom (as in most plotting tools). The values axis follows the time you look
+at: zoom into a stretch of time and each plot shows the range of its signals in it (unless you gave it a fixed
+range).
+
+## Selecting a stretch of time
+
+Turn on **Select** and drag across a plot from one time to another: the stretch is marked in that plot (with
+*Select ▾ ▸ Select in every plot*: in every plot). Drag its edges to change it. While something is selected,
+the **Statistics** (min, max, mean, std) and the **histograms** use only the selected time, and the line under
+the plots says how long it is. From *Select ▾* (or right-click a plot): *Zoom to the selection*, *Highlight the
+selection as a zone*, *Selection as CSV…*, and *Clear the selection* (or Esc).
 
 ## Lines, zones and notes
 
@@ -156,10 +174,33 @@ colour; right-click it to edit or delete it. Nothing is executed: the expression
 
 ## X-y plots
 
-Draw a plot against a signal instead of time: right-click a signal ▸ *Use as x axis of the active plot*, or
-choose the *X axis* in **Settings…**. Engine speed against vehicle speed shows one line per gear; Latitude
-against Longitude draws the route. With the cursor on, a dot shows where every series is at the cursor's time,
-so you can follow the car along the route while you drag the cursor through the drive.
+How does the fuel consumption depend on the speed? Put the consumption in a plot, press **X–Y…** and choose
+the speed as *Against (x)*. Then choose how it is drawn:
+
+- **A line**, in time order: engine speed against vehicle speed shows one straight line per gear;
+- **Points**, coloured by a third signal (with a colour bar): consumption against speed, coloured by the engine
+  speed or the gear ratio, shows why the consumption is high where it is;
+- **The mean in ranges** of the x signal: the average consumption at 0–5 km/h, 5–10 km/h, ... as one curve
+  (choose the number of ranges).
+
+Right-click a signal ▸ *Use as x axis of the active plot* is the quick way to a line. With the cursor on, a dot
+shows where every series is at the cursor's time, so you can follow the car while you drag the cursor through
+the drive.
+
+## Map
+
+**Map…** draws a run's GPS route (its *Latitude* and *Longitude*, chosen by their names; Car Scanner's vertical
+CSV has them) on an OpenStreetMap map, coloured by any signal: speed, fuel consumption, engine speed, a computed
+gear ratio. A dot shows where the car is at the Data Inspector's cursor; click the route to put the cursor
+there. Next to the map, the **trip**: duration, distance (from the GPS), average and top speed, time standing
+still, and with a fuel rate in L/h the fuel used and the average consumption (over the time the fuel rate was
+logged).
+
+![](figures/data-inspector-map.png)
+
+The map tiles are downloaded from openstreetmap.org as they are needed and kept in a cache (map data ©
+OpenStreetMap contributors). Turn *Map background* off to draw the route without them, for example without a
+network, or if the route should not leave your computer: the tile requests show the area you look at.
 
 ## Renaming signals
 

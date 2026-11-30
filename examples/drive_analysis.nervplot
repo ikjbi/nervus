@@ -39,7 +39,10 @@
       "x_signal": "",
       "normalized": false,
       "log_y": false,
-      "histogram": 0
+      "histogram": 0,
+      "xy_mode": "line",
+      "color_by": "",
+      "xy_bins": 20
     },
     {
       "signals": [
@@ -56,7 +59,10 @@
       "x_signal": "",
       "normalized": true,
       "log_y": false,
-      "histogram": 0
+      "histogram": 0,
+      "xy_mode": "line",
+      "color_by": "",
+      "xy_bins": 20
     },
     {
       "signals": [
@@ -81,7 +87,10 @@
       "x_signal": "",
       "normalized": false,
       "log_y": false,
-      "histogram": 0
+      "histogram": 0,
+      "xy_mode": "line",
+      "color_by": "",
+      "xy_bins": 20
     },
     {
       "signals": [
@@ -97,7 +106,10 @@
       "x_signal": "Vehicle speed",
       "normalized": false,
       "log_y": false,
-      "histogram": 0
+      "histogram": 0,
+      "xy_mode": "line",
+      "color_by": "",
+      "xy_bins": 20
     }
   ],
   "xlabel": "",

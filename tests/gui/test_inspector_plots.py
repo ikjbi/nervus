@@ -54,13 +54,13 @@ def test_several_plots(insp) -> None:  # type: ignore[no-untyped-def]
     _check(insp, "Kylvätsketemperatur")
     assert [p.signals for p in insp.project.plots] == [["Motor RPM"], ["Fordonshastighet", "Kylvätsketemperatur"]]
     assert len(insp.plot_items) == 2 and len(insp.plot_items[1].listDataItems()) == 2
-    insp.tool_buttons["split"].click()
+    insp.tools["split"].trigger()
     assert len(insp.plot_items) == 3
     assert insp.plot_items[2].getAxis("left").labelText == "°C"
-    insp.tool_buttons["one"].click()
+    insp.tools["one"].trigger()
     assert len(insp.plot_items) == 1 and len(insp.plot.listDataItems()) == 3
     _check(insp, "Motor RPM x1000")
-    insp.tool_buttons["unit"].click()
+    insp.tools["unit"].trigger()
     assert [p.signals for p in insp.project.plots] == [
         ["Motor RPM", "Motor RPM x1000"], ["Fordonshastighet"], ["Kylvätsketemperatur"]]  # fmt: skip
     insp.move_signal("Fordonshastighet", 0)  # its plot is left empty: removed
@@ -193,11 +193,11 @@ def test_tall_layout_order_and_normalise(insp) -> None:  # type: ignore[no-untyp
     insp.set_tall(False)
     assert insp.area.minimumHeight() == 0
     insp.set_active(2)
-    insp.tool_buttons["up"].click()
+    insp.tools["up"].trigger()
     assert [p.signals for p in insp.project.plots] == [["Motor RPM"], ["Kylvätsketemperatur"], ["Fordonshastighet"]]
     assert insp.active == 1
     insp.plot_signals([["Motor RPM", "Kylvätsketemperatur"]])
-    insp.tool_buttons["normalize"].click()
+    insp.tools["normalize"].trigger()
     ys = [c.yData for c in insp.plot.listDataItems()]
     assert all(np.nanmin(y) == 0 and np.nanmax(y) == 1 for y in ys)
     assert insp.plot.getAxis("left").labelText.startswith("normalised")
@@ -227,9 +227,9 @@ def test_lines_and_zones_in_one_or_every_plot(insp) -> None:  # type: ignore[no-
     assert (zone.start, zone.end) == (0.1, 0.2)
     assert any(r.getRegion() == pytest.approx((0.1, 0.2)) for r in items(1, pg.LinearRegionItem))
     for _ in range(3):  # rearranging keeps one of each
-        insp.tool_buttons["split"].click()
-        insp.tool_buttons["one"].click()
-        insp.tool_buttons["unit"].click()
+        insp.tools["split"].trigger()
+        insp.tools["one"].trigger()
+        insp.tools["unit"].trigger()
     assert len(insp.project.lines) == 1 and len(insp.project.zones) == 1
     assert sum(len(p.lines) + len(p.zones) for p in insp.project.plots) == 2
 
@@ -337,7 +337,7 @@ def test_settings_dialog_after_the_plots_changed(insp) -> None:  # type: ignore[
     insp.plot_signals([["Motor RPM"], ["Fordonshastighet"]])
     dlg = insp.plot_settings(1)
     dlg.title.setText("Speed")
-    insp.tool_buttons["one"].click()  # plot 2 is gone meanwhile
+    insp.tools["one"].trigger()  # plot 2 is gone meanwhile
     dlg.accept()
     assert [p.title for p in insp.project.plots] == [""]  # nothing written into another plot
 
@@ -345,9 +345,9 @@ def test_settings_dialog_after_the_plots_changed(insp) -> None:  # type: ignore[
 def test_undo_redo(insp) -> None:  # type: ignore[no-untyped-def]
     insp.plot_signals([["Motor RPM"], ["Fordonshastighet"]])
     insp.add_line(False, 1500, "limit", plot=0)
-    insp.tool_buttons["unit"].click()
+    insp.tools["unit"].trigger()
     insp.rename_signal("Fordonshastighet", "Speed")
-    assert insp.tool_buttons["undo"].isEnabled() and not insp.tool_buttons["redo"].isEnabled()
+    assert insp.tools["undo"].isEnabled() and not insp.tools["redo"].isEnabled()
     insp.undo()  # the name
     assert "Fordonshastighet" in insp.visible_signals() and "Speed" not in insp.visible_signals()
     insp.undo()  # By unit
@@ -357,7 +357,7 @@ def test_undo_redo(insp) -> None:  # type: ignore[no-untyped-def]
     insp.redo()
     assert insp.project.plots[0].lines[0].label == "limit"
     insp.add_zone(True, 0.2, 0.4)  # a new change: nothing left to redo
-    assert not insp.tool_buttons["redo"].isEnabled()
+    assert not insp.tools["redo"].isEnabled()
 
 
 def test_find_stretches_and_highlight(insp) -> None:  # type: ignore[no-untyped-def]
@@ -412,7 +412,7 @@ def test_the_drive_example_opens_in_the_data_inspector(window) -> None:  # type:
 def test_histogram_plots(insp) -> None:  # type: ignore[no-untyped-def]
     insp.plot_signals([["Fordonshastighet"], ["Motor RPM"]])
     insp.set_active(1)
-    insp.tool_buttons["histogram"].click()
+    insp.tools["histogram"].trigger()
     assert insp.project.plots[1].histogram == 30 and not insp.project.plots[1].over_time
     curve = insp.plot_items[1].listDataItems()[0]
     assert curve.opts["stepMode"] == "center" and sum(curve.yData) == pytest.approx(2.0)  # 4 samples of 0.5 s
@@ -427,4 +427,128 @@ def test_histogram_plots(insp) -> None:  # type: ignore[no-untyped-def]
     assert dlg.histogram.isChecked() and dlg.bins.value() == 30
     dlg.histogram.setChecked(False)
     dlg.accept()
-    assert insp.project.plots[1].histogram == 0 and not insp.tool_buttons["histogram"].isChecked()
+    assert insp.project.plots[1].histogram == 0 and not insp.tools["histogram"].isChecked()
+
+
+def test_the_wheel_never_zooms_without_cmd_or_ctrl(insp) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtCore import Qt
+
+    class Wheel:
+        """A scene wheel event as it reaches a plot's view, whatever way it came."""
+
+        def __init__(self, mods: Qt.KeyboardModifier) -> None:
+            self.mods, self.ignored, self.accepted = mods, False, False
+
+        def modifiers(self) -> Qt.KeyboardModifier:
+            return self.mods
+
+        def ignore(self) -> None:
+            self.ignored = True
+
+        def accept(self) -> None:
+            self.accepted = True
+
+        def delta(self) -> int:
+            return 120
+
+        def orientation(self) -> Qt.Orientation:
+            return Qt.Orientation.Vertical
+
+        def scenePos(self):  # type: ignore[no-untyped-def]  # noqa: N802
+            from PySide6.QtCore import QPointF
+
+            return QPointF(200, 100)
+
+    _check(insp, "Motor RPM")
+    insp.fit()
+    before = insp.plot.vb.viewRange()[0]
+    ev = Wheel(Qt.KeyboardModifier.NoModifier)
+    insp.plot.vb.wheelEvent(ev)
+    assert ev.ignored and insp.plot.vb.viewRange()[0] == before
+    assert insp.zooms(Qt.KeyboardModifier.ControlModifier) and insp.zooms(Qt.KeyboardModifier.MetaModifier)
+    assert not insp.zooms(Qt.KeyboardModifier.NoModifier)
+    assert all(item.getAxis("bottom").style["showValues"] for item in insp.plot_items)  # time on every plot
+
+
+def test_ctrl_and_the_second_wheel_moves_along_the_time(insp) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+
+    _check(insp, "Motor RPM")
+    insp.show_time(0.0, 0.5)
+    pos = QPointF(100, 60)
+    ev = QWheelEvent(pos, pos, QPoint(), QPoint(-240, 0), Qt.MouseButton.NoButton, Qt.KeyboardModifier.ControlModifier,
+                     Qt.ScrollPhase.NoScrollPhase, False)  # fmt: skip
+    insp.area.wheelEvent(ev)
+    lo, hi = insp.plot.vb.viewRange()[0]
+    assert lo > 0.0 and hi - lo == pytest.approx(0.5)
+
+
+def test_selecting_a_stretch_of_time(insp, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    import pyqtgraph as pg
+
+    insp.plot_signals([["Motor RPM"], ["Fordonshastighet"]])
+    insp.tools["select"].trigger()
+    assert insp.selecting()
+    insp.set_selection(1.2, 0.4, plot=1)  # dragged right to left
+    assert insp.selection == (0.4, 1.2)
+    regions = [[i for i in p.items if isinstance(i, pg.LinearRegionItem)] for p in insp.plot_items]
+    assert [len(r) for r in regions] == [0, 1]  # only the plot it was made in
+    insp.tools["select_all"].trigger()
+    regions = [[i for i in p.items if isinstance(i, pg.LinearRegionItem)] for p in insp.plot_items]
+    assert [len(r) for r in regions] == [1, 1]
+    insp.show_stats(True)
+    row = insp.statistics()[0]
+    assert (row["min"], row["max"]) == (1200, 1600) and row["range"] == (0.4, 1.2)
+    text = Path(insp.export_view(str(tmp_path / "sel"), selection=True)).read_text().splitlines()
+    assert len(text) == 3  # t = 0.5 and 1.0
+    zone = insp.selection_as_zone("fast")
+    assert zone is not None and (zone.start, zone.end) == (0.4, 1.2) and zone in insp.project.zones
+    insp.zoom_to_selection()
+    assert insp.plot.vb.viewRange()[0] == pytest.approx((0.36, 1.24))
+    insp.clear_selection()
+    assert insp.selection is None
+    insp.tools["zoombox"].trigger()  # the zoom box and selecting exclude each other
+    assert not insp.selecting()
+
+
+def test_xy_options_points_coloured_and_binned_mean(insp) -> None:  # type: ignore[no-untyped-def]
+    import pyqtgraph as pg
+
+    insp.plot_signals([["Motor RPM"]])
+    dlg = insp.xy_dialog()
+    dlg.x_signal.setCurrentIndex(dlg.x_signal.findData("Fordonshastighet"))
+    dlg.mode.setCurrentIndex(dlg.mode.findData("points"))
+    dlg.color_by.setCurrentIndex(dlg.color_by.findData("Kylvätsketemperatur"))
+    dlg.accept()
+    p = insp.project.plots[0]
+    assert (p.x_signal, p.xy_mode, p.color_by) == ("Fordonshastighet", "points", "Kylvätsketemperatur")
+    assert any(isinstance(i, pg.ScatterPlotItem) for i in insp.plot.items) and len(insp._colorbars) == 1
+    p.xy_mode, p.xy_bins = "binned", 2
+    insp.changed()
+    assert not insp._colorbars  # the colour bar went with the points
+    curve = insp.plot.listDataItems()[0]
+    assert list(curve.xData) == [7.5, 22.5] and list(curve.yData) == [1000, 1800]  # the mean in each range
+
+
+def test_the_map_of_a_trip(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    tiles: list[tuple[int, int, int]] = []
+    m = insp.map_window()
+    m.fetch = lambda z, x, y: tiles.append((z, x, y)) or None  # no network in tests: a missing tile
+    m.reload()
+    assert (m.lat.currentText(), m.lon.currentText()) == ("Latitude", "Longitude")
+    assert m.color_by.currentText() == "Speed (OBD)" and m.colorbar is not None
+    assert len(m.route_x) > 100 and "Distance (GPS)" in m.summary.text() and "Top speed: 90 km/h" in m.summary.text()
+    qtbot.waitUntil(lambda: bool(tiles), timeout=5000)
+    qtbot.waitUntil(lambda: "could not be loaded" in m.status.text(), timeout=5000)
+    k = len(m.route_t) // 2
+    m._clicked(None, [type("P", (), {"index": lambda self: k})()])
+    assert insp.cursor_t == pytest.approx(m.route_t[k])
+    assert m.marker.data["x"][0] == pytest.approx(m.route_x[k])
+    m.background.setChecked(False)
+    m.close()

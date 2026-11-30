@@ -122,6 +122,12 @@ class Plot:
     log_y: bool = False
     histogram: int = 0
     """A histogram with this many bins instead of a curve: how long each signal was at each value (0: off)."""
+    xy_mode: str = "line"
+    """How an x-y plot draws: ``line`` (in time order), ``points``, or ``binned`` (the mean of each signal in
+    *xy_bins* equal ranges of the x signal: fuel consumption against speed, say)."""
+    color_by: str = ""
+    """In an x-y plot of points: the signal whose value colours each point (a colour bar shows the scale)."""
+    xy_bins: int = 20
 
     @property
     def over_time(self) -> bool:
@@ -597,3 +603,23 @@ def time_histogram(t: np.ndarray, y: np.ndarray, bins: int = 30, lo: float | Non
         lo, hi = lo - 0.5, hi + 0.5
     seconds, edges = np.histogram(y[ok], bins=max(1, int(bins)), range=(lo, hi), weights=weight[ok])
     return edges, seconds
+
+
+def binned_mean(x: np.ndarray, y: np.ndarray, bins: int = 20) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The mean of *y* in *bins* equal ranges of *x*: (centres, means, samples per range). Ranges without
+    samples give NaN; samples where x or y is NaN are left out."""
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    ok = np.isfinite(x) & np.isfinite(y)
+    if not ok.any():
+        return np.zeros(0), np.zeros(0), np.zeros(0, dtype=int)
+    lo, hi = float(x[ok].min()), float(x[ok].max())
+    if hi <= lo:
+        hi = lo + 1.0
+    edges = np.linspace(lo, hi, max(1, int(bins)) + 1)
+    k = np.clip(np.searchsorted(edges, x[ok], side="right") - 1, 0, len(edges) - 2)
+    count = np.bincount(k, minlength=len(edges) - 1)
+    total = np.bincount(k, weights=y[ok], minlength=len(edges) - 1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        mean = np.where(count > 0, total / np.maximum(count, 1), np.nan)
+    return (edges[:-1] + edges[1:]) / 2, mean, count

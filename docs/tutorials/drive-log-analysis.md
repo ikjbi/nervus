@@ -74,14 +74,29 @@ cursors. Right-click the table ▸ *Copy* to paste it into a spreadsheet.
 Between 26 s and 70 s the car averaged 67 km/h; the strongest acceleration of the drive, 0.83 m/s², was before
 it, from standstill.
 
-## 6. The gears, as an x-y plot
+## 6. The gears, and consumption against speed
 
-Press **+ Plot**, tick *Engine RPM*, then right-click *Vehicle speed* ▸ **Use as x axis of the active plot**.
+Press **+ Plot**, tick *Engine RPM*, then **X–Y…**: choose *Vehicle speed* as *Against (x)* and *A line*.
 Engine speed against vehicle speed is a set of straight lines through zero, one per gear; the jumps between them
 are the gear changes. With the cursor on, a dot shows where the car is at the cursor's time: drag the cursor
-through the drive and watch it move from gear to gear. (Latitude against Longitude draws the route the same way.)
+through the drive and watch it move from gear to gear.
 
-## 7. Save it as a project
+With a fuel consumption signal (your own log has one), the same dialog answers *at which speed does the car use
+least fuel?*: put the consumption in a plot, **X–Y…** against the speed, and draw it as *The mean in ranges*.
+
+## 7. The trip on a map
+
+Press **Map…**: the route of the drive on a map, coloured by the speed. Choose *Colour by* the engine speed or
+the computed gear ratio to see where the car was in which gear. Click the route to move the cursor there; the
+trip summary next to the map has the distance and the average speed.
+
+![The drive on the map, coloured by engine speed](../images/data-inspector-map.png)
+
+## 8. Select a stretch and save it all as a project
+
+Turn on **Select** and drag across the speed plot over the fast stretch: **Statistics** now shows the minimum,
+maximum and mean of every signal in it, and *Select ▾ ▸ Highlight the selection as a zone* marks it for good.
+
 
 **Save project…** writes a `.nervplot` file: the log (by its path), the names, the computed signals, the plots,
 lines, zones and the zoomed range. **Open project…** shows it all again tomorrow, or on a colleague's computer,

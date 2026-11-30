@@ -8,6 +8,7 @@ from __future__ import annotations
 import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, Qt
@@ -514,7 +515,11 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
         c.setValue(30 if c.cursor == "A" else 60)
     inspector.show_stats(True)
     inspector.filter.setText("e")
+    inspector.tools["select"].setChecked(True)
+    inspector.set_selection(88, 104, 3)
     grab(inspector, "data-inspector-plots.png")
+    inspector.clear_selection()
+    inspector.tools["select"].setChecked(False)
     inspector.set_cursor(False)
     inspector.show_stats(False)
     inspector.filter.setText("")
@@ -528,6 +533,15 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     inspector.set_cursor(True)
     inspector._cursors[0].setValue(40)
     grab(inspector, "data-inspector-xy.png")
+    m = inspector.map_window()  # the example drive's (made-up) route in Stockholm, on OpenStreetMap
+    m.resize(1100, 700)
+    m.color_by.setCurrentText("Engine RPM")
+    start = time.time()
+    while time.time() < start + 30 and (time.time() < start + 5 or "tiles to load" in m.status.text()):
+        QApplication.processEvents()  # the map tiles load in the background
+        time.sleep(0.1)
+    grab(m, "data-inspector-map.png")
+    m.close()
     inspector.set_cursor(False)
     line = inspector.line_dialog(False, 50.0, 1)
     line.label.setText("speed limit")
