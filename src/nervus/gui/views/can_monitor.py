@@ -113,11 +113,16 @@ class CanMonitorWindow(QWidget):
         self.connect_btn.clicked.connect(self.toggle_connection)
         dbc_btn = QPushButton("DBC file…")
         dbc_btn.clicked.connect(self._choose_dbc)
+        edit_btn = QPushButton("Edit DBC…")
+        edit_btn.setToolTip(
+            "The messages and signals in a table: write a DBC file for a bus that has none, or change one"
+        )
+        edit_btn.clicked.connect(lambda: self.edit_dbc())
         self.dbc_label = QLabel("no DBC file: raw frames")
         self.dbc_label.setObjectName("muted")
         top = QHBoxLayout()
         for w in (QLabel("Interface"), self.interface, QLabel("Channel"), self.channel, QLabel("Bitrate"),
-                  self.bitrate, self.fd, self.listen_only, self.connect_btn, dbc_btn, self.dbc_label):  # fmt: skip
+                  self.bitrate, self.fd, self.listen_only, self.connect_btn, dbc_btn, edit_btn, self.dbc_label):  # fmt: skip
             top.addWidget(w)
         top.addStretch(1)
 
@@ -345,8 +350,13 @@ class CanMonitorWindow(QWidget):
             self.dbc_label.setText(f"<span style='color:{current_theme().error}'>{exc}</span>")
             return False
         self.dbc_path = path
+        self.set_messages(messages, Path(path).name)
+        return True
+
+    def set_messages(self, messages: dict[str, Any], label: str = "edited") -> None:
+        """Decode with these messages (by name): the monitor, the signal list, the dashboard and *From DBC*."""
         self.monitor.set_dbc(messages)
-        self.dbc_label.setText(f"{Path(path).name}: {len(messages)} messages")
+        self.dbc_label.setText(f"{label}: {len(messages)} messages")
         self.signal_list.blockSignals(True)
         self.signal_list.clear()
         for name, unit in self.monitor.signals():
@@ -363,7 +373,14 @@ class CanMonitorWindow(QWidget):
             menu.addAction(f"{m.frame_id:X}  {m.name}").triggered.connect(
                 lambda _c=False, m=m: self.add_transmit(Transmit(m.frame_id, bytes(int(x) for x in pack(m, {})),
                                                                  m.is_extended, m.cycle_time or 0.0, m.name)))  # fmt: skip
-        return True
+
+    def edit_dbc(self) -> Any:
+        from nervus.gui.views.dbc_editor import DbcEditor
+
+        dlg = DbcEditor(list(self.monitor.messages.values()),
+                        lambda msgs: self.set_messages({m.name: m for m in msgs}, "edited"), self)  # fmt: skip
+        dlg.show()
+        return dlg
 
     # receiving ----------------------------------------------------------------------------------------------
 

@@ -93,3 +93,12 @@ def test_diagnostic_frames_are_named() -> None:
     assert describe_frame(0x7E8, bytes([0x21]) + payload[6:13], iso).startswith("consecutive frame")
     assert describe_frame(0x7E8, bytes([0x22]) + payload[13:20], iso) == "last frame: answer: read data F190 (VIN)"
     assert describe_frame(0x123, bytes([1, 2]), iso) == ""
+
+
+def test_writing_a_dbc_file(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    pytest.importorskip("cantools")
+    from nervus.can import write_dbc
+
+    msgs = load_dbc(DBC)
+    again = load_dbc(write_dbc(msgs.values(), tmp_path / "copy"))
+    assert again == msgs  # signals, value tables, cycle times, CAN FD, start values

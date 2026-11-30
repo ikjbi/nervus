@@ -84,6 +84,8 @@ All notable changes to this project are documented here. The format follows
   **BUILD_CHECKSUM** (`XcpMaster.checksum`).
 - OBD recorder: **GPS** from a USB receiver or a phone app (NMEA over TCP), recorded with the PIDs for the map
   (`nervus.gps`; `record(..., extra=)`).
+- CAN Monitor: a **DBC editor** (messages and signals in tables, saved as a DBC file or used at once);
+  `nervus.can.write_dbc` writes DBC files that read back the same.
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

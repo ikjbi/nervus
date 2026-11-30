@@ -245,7 +245,7 @@ What exists:
 
   (SavvyCAN, cabana.) This is what hobby users do most. (P2) *Done:* the CAN Monitor's Reverse tab.
 - **A DBC editor:** messages, signals, value tables and nodes, saved as DBC (CANdb++, Kvaser Database Editor,
-  SavvyCAN). Also import of ARXML, KCD and PCAN `.sym` files. (P2)
+  SavvyCAN). Also import of ARXML, KCD and PCAN `.sym` files. (P2) *Done, except ARXML, KCD and SYM.*
 - **Protocols decoded in the trace:**
   - ISO-TP transfers joined, and UDS and OBD requests and answers shown by name (CANalyzer, Wireshark);
   - J1939 transport protocol (BAM and RTS/CTS) and the DM1 trouble codes.

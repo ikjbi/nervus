@@ -164,6 +164,10 @@ frames.
 | **Dashboard** | DBC signals as gauges, bars and numbers, as in the [OBD recorder](dashboard.md) |
 | **Transmit** | frames to send: identifier, data in hex, a period. *From DBC ▾* starts from a message with its signals' start values. **Send once** sends the selected rows, **Send periodically** every row with a period until pressed again, and **Replay a log…** sends a recorded log (BLF, ASC, TRC, candump) with its timing. |
 
+**Edit DBC…** opens the messages and signals in two tables: add, remove and change them (the start bit as a DBC
+file counts it: Intel the least significant bit, Motorola the most significant), **Save…** a DBC file, or **Use in
+the monitor** at once. With the Reverse tab, that is how a car's own messages get a description.
+
 **With an OBD adapter.** No CAN interface? Choose the interface **elm327** and as the channel the adapter's
 serial port, `ble:vLinker` (part of a Bluetooth LE name) or `wifi:192.168.0.10:35000`: the adapter's *monitor
 all* mode (`AT MA`) shows every frame on the OBD port's CAN. It only listens, and a cheap adapter's buffer

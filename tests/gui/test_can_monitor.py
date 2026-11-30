@@ -119,3 +119,36 @@ def test_reverse_engineering_tab(window, tmp_path) -> None:  # type: ignore[no-u
     path = rev.save_dbc(str(tmp_path / "found.dbc"))
     assert (path.endswith("found.dbc") and "MSG_C9" in mon.dbc_label.text()) or "1 messages" in mon.dbc_label.text()
     mon.close()
+
+
+def test_dbc_editor(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    mon = window.show_can_monitor()
+    ed = mon.edit_dbc()
+    ed.open_file(DBC)
+    assert ed.msg_table.rowCount() == 3
+    m = ed.add_message()
+    row = ed.msg_table.rowCount() - 1
+    ed.msg_table.item(row, 1).setText("Pedals")
+    ed.msg_table.item(row, 0).setText("1A0")
+    ed.add_signal()
+    ed.sig_table.item(0, 0).setText("Brake")
+    ed.sig_table.item(0, 1).setText("20")  # byte 2 bit 4
+    ed.sig_table.item(0, 2).setText("1")
+    ed.add_signal()
+    ed.sig_table.item(1, 0).setText("Accelerator")
+    ed.sig_table.item(1, 1).setText("8")
+    ed.sig_table.item(1, 5).setText("0.4")
+    ed.sig_table.item(1, 9).setText("%")
+    path = ed.save(str(tmp_path / "car.dbc"))
+    pedals = load_dbc(path)["Pedals"]
+    assert pedals.frame_id == 0x1A0 and {s.name for s in pedals.signals} == {"Brake", "Accelerator"}
+    assert pedals.signal("Accelerator").factor == 0.4 and pedals.signal("Accelerator").unit == "%"
+    assert m.name.startswith("MSG_")
+    ed.sig_table.item(0, 2).setText("200")  # more bits than the message has
+    assert not ed.use() and "bits must lie" in ed.message.text()
+    ed.sig_table.item(0, 2).setText("1")
+    assert ed.use() and "4 messages" in mon.dbc_label.text()
+    assert mon.monitor.decode(0x1A0, False, bytes([0, 250, 0x10]))["Brake"][0] == 1
+    assert mon.monitor.decode(0x1A0, False, bytes([0, 250, 0x10]))["Accelerator"][0] == 100
+    ed.close()
+    mon.close()

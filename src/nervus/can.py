@@ -17,6 +17,7 @@ with ``mux_ids`` is only present when the multiplexer has one of those values.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -238,3 +239,75 @@ def dbc_variables(path: str | Path, signals: bool = True, value_tables: bool = T
                         out[name] = Variable(name, raw * s.factor + s.offset, f"{m.name}.{s.name} = {label}", s.unit,
                                              calibratable=False)  # fmt: skip
     return list(out.values())
+
+
+def dbc_text(messages: Iterable[CanMessage], node: str = "ECU") -> str:
+    """Messages as a DBC file: their signals (with multiplexing, units, limits and value tables), comments and
+    cycle times. :func:`load_dbc` reads it back the same."""
+    msgs = sorted(messages, key=lambda m: (m.is_extended, m.frame_id))
+    nodes = sorted({m.sender for m in msgs if m.sender} | {node})
+    lines = ['VERSION ""', "", "NS_ :", "    BA_DEF_", "    BA_", "    VAL_", "    CM_", "", "BS_:", "",
+             f"BU_: {' '.join(nodes)}", ""]  # fmt: skip
+
+    def num(x: float) -> str:
+        return f"{x:.12g}"
+
+    for m in msgs:
+        dbc_id = m.frame_id | 0x80000000 if m.is_extended else m.frame_id
+        lines.append(f"BO_ {dbc_id} {m.name}: {m.length} {m.sender or node}")
+        for s in m.signals:
+            mux = " M" if s.is_multiplexer else (f" m{s.mux_ids[0]}" if s.mux_ids else "")
+            lo = s.minimum if s.minimum is not None else 0.0
+            hi = s.maximum if s.maximum is not None else 0.0
+            unit = s.unit.replace('"', "'")
+            lines.append(f" SG_ {s.name}{mux} : {s.start}|{s.length}@{'1' if s.little_endian else '0'}"
+                         f"{'-' if s.signed else '+'} ({num(s.factor)},{num(s.offset)}) [{num(lo)}|{num(hi)}] "
+                         f'"{unit}" Vector__XXX')  # fmt: skip
+        lines.append("")
+    comments = []
+    for m in msgs:
+        dbc_id = m.frame_id | 0x80000000 if m.is_extended else m.frame_id
+        if m.comment:
+            comments.append(f'CM_ BO_ {dbc_id} "{m.comment.replace(chr(34), chr(39))}";')
+        for s in m.signals:
+            if s.comment:
+                comments.append(f'CM_ SG_ {dbc_id} {s.name} "{s.comment.replace(chr(34), chr(39))}";')
+    lines += comments
+    if any(m.cycle_time for m in msgs):
+        lines += ['BA_DEF_ BO_ "GenMsgCycleTime" INT 0 65535;', 'BA_DEF_DEF_ "GenMsgCycleTime" 0;']
+        for m in msgs:
+            if m.cycle_time:
+                dbc_id = m.frame_id | 0x80000000 if m.is_extended else m.frame_id
+                lines.append(f'BA_ "GenMsgCycleTime" BO_ {dbc_id} {round(m.cycle_time * 1000)};')
+    starts = [(m, s) for m in msgs for s in m.signals if s.initial != s.offset]
+    if starts:
+        lines += ['BA_DEF_ SG_ "GenSigStartValue" FLOAT -1e+100 1e+100;', 'BA_DEF_DEF_ "GenSigStartValue" 0;']
+        for m, sig in starts:
+            dbc_id = m.frame_id | 0x80000000 if m.is_extended else m.frame_id
+            lines.append(
+                f'BA_ "GenSigStartValue" SG_ {dbc_id} {sig.name} {num((sig.initial - sig.offset) / sig.factor)};'
+            )
+    if any(m.is_fd for m in msgs):
+        formats = ", ".join(
+            ['"StandardCAN"', '"ExtendedCAN"', *['"reserved"'] * 12, '"StandardCAN_FD"', '"ExtendedCAN_FD"']
+        )
+        lines += [f'BA_DEF_ BO_ "VFrameFormat" ENUM {formats};', 'BA_DEF_DEF_ "VFrameFormat" "StandardCAN";']
+        for m in msgs:
+            if m.is_fd:
+                dbc_id = m.frame_id | 0x80000000 if m.is_extended else m.frame_id
+                lines.append(f'BA_ "VFrameFormat" BO_ {dbc_id} {15 if m.is_extended else 14};')
+    for m in msgs:
+        dbc_id = m.frame_id | 0x80000000 if m.is_extended else m.frame_id
+        for s in m.signals:
+            if s.choices:
+                pairs = " ".join(f'{k} "{v.replace(chr(34), chr(39))}"' for k, v in s.choices)
+                lines.append(f"VAL_ {dbc_id} {s.name} {pairs} ;")
+    return "\n".join(lines) + "\n"
+
+
+def write_dbc(messages: Iterable[CanMessage], path: str | Path, node: str = "ECU") -> Path:
+    p = Path(path)
+    if p.suffix.lower() != ".dbc":
+        p = p.with_suffix(".dbc")
+    p.write_text(dbc_text(messages, node), encoding="latin-1", errors="replace")
+    return p
