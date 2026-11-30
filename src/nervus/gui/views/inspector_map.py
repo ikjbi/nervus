@@ -842,6 +842,18 @@ class MapWindow(QWidget):
         v, shown = convert(np.array([value]), unit, getattr(self.inspector, "preferred_units", {}))
         return f"{float(v[0]):.{decimals}f} {shown}"
 
+    def _fuel_price(self) -> float:
+        """The fuel price of the car's profile (the OBD recorder's *Car…*), 0 if none."""
+        import json
+
+        settings = getattr(self.inspector, "qsettings", None)
+        try:
+            return (
+                float(json.loads(str(settings.value("obd/car", "{}") or "{}")).get("price", 0.0)) if settings else 0.0
+            )
+        except (ValueError, TypeError, AttributeError):
+            return 0.0
+
     def trip_summary(self, run: Any, lat: np.ndarray, lon: np.ndarray) -> str:
         """Duration, distance, speeds, fuel (with a fuel rate signal in L/h) and time standing still."""
         insp = self.inspector
@@ -870,6 +882,9 @@ class MapWindow(QWidget):
                 logged = float(np.sum(dt[both]))
                 share = "" if logged > 0.95 * (t[-1] - t[0]) else f", logged for {_clock(logged)}"
                 lines.append(f"Fuel used: {self._shown(litres, 'L', 2)} ({rate_name}{share})")
+                price = self._fuel_price()
+                if price > 0:
+                    lines.append(f"Fuel cost: {litres * price:.2f} (at {price:g} per litre, from the car's profile)")
                 v = insp.values(run, speed_name, raw=True) if speed_name is not None else None
                 km_logged = (float(np.sum((dt * np.nan_to_num((v[1:] + v[:-1]) / 2))[both]) / 3600)
                              if v is not None else km * logged / max(t[-1] - t[0], 1e-9))  # fmt: skip

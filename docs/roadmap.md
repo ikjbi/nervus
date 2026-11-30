@@ -99,7 +99,7 @@ The marks are a starting point for planning, not decisions.
 - **Comparing runs assumes they start together.** Add a time shift per run (drag it, or align on an event such
   as "speed first > 5"), and comparison **by distance** as well as by time, as MoTeC and AiM compare laps. (P1) *Done.*
 - **The trip summary only knows a fuel rate in L/h.** Use L/100 km signals, or compute the fuel from MAF or MAP
-  and the engine size when no fuel signal was logged, as Torque does. (P2)
+  and the engine size when no fuel signal was logged, as Torque does. (P2) *Done: estimated from the air flow.*
 - **Signal names depend on the app and the language** (*Fordonshastighet*, *Speed (OBD)*, *Vehicle speed*).
   Recognise the standard PIDs by name and unit, and offer one standard name. Projects and computed signals then
   work on logs from any app. (P2)
@@ -185,11 +185,11 @@ So yes: Nervus can connect to an OBD-II adapter over Bluetooth, show the values 
 - **Trouble codes with their meaning:** the text of the generic P, C, B and U codes, manufacturer codes where they
   are known, and the freeze frame per code (all apps). (P1) *Done for the generic codes.*
 - **Every ECU in the car:** scan the addresses (7E0–7E7, and 29-bit), list the ECUs that answer with their
-  names, and read the codes of each (Car Scanner's connection overview, VCDS auto-scan, FORScan). (P2)
+  names, and read the codes of each (Car Scanner's connection overview, VCDS auto-scan, FORScan). (P2) *Done.*
 - **Mode 06**, the on-board test results such as misfire counts per cylinder and catalyst tests (OBD Auto
-  Doctor, OBDLink), and **mode 05** for older cars. (P2)
+  Doctor, OBDLink), and **mode 05** for older cars. (P2) *Done (mode 05 open).*
 - **Car profiles:** fuel type, engine size, volumetric efficiency, mass, tank size and fuel price. These are
-  needed for fuel without a MAF signal, for power, and for cost per trip (Torque). (P2)
+  needed for fuel without a MAF signal, for power, and for cost per trip (Torque). (P2) *Done: fuel and cost; power open.*
 - **GPS while recording live:** a laptop has none. Read NMEA from a USB GPS or a phone over the network, so live
   recordings get a route on the map. (P2)
 - **A live map** during the recording, and the dashboard **full screen** (a HUD mode), with sounds on alarms

@@ -66,6 +66,13 @@ class SimulatedEcu:
         """Manufacturer data: mode 22 identifiers (0x1310) and mode 21 local identifiers, with their data bytes."""
         self.header = "7DF"
         """The identifier the adapter sends requests to (set with ATSH)."""
+        self.response_id = 0x7E8
+        """Where this ECU answers (7E8 the engine; 7E9 the gearbox, …)."""
+        self.others: list[SimulatedEcu] = []
+        """Further ECUs on the same bus (a gearbox at 7E9, …): they answer requests to every ECU (7DF) and those
+        sent to their own address."""
+        self.tests: dict[int, list[tuple[int, int, int, int, int]]] = {}
+        """Mode 06 results: monitor id -> [(test id, unit and scaling id, value, minimum, maximum)] (raw)."""
         self.log: list[tuple[bytes, bytes | None]] = []
         """Requests and replies, for tests and debugging (the last 200)."""
         self._echo, self._spaces, self._headers = True, True, False
@@ -132,6 +139,21 @@ class SimulatedEcu:
             for code in self.dtcs:
                 self.dtcs[code] = NOT_COMPLETED_SINCE_CLEAR | 0x40
             return bytes([0x44])
+        if mode == 0x06 and len(req) >= 2:  # on-board monitoring test results (CAN)
+            mid = req[1]
+            if mid % 0x20 == 0:  # supported monitor ids mid+1 .. mid+32
+                bits = 0
+                for k in range(32):
+                    n = mid + k + 1
+                    if n in self.tests or (k == 31 and any(x > n for x in self.tests)):
+                        bits |= 1 << (31 - k)
+                return bytes([0x46, mid]) + bits.to_bytes(4, "big") if bits or mid == 0 else None
+            if mid not in self.tests:
+                return None
+            out = bytearray([0x46])
+            for tid, uas, value, lo, hi in self.tests[mid]:
+                out += bytes([mid, tid, uas]) + value.to_bytes(2, "big") + lo.to_bytes(2, "big") + hi.to_bytes(2, "big")
+            return bytes(out)
         if mode == 0x22 and len(req) >= 3:  # read data by identifier (manufacturer data)
             did = int.from_bytes(req[1:3], "big")
             if did in self.identifiers:
@@ -188,17 +210,36 @@ class SimulatedEcu:
             req = bytes.fromhex(cmd)
         except ValueError:
             return echo + "?"
-        reply = self.request(req)
-        if reply is None:
+        answers = []
+        functional = self.header.upper() in ("7DF", "18DB33F1")
+        for unit in (self, *self.others):
+            if functional or int(self.header, 16) + 8 == unit.response_id:
+                reply = unit.request(req) if unit is not self else self.request(req)
+                if reply is not None:
+                    answers.append((unit.response_id, reply))
+        if not answers:
             return echo + "NO DATA"
+        return echo + "\r".join(self._format(rid, reply) for rid, reply in answers)
+
+    def _format(self, rid: int, reply: bytes) -> str:
+        """One ECU's answer as the adapter prints it: with or without headers, one frame or several."""
         sep = " " if self._spaces else ""
+
+        def hexs(b: bytes) -> str:
+            return sep.join(f"{x:02X}" for x in b)
+
+        head = f"{rid:03X}{sep}" if self._headers else ""
         if len(reply) <= 7:
-            return echo + sep.join(f"{b:02X}" for b in reply)
+            return head + (hexs(bytes([len(reply)])) + sep if self._headers else "") + hexs(reply)
+        if self._headers:  # the CAN frames as they are: first frame, then consecutive frames
+            frames = [bytes([0x10 | (len(reply) >> 8), len(reply) & 0xFF]) + reply[:6]]
+            frames += [bytes([0x20 | ((k // 7 + 1) & 0xF)]) + reply[k : k + 7] for k in range(6, len(reply), 7)]
+            return "\r".join(head + hexs(f) for f in frames)
         # Longer than one CAN frame: the ELM327 shows the byte count, then numbered frames.
         lines = [f"{len(reply):03X}"]
         chunks = [reply[:6]] + [reply[k : k + 7] for k in range(6, len(reply), 7)]
-        lines += [f"{k:X}:{sep}" + sep.join(f"{b:02X}" for b in c) for k, c in enumerate(chunks)]
-        return echo + "\r".join(lines)
+        lines += [f"{k:X}:{sep}" + hexs(c) for k, c in enumerate(chunks)]
+        return "\r".join(lines)
 
     # Transport protocol (nervus.obd.Elm327 talks to this object like to a serial port)
 

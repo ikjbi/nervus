@@ -545,7 +545,18 @@ _UNARY: dict[str, Callable[..., Any]] = {
     "abs": np.abs, "sqrt": np.sqrt, "exp": np.exp, "log": np.log, "log10": np.log10, "sin": np.sin,
     "cos": np.cos, "tan": np.tan, "round": np.round, "floor": np.floor, "ceil": np.ceil, "sign": np.sign,
     "min": np.minimum, "max": np.maximum, "clip": np.clip, "where": np.where, "gear": estimate_gears,
+    "fuel_from_maf": lambda maf, afr=14.7, density=745.0: np.asarray(maf, float) / afr / density * 3600,
+    "maf_from_map": lambda map_kpa, rpm, intake_c, displacement, ve=0.85: _maf_from_map(map_kpa, rpm, intake_c,
+                                                                                       displacement, ve),
 }  # fmt: skip
+
+
+def _maf_from_map(*args: Any) -> np.ndarray:
+    from nervus.car import maf_from_map
+
+    return maf_from_map(*args)
+
+
 _TIMED: dict[str, Callable[..., Any]] = {"smooth": _smooth, "lowpass": _lowpass, "ddt": _ddt,
                                          "derivative": _ddt, "integral": _integral}  # fmt: skip
 FUNCTIONS = tuple(sorted({*_UNARY, *_TIMED}))

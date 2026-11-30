@@ -1,6 +1,7 @@
 """Tools → Record from OBD-II, against a simulated ECU."""
 
 import numpy as np
+import pytest
 from PySide6.QtCore import Qt
 
 from nervus.obd import Elm327, ObdError
@@ -193,7 +194,11 @@ def test_manufacturer_pids(window, qtbot, tmp_path) -> None:  # type: ignore[no-
     from nervus.obd_custom import CustomPid
 
     car = SimulatedEcu({"rpm": 2000.0, "speed": 50.0})
-    car.identifiers = {0x1310: bytes([130]), 0x1E12: bytes([3])}
+    car.identifiers = {0x1310: bytes([130])}
+    gearbox = SimulatedEcu({})
+    gearbox.response_id = 0x7E9
+    gearbox.identifiers = {0x1E12: bytes([3])}
+    car.others = [gearbox]
     dlg = window.show_obd()
     assert dlg.connect_car(Elm327(car))
     # the editor: a Torque list imported, one PID written by hand, tested against the car
@@ -243,4 +248,28 @@ def test_codes_and_readiness(window, tmp_path) -> None:  # type: ignore[no-untyp
     assert "inspection" in text and "Monitors" in text
     path = panel.save_report(str(tmp_path / "check"))
     assert path.endswith(".pdf") and (tmp_path / "check.pdf").read_bytes().startswith(b"%PDF")
+    dlg.close()
+
+
+def test_fuel_estimated_from_the_air_flow(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    car = SimulatedEcu({"rpm": 2000.0, "speed": 50.0, "maf": 10.0})
+    dlg = window.show_obd()
+    ed = dlg.edit_car()
+    ed.displacement.setValue(1.4)
+    ed.price.setValue(18.0)
+    ed.accept()
+    assert dlg.car().displacement == 1.4 and dlg.car().price == 18.0
+    assert dlg.connect_car(Elm327(car))
+    for k in range(dlg.pid_list.count()):
+        item = dlg.pid_list.item(k)
+        item.setCheckState(
+            Qt.CheckState.Checked if item.data(0x0100) in ("rpm", "speed", "maf") else Qt.CheckState.Unchecked
+        )
+    dlg.duration.setValue(0.3)
+    dlg.interval.setValue(0.02)
+    assert dlg.start()
+    qtbot.waitUntil(lambda: dlg.recording is not None, timeout=10000)
+    rec = dlg.recording
+    assert rec.unit("fuel_rate_est") == "L/h" and float(rec["fuel_rate_est"][0]) == pytest.approx(3.29, abs=0.05)
+    assert "estimated from the air flow" in dlg.status.text()
     dlg.close()

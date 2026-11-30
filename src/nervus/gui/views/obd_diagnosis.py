@@ -45,11 +45,28 @@ def diagnosis_html(d: Diagnosis, for_print: bool = False) -> str:
         if codes:
             rows = "".join(f"<tr><td><b>{c}</b></td><td>{html.escape(describe(c))}</td></tr>" for c in codes)
             parts.append(f"<p>{KINDS[kind]}:</p><table cellpadding='3'>{rows}</table>")
+    if len(d.codes_by_ecu) > 1:
+        parts.append("<h3>Each ECU</h3>")
+        for rid, ecu_codes in d.codes_by_ecu.items():
+            listed = ", ".join(f"<b>{c}</b> ({k})" for k, cs in ecu_codes.items() for c in cs) or "no codes"
+            parts.append(f"<p>{html.escape(d.ecus.get(rid, hex(rid)))} ({rid:X}): {listed}</p>")
+    elif d.ecus:
+        parts.append("<p>ECUs answering: " + ", ".join(f"{html.escape(n)} ({r:X})" for r, n in d.ecus.items())
+                     + "</p>")  # fmt: skip
     if d.freeze:
         cause = f" (stored when {d.freeze_code} was set)" if d.freeze_code else ""
         rows = "".join(f"<tr><td>{html.escape(PIDS[n].description)}</td><td align='right'>{v:.4g}</td>"
                        f"<td>{html.escape(PIDS[n].unit)}</td></tr>" for n, v in d.freeze.items())  # fmt: skip
         parts.append(f"<h3>Freeze frame{cause}</h3><table cellpadding='3'>{rows}</table>")
+    if d.tests:
+        ordered = sorted(d.tests, key=lambda r: (r.passed, r.mid, r.tid))
+        rows = "".join(f"<tr><td>{html.escape(r.name)}</td><td align='right'>{r.value}</td><td align='right'>"
+                       f"{r.lo} … {r.hi}</td><td style='color:{good if r.passed else bad}'>"
+                       f"{'passed' if r.passed else 'FAILED'}</td></tr>" for r in ordered)  # fmt: skip
+        failed = sum(not r.passed for r in d.tests)
+        parts.append(f"<h3>On-board tests (mode 06): {failed} of {len(d.tests)} failed</h3><p>Raw values and "
+                     "limits (their unit depends on the test).</p><table cellpadding='3'><tr><th align='left'>Test"
+                     f"</th><th>Value</th><th>Limits</th><th></th></tr>{rows}</table>")  # fmt: skip
     parts.append(f"<p>VIN: {html.escape(d.vin) if d.vin else 'not reported'}</p>")
     return "".join(parts)
 

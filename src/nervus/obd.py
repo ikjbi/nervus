@@ -28,7 +28,7 @@ from __future__ import annotations
 import argparse
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -416,11 +416,37 @@ class Elm327:
                 out[p.name] = found.get(p.name)
         return out
 
-    def trouble_codes(self, kind: str = "stored") -> list[str]:
-        """Diagnostic trouble codes: ``stored`` (mode 03, these light the MIL), ``pending`` (07, seen once but
-        not confirmed) or ``permanent`` (0A, cannot be cleared by a tool)."""
-        mode = {"stored": 3, "pending": 7, "permanent": 0x0A}[kind]
+    def ecus(self) -> dict[int, str]:
+        """The ECUs that answer OBD-II requests, by the identifier they answer from (0x7E8 the engine, 0x7E9 the
+        gearbox, …), with a name."""
         self._set_header("")
+        self.command("ATH1")
+        try:
+            text = self.command("0100", "41")
+        finally:
+            self.command("ATH0")
+        found: dict[int, str] = {}
+        for line in text.replace("\r", "\n").split("\n"):
+            parts = line.strip().upper().split()
+            if len(parts) < 4 and len(line.strip()) >= 7 and " " not in line.strip():
+                compact = line.strip().upper()  # spaces off: 7E8064100...
+                parts = [compact[:3], *[compact[k : k + 2] for k in range(3, len(compact), 2)]]
+            if len(parts) >= 3 and len(parts[0]) in (3, 8):
+                try:
+                    rid = int(parts[0], 16)
+                    data = [int(x, 16) for x in parts[1:]]
+                except ValueError:
+                    continue
+                if 0x41 in data[:3]:
+                    found[rid] = ECU_NAMES.get(rid & 0x7FF if len(parts[0]) == 3 else rid & 0xFF, f"ECU {parts[0]}")
+        return dict(sorted(found.items()))
+
+    def trouble_codes(self, kind: str = "stored", ecu: int | None = None) -> list[str]:
+        """Diagnostic trouble codes: ``stored`` (mode 03, these light the MIL), ``pending`` (07, seen once but
+        not confirmed) or ``permanent`` (0A, cannot be cleared by a tool); of every ECU, or of the one answering
+        from *ecu* (0x7E9: the gearbox)."""
+        mode = {"stored": 3, "pending": 7, "permanent": 0x0A}[kind]
+        self._set_header("" if ecu is None else f"{ecu - 8:03X}")
         return parse_dtcs(self.command(f"{mode:02X}", f"{0x40 + mode:02X}"), mode)
 
     def freeze_frame(self, pid: Pid, frame: int = 0) -> float | None:
@@ -433,6 +459,28 @@ class Elm327:
     def vin(self) -> str | None:
         self._set_header("")
         return parse_vin(self.command("0902", "4902"))
+
+    def monitor_tests(self) -> list[TestResult]:
+        """The on-board monitoring test results (mode 06, CAN cars): every test the engine ran, with its
+        limits and whether it passed (misfire counts per cylinder among them)."""
+        self._set_header("")
+        mids: set[int] = set()
+        base = 0
+        while True:
+            data = parse_response(self.command(f"06{base:02X}", f"46{base:02X}"), 6, base)
+            if data is None or len(data) < 4:
+                break
+            found = supported_from_bitmask(base, data)
+            mids |= found
+            if base + 0x20 not in found:
+                break
+            base += 0x20
+        out: list[TestResult] = []
+        for mid in sorted(m for m in mids if m % 0x20):
+            for r in _responses(self.command(f"06{mid:02X}", f"46{mid:02X}")):
+                if r[:1] == b"\x46":
+                    out += parse_tests(r[1:])
+        return out
 
     def readiness(self) -> Readiness | None:
         """The warning lamp, the number of codes and the emission monitors (mode 01 PID 01)."""
@@ -471,6 +519,12 @@ class Diagnosis:
     freeze_code: str | None
     freeze: dict[str, float]
     vin: str | None
+    ecus: dict[int, str] = field(default_factory=dict)
+    """The ECUs that answered (by the identifier they answer from), with a name."""
+    codes_by_ecu: dict[int, dict[str, list[str]]] = field(default_factory=dict)
+    """With more than one ECU: each one's codes."""
+    tests: list[TestResult] = field(default_factory=list)
+    """The on-board test results (mode 06), if the car reports them."""
 
 
 def diagnose(client: Any) -> Diagnosis:
@@ -487,7 +541,76 @@ def diagnose(client: Any) -> Diagnosis:
             v = client.freeze_frame(spec)
             if v is not None:
                 freeze[name] = v
-    return Diagnosis(ready, codes, code, freeze, client.vin())
+    ecus: dict[int, str] = {}
+    by_ecu: dict[int, dict[str, list[str]]] = {}
+    if callable(getattr(client, "ecus", None)):
+        try:
+            ecus = client.ecus()
+        except Exception:  # the adapter does not show headers: one list for the car
+            ecus = {}
+        if len(ecus) > 1:
+            for rid in ecus:
+                by_ecu[rid] = {kind: client.trouble_codes(kind, rid) for kind in ("stored", "pending", "permanent")}
+    tests: list[TestResult] = []
+    if callable(getattr(client, "monitor_tests", None)):
+        try:
+            tests = client.monitor_tests()
+        except Exception:  # not every car (or protocol) has mode 06
+            tests = []
+    return Diagnosis(ready, codes, code, freeze, client.vin(), ecus, by_ecu, tests)
+
+
+ECU_NAMES = {0x7E8: "Engine (ECM)", 0x7E9: "Transmission (TCM)", 0x7EA: "Hybrid / other", 0x10: "Engine (ECM)",
+             0x18: "Transmission (TCM)"}  # fmt: skip
+"""Usual names of the ECUs by the identifier they answer from (11-bit; 29-bit by their address)."""
+
+MONITORS = {0x01: "O2 sensor bank 1 sensor 1", 0x02: "O2 sensor bank 1 sensor 2", 0x03: "O2 sensor bank 1 sensor 3",
+            0x05: "O2 sensor bank 2 sensor 1", 0x06: "O2 sensor bank 2 sensor 2", 0x21: "Catalyst bank 1",
+            0x22: "Catalyst bank 2", 0x31: "EGR", 0x35: "VVT bank 1", 0x39: "EVAP (cap off)", 0x3A: "EVAP (0.090\")",
+            0x3B: "EVAP (0.040\")", 0x3C: "EVAP (0.020\")", 0x3D: "Purge flow", 0x41: "O2 heater bank 1 sensor 1",
+            0x42: "O2 heater bank 1 sensor 2", 0x61: "Heated catalyst bank 1", 0x71: "Secondary air", 0x81: "Fuel system bank 1",
+            0x82: "Fuel system bank 2", 0x85: "Boost pressure bank 1", 0x90: "NOx aftertreatment", 0x98: "NOx sensor bank 1",
+            0xA1: "Misfire (all cylinders)", 0xB0: "PM filter bank 1"}  # fmt: skip
+"""Monitor ids of mode 06 (SAE J1979 appendix D); 0xA2 … 0xAD are the misfire monitors of cylinders 1 … 12."""
+
+
+def monitor_name(mid: int) -> str:
+    if 0xA2 <= mid <= 0xAD:
+        return f"Misfire cylinder {mid - 0xA1}"
+    return MONITORS.get(mid, f"Monitor {mid:02X}")
+
+
+@dataclass
+class TestResult:
+    """One on-board test (mode 06): its raw value and limits (the unit and scaling are the *uas* id's)."""
+
+    mid: int
+    tid: int
+    uas: int
+    value: int
+    lo: int
+    hi: int
+
+    @property
+    def passed(self) -> bool:
+        return self.lo <= self.value <= self.hi
+
+    @property
+    def name(self) -> str:
+        if 0xA1 <= self.mid <= 0xAD and self.tid in (0x0B, 0x0C):
+            which = "last 10 drives (average)" if self.tid == 0x0B else "this or the last drive"
+            return f"{monitor_name(self.mid)}: misfires, {which}"
+        return f"{monitor_name(self.mid)}, test {self.tid:02X}"
+
+
+def parse_tests(body: bytes) -> list[TestResult]:
+    """The test records after ``46`` in a mode 06 answer: MID, TID, unit id, value, minimum, maximum."""
+    out = []
+    for k in range(0, len(body) - 8, 9):
+        r = body[k : k + 9]
+        out.append(TestResult(r[0], r[1], r[2], int.from_bytes(r[3:5], "big"), int.from_bytes(r[5:7], "big"),
+                              int.from_bytes(r[7:9], "big")))  # fmt: skip
+    return out
 
 
 class ObdClient(Protocol):

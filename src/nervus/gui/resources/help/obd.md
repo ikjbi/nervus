@@ -104,6 +104,14 @@ Inspector, *Samples* shows where each was really read.
 If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
 a minute and records on, with a gap; the status says so.
 
+**The car.** *Car…* (under the PID list) keeps the car's fuel, engine size, mass, tank and fuel price. When the car
+reports no fuel rate (PID 5E; many petrol cars do not), the recording gets an estimated **fuel_rate_est** (L/h)
+from the air flow (MAF), or, without a MAF sensor, from the manifold pressure, engine speed and intake
+temperature with the engine size: petrol burns 14.7 g of air per g of fuel. The Data Inspector's map then shows the
+fuel used and, with a price, its cost. A diesel runs lean by a varying amount, so its fuel needs the fuel rate. In
+computed signals: `fuel_from_maf({MAF})` and `maf_from_map({MAP}, {RPM}, {Intake temperature}, 1.4)`.
+
+
 ## Codes and readiness
 
 The **Codes & readiness** tab of the recorder reads, with one press:
@@ -117,6 +125,11 @@ The **Codes & readiness** tab of the recorder reads, with one press:
 - the **freeze frame**: the engine speed, load, temperatures, fuel trims and speed when the code was set, and
   which code set it;
 - the VIN.
+
+With headers shown by the adapter, Nervus also asks **which ECUs answer** (the engine at 7E8, the gearbox at 7E9,
+a hybrid system …) and lists each one's codes. The car's **on-board test results** (mode 06, CAN cars) come
+last: every test the engine ran, its value and limits and whether it passed, failed ones first, with the
+**misfire counts per cylinder** (the last drive, and the average of the last ten).
 
 **Report (PDF)…** saves it all, for example before buying a used car or going to the inspection. Nothing is
 cleared: clearing codes also resets the monitors, so a car looks ready only after it has been driven again.

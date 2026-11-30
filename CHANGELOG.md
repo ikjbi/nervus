@@ -63,6 +63,10 @@ All notable changes to this project are documented here. The format follows
 - CAN Monitor **Reverse** tab: capture, bit activity, find the bits an action changes (press the brake), fit fields
   to a known value (engine speed from OBD-II) with their scale, and save what was found as a DBC file
   (`nervus.can_reverse`).
+- OBD: **every ECU** that answers (engine, gearbox, …) with its own codes, **mode 06** test results (pass or fail,
+  misfire counts per cylinder), and a **car profile** (*Car…*) for the fuel used from the air flow when the car
+  gives no fuel rate, and its cost on the map (`nervus.car`; `fuel_from_maf()`, `maf_from_map()` in computed
+  signals). The hardware check reports the ECUs, readiness and mode 06 too.
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

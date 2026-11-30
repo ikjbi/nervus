@@ -239,6 +239,10 @@ class ObdRecordDialog(QDialog):
         self.custom_button.setToolTip("Values beyond the standard list (mode 22 and 21): the gear, the oil "
                                       "temperature, the battery … Import a Torque PID list or write your own.")  # fmt: skip
         self.custom_button.clicked.connect(lambda: self.edit_custom())
+        self.car_button = QPushButton("Car…")
+        self.car_button.setToolTip("The car's fuel, engine size and fuel price: the fuel used is estimated from the "
+                                   "air flow when the car reports no fuel rate")  # fmt: skip
+        self.car_button.clicked.connect(lambda: self.edit_car())
         stored = self.qsettings.value("obd/custom_pids", "") if self.qsettings is not None else ""
         if stored:
             with contextlib.suppress(ValueError, TypeError, KeyError):
@@ -308,6 +312,7 @@ class ObdRecordDialog(QDialog):
         pid_box.addWidget(self.pid_list)
         pid_row = QHBoxLayout()
         pid_row.addWidget(self.custom_button)
+        pid_row.addWidget(self.car_button)
         pid_row.addStretch(1)
         pid_box.addLayout(pid_row)
         top.addRow("PIDs", pid_box)
@@ -502,6 +507,45 @@ class ObdRecordDialog(QDialog):
         dlg.open()
         return dlg
 
+    def car(self) -> Any:
+        """The car's profile (kept in the settings)."""
+        from nervus.car import CarProfile
+
+        stored = self.qsettings.value("obd/car", "") if self.qsettings is not None else ""
+        try:
+            return CarProfile.from_dict(json.loads(str(stored))) if stored else CarProfile()
+        except (ValueError, TypeError):
+            return CarProfile()
+
+    def set_car(self, car: Any) -> None:
+        if self.qsettings is not None:
+            self.qsettings.setValue("obd/car", json.dumps(car.to_dict()))
+
+    def edit_car(self) -> Any:
+        from nervus.gui.views.car_dialog import CarDialog
+
+        dlg = CarDialog(self.car(), self)
+        dlg.accepted.connect(lambda: self.set_car(dlg.profile()))
+        dlg.open()
+        return dlg
+
+    def _add_fuel_estimate(self, result: SimResult) -> str:
+        """A fuel rate estimated from the air flow, when the car gave none: a note for the status line."""
+        from nervus.car import estimate_fuel
+
+        names = set(result.names())
+        if "fuel_rate" in names or not len(result.t):
+            return ""
+        wanted: tuple[str, ...] = ("maf", "map", "rpm", "intake_temp", "lambda_cmd")
+        values: dict[str, np.ndarray] = {n: np.asarray(result[n], dtype=float) for n in wanted
+                  if n in names}  # fmt: skip
+        rate, how = estimate_fuel(values, self.car())
+        if rate is None:
+            return ""
+        result.signals["fuel_rate_est:0"] = np.asarray(rate, dtype=float).reshape(-1, 1)
+        result.units["fuel_rate_est:0"] = "L/h"
+        return f"; the fuel rate is estimated {how} (fuel_rate_est)"
+
     def unit(self, name: str) -> str:
         if name in PIDS:
             return PIDS[name].unit
@@ -668,7 +712,8 @@ class ObdRecordDialog(QDialog):
                 times = result.measured_times(name)
                 n = len(times) if times is not None else len(result.t)
                 rates.append(f"{name} {n / duration:.2g}/s")
-        self.status.setText(f"Recorded {len(result.t)} samples in {duration:.1f} s"
+        fuel_note = self._add_fuel_estimate(result)
+        self.status.setText(f"Recorded {len(result.t)} samples in {duration:.1f} s{fuel_note}"
                             + (f" (read: {', '.join(rates)})" if rates else "")
                             + (f"; also written to {self.stream_path}" if getattr(self, "stream_path", "") else "")
                             + ".")  # fmt: skip

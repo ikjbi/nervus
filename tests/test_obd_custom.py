@@ -68,7 +68,11 @@ def test_torque_files(tmp_path) -> None:  # type: ignore[no-untyped-def]
 
 def _car() -> SimulatedEcu:
     sim = SimulatedEcu({"rpm": 2000.0, "speed": 50.0})
-    sim.identifiers = {0x1310: bytes([130]), 0x1E12: bytes([3]), 0x2011: (-50).to_bytes(2, "big", signed=True)}
+    sim.identifiers = {0x1310: bytes([130]), 0x2011: (-50).to_bytes(2, "big", signed=True)}
+    gearbox = SimulatedEcu({})
+    gearbox.response_id = 0x7E9  # the gearbox answers requests sent to 7E1
+    gearbox.identifiers = {0x1E12: bytes([3])}
+    sim.others = [gearbox]
     return sim
 
 
@@ -78,7 +82,7 @@ def test_reading_and_recording_manufacturer_pids() -> None:
     elm.initialize()
     assert elm.read_custom(OIL) == 90.0 and sim.header == "7E0"
     assert elm.read_custom(GEAR) == 3.0 and sim.header == "7E1"
-    assert elm.read_custom(BOOST) == -0.5
+    assert elm.read_custom(CustomPid("boost7e0", 0x22, 0x2011, "signed16(A*256+B)/100", "bar", "7E0")) == -0.5
     assert elm.read_custom(CustomPid("nothing", 0x22, 0x9999, "A")) is None
     from nervus.obd import PIDS
 

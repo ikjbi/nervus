@@ -49,3 +49,23 @@ def test_from_a_simulated_car() -> None:
     from nervus.obd import PIDS
 
     assert elm.freeze_frame(PIDS["rpm"]) == 3100.0 and elm.freeze_frame(PIDS["speed"]) == 50.0
+
+
+def test_every_ecu_and_mode_06() -> None:
+    from nervus.obd import diagnose
+
+    car = SimulatedEcu({"rpm": 800.0}, {"P0302": CONFIRMED})
+    gearbox = SimulatedEcu({"speed": 0.0}, {"P0730": CONFIRMED})
+    gearbox.response_id = 0x7E9
+    car.others = [gearbox]
+    car.tests = {0xA3: [(0x0B, 0x24, 12, 0, 10), (0x0C, 0x24, 3, 0, 10)], 0x21: [(0x80, 0x01, 300, 0, 600)]}
+    elm = Elm327(car)
+    elm.initialize()
+    assert elm.ecus() == {0x7E8: "Engine (ECM)", 0x7E9: "Transmission (TCM)"}
+    assert elm.trouble_codes("stored", 0x7E9) == ["P0730"] and elm.trouble_codes("stored", 0x7E8) == ["P0302"]
+    assert set(elm.trouble_codes("stored")) == {"P0302", "P0730"}  # both answer a request to every ECU
+    tests = elm.monitor_tests()
+    assert [(t.name, t.passed) for t in tests][:2] == [("Catalyst bank 1, test 80", True),
+                                                      ("Misfire cylinder 2: misfires, last 10 drives (average)", False)]  # fmt: skip
+    d = diagnose(elm)
+    assert set(d.codes_by_ecu) == {0x7E8, 0x7E9} and sum(not t.passed for t in d.tests) == 1

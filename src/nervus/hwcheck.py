@@ -107,6 +107,28 @@ def check_obd(elm: Any, custom: Sequence[Any] = (), samples: int = 10,
 
     _step(steps, "Trouble codes", codes, say)
 
+    def ecus() -> str:
+        found = elm.ecus()
+        return ", ".join(f"{name} ({rid:X})" for rid, name in found.items()) or "none (the adapter shows no headers)"
+
+    def readiness() -> str:
+        r = elm.readiness()
+        if r is None:
+            return "not reported"
+        ok, why = r.ready_for_inspection()
+        return f"{'ready' if ok else 'not ready'}: {why}; {len(r.monitors)} monitors"
+
+    def tests() -> str:
+        found = elm.monitor_tests()
+        return f"{len(found)} test results, {sum(not t.passed for t in found)} failed" if found else "none reported"
+
+    if callable(getattr(elm, "ecus", None)):
+        _step(steps, "ECUs answering", ecus, say)
+    if callable(getattr(elm, "readiness", None)):
+        _step(steps, "Readiness monitors", readiness, say)
+    if callable(getattr(elm, "monitor_tests", None)):
+        _step(steps, "On-board tests (mode 06)", tests, say)
+
     def vin() -> str:
         v = elm.vin()
         return "read (not shown)" if v else "not reported (older cars do not have it)"

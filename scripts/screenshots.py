@@ -482,7 +482,11 @@ def pid_shots(win) -> None:  # type: ignore[no-untyped-def]
     from nervus.obd_sim import SimulatedEcu
 
     car = SimulatedEcu({"rpm": 900.0, "speed": 0.0})
-    car.identifiers = {0x1310: bytes([131]), 0x1E12: bytes([4])}
+    car.identifiers = {0x1310: bytes([131])}
+    gearbox = SimulatedEcu({})
+    gearbox.response_id = 0x7E9  # answers requests to 7E1
+    gearbox.identifiers = {0x1E12: bytes([4])}
+    car.others = [gearbox]
     dlg = win.show_obd()
     assert dlg.connect_car(Elm327(car))
     ed = dlg.edit_custom()
