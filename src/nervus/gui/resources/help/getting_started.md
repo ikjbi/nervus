@@ -7,6 +7,9 @@ New here? **Help ▸ Editor Tour** shows the parts of the editor in a minute, an
 first tutorial (a cruise control, built step by step) and the beginner examples, each with its tutorial.
 Came for your car or an ECU? The welcome window's **Your car and ECU** goes straight to recording a drive
 ([OBD-II](obd.md)), opening a drive log, the CAN Monitor and the [Calibration window](calibration.md).
+**Help ▸ Find a Command…** (⌘K / Ctrl+K) runs any menu command by a few letters of its name. **Help ▸ Show the
+Crash Log** opens the folder of the crash log, for a bug report; **Help ▸ Check for Updates…** asks PyPI for the
+newest version (only when you choose it).
 **View ▸ Preferences…** (⌘, / Ctrl+,) sets the theme, the units, the time axis and the CSV number format.
 
 ## Build your first model in 5 steps

@@ -233,3 +233,13 @@ def test_median_and_count() -> None:
     assert out[3] == 1.0  # the spike is gone
     on = evaluate("count({x} > 0.5)", t, lambda n: x)
     assert list(on) == [1, 1, 1, 1, 1, 1, 1, 1, 2, 2]
+
+
+def test_splitting_into_trips() -> None:
+    from nervus.inspector_project import split_trips
+
+    t = np.concatenate((np.arange(0, 100.0), np.arange(500, 600.0), np.arange(600, 1500.0)))
+    speed = np.where((t > 700) & (t < 1200), 0.0, 50.0)  # a long stop in the third part
+    trips = split_trips(t, speed)
+    assert len(trips) == 3 and trips[0] == (0, 100)
+    assert split_trips(t[:100], speed[:100]) == [(0, 100)]

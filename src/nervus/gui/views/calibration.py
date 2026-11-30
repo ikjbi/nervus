@@ -191,6 +191,9 @@ class CalibrationWindow(QWidget):
         exp_menu = QMenu(exp_btn)
         exp_menu.addAction("Open experiment…").triggered.connect(self._open_experiment)
         exp_menu.addAction("Save experiment…").triggered.connect(self._save_experiment)
+        exp_menu.addSeparator()
+        exp_menu.addAction("Open label list…").triggered.connect(self._open_lab)
+        exp_menu.addAction("Save label list…").triggered.connect(self._save_lab)
         exp_btn.setMenu(exp_menu)
         row2.addWidget(exp_btn)
         form.addRow("", row2)
@@ -823,6 +826,46 @@ class CalibrationWindow(QWidget):
                 self.apply_experiment(Experiment.load(path))
             except (ValueError, OSError) as exc:
                 QMessageBox.warning(self, "Open an experiment", str(exc))
+
+    def save_lab(self, path: str) -> str:
+        """The measured variables and the shown characteristic as a label list (``.lab``, for INCA and CANape)."""
+        from nervus.experiment import write_lab
+
+        chars = [self.current.name] if self.current is not None else []
+        return str(write_lab(path, list(self.watched), chars))
+
+    def open_lab(self, path: str) -> tuple[list[str], list[str]]:
+        """Measure the label list's variables (those in the A2L file) and show its first characteristic; returns
+        the names the A2L file does not have."""
+        from nervus.experiment import read_lab
+
+        measurements, characteristics = read_lab(path)
+        a2l = self.a2l
+        if a2l is None:
+            self.status.setText("Load an A2L file (or connect) first.")
+            return measurements, characteristics
+        known_m = [m for m in measurements if m in a2l.measurements]
+        known_c = [c for c in characteristics if c in a2l.characteristics]
+        self.watch(known_m)
+        if known_c and self.master is not None:
+            self.show_characteristic(known_c[0])
+        missing = [m for m in measurements if m not in a2l.measurements] + [
+            c for c in characteristics if c not in a2l.characteristics]  # fmt: skip
+        self._log(f"label list {Path(path).name}: {len(known_m)} measurements, {len(known_c)} characteristics"
+                  + (f"; not in the A2L file: {', '.join(missing[:8])}" if missing else ""))  # fmt: skip
+        return [m for m in measurements if m not in a2l.measurements], [
+            c for c in characteristics if c not in a2l.characteristics
+        ]
+
+    def _open_lab(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "Open label list", "", "Label lists (*.lab)")
+        if path:
+            self.open_lab(path)
+
+    def _save_lab(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Save label list", "labels.lab", "Label lists (*.lab)")
+        if path:
+            self.save_lab(path)
 
     def _save_experiment(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "Save the experiment", "experiment.nervexp",

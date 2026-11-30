@@ -385,6 +385,10 @@ some seconds later (or earlier); **Align the ticked runs on…** shifts them so 
 italics, its tooltip says by how much, and the shift is saved with the project. Its plots, cursor values,
 statistics, differences, table and map follow; its clock time stays its own.
 
+**Trips.** A whole day's log (a logger that runs all day, a phone app left on) holds several drives. Right-click
+the run ▸ **Split into trips**: it is cut at gaps of more than a minute (the ignition was off) and in the middle of
+standstills longer than five minutes, and each trip becomes a run of its own, with its own clock time.
+
 **By distance.** *Arrange ▸ Against the distance* draws every plot against the distance driven (a computed
 *Distance* from the vehicle speed), so two drives of the same road line up place by place even when one was
 slower, as MoTeC and AiM compare laps.

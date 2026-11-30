@@ -27,6 +27,11 @@ Kvaser, Vector, SocketCAN, CANable; see [Hardware](https://ikjbi.github.io/nervu
 - **Flash**: program a memory image into the ECU (below).
 - **Log**: every service and its result, with the time.
 
+Outside the default session, the window sends a **tester present** every 2 seconds, so the ECU keeps the
+extended or programming session (it falls back to the default one after a few seconds of silence).
+**Report (PDF)…** on the data tab writes the ECU's identification (the VIN, part, software and hardware numbers)
+and its trouble codes, for a workshop file or before and after a repair.
+
 ## Flashing
 
 Flashing writes new software or a new calibration into the ECU's flash memory through its **bootloader**. Nervus

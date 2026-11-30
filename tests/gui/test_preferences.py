@@ -50,3 +50,45 @@ def test_welcome_car_and_ecu(window, qtbot) -> None:  # type: ignore[no-untyped-
     dlg.ecu_button.click()
     assert window._calibration.isVisible()
     window._calibration.close()
+
+
+def test_command_palette_updates_and_crash_log(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from nervus import __version__
+    from nervus.gui import support
+
+    palette = window.show_palette()
+    palette.query.setText("can mon")
+    assert palette.list.count() == 1 and "CAN Monitor" in palette.list.item(0).text()
+    assert palette.run().endswith("CAN Monitor…") and window._can_monitor.isVisible()
+    window._can_monitor.close()
+    newer = window.check_updates(fetch=lambda: {"info": {"version": "99.0.0"}})
+    assert "99.0.0 is out" in newer
+    same = window.check_updates(fetch=lambda: {"info": {"version": __version__}})
+    assert "is the newest version" in same
+    assert "Could not ask" in window.check_updates(fetch=lambda: {}.__getitem__("info"))
+    monkeypatch.setattr(support, "log_folder", lambda: tmp_path)
+    try:
+        raise ValueError("a test error")
+    except ValueError as exc:
+        path = support.write_crash(type(exc), exc, exc.__traceback__)
+    text = path.read_text()
+    assert "ValueError: a test error" in text and f"Nervus {__version__}" in text
+
+
+def test_trips_and_label_lists(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import numpy as np
+
+    from nervus.experiment import read_lab, write_lab
+    from nervus.sim import SimResult
+
+    t = np.concatenate((np.arange(0, 60.0), np.arange(400, 460.0)))
+    res = SimResult(t, {"speed:0": np.full((len(t), 1), 40.0)}, units={"speed:0": "km/h"})
+    window.sim_model.clear_runs()
+    window.sim_model.add_run(res, "day")
+    insp = window.show_inspector()
+    labels = insp.split_run("day")
+    assert labels == ["day trip 1", "day trip 2"]
+    trip2 = next(r for r in window.sim_model.runs if r.label == "day trip 2")
+    assert trip2.result.t[0] == 0.0 and len(trip2.result.t) == 60
+    path = write_lab(tmp_path / "labels", ["ECU_B.rpm", "ECU_B.load_pct"], ["ECU_P.advance_map"])
+    assert path.suffix == ".lab" and read_lab(path) == (["ECU_B.rpm", "ECU_B.load_pct"], ["ECU_P.advance_map"])

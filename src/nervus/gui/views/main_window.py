@@ -285,6 +285,12 @@ class MainWindow(QMainWindow):
             "&Preferences…", self.show_preferences, "Ctrl+,", "The theme, the units, the time axis and CSV numbers"
         )
         self.act_preferences.setMenuRole(QAction.MenuRole.PreferencesRole)
+        self.act_palette = self._action("Find a &Command…", self.show_palette, "Ctrl+K",
+                                        "Type a few letters of any menu command and press Enter")  # fmt: skip
+        self.act_updates = self._action("Check for &Updates…", self.check_updates, None,
+                                        "Ask PyPI whether a newer Nervus is out (only when you choose this)")  # fmt: skip
+        self.act_crash_log = self._action("Show the &Crash Log", self.show_crash_log, None,
+                                          "Errors are written there: attach it to a bug report")  # fmt: skip
         self.act_codegen = self._action(
             "Generate &C Code…",
             self.generate_code,
@@ -434,7 +440,9 @@ class MainWindow(QMainWindow):
         m = mb.addMenu("&Help")
         m.addActions([self.act_welcome, self.act_tour])
         m.addSeparator()
-        m.addActions([self.act_help, self.act_block_help])
+        m.addActions([self.act_help, self.act_block_help, self.act_palette])
+        m.addSeparator()
+        m.addActions([self.act_updates, self.act_crash_log])
         m.addSeparator()
         m.addAction(self.act_about)
         self._rebuild_recent(self.files.recent_files())
@@ -1066,6 +1074,37 @@ class MainWindow(QMainWindow):
     def select_all(self) -> None:
         for item in self.scene.blocks.values():
             item.setSelected(True)
+
+    def show_palette(self) -> Any:
+        from nervus.gui.views.command_palette import CommandPalette, menu_actions
+
+        menus = [a.menu() for a in self.menuBar().actions() if a.menu() is not None]
+        dlg = CommandPalette([(t, a) for t, a in menu_actions(menus) if a is not self.act_palette], self)  # type: ignore[arg-type]
+        dlg.move(self.mapToGlobal(self.rect().center()) - dlg.rect().center())
+        dlg.show()
+        dlg.query.setFocus()
+        return dlg
+
+    def check_updates(self, fetch: Any = None) -> str:
+        from nervus.gui.support import newer_version
+
+        _latest, message = newer_version(fetch=fetch)
+        self.status_label.setText(message)
+        if fetch is None:
+            QMessageBox.information(self, "Check for updates", message)
+        return message
+
+    def show_crash_log(self) -> str:
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+
+        from nervus.gui.support import crash_log, log_folder
+
+        path = crash_log()
+        if not path.exists():
+            self.status_label.setText(f"No errors so far (they would be written to {path}).")
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(log_folder())))
+        return str(path)
 
     def show_preferences(self) -> Any:
         from nervus.gui.views.preferences import PreferencesDialog

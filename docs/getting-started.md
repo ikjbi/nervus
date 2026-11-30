@@ -53,6 +53,11 @@ Came for your car or an ECU rather than a model? Under **Your car and ECU** the 
 **Look at a CAN bus** (the [CAN Monitor](can.md#a-real-bus-the-can-monitor)) and **Connect to an ECU**
 ([measurement and calibration](calibration.md)).
 
+**Help ▸ Find a Command…** (⌘K / Ctrl+K) finds any menu command by a few letters of its name (`can mon`,
+`record`, `prefer`) and runs it with Enter. If something goes wrong, the error is written to a crash log:
+**Help ▸ Show the Crash Log** opens its folder, to attach it to a bug report. **Help ▸ Check for Updates…** asks
+PyPI whether a newer Nervus is out (only when you choose it; Nervus does not check by itself).
+
 **View ▸ Preferences…** (⌘, / Ctrl+,; on macOS under *Nervus*) sets the theme, the units (metric, US, UK), the
 time axis (m:ss for long runs, or always seconds) and the number format of CSV files (`1.5` or `1,5`).
 

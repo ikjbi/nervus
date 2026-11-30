@@ -85,6 +85,16 @@ class SimResult:
         unit_of = {f"{n}:0": u for n, u in (units or {}).items() if u and n in found}
         return cls(t=t, signals=signals, units=unit_of, sample_times={f"{n}:0": ts for n, (ts, _v) in found.items()})
 
+    def part(self, first: int, last: int) -> SimResult:
+        """The samples *first* … *last* − 1 as a result of their own (times from 0; a log's clock time and its
+        measured sample times follow)."""
+        t0 = float(self.t[first])
+        signals = {k: v[first:last] for k, v in self.signals.items()}
+        sampled = {k: v[(v >= t0) & (v <= float(self.t[last - 1]))] - t0 for k, v in self.sample_times.items()}
+        start = None if self.start_of_day is None else (self.start_of_day + t0) % 86400
+        return SimResult(self.t[first:last] - t0, signals, dict(self.input_keys), dict(self.aliases), None,
+                         dict(self.units), start, sampled)  # fmt: skip
+
     def measured_times(self, name: str) -> Array | None:
         """The times a logged value was really measured (None for a simulation, where every point is real)."""
         try:

@@ -898,8 +898,34 @@ class DataInspector(QWidget):
             menu.addAction("Shift in time…").triggered.connect(lambda: self._ask_shift(label))
             if self.project.offsets.get(label):
                 menu.addAction("Take the shift away").triggered.connect(lambda: self.shift_run(label, 0.0))
+        if item is not None:
+            menu.addAction("Split into trips").triggered.connect(lambda: self.split_run(item.text()))
         menu.addAction("Align the ticked runs on…").triggered.connect(self._ask_align)
         menu.exec(self.runs.mapToGlobal(pos))
+
+    def split_run(self, label: str, gap: float = 60.0, standstill: float = 300.0) -> list[str]:
+        """Split a long log into its trips (at gaps of more than *gap* s and standstills longer than *standstill*
+        s): each becomes a run of its own. Returns their labels."""
+        from nervus.inspector_project import split_trips
+
+        run = next((r for r in self.sim.runs if r.label == label), None)
+        if run is None:
+            return []
+        speed_name = next((n for n in self.shown_names(run) if self.unit(run, n, raw=True) == "km/h"
+                           and "gps" not in n.lower()), None)  # fmt: skip
+        speed = self.values(run, speed_name, raw=True) if speed_name else None
+        trips = split_trips(run.result.t, speed, gap, standstill)
+        if len(trips) < 2:
+            self.summary.setText(f"{label}: one trip (no gap of more than {gap:g} s, no standstill of more than "
+                                 f"{standstill / 60:g} min).")  # fmt: skip
+            return []
+        labels = []
+        for k, (a, b) in enumerate(trips, 1):
+            part = run.result.part(a, b)
+            labels.append(f"{label} trip {k}")
+            self.sim.add_run(part, labels[-1])
+        self.summary.setText(f"{label}: {len(trips)} trips, each a run of its own.")
+        return labels
 
     def _ask_shift(self, label: str) -> None:
         value, ok = QInputDialog.getDouble(self, "Shift in time", f"Show {label} this many seconds later (negative: "

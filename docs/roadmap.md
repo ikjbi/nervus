@@ -95,7 +95,7 @@ The marks are a starting point for planning, not decisions.
 - **The map opens in its own window.** It should also dock beside the plots, with the selection shared: select
   a stretch on the map, see it in the plots, and the other way round. (P1) *Done:* docked beside the plots (selecting on the map is still open).
 - **The toolbar is crowded:** about 30 buttons in two rows. Group the rarer tools in menus and add a command
-  palette (⌘K) that finds any action by name. (P2)
+  palette (⌘K) that finds any action by name. (P2) *Done: grouped menus and Find a Command (⌘K).*
 - **Comparing runs assumes they start together.** Add a time shift per run (drag it, or align on an event such
   as "speed first > 5"), and comparison **by distance** as well as by time, as MoTeC and AiM compare laps. (P1) *Done.*
 - **The trip summary only knows a fuel rate in L/h.** Use L/100 km signals, or compute the fuel from MAF or MAP
@@ -119,7 +119,7 @@ The marks are a starting point for planning, not decisions.
 - **Event lists:** a table of every time a condition held (coolant > 105 °C, hard braking, a gear change), with
   its duration, to jump between them. *Find* finds them one at a time today. (P2) *Done:* *Find…* lists them.
 - **Splitting a long log** into trips (at standstills or ignition off), and laps or segments from a GPS line or
-  a point you click on the map (MoTeC, AiM, RaceChrono). (P2)
+  a point you click on the map (MoTeC, AiM, RaceChrono). (P2) *Done: at gaps and standstills; laps open.*
 - **Spectrum and order analysis:** FFT, spectrogram, and order tracking against engine speed, for vibration and
   noise (vSignalyzer, MDA, HEAD acoustics). (P2) *Done: the spectrum; order tracking open.*
 - **More signal maths:** percentiles and time in a range in the statistics; resampling; a median filter; a
@@ -306,7 +306,7 @@ What exists:
   Python seed and key files are now. (P2)
 - **More of the A2L standard:** VIRTUAL measurements, COMPU_VTAB_RANGE and TAB_INTP conversions, variant coding,
   and several ECUs in one experiment. (P2)
-- **Label lists:** `.lab` files, to save and load a set of measurements or characteristics (INCA, CANape). (P2)
+- **Label lists:** `.lab` files, to save and load a set of measurements or characteristics (INCA, CANape). (P2) *Done.*
 - **Automatic calibration:**
   - sweep a characteristic on the ECU while measuring;
   - fit a model to the results;
@@ -337,9 +337,9 @@ images; and a simulated ECU.
   file, so values and codes are shown by name (ODIS, Monaco, CANape, DTS). (P2)
 - **DoIP:** UDS over Ethernet, as newer cars need (ODIS, ISTA, CANape). (P2)
 - **Input and output control** (service 2F), the security levels, a tester present kept by itself, and a
-  library of routines per ECU. (P2)
+  library of routines per ECU. (P2) *Partly: tester present kept by itself.*
 - **An ECU identification report:** part numbers, software and hardware versions, and the VIN, for every ECU,
-  as a PDF (VCDS auto-scan, ODIS). (P2)
+  as a PDF (VCDS auto-scan, ODIS). (P2) *Done for one ECU (UDS and KWP2000).*
 - **Flash containers** (ODX-F, PDX), and blocks that are compressed, encrypted or signed (vendor-specific; with
   the ECU maker's tools). (P3)
 
@@ -350,7 +350,7 @@ images; and a simulated ECU.
 - **Start pages:** "Record a drive" (adapter, record, map), "Open a log" and "Connect to an ECU" as guided
   first steps on the welcome page. (P1) *Done* (on the welcome window).
 - **Preferences** for units, decimal comma, the time format and the theme in one place. (P1) *Done.*
-- **Updates:** a "new version" notice, and a crash log to attach to a bug report. (P2)
+- **Updates:** a "new version" notice, and a crash log to attach to a bug report. (P2) *Done: asked for; and the crash log.*
 - **Signed applications** on macOS and Windows, so they open without the right-click ▸ Open step (postponed
   over the cost). (P2)
 - **Translations,** Swedish and German first, because the users are there. (P3)

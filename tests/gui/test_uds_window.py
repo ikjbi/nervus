@@ -72,3 +72,23 @@ def test_snapshot_and_kwp2000(window) -> None:  # type: ignore[no-untyped-def]
     assert w.read_identification() >= 1  # the VIN (1A 90) and the part number (1A 87)
     assert w.read_snapshot(0) is None  # snapshots are read over UDS
     w.close()
+
+
+def test_report_and_tester_present(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus import load, simulate
+    from nervus.gui.views.uds_dialog import SIMULATED
+    from nervus.uds import DEFAULT, EXTENDED
+
+    simulate(load(EXAMPLES / "obd_ecu.nervus"))
+    w = window.show_uds()
+    w.source.setCurrentText(SIMULATED)
+    w.protocol.setCurrentIndex(0)
+    assert w.connect_ecu()
+    assert w.change_session(EXTENDED) and w.keep_alive.isActive()
+    w._tester_present()
+    assert w.server.session == EXTENDED  # kept open
+    assert w.change_session(DEFAULT) and not w.keep_alive.isActive()
+    path = w.save_report(str(tmp_path / "ecu"))
+    assert (tmp_path / "ecu.pdf").read_bytes().startswith(b"%PDF") and path.endswith(".pdf")
+    assert "P0302" in w.report_html() and "NV-0001" in w.report_html()
+    w.close()

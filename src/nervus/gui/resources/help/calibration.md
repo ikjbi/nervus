@@ -173,6 +173,10 @@ cal.write("ECU_P.advance_map", 30.0, row=3, column=1)
 cal.value("ECU_B.error")  # the latest value of a ticked measurement
 ```
 
+**Label lists.** *Experiment ▾ ▸ Save label list…* writes the measured variables and the shown characteristic as
+a `.lab` file, the label list INCA and CANape read; *Open label list…* measures a list's variables (those the A2L
+file has) and shows its first characteristic, so a set of labels moves between the tools.
+
 ## A2L files
 
 Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),

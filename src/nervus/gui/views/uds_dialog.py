@@ -10,7 +10,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
+from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 )
 
 from nervus.gui.theme import current_theme
-from nervus.uds import DIDS, EXTENDED, PROGRAMMING, SESSIONS, UdsClient, UdsError
+from nervus.uds import DEFAULT, DIDS, EXTENDED, PROGRAMMING, SESSIONS, UdsClient, UdsError
 
 CAN_SOURCE, SIMULATED = "CAN interface (python-can)", "Simulated ECU of a model (OBD Responder)"
 UDS, KWP = "UDS", "KWP2000"
@@ -82,6 +82,10 @@ class UdsWindow(QWidget):
         self._bus: Any = None
         self._stop_server: Any = None
         self.seed_key: Any = None
+        self.session_kind = DEFAULT
+        self.keep_alive = QTimer(self)
+        self.keep_alive.setInterval(2000)
+        self.keep_alive.timeout.connect(self._tester_present)
         self.lock = threading.Lock()
 
         # ---- connection
@@ -186,7 +190,10 @@ class UdsWindow(QWidget):
         data_page = QWidget()
         v = QVBoxLayout(data_page)
         row = QHBoxLayout()
-        left: list[QWidget] = [read_id, QLabel("Identifier"), self.did, read_did, write_did]
+        report = QPushButton("Report (PDF)…")
+        report.setToolTip("The ECU's identification and its trouble codes, as a PDF")
+        report.clicked.connect(self._save_report)
+        left: list[QWidget] = [read_id, report, QLabel("Identifier"), self.did, read_did, write_did]
         right: list[QWidget] = [self.session, set_session, unlock]
         for item in left:
             row.addWidget(item)
@@ -322,6 +329,7 @@ class UdsWindow(QWidget):
             self._log("disconnected")
         self.client = None
         self.server = None
+        self.keep_alive.stop()
         self.connect_button.setText("Connect")
 
     def closeEvent(self, event: Any) -> None:
@@ -445,7 +453,74 @@ class UdsWindow(QWidget):
                 self._error(str(exc))
 
     def change_session(self, kind: int) -> bool:
-        return self._call(f"{SESSIONS.get(kind, kind)} session", lambda c: c.session(kind)) is not None
+        """Change the diagnostic session; outside the default one, a tester present every 2 s keeps it open (an
+        ECU falls back to the default session after a few seconds of silence)."""
+        ok = self._call(f"{SESSIONS.get(kind, kind)} session", lambda c: c.session(kind)) is not None
+        if ok:
+            self.session_kind = kind
+            if kind == DEFAULT:
+                self.keep_alive.stop()
+            else:
+                self.keep_alive.start()
+        return ok
+
+    def _tester_present(self) -> None:
+        if self.client is None:
+            self.keep_alive.stop()
+            return
+        try:
+            self.client.tester_present()
+        except Exception as exc:  # the ECU went away: stop asking, say so
+            self.keep_alive.stop()
+            self._error(f"tester present: {exc}")
+
+    def report_html(self) -> str:
+        """The ECU's identification and trouble codes, as HTML (for the PDF report)."""
+        import html
+        from datetime import datetime
+
+        from nervus.uds import _show
+
+        rows = []
+        for did in (0xF190, 0xF187, 0xF188, 0xF189, 0xF18A, 0xF18C, 0xF191, 0xF195, 0xF197):
+            value = self._call(f"read {did:04X}", lambda c, d=did: c.read_did(d))
+            if value is not None:
+                rows.append(f"<tr><td>{did:04X}</td><td>{html.escape(DIDS.get(did, ''))}</td>"
+                            f"<td>{html.escape(_show(value))}</td></tr>")  # fmt: skip
+        codes = self._call("read trouble codes", lambda c: c.dtcs(0xFF)) or []
+        code_rows = "".join(f"<tr><td><b>{html.escape(d.code)}</b></td><td>{html.escape(', '.join(d.flags))}</td>"
+                            f"<td>{html.escape(str(d).split('  ', 1)[-1])}</td></tr>" for d in codes)  # fmt: skip
+        protocol = getattr(self.client, "protocol", "UDS")
+        return (f"<h1>ECU report</h1><p style='color:#666'>{datetime.now():%Y-%m-%d %H:%M} · {protocol} · "
+                f"Nervus</p><h2>Identification</h2><table cellpadding='3'>{''.join(rows)}</table>"
+                f"<h2>Trouble codes ({len(codes)})</h2>"
+                + (f"<table cellpadding='3'>{code_rows}</table>" if codes else "<p>None.</p>"))  # fmt: skip
+
+    def save_report(self, path: str) -> str:
+        from PySide6.QtCore import QMarginsF
+        from PySide6.QtGui import QPageLayout, QPageSize, QPdfWriter, QTextDocument
+
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        doc = QTextDocument()
+        doc.setDefaultStyleSheet("body { font-family: Helvetica, Arial; font-size: 10pt; }")
+        doc.setHtml(self.report_html())
+        writer = QPdfWriter(path)
+        writer.setTitle("ECU report")
+        writer.setResolution(150)
+        writer.setPageLayout(QPageLayout(QPageSize(QPageSize.PageSizeId.A4), QPageLayout.Orientation.Portrait,
+                                         QMarginsF(15, 15, 15, 15), QPageLayout.Unit.Millimeter))  # fmt: skip
+        doc.print_(writer)
+        self._log(f"report saved: {path}")
+        return path
+
+    def _save_report(self) -> None:
+        if self.client is None:
+            self._error("Connect first.")
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "Save the report", "ecu-report.pdf", "PDF (*.pdf)")
+        if path:
+            self.save_report(path)
 
     def unlock(self, level: int = 0x01) -> bool:
         if self.seed_key is None:

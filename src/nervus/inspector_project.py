@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import ast
 import functools
+import itertools
 import json
 import math
 import os
@@ -884,3 +885,29 @@ def performance(t: np.ndarray, speed_kmh: np.ndarray) -> list[Performance]:
         k = int(np.argmin(acc))
         out.append(Performance("Strongest braking", float(t[k]), float(t[k]), float(-acc[k]), "g"))
     return out
+
+
+def split_trips(t: np.ndarray, speed: np.ndarray | None = None, gap: float = 60.0,
+                standstill: float = 300.0) -> list[tuple[int, int]]:  # fmt: skip
+    """Where a long log splits into trips: at gaps of more than *gap* seconds (the ignition was off), and in the
+    middle of standstills (speed below 1) longer than *standstill* seconds. Returns (first, last + 1) sample
+    indices of each trip with at least two samples."""
+    t = np.asarray(t, dtype=float)
+    if len(t) < 2:
+        return [(0, len(t))] if len(t) else []
+    cuts = set((np.flatnonzero(np.diff(t) > gap) + 1).tolist())
+    if speed is not None:
+        still = np.nan_to_num(np.asarray(speed, dtype=float), nan=0.0) < 1.0
+        k = 0
+        while k < len(still):
+            if still[k]:
+                j = k
+                while j + 1 < len(still) and still[j + 1]:
+                    j += 1
+                if t[j] - t[k] > standstill and k > 0 and j < len(still) - 1:
+                    cuts.add((k + j) // 2)
+                k = j + 1
+            else:
+                k += 1
+    edges = [0, *sorted(cuts), len(t)]
+    return [(a, b) for a, b in itertools.pairwise(edges) if b - a >= 2]

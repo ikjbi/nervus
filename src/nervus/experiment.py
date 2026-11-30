@@ -94,3 +94,31 @@ class Experiment:
             return cls.from_dict(json.loads(p.read_text(encoding="utf-8")), p.resolve().parent)
         except (OSError, json.JSONDecodeError, TypeError, KeyError) as exc:
             raise ValueError(f"{path}: not a Nervus experiment ({exc})") from exc
+
+
+def write_lab(path: str | Path, measurements: list[str], characteristics: list[str]) -> Path:
+    """A label list (``.lab``, as INCA and CANape read it): the measurements under ``[RAM-Variablen]``, the
+    characteristics under ``[Label]``."""
+    p = Path(path)
+    if p.suffix.lower() != ".lab":
+        p = p.with_suffix(".lab")
+    lines = ["[RAM-Variablen]", *measurements, "", "[Label]", *characteristics, ""]
+    p.write_text("\n".join(lines), encoding="latin-1", errors="replace")
+    return p
+
+
+def read_lab(path: str | Path) -> tuple[list[str], list[str]]:
+    """The measurements and characteristics of a label list (``.lab``). Lines without a section heading count as
+    characteristics, as older tools wrote them; ``;`` starts a comment."""
+    measurements: list[str] = []
+    characteristics: list[str] = []
+    target = characteristics
+    for raw in Path(path).read_text(encoding="latin-1").splitlines():
+        line = raw.split(";", 1)[0].strip()
+        if not line:
+            continue
+        if line.startswith("["):
+            target = measurements if "ram" in line.lower() or "mess" in line.lower() else characteristics
+            continue
+        target.append(line.split()[0])
+    return measurements, characteristics

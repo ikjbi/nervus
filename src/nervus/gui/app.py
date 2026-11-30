@@ -28,6 +28,9 @@ def main(argv: list[str] | None = None) -> int:
     # Python frees cycles of objects in whatever thread happens to run then; Qt objects freed outside the GUI
     # thread can crash it (simulations and tests run in threads). Collect only here, in the GUI thread.
     _collectors.append(GarbageCollector(interval=1.0))
+    from nervus.gui.support import install_crash_log
+
+    install_crash_log()
 
     settings = QSettings("Nervus", "Nervus")
     try:

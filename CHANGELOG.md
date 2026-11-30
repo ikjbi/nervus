@@ -69,6 +69,10 @@ All notable changes to this project are documented here. The format follows
   signals). The hardware check reports the ECUs, readiness and mode 06 too.
 - Data Inspector: a **Spectrum** plot type (FFT), **Performance…** (0–100 km/h, 80–120 km/h, the quarter mile,
   100–0 km/h braking, the strongest acceleration), and `median()` and `count()` in computed signals.
+- **Find a Command…** (⌘K): any menu command by a few letters; a **crash log** (Help ▸ Show the Crash Log) and
+  **Check for Updates…** (asked for, never automatic).
+- Data Inspector: **Split into trips** (at gaps and long standstills). Calibration window: **label lists**
+  (`.lab`, INCA and CANape). Diagnostics: a **tester present** keeps a session open, and an **ECU report** (PDF).
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and
