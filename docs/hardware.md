@@ -78,4 +78,6 @@ uv run python -m nervus.hwcheck obd --ble vLinker
 uv run python -m nervus.hwcheck can --interface socketcan --channel can0 --bitrate 500000
 ```
 
-The reports leave out the VIN and the trouble codes. What has been tried is listed here as reports come in.
+The reports leave out the VIN and the trouble codes. For a whole drive, follow the
+[checklist](developer/help-wanted.md#a-drive-with-your-obd-ii-adapter). What has been tried is listed here as
+reports come in.

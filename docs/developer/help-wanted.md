@@ -19,6 +19,47 @@ If the script stops with an error, report the error message (releases differ in 
 [README in scripts/matlab](https://github.com/ikjbi/nervus/blob/main/scripts/matlab/README.md) also explains how to
 build the lamp model by hand.
 
+## A drive with your OBD-II adapter
+
+Nervus's OBD-II side is tested against a simulated car; a real adapter in a real car is what it needs most. About
+half an hour, with the car parked for the first steps and a short drive for the last. Update first
+(`git pull`, then `uv sync --extra obd`), and close the adapter's phone app: an adapter talks to one device at a
+time.
+
+**1. The hardware check (car parked, ignition on or engine running).**
+
+```bash
+uv run python -m nervus.obd scan                       # Bluetooth LE adapters nearby; note your adapter's name
+uv run python -m nervus.hwcheck obd --ble <name>       # or --port /dev/cu.<adapter> (classic Bluetooth, USB),
+                                                       # or --wifi (join the adapter's WiFi first)
+```
+
+It writes `hwcheck-<date>.md`. The report leaves out the VIN and the trouble codes; send it as it is. If the scan
+does not find the adapter, or the check stops at *Open the link*, note what it says (and whether the adapter is
+Bluetooth LE, classic Bluetooth or WiFi, and its make).
+
+**2. The recorder (car parked).** `uv run nervus` ▸ *Tools ▸ Record from OBD-II…*:
+
+- choose the source and **Connect**: how long did it take? How many PIDs does it report?
+- **Codes & readiness ▸ Read codes and readiness**: does the result look right (the warning lamp as on the
+  dashboard, the monitors)? A screenshot helps; cover the VIN.
+- tick a few PIDs, **Record** for 30 s with the engine idling, **Stop**: the status line says how often each value
+  was read (*rpm 4.1/s, …*). Copy that line.
+
+**3. A short drive (someone else drives, or record and look afterwards).** Record with the **Dashboard** tab
+open; try a trigger such as `speed > 30`. Afterwards, *Open in Data Inspector*, then the **Map** (only if your
+logs have GPS) and **Table**. Note anything that looked wrong, froze or was slow. The drive is also in
+`Documents/Nervus/recordings` as a CSV file: keep it, it has no position in it.
+
+**4. If the link dropped** during the drive (out of range, the adapter restarted): did the status say
+*reconnecting* and did the recording go on?
+
+**5. Optional: manufacturer PIDs.** If you have a Torque PID list for your car, import it under *Manufacturer
+PIDs…* and press **Test** on a few rows; note which answer.
+
+Send the report from step 1 and your notes (an issue, or in the chat). Do not send the VIN or the trouble codes
+unless you want to; nothing else in these steps identifies the car.
+
 ## Logs from your scanner app
 
 Nervus reads [logs from OBD-II scanner apps and CAN loggers](../obd.md#logs-from-scanner-apps-and-can-loggers).
