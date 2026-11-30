@@ -227,6 +227,7 @@ def _with_gaps(t: Array, ts: Array, v: Array) -> Array:
     if len(ts) > 2:
         d = np.diff(ts)
         limit = max(10.0, 4.0 * float(np.percentile(d, 75)))  # values logged in bursts: the usual spacing
-        for k in np.flatnonzero(d > limit):
-            y[(t > ts[k]) & (t < ts[k + 1])] = np.nan
+        for k in (int(i) for i in np.flatnonzero(d > limit)):
+            inside = np.asarray((t > ts[k]) & (t < ts[k + 1]), dtype=bool)
+            y[inside] = np.nan
     return y

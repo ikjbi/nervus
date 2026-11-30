@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from PySide6.QtCore import QObject, QSettings, Signal
 
@@ -47,10 +48,38 @@ class FileController(QObject):
         except (OSError, NervusError) as exc:
             self.errorOccurred.emit(f"Could not open {p.name}:\n{exc}")
             return False
+        self._check_trust(diagram, p)
         self.model.set_diagram(diagram, p)
         self.editor.undo_stack.setClean()
         self._add_recent(p)
         return True
+
+    trust: Callable[[Path, list[str]], bool] | None = None
+    """Asks the user whether a model with Python code may run it: ``trust(path, block paths) -> bool``."""
+
+    def _check_trust(self, diagram: Diagram, path: Path) -> None:
+        """A model from a file runs its Python Function blocks' code only if the user trusts it (once per file;
+        the examples that come with Nervus are trusted)."""
+        from nervus.blocks.user import PythonFunction
+        from nervus.examples import examples_dir
+
+        blocks = [(name, b) for name, b in diagram.walk() if isinstance(b, PythonFunction)]
+        if not blocks:
+            return
+        where = str(path.resolve())
+        raw: Any = self.settings.value("trusted_models", []) or []
+        trusted = [raw] if isinstance(raw, str) else [str(x) for x in raw]  # one entry comes back as a string
+        try:
+            ours = path.resolve().is_relative_to(examples_dir().resolve())
+        except OSError:
+            ours = False
+        if ours or where in trusted:
+            return
+        if self.trust is not None and self.trust(path, [name for name, _b in blocks]):
+            self.settings.setValue("trusted_models", [*trusted, where][-200:])
+            return
+        for _name, b in blocks:
+            b.trusted = False
 
     def save(self) -> bool:
         """Save to the current path. Returns False if there is no path yet (the view should ask for one)."""

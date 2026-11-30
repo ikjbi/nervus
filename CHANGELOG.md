@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Opening a model no longer runs the code of its Python Function blocks (it ran as soon as the file was
+  loaded, before any simulation). The code runs when the model is simulated, and the editor first asks whether
+  a model with Python code from a file is trusted (once per file; the examples are trusted). An untrusted model
+  opens and can be edited, but its Python Function blocks do not run.
+
 ## [0.3.2] - 2026-11-30
 
 A Data Inspector for analysing drives, calibration data sets (HEX, S-records, DCM, CDF), diagnostics and

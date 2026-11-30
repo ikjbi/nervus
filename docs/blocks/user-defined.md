@@ -18,7 +18,8 @@ The function must be *stateless*: its output may only depend on ``t`` and the in
 Integrator blocks for memory.
 
 !!! warning
-    The code runs with full Python privileges. Only open model files from sources you trust.
+    The code runs with full Python privileges when the model is simulated (never when it is opened). The editor
+    asks whether you trust a model with Python code from a file before its code may run.
 
 ### Parameters
 

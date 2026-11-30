@@ -81,6 +81,7 @@ class MainWindow(QMainWindow):
         # Controllers
         self.editor = EditorController(self.diagram_model, self)
         self.files = FileController(self.diagram_model, self.editor, self.qsettings, self)
+        self.files.trust = self._ask_trust
         self.simulation = SimulationController(self.diagram_model, self.sim_model, self.editor, self)
         self.codegen = CodegenController(self.diagram_model, self)
         self.tests = TestController(self.diagram_model, self.sim_model, self.editor, self)
@@ -535,6 +536,20 @@ class MainWindow(QMainWindow):
         dlg = ObdRecordDialog(self.sim_model, self)
         dlg.show()
         return dlg
+
+    def _ask_trust(self, path: Path, blocks: list[str]) -> bool:
+        """Ask before a model from a file may run its Python code (asked once per file)."""
+        listed = "\n".join(f"  • {b}" for b in blocks[:8]) + ("\n  • …" if len(blocks) > 8 else "")
+        box = QMessageBox(QMessageBox.Icon.Warning, "Python code in this model",
+                          f"{path.name} has Python Function blocks:\n\n{listed}\n\nTheir code runs with all the rights "
+                          "of your user account when you simulate the model, like a program. Trust it only if you know "
+                          "where the model comes from. If you do not, the model opens and can be read and edited, "
+                          "but these blocks do not run.", parent=self)  # fmt: skip
+        trust = box.addButton("Trust and run its code", QMessageBox.ButtonRole.AcceptRole)
+        refuse = box.addButton("Do not run it", QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(refuse)
+        box.exec()
+        return box.clickedButton() is trust
 
     def show_uds(self) -> Any:
         from nervus.gui.views.uds_dialog import UdsWindow

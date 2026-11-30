@@ -48,6 +48,32 @@
       "reviewed_at": "2026-11-29T21:19:25+00:00",
       "summary": "A2L parser and record decoding. Unused record-layout items were not counted in offsets. Fixed."
     },
+    "src/nervus/blocks/user.py": {
+      "commit": "e7f0790916fbda92846f95ac58254baf45360aff",
+      "dirty": true,
+      "focus": [
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "PythonFunction._compile",
+          "note": ""
+        },
+        {
+          "name": "PythonFunction.outputs",
+          "note": ""
+        },
+        {
+          "name": "PythonFunction.validate_params",
+          "note": ""
+        }
+      ],
+      "hash": "68456b78ad6b55c7378e734cdf70d10297c8beb4",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-30T05:06:43+00:00",
+      "summary": "Python Function: syntax check on load, code runs lazily, untrusted blocks refuse to run."
+    },
     "src/nervus/can.py": {
       "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
       "dirty": false,
@@ -207,6 +233,28 @@
       "review_count": 2,
       "reviewed_at": "2026-11-29T22:36:07+00:00",
       "summary": "CDF 2.0 read/write, suffix dispatch, convert for data sets."
+    },
+    "src/nervus/gui/controllers/file_controller.py": {
+      "commit": "e7f0790916fbda92846f95ac58254baf45360aff",
+      "dirty": true,
+      "focus": [
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "FileController._check_trust",
+          "note": ""
+        },
+        {
+          "name": "FileController.open",
+          "note": ""
+        }
+      ],
+      "hash": "b8fc296d8e4ff32df8d1afcf36fa9b27299aad07",
+      "mode": "diff",
+      "review_count": 1,
+      "reviewed_at": "2026-11-30T05:06:43+00:00",
+      "summary": "Trust check on open."
     },
     "src/nervus/gui/views/calibration.py": {
       "commit": "49d4780c889c9de2e03278db807e98f5186749bc",
@@ -1057,11 +1105,10 @@
       "summary": "Compilation, gates, algebraic loops (Tarjan + tearing + Newton), width/type/sample-time propagation, execution. No issues found; sorting and propagation are fine for realistic model sizes."
     },
     "src/nervus/sim/result.py": {
-      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "commit": "e7f0790916fbda92846f95ac58254baf45360aff",
       "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "security"
       ],
       "functions": [
         {
@@ -1073,11 +1120,11 @@
           "note": ""
         }
       ],
-      "hash": "2bc126041d05bbd9c52f0b12ddffdc7aebfda6ab",
+      "hash": "d2a8791345e808a01b437eb615dcb09532ebdfb2",
       "mode": "diff",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T20:57:55+00:00",
-      "summary": "from_channels gaps option."
+      "review_count": 2,
+      "reviewed_at": "2026-11-30T05:06:43+00:00",
+      "summary": "mask typing for newer numpy stubs."
     },
     "src/nervus/sim/simulator.py": {
       "commit": "18a3d6ee9f500b5daa8c439bc977a913aba2be9b",
@@ -1817,6 +1864,23 @@
       "suggestion": "Probe in a child process first and raise LinkError with what to do.",
       "title": "A Bluetooth LE scan kills Nervus on macOS without Bluetooth permission",
       "updated_at": "2026-11-29T22:56:07+00:00"
+    },
+    {
+      "category": "security",
+      "commit": "e7f0790916fbda92846f95ac58254baf45360aff",
+      "created_at": "2026-11-30T05:06:43+00:00",
+      "detail": "validate_params exec'd the block's code when the model was loaded, so opening a .nervus file (for example one received by e-mail) ran arbitrary code before any simulation. Reproduced: a file write at module level happened on load().",
+      "file": "src/nervus/blocks/user.py",
+      "function": "PythonFunction.validate_params",
+      "id": "F-0023",
+      "line": 63,
+      "note": "lazy exec + trust prompt; tests/gui/test_trust.py",
+      "resolved_at": "2026-11-30T05:06:43+00:00",
+      "severity": "high",
+      "status": "fixed",
+      "suggestion": "Only parse on load; run the code lazily at simulation; ask the user to trust models with Python code.",
+      "title": "Opening a model ran its Python Function code",
+      "updated_at": "2026-11-30T05:06:43+00:00"
     }
   ],
   "project": "nervus",
@@ -2003,7 +2067,18 @@
         "performance"
       ],
       "scope": "multi-PID requests"
+    },
+    {
+      "commit": "e7f0790916fbda92846f95ac58254baf45360aff",
+      "date": "2026-11-30T05:06:43+00:00",
+      "files_reviewed": 3,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "security"
+      ],
+      "scope": "security: model code on load"
     }
   ],
-  "updated_at": "2026-11-30T04:47:53+00:00"
+  "updated_at": "2026-11-30T05:06:43+00:00"
 }
