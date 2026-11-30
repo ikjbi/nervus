@@ -204,6 +204,10 @@ class CanMonitorWindow(QWidget):
         self.tabs.addTab(sig, "Signals")
         self.tabs.addTab(self.dashboard, "Dashboard")
         self.tabs.addTab(tx, "Transmit")
+        from nervus.gui.views.can_reverse_panel import ReversePanel
+
+        self.reverse = ReversePanel(self)
+        self.tabs.addTab(self.reverse, "Reverse")
 
         # bottom -----------------------------------------------------------------------------------------
         self.pause = QCheckBox("Pause")
@@ -357,6 +361,8 @@ class CanMonitorWindow(QWidget):
         t = stamp - self.t0
         data = bytes(msg.data)
         self.monitor.feed(t, msg.arbitration_id, msg.is_extended_id, data, bool(msg.is_error_frame), direction)
+        if self.reverse.capturing and not msg.is_error_frame:
+            self.reverse.add(t, msg.arbitration_id, msg.is_extended_id, data)
         if msg.is_error_frame or not self._keep(msg.arbitration_id):
             return
         ident = f"{msg.arbitration_id:08X}" if msg.is_extended_id else f"{msg.arbitration_id:03X}     "
@@ -395,6 +401,8 @@ class CanMonitorWindow(QWidget):
             self._trace_lines = []
         self._show_decoded()
         self._draw_signals(now)
+        if self.reverse.capturing and self.tabs.currentWidget() is self.reverse:
+            self.reverse.info.setText(f"{len(self.reverse.frames)} frames, {self.reverse.now():.1f} s (capturing)")
         self.dashboard.set_values({n: v for n, (_t, v) in self.monitor.values.items()})
         mode = "listening" if self.listen_only.isChecked() else "sending allowed"
         rec = f" · recording {Path(self.record_path).name}" if self.logger is not None else ""

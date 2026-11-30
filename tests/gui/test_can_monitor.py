@@ -83,3 +83,39 @@ def can_checked():  # type: ignore[no-untyped-def]
     from PySide6.QtCore import Qt
 
     return Qt.CheckState.Checked
+
+
+def test_reverse_engineering_tab(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.can_reverse import example_capture
+
+    mon = window.show_can_monitor()
+    rev = mon.reverse
+    for t, cid, ext, data in example_capture():  # as if captured live
+        if not rev.capturing:
+            rev.set_capturing(True)
+        rev.add(t, cid, ext, data)
+    rev.set_capturing(False)
+    rev.capturing = False
+    rev._refresh()
+    assert "identifiers" in rev.info.text() and rev.ident.count() == 3
+    rev.ident.setCurrentText("3E9")
+    assert rev.bits.item(2, 7 - 4).text() == "2"  # byte 2 bit 4: pressed and released
+    rev.quiet_from.setValue(0)
+    rev.quiet_to.setValue(5)
+    rev.action_from.setValue(5.5)
+    rev.action_to.setValue(9)
+    assert rev.find_bits()[0].label == "3E9 byte 2 bit 4"
+    rev.fit_id.setText("0C9")
+    rev.reference.setCurrentIndex(
+        next(
+            k
+            for k in range(rev.reference.count())
+            if "rpm" in rev.reference.itemText(k).lower() or "speed" in rev.reference.itemText(k).lower()
+        )
+    )
+    fits = rev.fit()
+    assert fits and fits[0].start == 1 and fits[0].length == 16
+    assert rev.keep("EngineSpeed", "rpm") is not None
+    path = rev.save_dbc(str(tmp_path / "found.dbc"))
+    assert (path.endswith("found.dbc") and "MSG_C9" in mon.dbc_label.text()) or "1 messages" in mon.dbc_label.text()
+    mon.close()

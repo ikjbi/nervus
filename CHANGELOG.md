@@ -60,6 +60,9 @@ All notable changes to this project are documented here. The format follows
   with semicolons for European spreadsheets) in one place.
 - The welcome window's **Your car and ECU**: record a drive, open a drive log, look at a CAN bus, connect to an
   ECU.
+- CAN Monitor **Reverse** tab: capture, bit activity, find the bits an action changes (press the brake), fit fields
+  to a known value (engine speed from OBD-II) with their scale, and save what was found as a DBC file
+  (`nervus.can_reverse`).
 
 ### Changed
 - The map finds the position by itself; *Position ▸ Change…* offers only signals that can be latitudes and

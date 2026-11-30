@@ -243,7 +243,7 @@ What exists:
   - guessing scale and byte order;
   - making a DBC file from what was found.
 
-  (SavvyCAN, cabana.) This is what hobby users do most. (P2)
+  (SavvyCAN, cabana.) This is what hobby users do most. (P2) *Done:* the CAN Monitor's Reverse tab.
 - **A DBC editor:** messages, signals, value tables and nodes, saved as DBC (CANdb++, Kvaser Database Editor,
   SavvyCAN). Also import of ARXML, KCD and PCAN `.sym` files. (P2)
 - **Protocols decoded in the trace:**

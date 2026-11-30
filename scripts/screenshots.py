@@ -453,6 +453,25 @@ def can_monitor_shots(win) -> None:  # type: ignore[no-untyped-def]
     thread.join()
     mon.disconnect_bus()
     car.shutdown()
+    # the Reverse tab on a made-up car: the brake switch found, engine speed fitted to the OBD answers
+    from nervus.can_reverse import example_capture
+
+    rev = mon.reverse
+    rev.frames, rev.capturing = example_capture(), False
+    rev._refresh()
+    rev.ident.setCurrentText("3E9")
+    rev.quiet_from.setValue(0)
+    rev.quiet_to.setValue(5)
+    rev.action_from.setValue(5.5)
+    rev.action_to.setValue(9)
+    rev.find_bits()
+    rev.fit_id.setText("0C9")
+    rev.fit()
+    mon.tabs.setCurrentWidget(rev)
+    mon.resize(1400, 640)
+    QApplication.processEvents()
+    grab(mon, "can-reverse.png")
+    shutil.copy(OUT / "can-reverse.png", ROOT / "src" / "nervus" / "gui" / "resources" / "figures" / "can-reverse.png")
     mon.close()
 
 

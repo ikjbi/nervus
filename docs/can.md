@@ -182,6 +182,27 @@ bench or with the vehicle standing still, never while driving.
 In Python, `nervus.can_monitor.BusMonitor` keeps the same statistics from frames you give it (for example from
 `can.Bus.recv()` or a log), and `replay(bus, "drive.blf", stop_event)` sends a log.
 
+### Reverse engineering: a car without a DBC file
+
+A car maker's own CAN messages are rarely documented. The **Reverse** tab finds them, only by listening:
+
+1. **● Capture** (or **Open a log…**): keep every frame for the tools below.
+2. **Bit activity**: for an identifier, how often each bit changed. Empty bits are constant, a few changes look
+   like a switch, many like a counter or a value.
+3. **Find an action**: press **Quiet: the next 5 s** and do nothing, then **Action: the next 5 s** and press the
+   brake (switch the lights on, turn the wheel). **Find** lists the bits that changed only during the action;
+   switch-like ones (whose neighbours were quiet too) first. Double-click one to see its identifier in the monitor.
+4. **Fit to a value**: give an identifier and a value known at the same time, such as engine speed from the OBD-II
+   answers in the capture (record with the OBD recorder while capturing) or a DBC signal. **Fit** tries every
+   8- and 16-bit field (both byte orders, signed or not) and shows the ones that follow it best, with the
+   factor and offset (R² 1: exactly).
+5. **Keep as a signal…** and **Save DBC…**: the signals found go into a DBC file, which the monitor loads at once;
+   the Data Inspector decodes logs with it too.
+
+![The Reverse tab: the brake switch found (byte 2, bit 4 of 3E9) and engine speed fitted to the OBD answers (0C9, bytes 1-2, 0.25 rpm per bit)](images/can-reverse.png)
+
+In Python: `nervus.can_reverse` (`bit_activity`, `find_action`, `fit_signal`, `obd_references`, `write_dbc`).
+
 ### Checking an interface
 
 `uv run python -m nervus.hwcheck can --interface pcan --channel PCAN_USBBUS1 --bitrate 500000` listens for
