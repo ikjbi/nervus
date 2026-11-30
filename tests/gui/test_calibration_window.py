@@ -101,3 +101,40 @@ def test_save_and_load_a_data_set(window, tmp_path, monkeypatch) -> None:  # typ
     finally:
         cal.disconnect_ecu()
     assert not cal.load_set_btn.isEnabled()
+
+
+def test_a_map_in_3d_and_a_data_set(window, qtbot, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtCore import QPointF
+
+    from nervus import load
+
+    window.diagram_model.set_diagram(load(Path(__file__).parents[2] / "examples" / "ignition_knock.nervus"))
+    cal = window.show_calibration()
+    cal.watched = ["ECU_B.tps_deg"]  # from another ECU: forgotten when connecting (it used to fail)
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    c = cal.a2l.characteristics["ECU_P.advance_map"]
+    assert c.type == "MAP" and c.unit == "°" and set(cal.a2l.axis_pts) == {"ECU_P.rpm_axis", "ECU_P.load_axis"}
+    cal.show_characteristic("ECU_P.advance_map")
+    assert (cal.editor.rowCount(), cal.editor.columnCount()) == (6, 4) and cal.editor_views.isTabVisible(1)
+    s = cal.surface
+    assert s.z.shape == (6, 4) and s.grid_x[-1] == 6000 and s.names[:2] == ("rpm_axis [rpm]", "load_axis [%]")
+    cal.editor.setCurrentCell(3, 1)
+    assert s.selected == (3, 1)
+    s.resize(500, 360)
+    s.grab()
+    i, j = 1, 2  # a click on a point selects its cell in the table
+    point = s._points[i * 4 + j]
+    assert s.click(QPointF(float(point[0]), float(point[1]))) == (i, j)
+    assert (cal.editor.currentRow(), cal.editor.currentColumn()) == (i, j)
+    s.turn(30, 10)
+    assert s.azimuth == -5 and s.elevation == 40
+    cal.write_value("ECU_P.advance_map", 3, 1, 30.0)
+    assert s.z[3, 1] == 30.0
+    assert cal.save_data_set(str(tmp_path / "ign.dcm")) == 8
+    text = (tmp_path / "ign.dcm").read_text(encoding="latin-1")  # DCM files are Latin-1
+    assert "KENNFELD ECU_P.advance_map 6 4" in text and "STUETZSTELLENVERTEILUNG ECU_P.rpm_axis 6" in text
+    cal.show_characteristic("ECU_P.knock_step")
+    assert not cal.editor_views.isTabVisible(1)
+    cal.disconnect_ecu()

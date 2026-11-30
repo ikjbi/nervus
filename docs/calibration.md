@@ -55,8 +55,18 @@ Click a characteristic to read it from the ECU:
 
 - a **value**: one cell;
 - a **curve**: its values over the axis points, with a plot;
-- a **map**: a table with the X axis down the side and the Y axis across the top, coloured by value, and a plot
-  with one line per column.
+- a **map**: a table with the X axis down the side and the Y axis across the top, coloured by value, a plot
+  with one line per column (**Curves**), and the map as a surface (**3-D**). Drag the surface to turn it
+  (double-click: back to the first view); the table's current cell is marked on it with its axis values, and
+  clicking a point of the surface selects that cell in the table.
+
+![The ignition advance map of examples/ignition_knock.nervus in 3-D, one value just changed](images/calibration-map.png)
+
+The A2L file Nervus generates for a model describes each Lookup Table block as a calibration tool expects:
+its table as a **CURVE** (1-D) or **MAP** (2-D) and its breakpoints as **AXIS_PTS** objects, shared by every
+table that uses the same breakpoint variable (`rpm_axis` below the advance, knock-limit and MBT maps). So
+INCA, CANape and the Calibration window show them as curves and maps with their axes, and a DCM data set has
+them as KENNLINIE / KENNFELD with their STUETZSTELLENVERTEILUNG.
 
 Edit a cell and press Enter: Nervus checks the value against the limits in the A2L file, converts it to the
 ECU's raw value (with the conversion method of the A2L file), writes only the bytes that change, and reads the

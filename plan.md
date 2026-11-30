@@ -397,8 +397,9 @@ and a command-line XCP tool, A2L export, MDF4 files, CAN with DBC files and OBD-
 - [x] Dashboards (gauges, bars, numbers, lamps, state texts with warning and alarm limits, `.nervdash`) and
       recording triggers (start/stop conditions, seconds before and after) in the OBD recorder and the
       Calibration window
+- [x] Generated A2L files describe Lookup Table blocks as CURVE/MAP over shared AXIS_PTS
 - [ ] CCP for older ECUs; several DAQ event rates
-- [x] Calibration editors: values, curves and maps as tables (3-D surfaces still open), with working and reference pages
+- [x] Calibration editors: values, curves and maps as tables and turnable 3-D surfaces, with working and reference pages
       (switch between them live)
 - [x] Data sets: read and write HEX/S19 files and DCM calibration files; compare and merge two data sets; save
       and load them in the Calibration window (`nervus.datasets`)

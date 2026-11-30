@@ -42,6 +42,16 @@ def _ident(name: str) -> str:
     return re.sub(r"[^0-9A-Za-z_.]", "_", name)
 
 
+_SYMBOLS = {"%": "percent", "°": "deg", "‰": "permille", "µ": "u", "Ω": "ohm", "²": "2", "³": "3", "/": "_per_"}
+
+
+def _unit_method(unit: str) -> str:
+    """The name of a unit's COMPU_METHOD: ``CM_km_per_h``, ``CM_deg``, ``CM_percent``, so that units made of signs
+    (% and °) do not share one name."""
+    text = "".join(_SYMBOLS.get(c, c) for c in unit)
+    return f"CM_{_ident(text).strip('_') or 'unit'}"
+
+
 def generate_a2l(gen: CGenerator) -> str:
     """The A2L text for a generated model (called by the code generator)."""
     pfx = gen.prefix
@@ -152,9 +162,17 @@ def fill_addresses(a2l: str, symbols: dict[str, int]) -> str:
 
 
 def _characteristics(struct: str, fields: list[Any], ws: Any, units: set[str], layouts: set[str]) -> list[str]:
-    """The CHARACTERISTICs of one parameter struct (``<model>_P``, or an instance of a reusable function)."""
+    """The CHARACTERISTICs of one parameter struct (``<model>_P``, or an instance of a reusable function). A lookup
+    block's breakpoints become AXIS_PTS objects and its table a CURVE or MAP over them (COM_AXIS), so calibration
+    tools show and edit it as a curve or a map."""
     lines: list[str] = []
+    offsets: dict[str, int] = {}
     offset = 0
+    for f in fields:
+        offsets[f.name] = offset
+        offset += f.size * f.nbytes
+    by_name = {f.name: f for f in fields}
+    info: dict[str, tuple[str, str, str, str, str]] = {}  # name -> (asam, method, lo, hi, description)
     for f in fields:  # constants in ROM are not calibratable, so they are not in the A2L file
         var = ws.variable(f.name) if f.name in ws else None
         unit = var.unit if var is not None else ""
@@ -180,21 +198,60 @@ def _characteristics(struct: str, fields: list[Any], ws: Any, units: set[str], l
             ]
             lo, hi = _limit(max(d.min, float(lo)), d.min), _limit(min(d.max, float(hi)), d.max)
         elif unit:
-            method = f"CM_{_ident(unit) or 'unit'}"
+            method = _unit_method(unit)
             if method not in units:
                 units.add(method)
                 lines += [
                     f'    /begin COMPU_METHOD {method} "unit {unit}" IDENTICAL "%12.6" "{unit}"',
                     "    /end COMPU_METHOD",
                 ]
+        info[f.name] = (asam, method, lo, hi, desc)
+
+    def layout(kind: str, asam: str) -> str:
+        """A record layout for axis points (AXIS) or map values stored row by row (MAP), made when first used."""
+        name = f"RL_{kind}_{asam}"
+        if name not in layouts:
+            layouts.add(name)
+            item = (f"AXIS_PTS_X 1 {asam} INDEX_INCR DIRECT" if kind == "AXIS"
+                    else f"FNC_VALUES 1 {asam} COLUMN_DIR DIRECT")  # fmt: skip
+            lines.extend([f"    /begin RECORD_LAYOUT {name} {item}", "    /end RECORD_LAYOUT"])
+        return name
+
+    for f in fields:
+        asam, method, lo, hi, desc = info[f.name]
+        address = f"0x0 /* @{struct}+{offsets[f.name]} */"
+        link = f'      SYMBOL_LINK "{struct}.{f.name}" 0'
+        if f.is_axis:  # the breakpoints of a lookup table
+            lines += [
+                f'    /begin AXIS_PTS {struct}.{f.name} "{desc}"',
+                f"      {address} NO_INPUT_QUANTITY {layout('AXIS', asam)} 0 {method} {f.size} {lo} {hi}",
+                link,
+                "    /end AXIS_PTS",
+            ]
+            continue
+        axes = [by_name[a] for a in f.axes if a in by_name]
+        if axes and len(axes) == len(f.axes) and math.prod(a.size for a in axes) == f.size:
+            kind = "CURVE" if len(axes) == 1 else "MAP"
+            deposit = f"RL_{asam if asam != 'FLOAT64_IEEE' else 'FLOAT64'}" if kind == "CURVE" else layout("MAP", asam)
+            lines += [
+                f'    /begin CHARACTERISTIC {struct}.{f.name} "{desc}"',
+                f"      {kind} {address} {deposit} 0 {method} {lo} {hi}",
+            ]
+            for a in axes:
+                _asam, a_method, a_lo, a_hi, _d = info[a.name]
+                lines += [
+                    f"      /begin AXIS_DESCR COM_AXIS NO_INPUT_QUANTITY {a_method} {a.size} {a_lo} {a_hi}",
+                    f"        AXIS_PTS_REF {struct}.{a.name}",
+                    "      /end AXIS_DESCR",
+                ]
+            lines += [link, "    /end CHARACTERISTIC"]
+            continue
         kind = "VALUE" if f.size == 1 else "VAL_BLK"
         lines += [
             f'    /begin CHARACTERISTIC {struct}.{f.name} "{desc}"',
-            f"      {kind} 0x0 /* @{struct}+{offset} */ RL_{asam if asam != 'FLOAT64_IEEE' else 'FLOAT64'} 0 {method} {lo} {hi}",
+            f"      {kind} {address} RL_{asam if asam != 'FLOAT64_IEEE' else 'FLOAT64'} 0 {method} {lo} {hi}",
         ]
         if f.size > 1:
             lines.append(f"      NUMBER {f.size}")
-        lines.append(f'      SYMBOL_LINK "{struct}.{f.name}" 0')
-        lines.append("    /end CHARACTERISTIC")
-        offset += f.size * f.nbytes
+        lines += [link, "    /end CHARACTERISTIC"]
     return lines

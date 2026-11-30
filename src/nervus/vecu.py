@@ -96,6 +96,7 @@ class VirtualEcu:
         base = ctypes.addressof(ctypes.c_char.in_dll(self.lib, anchor)) - symbols[anchor]
         readable = [(m.address, m.size()) for m in self.a2l.measurements.values()]
         cal = [(c.address, c.size(self.a2l)) for c in self.a2l.characteristics.values()]
+        cal += [(a.address, a.size(self.a2l)) for a in self.a2l.axis_pts.values()]  # the breakpoints of maps
         self.memory = ProcessMemory(base, readable + cal, cal)
         self.server = XcpServer(self.memory, seed_key=seed_key, cal_regions=_merge(cal))
         self.period = self.code.base_period

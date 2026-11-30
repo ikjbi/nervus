@@ -274,11 +274,49 @@ def test_a2l_file(tmp_path) -> None:  # type: ignore[no-untyped-def]
     a2l = code.files["dut.a2l"]
     assert a2l.count("/begin") == a2l.count("/end")
     assert '/begin CHARACTERISTIC dut_P.Kp "Proportional gain"' in a2l
-    assert "RL_FLOAT64 0 CM___deg 0.0 10.0" in a2l
+    assert "RL_FLOAT64 0 CM_percent_per_deg 0.0 10.0" in a2l
     assert "MEASUREMENT dut_B.dut" in a2l
     lib = build_shared_library(code, tmp_path)
     filled = fill_addresses(a2l, symbol_addresses(lib))
     assert "@dut_P" not in filled and "@dut_B" not in filled
+
+
+def test_a2l_describes_lookup_tables_as_curves_and_maps(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.a2l import parse_a2l
+    from nervus.codegen.a2l import fill_addresses, symbol_addresses
+    from nervus.codegen.sil import build_shared_library
+    from nervus.core import Variable
+
+    d = harness(Lookup2D(row_breakpoints="rpm_bp", column_breakpoints="load_bp", table="spark"), 2)
+    d.workspace.add(Variable("rpm_bp", [1000.0, 3000.0, 6000.0], "Engine speed", "rpm"))
+    d.workspace.add(Variable("load_bp", [20.0, 60.0], "Load", "%"))
+    d.workspace.add(Variable("spark", [[10.0, 5.0], [30.0, 20.0], [40.0, 28.0]], "Spark advance", "°"))
+    curve = d.add(Lookup1D(breakpoints=[0, 50, 100], table=[1, 2, 4]), name="curve")
+    d.connect(d.block("zoh0"), curve)
+    d.connect(curve, d.add(Outport(port=2), name="yc"))
+    code = generate_c(d)
+    a2l = code.files["dut.a2l"]
+    assert a2l.count("/begin") == a2l.count("/end")
+    parsed = parse_a2l(a2l)
+    assert {n: c.type for n, c in parsed.characteristics.items() if c.type in ("MAP", "CURVE")} == {
+        "dut_P.spark": "MAP", "dut_P.curve_table": "CURVE"}  # fmt: skip
+    assert set(parsed.axis_pts) == {"dut_P.rpm_bp", "dut_P.load_bp", "dut_P.curve_breakpoints"}
+    spark = parsed.characteristics["dut_P.spark"]
+    assert [a.reference for a in spark.axes] == ["dut_P.rpm_bp", "dut_P.load_bp"] and spark.unit == "°"
+    assert parsed.unit(spark.axes[0].conversion) == "rpm" and parsed.unit(spark.axes[1].conversion) == "%"
+    lib = build_shared_library(code, tmp_path)  # the values decode in the order the C code stores them
+    import ctypes
+
+    filled = parse_a2l(fill_addresses(a2l, symbol_addresses(lib)))
+    so = ctypes.CDLL(str(lib))
+    syms = symbol_addresses(lib)
+    base = ctypes.addressof(ctypes.c_char.in_dll(so, "dut_P")) - syms["dut_P"]
+    spark = filled.characteristics["dut_P.spark"]
+    raw = ctypes.string_at(base + spark.address, spark.size(filled))
+    axes = {n: a.decode(ctypes.string_at(base + a.address, a.size(filled)), filled) for n, a in filled.axis_pts.items()}
+    decoded = spark.decode(raw, filled, axes)
+    assert decoded["values"] == [[10.0, 5.0], [30.0, 20.0], [40.0, 28.0]]
+    assert decoded["axes"] == [[1000.0, 3000.0, 6000.0], [20.0, 60.0]]
 
 
 def test_outport_added_first_is_ordered_after_its_driver(tmp_path) -> None:  # type: ignore[no-untyped-def]

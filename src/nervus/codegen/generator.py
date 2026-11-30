@@ -82,6 +82,10 @@ class _Field:
     """Storage type of a parameter (scaled to physical values where it is read)."""
     const: bool = False
     """A constant in ROM (not calibratable)."""
+    axes: tuple[str, ...] = ()
+    """For the table of a lookup block: the fields of its breakpoints (one: a curve, two: a map)."""
+    is_axis: bool = False
+    """The breakpoints of a lookup block (an AXIS_PTS object in the A2L file)."""
 
     @property
     def nbytes(self) -> int:
@@ -470,7 +474,25 @@ class CGenerator:
         vals = [float(v) for v in values]
         if existing is not None and existing.init != vals:
             raise CodegenError(f"parameter {fname} has conflicting values ({existing.init} vs {vals})")
-        self.params[fname] = _Field(fname, len(vals), vals, comment, dtype, const)
+        field = _Field(fname, len(vals), vals, comment, dtype, const)
+        if existing is not None:  # the same shared variable again: keep what is known of it
+            field.axes, field.is_axis = existing.axes, existing.is_axis
+        self.params[fname] = field
+
+    def mark_lookup(self, table: str, *breakpoints: str) -> None:
+        """Mark a lookup block's table and breakpoints (C expressions from :meth:`Emitter.param`), so the A2L file
+        describes the table as a CURVE or MAP over its axes. A field used both ways stays a plain array."""
+        name = table.rsplit(".", 1)[-1]
+        axes = tuple(b.rsplit(".", 1)[-1] for b in breakpoints)
+        field = self.params.get(name)
+        if field is None or field.is_axis or any(a not in self.params or self.params[a].axes for a in axes):
+            return
+        if field.axes and field.axes != axes:  # the same table over other axes elsewhere: keep it a plain array
+            field.axes = ()
+            return
+        field.axes = axes
+        for a in axes:
+            self.params[a].is_axis = True
 
     def ref(self, kind: str) -> str:
         """The C expression of a data struct: U, Y, P, C, B or DW. ``<model>_DW`` normally; ``(*DW)`` in a reusable

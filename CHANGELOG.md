@@ -12,6 +12,16 @@ All notable changes to this project are documented here. The format follows
 - **Recording triggers**: start and stop conditions (`throttle > 90`, `speed >= 100`), the seconds kept from
   before the start and recorded after the stop; `record(..., trigger=)` in Python (`nervus.triggers`).
 - `and`, `or` and `not` in computed signals and trigger conditions.
+- **3-D map view** in the Calibration window: a map as a turnable surface coloured by value, with the table's
+  current cell marked (click a point to select its cell); painted without OpenGL.
+- Generated A2L files describe Lookup Table blocks as **CURVE** and **MAP** characteristics over **AXIS_PTS**
+  (shared by tables with the same breakpoints), so calibration tools and DCM data sets show them as curves and
+  maps; the virtual ECU serves the axis points.
+
+### Fixed
+- Units made only of signs (`%`, `°`) shared one COMPU_METHOD name in generated A2L files, so one of them got the
+  other's unit; they are now `CM_percent`, `CM_deg`, `CM_km_per_h`, ...
+- The Calibration window failed when connecting to another ECU while measurements of the previous one were ticked.
 - OBD recordings carry the clock time they started (`start_of_day`), and a Calibration window recording starts at
   t = 0 with its clock time.
 

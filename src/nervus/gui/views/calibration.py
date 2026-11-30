@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 from nervus.a2l import A2lError, A2lFile, Characteristic, Measurement, load_a2l
 from nervus.gui.theme import Theme, ThemeManager, current_theme
 from nervus.gui.views.dashboard import DashboardWidget
+from nervus.gui.views.surface import SurfaceView
 from nervus.sim.result import SimResult
 from nervus.triggers import Trigger, TriggerGate
 
@@ -185,6 +186,7 @@ class CalibrationWindow(QWidget):
         # calibration --------------------------------------------------------------------------------------
         self.editor_title = QLabel("<b>Calibration</b>: select a characteristic")
         self.editor = QTableWidget(0, 0)
+        self.editor.horizontalHeader().setDefaultSectionSize(64)  # a map's columns side by side
         self.editor.itemChanged.connect(self._edited)
         self.editor_plot = pg.PlotWidget()
         self.editor_plot.showGrid(x=True, y=True, alpha=0.6)
@@ -196,9 +198,16 @@ class CalibrationWindow(QWidget):
         ev = QVBoxLayout(ed)
         ev.setContentsMargins(0, 0, 0, 0)
         ev.addWidget(self.editor_title)
+        self.surface = SurfaceView()
+        self.surface.cell_clicked.connect(lambda i, j: self.editor.setCurrentCell(i, j))
+        self.editor.currentCellChanged.connect(self._cell_selected)
+        self.editor_views = QTabWidget()
+        self.editor_views.addTab(self.editor_plot, "Curves")
+        self.editor_views.addTab(self.surface, "3-D")
         eh = QSplitter()
         eh.addWidget(self.editor)
-        eh.addWidget(self.editor_plot)
+        eh.addWidget(self.editor_views)
+        self._editor_split = eh
         eh.setSizes([500, 300])
         ev.addWidget(eh, 1)
         ev.addWidget(self.limits)
@@ -491,6 +500,8 @@ class CalibrationWindow(QWidget):
 
     def _restart_measurement(self) -> None:
         a2l = self.a2l
+        if a2l is not None:  # another ECU (or A2L file) than before: forget what it does not have
+            self.watched = [n for n in self.watched if n in a2l.measurements]
         self.dashboard.set_signals([(n, a2l.measurements[n].unit if a2l and n in a2l.measurements else "")
                                     for n in self.watched])  # fmt: skip
         self.values.setRowCount(len(self.watched))
@@ -683,7 +694,13 @@ class CalibrationWindow(QWidget):
     def _plot_characteristic(self, values: list[Any], axes: list[list[float]], c: Characteristic) -> None:
         t = current_theme()
         self.editor_plot.clear()
-        self.editor_plot.setVisible(c.type in ("MAP", "CURVE") or len(values) > 1)
+        self.editor_views.setVisible(c.type in ("MAP", "CURVE") or len(values) > 1)
+        is_map = c.type == "MAP"
+        self.editor_views.setTabVisible(1, is_map)
+        if is_map:
+            names = tuple(self._axis_name(ax, n) for ax, n in zip(c.axes, ("x", "y"), strict=False))
+            self.surface.set_map(values, axes[0], axes[1], (*names, c.unit or c.name))  # type: ignore[arg-type]
+            self._editor_split.setSizes([450, 450])
         if c.type == "MAP":
             for j in range(len(values[0]) if values else 0):  # one curve per column (y axis point)
                 self.editor_plot.plot(axes[0], [row[j] for row in values],
@@ -691,6 +708,23 @@ class CalibrationWindow(QWidget):
         elif len(values) > 1:
             x = axes[0] if axes else list(range(len(values)))
             self.editor_plot.plot(x, values, pen=pg.mkPen(t.series[0], width=2), symbol="o", symbolSize=6)
+
+    def _axis_name(self, ax: Any, fallback: str) -> str:
+        """An axis of a curve or map: its input quantity, or its axis points' name (``rpm_axis``), with the unit."""
+        assert self.a2l is not None
+        name, unit = fallback, self.a2l.unit(ax.conversion)
+        if ax.input_quantity not in ("", "NO_INPUT_QUANTITY"):
+            name = ax.input_quantity
+        elif ax.reference:
+            name = ax.reference.rsplit(".", 1)[-1]
+            if ax.reference in self.a2l.axis_pts:
+                unit = unit or self.a2l.unit(self.a2l.axis_pts[ax.reference].conversion)
+        return f"{name} [{unit}]" if unit else name
+
+    def _cell_selected(self, row: int, column: int, *_previous: int) -> None:
+        """The table's current cell is marked on the 3-D map."""
+        if self.current is not None and self.current.type == "MAP" and row >= 0 and column >= 0:
+            self.surface.select(row, column)
 
     def _edited(self, item: QTableWidgetItem) -> None:
         if self._loading or self.current is None or self.master is None or self.a2l is None:

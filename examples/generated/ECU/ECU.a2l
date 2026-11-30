@@ -9,16 +9,16 @@ ASAP2_VERSION 1 71
     /end COMPU_METHOD
     /begin RECORD_LAYOUT RL_FLOAT64 FNC_VALUES 1 FLOAT64_IEEE ROW_DIR DIRECT
     /end RECORD_LAYOUT
-    /begin COMPU_METHOD CM____ "unit %/°" IDENTICAL "%12.6" "%/°"
+    /begin COMPU_METHOD CM_percent_per_deg "unit %/°" IDENTICAL "%12.6" "%/°"
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_percent_per__deg_s "unit %/(°·s)" IDENTICAL "%12.6" "%/(°·s)"
     /end COMPU_METHOD
     /begin CHARACTERISTIC ECU_P.Kp "Proportional gain"
-      VALUE 0x0 /* @ECU_P+0 */ RL_FLOAT64 0 CM____ 0.0 1e+12
+      VALUE 0x0 /* @ECU_P+0 */ RL_FLOAT64 0 CM_percent_per_deg 0.0 1e+12
       SYMBOL_LINK "ECU_P.Kp" 0
     /end CHARACTERISTIC
-    /begin COMPU_METHOD CM______s_ "unit %/(°·s)" IDENTICAL "%12.6" "%/(°·s)"
-    /end COMPU_METHOD
     /begin CHARACTERISTIC ECU_P.Ki "Integral gain"
-      VALUE 0x0 /* @ECU_P+8 */ RL_FLOAT64 0 CM______s_ 0.0 1e+12
+      VALUE 0x0 /* @ECU_P+8 */ RL_FLOAT64 0 CM_percent_per__deg_s 0.0 1e+12
       SYMBOL_LINK "ECU_P.Ki" 0
     /end CHARACTERISTIC
     /begin CHARACTERISTIC ECU_P.throttle_pi_D "throttle_pi: D"
