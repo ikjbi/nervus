@@ -6467,13 +6467,13 @@ images; and a simulated ECU.</p>
 <p><strong>Should change</strong></p>
 <ul>
 <li><strong>Back to a known software</strong> when a flash fails (planned): keep the old image, check it, and offer to flash it
-  back. (P1)</li>
+  back. (P1) <em>Done.</em></li>
 <li><strong>A confirmation before flashing</strong> that shows the software in the ECU, the new one and their versions, and a
-  log of every flash. (P1)</li>
+  log of every flash. (P1) <em>Done.</em></li>
 </ul>
 <p><strong>Missing</strong></p>
 <ul>
-<li><strong>KWP2000 and freeze frames (snapshot records)</strong> (planned). (P1)</li>
+<li><strong>KWP2000 and freeze frames (snapshot records)</strong> (planned). (P1) <em>Done (KWP2000 on CAN; the K-line through an adapter is open).</em></li>
 <li><strong>ODX and PDX descriptions:</strong> the services, data identifiers and trouble codes of an ECU, read from its ODX
   file, so values and codes are shown by name (ODIS, Monaco, CANape, DTS). (P2)</li>
 <li><strong>DoIP:</strong> UDS over Ethernet, as newer cars need (ODIS, ISTA, CANape). (P2)</li>
@@ -6521,10 +6521,10 @@ images; and a simulated ECU.</p>
   merge, saved from and loaded into the ECU (<a href="../calibration/#data-sets">Data sets</a>); <em>open:</em> the history.</li>
 <li><strong>Flashing</strong> over UDS (ISO 14229) through the ECU's bootloader: program, verify, checksums, and back to a known
   software if something goes wrong. <em>Done:</em> <a href="../uds/#flashing">flashing</a> HEX and S-record images from Python, the command line
-  and the Diagnostics window; <em>open:</em> going back to a known software.</li>
+  and the Diagnostics window, with a backup flashed back if programming fails and a log of every flash.</li>
 <li><strong>Diagnostics</strong> over UDS and KWP2000: read and clear trouble codes with their freeze frames, read data by identifier,
   run routines. <em>Done:</em> <a href="../uds/">UDS on CAN</a> from Python, the command line and the Diagnostics window,
-  with a simulated ECU; <em>open:</em> KWP2000, freeze frames.</li>
+  with a simulated ECU; KWP2000 and snapshot records (freeze frames).</li>
 </ul>
 <h2 id="09-release-candidate">0.9: release candidate<a class="headerlink" href="#09-release-candidate" title="Permanent link">&para;</a></h2>
 <ul>
