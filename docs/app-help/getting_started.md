@@ -5,6 +5,9 @@ PID controller), and the lines between them carry signals.
 
 New here? **Help ▸ Editor Tour** shows the parts of the editor in a minute, and **Help ▸ Welcome** offers the
 first tutorial (a cruise control, built step by step) and the beginner examples, each with its tutorial.
+Came for your car or an ECU? The welcome window's **Your car and ECU** goes straight to recording a drive
+([OBD-II](obd.md)), opening a drive log, the CAN Monitor and the [Calibration window](calibration.md).
+**View ▸ Preferences…** (⌘, / Ctrl+,) sets the theme, the units, the time axis and the CSV number format.
 
 ## Build your first model in 5 steps
 

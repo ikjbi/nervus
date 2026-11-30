@@ -616,7 +616,8 @@ def _run_variable(
                 return np.zeros(1)
 
         x_run = np.zeros(1) if stateless else x
-        ts, ys, fired = integrate_variable(f, t, t_next, x_run, opts.method, opts.rtol, opts.atol, max_step, events)
+        ts, ys, fired = integrate_variable(f, t, t_next, x_run, opts.method, opts.rtol, opts.atol, max_step, events,
+                                           should_stop)  # fmt: skip
         if stateless:
             ys = ys[:0]
         for j in range(1, len(ts) - 1):
@@ -627,6 +628,8 @@ def _run_variable(
         if fired is not None and zc is not None:
             t = float(ts[-1])
             zc.fired(fired, t, x)
+        elif should_stop is not None and float(ts[-1]) < t_next and should_stop():
+            t = float(ts[-1])  # stopped inside the segment: the run ends at the last step taken
         else:
             t = t_next
 

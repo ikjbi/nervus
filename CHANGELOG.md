@@ -70,6 +70,8 @@ All notable changes to this project are documented here. The format follows
   CAN and ECU tools, by category and priority.
 
 ### Fixed
+- *Stop* during a long variable-step simulation without breakpoints is seen after every solver step (it used to
+  wait for the whole time span).
 - A rare crash (or hang) when Python freed Qt objects while a simulation or test ran in a background thread:
   garbage is now collected in the GUI thread only.
 - XCP: DAQ packets that arrive for the lists before they were set up again are skipped (the measurement no

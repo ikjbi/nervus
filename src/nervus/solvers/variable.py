@@ -55,8 +55,11 @@ def integrate_variable(
     atol: float,
     max_step: float,
     events: list[Callable[[float, Array], float]] | None = None,
+    should_stop: Callable[[], bool] | None = None,
 ) -> tuple[Array, Array, int | None]:
     """Integrate from ``t0`` towards ``t1``, stopping early at the first event (zero crossing).
+
+    *should_stop* is asked after every step: when it says yes, the integration ends there.
 
     Returns the accepted time points, the states (shape ``(n_states, n_points)``) including both end points,
     and the index of the event that stopped the integration (``None`` if it reached ``t1``).
@@ -89,4 +92,6 @@ def integrate_variable(
             g = g_new
         ts.append(t_new)
         ys.append(np.array(y_new, dtype=np.float64))
+        if should_stop is not None and should_stop():  # Stop: end here (the caller sees it too and ends the run)
+            break
     return np.asarray(ts), np.stack(ys, axis=1), None

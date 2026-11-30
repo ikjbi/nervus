@@ -99,3 +99,16 @@ def test_scope_windows_are_deleted_with_their_model(window, qtbot) -> None:  # t
     window.files.new()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     assert window.findChildren(ScopeWindow) == []
+
+
+def test_stop_ends_a_long_variable_step_segment_promptly(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    """Stop was only seen between segments: a model without breakpoints solved its whole time span first."""
+    window.files.open(EXAMPLES / "mass_spring_damper_pid.nervus")
+    window.diagram_model.root.settings.t_final = 1e6
+    window.diagram_model.root.settings.max_step = 1e-3
+    with qtbot.waitSignal(window.sim_model.stateChanged, timeout=10000):
+        assert window.simulation.run()
+    start = time.perf_counter()
+    window.simulation.stop()
+    qtbot.waitUntil(lambda: not window.simulation.is_running, timeout=5000)
+    assert time.perf_counter() - start < 3.0
