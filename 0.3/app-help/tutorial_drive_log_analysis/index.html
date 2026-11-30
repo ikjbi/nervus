@@ -2520,10 +2520,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-the-gears-as-an-x-y-plot" class="md-nav__link">
+  <a href="#6-the-gears-and-consumption-against-speed" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. The gears, as an x-y plot
+        6. The gears, and consumption against speed
       
     </span>
   </a>
@@ -2531,10 +2531,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-save-it-as-a-project" class="md-nav__link">
+  <a href="#7-the-trip-on-a-map" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Save it as a project
+        7. The trip on a map
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-select-a-stretch-and-save-it-all-as-a-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Select a stretch and save it all as a project
       
     </span>
   </a>
@@ -5840,10 +5851,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-the-gears-as-an-x-y-plot" class="md-nav__link">
+  <a href="#6-the-gears-and-consumption-against-speed" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. The gears, as an x-y plot
+        6. The gears, and consumption against speed
       
     </span>
   </a>
@@ -5851,10 +5862,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-save-it-as-a-project" class="md-nav__link">
+  <a href="#7-the-trip-on-a-map" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Save it as a project
+        7. The trip on a map
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-select-a-stretch-and-save-it-all-as-a-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Select a stretch and save it all as a project
       
     </span>
   </a>
@@ -5984,12 +6006,21 @@ cursors. Right-click the table ▸ <em>Copy</em> to paste it into a spreadsheet.
 <p><img alt="" src="../../images/drive-log-stats.png" /></p>
 <p>Between 26 s and 70 s the car averaged 67 km/h; the strongest acceleration of the drive, 0.83 m/s², was before
 it, from standstill.</p>
-<h2 id="6-the-gears-as-an-x-y-plot">6. The gears, as an x-y plot<a class="headerlink" href="#6-the-gears-as-an-x-y-plot" title="Permanent link">&para;</a></h2>
-<p>Press <strong>+ Plot</strong>, tick <em>Engine RPM</em>, then right-click <em>Vehicle speed</em> ▸ <strong>Use as x axis of the active plot</strong>.
+<h2 id="6-the-gears-and-consumption-against-speed">6. The gears, and consumption against speed<a class="headerlink" href="#6-the-gears-and-consumption-against-speed" title="Permanent link">&para;</a></h2>
+<p>Press <strong>+ Plot</strong>, tick <em>Engine RPM</em>, then <strong>X–Y…</strong>: choose <em>Vehicle speed</em> as <em>Against (x)</em> and <em>A line</em>.
 Engine speed against vehicle speed is a set of straight lines through zero, one per gear; the jumps between them
 are the gear changes. With the cursor on, a dot shows where the car is at the cursor's time: drag the cursor
-through the drive and watch it move from gear to gear. (Latitude against Longitude draws the route the same way.)</p>
-<h2 id="7-save-it-as-a-project">7. Save it as a project<a class="headerlink" href="#7-save-it-as-a-project" title="Permanent link">&para;</a></h2>
+through the drive and watch it move from gear to gear.</p>
+<p>With a fuel consumption signal (your own log has one), the same dialog answers <em>at which speed does the car use
+least fuel?</em>: put the consumption in a plot, <strong>X–Y…</strong> against the speed, and draw it as <em>The mean in ranges</em>.</p>
+<h2 id="7-the-trip-on-a-map">7. The trip on a map<a class="headerlink" href="#7-the-trip-on-a-map" title="Permanent link">&para;</a></h2>
+<p>Press <strong>Map…</strong>: the route of the drive on a map, coloured by the speed. Choose <em>Colour by</em> the engine speed or
+the computed gear ratio to see where the car was in which gear. Click the route to move the cursor there; the
+trip summary next to the map has the distance and the average speed.</p>
+<p><img alt="" src="../../images/data-inspector-map.png" /></p>
+<h2 id="8-select-a-stretch-and-save-it-all-as-a-project">8. Select a stretch and save it all as a project<a class="headerlink" href="#8-select-a-stretch-and-save-it-all-as-a-project" title="Permanent link">&para;</a></h2>
+<p>Turn on <strong>Select</strong> and drag across the speed plot over the fast stretch: <strong>Statistics</strong> now shows the minimum,
+maximum and mean of every signal in it, and <em>Select ▾ ▸ Highlight the selection as a zone</em> marks it for good.</p>
 <p><strong>Save project…</strong> writes a <code>.nervplot</code> file: the log (by its path), the names, the computed signals, the plots,
 lines, zones and the zoomed range. <strong>Open project…</strong> shows it all again tomorrow, or on a colleague's computer,
 with the log untouched. The finished project of this tutorial is <code>examples/drive_analysis.nervplot</code>.</p>
