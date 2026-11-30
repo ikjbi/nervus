@@ -6156,6 +6156,8 @@ as long as one value; older cars (K-line) are asked one PID at a time. If the dr
 the battery voltage and the time since start only every tenth sweep, so engine speed, speed and throttle are read
 several times as often. When the recording ends, the status says how often each value was read. In the Data
 Inspector, <em>Samples</em> shows where each was really read.</p>
+<p><strong>By itself.</strong> <em>Record when connected</em> starts the recording as soon as the car answers (with the ticked PIDs and
+the trigger), and <em>Then open in the Data Inspector</em> adds it there when it stops; both are kept for the next time.</p>
 <p><strong>Nothing is lost.</strong> Every recording is also written, sample by sample, to a CSV file in
 <code>Documents/Nervus/recordings</code> (the status names it), so a crash or a flat battery in the adapter keeps the drive.
 If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
@@ -6184,8 +6186,10 @@ computed signals: <code>fuel_from_maf({MAF})</code> and <code>maf_from_map({MAP}
 a hybrid system …) and lists each one's codes. The car's <strong>on-board test results</strong> (mode 06, CAN cars) come
 last: every test the engine ran, its value and limits and whether it passed, failed ones first, with the
 <strong>misfire counts per cylinder</strong> (the last drive, and the average of the last ten).</p>
-<p><strong>Report (PDF)…</strong> saves it all, for example before buying a used car or going to the inspection. Nothing is
-cleared: clearing codes also resets the monitors, so a car looks ready only after it has been driven again.</p>
+<p><strong>Report (PDF)…</strong> saves it all, for example before buying a used car or going to the inspection. <strong>Clear
+codes…</strong> (mode 04) clears the stored and pending codes and the freeze frame, after a warning: it also resets the
+readiness monitors, so the car is <em>not ready</em> for an inspection until it has been driven enough again (often
+several days). Clear after a repair, not before an inspection.</p>
 <p><img alt="The codes and readiness of a simulated car with a misfire on cylinder 2" src="../images/obd-codes.png" /></p>
 <h2 id="manufacturer-pids">Manufacturer PIDs<a class="headerlink" href="#manufacturer-pids" title="Permanent link">&para;</a></h2>
 <p>The standard PIDs stop at what emissions law asks for. The gear, the oil temperature, the battery's state of

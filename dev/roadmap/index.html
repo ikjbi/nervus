@@ -6259,7 +6259,7 @@ have it. The priorities:</p>
   and the engine size when no fuel signal was logged, as Torque does. (P2) <em>Done: estimated from the air flow.</em></li>
 <li><strong>Signal names depend on the app and the language</strong> (<em>Fordonshastighet</em>, <em>Speed (OBD)</em>, <em>Vehicle speed</em>).
   Recognise the standard PIDs by name and unit, and offer one standard name. Projects and computed signals then
-  work on logs from any app. (P2)</li>
+  work on logs from any app. (P2) <em>Done: Standard names.</em></li>
 </ul>
 <p><strong>Missing</strong></p>
 <ul>
@@ -6300,8 +6300,8 @@ have it. The priorities:</p>
   or report (MDA batch, asammdf, CANape scripts). (P2)
 - <strong>More file formats:</strong>
   - in: MDF3, MATLAB <code>.mat</code>, Parquet, NI TDMS, Excel <code>.xlsx</code>, VBOX <code>.vbo</code>, GPX, RaceChrono and Torque trip
-    exports;
-  - out: MDF4 and <code>.mat</code> from the Data Inspector, and SVG or PDF of single plots.</p>
+    exports (<em>GPX: done</em>);
+  - out: MDF4 and <code>.mat</code> from the Data Inspector (<em>done</em>, with GPX), and SVG or PDF of single plots.</p>
 <p>(P2)
 - <strong>Very large files:</strong> MDF files of several GB opened lazily, a signal read only when it is plotted, with a
   progress bar while loading (asammdf, CANape). (P3)
@@ -6326,7 +6326,7 @@ have it. The priorities:</p>
   adaptive timing (<code>AT AT2</code>), and use STN commands on OBDLink adapters. Read fast values (engine speed, throttle)
   more often than slow ones (temperatures), and show the samples per second of each PID (Torque, OBDLink). (P1) <em>Done: slow values less often and the rates shown; STN commands open.</em></li>
 <li><strong>A clearer read-only stance.</strong> Every OBD app can clear trouble codes (mode 04). Decide whether Nervus should,
-  with a warning that it also resets the readiness monitors; today it refuses. (P2)</li>
+  with a warning that it also resets the readiness monitors; today it refuses. (P2) <em>Done: Clear codes… after a warning.</em></li>
 </ul>
 <p><strong>Missing</strong></p>
 <ul>
@@ -6348,7 +6348,7 @@ have it. The priorities:</p>
 <li><strong>A live map</strong> during the recording, and the dashboard <strong>full screen</strong> (a HUD mode), with sounds on alarms
   (Torque, RaceChrono). (P2)</li>
 <li><strong>Start by itself:</strong> recording when the adapter connects or the engine starts, a new file per trip, and the
-  last trip opened in the Data Inspector afterwards. (P2)</li>
+  last trip opened in the Data Inspector afterwards. (P2) <em>Done: when connected, and opened afterwards.</em></li>
 <li><strong>Service functions</strong> through UDS routines: oil service reset, battery registration, DPF regeneration and the
   electric parking brake's service mode (Carly, OBDeleven, FORScan, Autel). These need per-make descriptions and
   care. (P3)</li>
