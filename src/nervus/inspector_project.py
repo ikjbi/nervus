@@ -128,6 +128,9 @@ class Plot:
     color_by: str = ""
     """In an x-y plot of points: the signal whose value colours each point (a colour bar shows the scale)."""
     xy_bins: int = 20
+    right: list[str] = field(default_factory=list)
+    """Signals drawn against a second y axis on the right (another unit in the same plot: speed and engine
+    speed, say)."""
 
     @property
     def over_time(self) -> bool:
@@ -189,6 +192,7 @@ class InspectorProject:
     def _follow(self, old: str, new: str) -> None:
         for plot in self.plots:
             plot.signals = [new if s == old else s for s in plot.signals]
+            plot.right = [new if s == old else s for s in plot.right]
             if plot.x_signal == old:
                 plot.x_signal = new
         if old in self.styles and new not in self.styles:
@@ -219,6 +223,8 @@ class InspectorProject:
     def remove_signal(self, signal: str, prune: bool = True) -> None:
         """Hide *signal*; a plot left empty by it is removed (one plot always stays)."""
         for p in list(self.plots):
+            if signal in p.right:
+                p.right.remove(signal)
             if signal in p.signals:
                 p.signals.remove(signal)
                 if prune and not p.signals and len(self.plots) > 1:
@@ -237,6 +243,7 @@ class InspectorProject:
         notes go with it)."""
         first = self.plots[0] if self.plots else Plot()
         first.signals = self.shown_signals()
+        first.right = [s for p in self.plots for s in p.right if s in first.signals]
         first.lines = _unique([x for p in self.plots for x in p.lines])
         first.zones = _unique([x for p in self.plots for x in p.zones])
         first.notes = _unique([x for p in self.plots for x in p.notes])
@@ -329,6 +336,7 @@ class InspectorProject:
         for p in data.get("plots", []):
             plot = _make(Plot, p)
             plot.signals = list(p.get("signals", []))
+            plot.right = [x for x in p.get("right", []) if x in plot.signals]
             plot.lines = [_make(RefLine, x) for x in p.get("lines", [])]
             plot.zones = [_make(Zone, x) for x in p.get("zones", [])]
             plot.notes = [_make(Note, x) for x in p.get("notes", [])]
@@ -488,10 +496,50 @@ def _integral(t: np.ndarray, x: np.ndarray) -> np.ndarray:
 
 
 _CONSTANTS = {"pi": math.pi, "e": math.e, "nan": math.nan, "inf": math.inf}
+
+
+def estimate_gears(rpm: np.ndarray, speed: np.ndarray, max_gears: int = 8) -> np.ndarray:
+    """The gear at every sample, from engine speed and vehicle speed alone: in a gear their ratio is constant,
+    so the gears are the ratios the car drives at most (the peaks of the ratio's distribution, weighted by how
+    often each occurs). 1 is the highest ratio (the lowest gear); NaN where no gear is engaged clearly (standing
+    still, the clutch slipping, changing gear)."""
+    rpm, speed = np.asarray(rpm, dtype=float), np.asarray(speed, dtype=float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        ratio = np.where((speed > 5) & (rpm > 600), rpm / speed, np.nan)
+    ok = np.isfinite(ratio)
+    out = np.full(len(ratio), np.nan)
+    if ok.sum() < 10:
+        return out
+    logr = np.log(ratio[ok])
+    lo, hi = float(np.percentile(logr, 0.5)), float(np.percentile(logr, 99.5))
+    if hi - lo < 1e-6:
+        out[ok] = 1.0
+        return out
+    counts, edges = np.histogram(logr, bins=120, range=(lo, hi))
+    smooth = np.convolve(counts, np.array([1, 2, 3, 2, 1]) / 9, mode="same")
+    centres = (edges[:-1] + edges[1:]) / 2
+    padded = np.concatenate(([-1.0], smooth, [-1.0]))  # a peak may be in the first or the last bin
+    peaks = [k for k in range(len(smooth)) if padded[k + 1] >= padded[k] and padded[k + 1] > padded[k + 2]
+             and smooth[k] >= 0.04 * smooth.max()]  # fmt: skip
+    # keep peaks at least 8 % apart in ratio (gears are further apart than that), the higher first
+    kept: list[int] = []
+    for k in sorted(peaks, key=lambda k: -smooth[k]):
+        if all(abs(centres[k] - centres[j]) > 0.08 for j in kept):
+            kept.append(k)
+    levels = np.sort(centres[kept[:max_gears]])[::-1]  # the highest ratio first: gear 1
+    if not len(levels):
+        return out
+    nearest = np.argmin(np.abs(logr[:, None] - levels[None, :]), axis=1)
+    close = np.abs(logr - levels[nearest]) < 0.06  # within 6 %: in that gear (else changing gear or slipping)
+    gears = np.where(close, nearest + 1.0, np.nan)
+    out[np.flatnonzero(ok)] = gears
+    return out
+
+
 _UNARY: dict[str, Callable[..., Any]] = {
     "abs": np.abs, "sqrt": np.sqrt, "exp": np.exp, "log": np.log, "log10": np.log10, "sin": np.sin,
     "cos": np.cos, "tan": np.tan, "round": np.round, "floor": np.floor, "ceil": np.ceil, "sign": np.sign,
-    "min": np.minimum, "max": np.maximum, "clip": np.clip, "where": np.where,
+    "min": np.minimum, "max": np.maximum, "clip": np.clip, "where": np.where, "gear": estimate_gears,
 }  # fmt: skip
 _TIMED: dict[str, Callable[..., Any]] = {"smooth": _smooth, "lowpass": _lowpass, "ddt": _ddt,
                                          "derivative": _ddt, "integral": _integral}  # fmt: skip

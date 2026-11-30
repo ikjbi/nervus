@@ -274,7 +274,7 @@ class DerivedDialog(QDialog):
             + ", ".join(f"<code>{f}</code>" for f in FUNCTIONS)
             + ". Along the time: <code>smooth(x, 2)</code> "
             "(a 2 s moving average), <code>lowpass(x, 1)</code>, <code>ddt(x)</code> (per second), "
-            "<code>integral(x)</code>. Examples: acceleration <code>ddt({Speed}) / 3.6</code> (m/s²), distance "
+            "<code>integral(x)</code>; the gear: <code>gear({Engine RPM}, {Speed})</code>. Examples: acceleration <code>ddt({Speed}) / 3.6</code> (m/s²), distance "
             "<code>integral({Speed}) / 3600</code> (km), <code>where({Speed} > 0, {Fuel rate} / {Speed} * 100, 0)"
             "</code> (L/100 km)."
         )

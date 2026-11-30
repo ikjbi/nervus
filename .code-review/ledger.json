@@ -303,7 +303,7 @@
       "summary": "Save/Load data set accept CDF."
     },
     "src/nervus/gui/views/data_inspector.py": {
-      "commit": "85dca3b264a4ca0b3adca9fbdec94def4d7e1e88",
+      "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
       "dirty": true,
       "focus": [
         "bugs"
@@ -327,6 +327,10 @@
         },
         {
           "name": "DataInspector._ribbon",
+          "note": ""
+        },
+        {
+          "name": "DataInspector._right_view",
           "note": ""
         },
         {
@@ -398,11 +402,19 @@
           "note": ""
         },
         {
+          "name": "DataInspector.save_report",
+          "note": ""
+        },
+        {
           "name": "DataInspector.set_cursor",
           "note": ""
         },
         {
           "name": "DataInspector.set_histogram",
+          "note": ""
+        },
+        {
+          "name": "DataInspector.set_right_axis",
           "note": ""
         },
         {
@@ -414,12 +426,20 @@
           "note": ""
         },
         {
+          "name": "DataInspector.start_of_day",
+          "note": ""
+        },
+        {
           "name": "DataInspector.zooms",
           "note": ""
         },
         {
           "name": "PlotSettingsDialog.accept",
           "note": "stale index"
+        },
+        {
+          "name": "_ClockAxis",
+          "note": ""
         },
         {
           "name": "_FlowLayout",
@@ -440,13 +460,17 @@
         {
           "name": "_literal",
           "note": ""
+        },
+        {
+          "name": "clock",
+          "note": ""
         }
       ],
-      "hash": "fefb232d4bbaac426415e227f858538ce88eca85",
+      "hash": "d8c1750efc278617a00475ef1b70661f6e2d8fdf",
       "mode": "diff",
-      "review_count": 5,
-      "reviewed_at": "2026-11-30T09:07:52+00:00",
-      "summary": "Actions + ribbon (flow layout), wheel gated at the view, selection, x-y drawing, map hook, time values on all plots."
+      "review_count": 6,
+      "reviewed_at": "2026-11-30T11:15:19+00:00",
+      "summary": "Clock axis, second y axis with margin alignment, report action."
     },
     "src/nervus/gui/views/inspector_dialogs.py": {
       "commit": "85dca3b264a4ca0b3adca9fbdec94def4d7e1e88",
@@ -539,6 +563,28 @@
       "review_count": 1,
       "reviewed_at": "2026-11-30T09:07:52+00:00",
       "summary": "New map window: Mercator, tiles in a thread with cache, coloured route, cursor sync, trip summary (fuel only over logged time)."
+    },
+    "src/nervus/gui/views/inspector_report.py": {
+      "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "report_html",
+          "note": ""
+        },
+        {
+          "name": "write_report",
+          "note": ""
+        }
+      ],
+      "hash": "1f892e7c18d57d8a5900c529b0f3c1a16172f2fa",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-11-30T11:15:19+00:00",
+      "summary": "PDF report via QTextDocument and QPdfWriter."
     },
     "src/nervus/gui/views/obd_dialog.py": {
       "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
@@ -666,7 +712,7 @@
       "summary": "New Diagnostics (UDS) window."
     },
     "src/nervus/inspector_project.py": {
-      "commit": "85dca3b264a4ca0b3adca9fbdec94def4d7e1e88",
+      "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
       "dirty": true,
       "focus": [
         "bugs"
@@ -733,6 +779,10 @@
           "note": ""
         },
         {
+          "name": "estimate_gears",
+          "note": ""
+        },
+        {
           "name": "evaluate",
           "note": ""
         },
@@ -753,18 +803,17 @@
           "note": ""
         }
       ],
-      "hash": "ea1f083eb0df700dd97198ace5d6627a0ad328f0",
+      "hash": "bb734343193e29bfe5aad3d6cda3c360875845a5",
       "mode": "diff",
-      "review_count": 5,
-      "reviewed_at": "2026-11-30T09:07:52+00:00",
-      "summary": "xy_mode, color_by, xy_bins, binned_mean."
+      "review_count": 6,
+      "reviewed_at": "2026-11-30T11:15:19+00:00",
+      "summary": "Plot.right; estimate_gears (edge-bin peak bug fixed with a test)."
     },
     "src/nervus/logs.py": {
-      "commit": "134b23ff675ea10ded579f62db6b883583ec5eaf",
+      "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
       "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -776,11 +825,19 @@
           "note": ""
         },
         {
+          "name": "_day_seconds",
+          "note": ""
+        },
+        {
           "name": "_decode_dbc",
           "note": ""
         },
         {
           "name": "_decode_obd",
+          "note": ""
+        },
+        {
+          "name": "_found",
           "note": ""
         },
         {
@@ -832,11 +889,11 @@
           "note": ""
         }
       ],
-      "hash": "2a79c013d7b4abb8c236aa0cfde09ef2814ad693",
+      "hash": "4a63a0338544aa48bb8ea6500c2647eb80bdb12e",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-29T20:57:55+00:00",
-      "summary": "Midnight unwrap, vectorised columns, position columns, gaps option."
+      "review_count": 3,
+      "reviewed_at": "2026-11-30T11:15:19+00:00",
+      "summary": "start_of_day carried from the time column."
     },
     "src/nervus/mdf.py": {
       "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
@@ -1195,10 +1252,10 @@
       "summary": "Compilation, gates, algebraic loops (Tarjan + tearing + Newton), width/type/sample-time propagation, execution. No issues found; sorting and propagation are fine for realistic model sizes."
     },
     "src/nervus/sim/result.py": {
-      "commit": "e7f0790916fbda92846f95ac58254baf45360aff",
+      "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
       "dirty": true,
       "focus": [
-        "security"
+        "bugs"
       ],
       "functions": [
         {
@@ -1206,15 +1263,23 @@
           "note": ""
         },
         {
+          "name": "SimResult.load",
+          "note": ""
+        },
+        {
+          "name": "SimResult.save",
+          "note": ""
+        },
+        {
           "name": "_with_gaps",
           "note": ""
         }
       ],
-      "hash": "d2a8791345e808a01b437eb615dcb09532ebdfb2",
+      "hash": "8648012e9d20d4b4fb35fb0e16e1e0b76b446d58",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-30T05:06:43+00:00",
-      "summary": "mask typing for newer numpy stubs."
+      "review_count": 3,
+      "reviewed_at": "2026-11-30T11:15:19+00:00",
+      "summary": "start_of_day field, saved and loaded."
     },
     "src/nervus/sim/simulator.py": {
       "commit": "18a3d6ee9f500b5daa8c439bc977a913aba2be9b",
@@ -2179,7 +2244,18 @@
         "bugs"
       ],
       "scope": "Data Inspector: toolbar, wheel, selection, x-y, map"
+    },
+    {
+      "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
+      "date": "2026-11-30T11:15:19+00:00",
+      "files_reviewed": 5,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "Data Inspector: right axis, time of day, gear, report"
     }
   ],
-  "updated_at": "2026-11-30T09:07:52+00:00"
+  "updated_at": "2026-11-30T11:15:19+00:00"
 }

@@ -42,11 +42,11 @@ The tools above the plots are in groups, each named under its buttons; a button 
 |---|---|
 | **History** | *Undo*, *Redo* |
 | **Plots** | *+ Plot*, *− Plot*, ▲ ▼ (move the active plot), *Arrange ▾*: all in one plot, one plot per signal, one plot per unit, and *Scroll* with the height of each plot |
-| **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Wheel zoom* |
+| **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Wheel zoom*, *Time of day* |
 | **Plot type** | *X–Y…*, *Histogram*, *Normalise*, *Settings…* of the active plot |
 | **Annotate** | *Line ▾* (horizontal or vertical), *Zone…*, *Note…* |
 | **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find…*, *Map…* |
-| **Project** | *Open…*, *Save…*, *Export ▾* (a picture, the visible data or the selection as CSV) |
+| **Project** | *Open…*, *Save…*, *Export ▾* (a picture, a PDF report, the visible data or the selection as CSV) |
 
 In a narrow window the groups wrap onto a second line.
 
@@ -61,6 +61,15 @@ maximum), to compare shapes of different units (the cursor still shows the real 
 Right-click a signal to move it to another plot or to a new one. A plot's own lines, zones and notes move with
 it when you split or join plots; nothing is copied or lost. Every plot shows its time values, so you see where
 you are also when zoomed in.
+
+**Two units in one plot**: right-click a signal ▸ *On the right axis* draws it against a second y axis on the
+right of its plot, with its own range: vehicle speed on the left in km/h, engine speed on the right in rpm.
+The legend marks it *(right)*. Use it for two signals whose timing you compare; to compare their values, a
+plot each (or **Normalise**) is clearer.
+
+**Time of day** (in *View*) labels the time axis with the clock time the log was recorded (16:05:12) instead
+of seconds from its start, for logs with dates or clock times in their time column (Car Scanner, Torque, CAN
+loggers). The cursor line shows both.
 
 **Scroll** (under *Arrange*): with many plots, each one gets very low; *Scroll* gives every plot its own height
 (220 px; change it in the same menu) and you scroll down the page to the others.
@@ -159,6 +168,7 @@ project.
 | Signal | Expression | Unit |
 |---|---|---|
 | gear ratio | `{Engine RPM} / {Vehicle speed}` | rpm/(km/h) |
+| gear | `gear({Engine RPM}, {Vehicle speed})` | 1, 2, 3, ... |
 | acceleration | `ddt({Vehicle speed}) / 3.6` | m/s² |
 | distance | `integral({Vehicle speed}) / 3600` | km |
 | consumption | `where({Vehicle speed} > 5, {Fuel rate} / {Vehicle speed} * 100, nan)` | L/100 km |
@@ -168,7 +178,13 @@ project.
 Arithmetic (`+ - * / **`), comparisons (1 or 0), `t` (the time), `pi`, `nan` and the functions `abs`, `sqrt`,
 `exp`, `log`, `log10`, `sin`, `cos`, `tan`, `round`, `floor`, `ceil`, `sign`, `min(a, b)`, `max(a, b)`,
 `clip(x, lo, hi)` and `where(condition, a, b)` are allowed. Along the time: `smooth(x, seconds)` (a moving
-average), `lowpass(x, tau)` (a first-order filter), `ddt(x)` (the change per second) and `integral(x)`. The
+average), `lowpass(x, tau)` (a first-order filter), `ddt(x)` (the change per second) and `integral(x)`.
+
+`gear(rpm, speed)` estimates the gear from engine speed and vehicle speed alone, for a car that does not log
+it: in a gear their ratio is constant, so the ratios the car drives at most are its gears, numbered from the
+highest ratio (1st gear). Where no gear is clearly engaged (standing still, the clutch slipping, changing gear)
+it is empty. It finds the gears the drive used: a gear that was hardly driven in is missed and the ones above
+it are numbered one lower, so check it against what you know of the car. The
 dialog says for which runs the signal can be computed, or why not. A computed signal is listed in the accent
 colour; right-click it to edit or delete it. Nothing is executed: the expression is evaluated from its syntax.
 
@@ -201,6 +217,15 @@ logged).
 The map tiles are downloaded from openstreetmap.org as they are needed and kept in a cache (map data ©
 OpenStreetMap contributors). Turn *Map background* off to draw the route without them, for example without a
 network, or if the route should not leave your computer: the tile requests show the area you look at.
+
+## A report of the drive
+
+*Export ▾ ▸ Report (PDF)…* writes a printable report of what you see: the runs and when the drive started;
+the trip summary and the map, if the **Map** is open; the plots as they are now; and the statistics table (of
+the selection, between the cursors, or of the visible time, like **Statistics**), with your notes and their
+times. Arrange the plots, select the stretch you care about and colour the map first: the report shows it so.
+
+![](../images/data-inspector-report.png)
 
 ## Renaming signals
 

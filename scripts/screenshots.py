@@ -541,6 +541,16 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
         QApplication.processEvents()  # the map tiles load in the background
         time.sleep(0.1)
     grab(m, "data-inspector-map.png")
+    # a report: speed with engine speed on the right axis, the estimated gear, the time of day, the map by gear
+    inspector.add_derived("Gear", "gear({Engine RPM}, {Vehicle speed})", "", plot=False)
+    inspector.plot_signals([["Vehicle speed", "Engine RPM"], ["Gear"]])
+    inspector.set_right_axis("Engine RPM", True)
+    inspector.tools["clock"].setChecked(True)
+    m.reload()
+    m.color_by.setCurrentText("Gear")
+    QApplication.processEvents()
+    report_shot(inspector.save_report(str(Path(tempfile.mkdtemp()) / "report.pdf")), "data-inspector-report.png")
+    inspector.tools["clock"].setChecked(False)
     m.close()
     inspector.set_cursor(False)
     line = inspector.line_dialog(False, 50.0, 1)
@@ -612,6 +622,27 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     obd.close()
     for name in ("data-inspector-plots.png", "data-inspector-rename.png", "obd-connect.png"):
         shutil.copy(OUT / name, figures / name)
+
+
+def report_shot(pdf: str, name: str) -> None:
+    """The pages of a PDF side by side, as a picture."""
+    from PySide6.QtCore import QSize
+    from PySide6.QtGui import QColor, QImage, QPainter
+    from PySide6.QtPdf import QPdfDocument
+
+    doc = QPdfDocument()
+    doc.load(pdf)
+    pages = [doc.render(k, QSize(620, 877)) for k in range(doc.pageCount())]
+    out = QImage(sum(p.width() for p in pages) + 20 * (len(pages) + 1), 877 + 40, QImage.Format.Format_RGB32)
+    out.fill(QColor("#d9d9d9"))
+    painter = QPainter(out)
+    x = 20
+    for page in pages:
+        painter.drawImage(x, 20, page)
+        x += page.width() + 20
+    painter.end()
+    out.save(str(OUT / name))
+    print("wrote", OUT / name)
 
 
 def grab(widget: QWidget, name: str) -> None:

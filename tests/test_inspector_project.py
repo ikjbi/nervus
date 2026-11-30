@@ -170,3 +170,17 @@ def test_binned_mean_and_the_map_math() -> None:
     left, top, size = tile_box(z, *tiles[0])
     assert left <= x[1] + 2000 and top >= y[1] - 1500 and size > 0
     assert haversine_km(np.array([59.0, 59.1]), np.array([18.0, 18.0])) == pytest.approx(11.12, abs=0.01)
+
+
+def test_estimated_gears() -> None:
+    from nervus.inspector_project import estimate_gears
+
+    ratios = [120.0, 70.0, 48.0, 36.0, 29.0]  # rpm per km/h in gears 1..5
+    speed = np.concatenate([np.linspace(10, 40, 200) * (k + 1) / 2 for k in range(5)] + [np.zeros(50)])
+    gear = np.concatenate([np.full(200, k + 1.0) for k in range(5)] + [np.full(50, np.nan)])
+    rpm = np.where(np.isnan(gear), 800.0, speed * np.array([*ratios, 0])[np.nan_to_num(gear).astype(int) - 1])
+    found = estimate_gears(rpm, speed)
+    assert np.isnan(found[-50:]).all()  # standing still: no gear
+    ok = ~np.isnan(gear) & (rpm > 600)
+    assert np.array_equal(found[ok], gear[ok])
+    assert np.isnan(estimate_gears(np.full(5, 900.0), np.full(5, 30.0))).all()  # too little to tell

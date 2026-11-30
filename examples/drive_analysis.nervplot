@@ -42,7 +42,8 @@
       "histogram": 0,
       "xy_mode": "line",
       "color_by": "",
-      "xy_bins": 20
+      "xy_bins": 20,
+      "right": []
     },
     {
       "signals": [
@@ -62,7 +63,8 @@
       "histogram": 0,
       "xy_mode": "line",
       "color_by": "",
-      "xy_bins": 20
+      "xy_bins": 20,
+      "right": []
     },
     {
       "signals": [
@@ -90,7 +92,8 @@
       "histogram": 0,
       "xy_mode": "line",
       "color_by": "",
-      "xy_bins": 20
+      "xy_bins": 20,
+      "right": []
     },
     {
       "signals": [
@@ -109,7 +112,8 @@
       "histogram": 0,
       "xy_mode": "line",
       "color_by": "",
-      "xy_bins": 20
+      "xy_bins": 20,
+      "right": []
     }
   ],
   "xlabel": "",

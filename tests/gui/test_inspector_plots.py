@@ -552,3 +552,44 @@ def test_the_map_of_a_trip(window, qtbot) -> None:  # type: ignore[no-untyped-de
     assert m.marker.data["x"][0] == pytest.approx(m.route_x[k])
     m.background.setChecked(False)
     m.close()
+
+
+def test_time_of_day_right_axis_gears_and_a_report(window, qtbot, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+    from nervus.gui.views.data_inspector import clock
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    # the time of day: the log starts at 16:05:12
+    assert insp.start_of_day() is None
+    insp.tools["clock"].setChecked(True)
+    assert insp.start_of_day() == pytest.approx(16 * 3600 + 5 * 60 + 12)
+    axis = insp.plot_items[0].getAxis("bottom")
+    assert axis.tickStrings([0.0, 60.0], 1.0, 10.0) == ["16:05:12", "16:06:12"]
+    assert clock(3600 * 25 + 1.25, True) == "01:00:01.2"
+    # the estimated gear, and engine speed on the right axis of the speed plot
+    insp.add_derived("Gear", "gear({Engine RPM}, {Speed (OBD)})", "", plot=False)
+    insp.plot_signals([["Speed (OBD)", "Engine RPM"], ["Gear"]])
+    insp.set_right_axis("Engine RPM", True)
+    assert insp.project.plots[0].right == ["Engine RPM"]
+    top, bottom = insp.plot_items
+    assert top.getAxis("right").isVisible() and top.getAxis("right").labelText == "rpm"
+    assert len(insp._right_views[id(top)].addedItems) == 1 and len(top.listDataItems()) == 1
+    assert bottom.getAxis("right").isVisible()  # an empty margin, so the times line up
+    insp.undo()
+    assert insp.project.plots[0].right == []
+    insp.redo()
+    # the map coloured by the gear, and a report of it all
+    m = insp.map_window()
+    m.fetch = lambda z, x, y: None
+    m.background.setChecked(False)
+    m.color_by.setCurrentText("Gear")
+    path = insp.save_report(str(tmp_path / "trip"))
+    assert path.endswith("trip.pdf") and (tmp_path / "trip.pdf").read_bytes().startswith(b"%PDF")
+    from nervus.gui.views.inspector_report import report_html
+
+    text, images = report_html(insp, "My drive", m)
+    assert "started 16:05:12" in text and "Distance (GPS)" in text and "coloured by Gear" in text
+    assert set(images) == {"map", "plots"} and "<td>Engine RPM</td>" in text
+    m.close()

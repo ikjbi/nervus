@@ -65,6 +65,26 @@ Channels = dict[str, tuple[Array, Array, str]]
 """Value name -> (time stamps, values, unit)."""
 
 
+class _Found(dict[str, tuple[Array, Array, str]]):
+    """The channels of a log, with the time of day of its t = 0 (seconds after midnight), if it has one."""
+
+    start_of_day: float | None = None
+
+
+def _found(channels: Channels, start: float | None) -> Channels:
+    out = _Found(channels)
+    out.start_of_day = None if start is None or not np.isfinite(start) else float(start) % 86400
+    return out
+
+
+def _day_seconds(stamp: float) -> float:
+    """Seconds after midnight of a time stamp: a clock time already is; a date (seconds since 1970) in local time."""
+    if stamp < 86400 * 2:
+        return stamp
+    d = datetime.fromtimestamp(stamp)
+    return d.hour * 3600 + d.minute * 60 + d.second + d.microsecond / 1e6
+
+
 def read_log(path: str | Path, channels: Iterable[str] | None = None, raster: float | None = None,
              dbc: str | Path | None = None, gaps: bool = False) -> SimResult:  # fmt: skip
     """Read a vehicle log (see the module docs) into a :class:`SimResult` on one time base. *channels* limits it
@@ -72,14 +92,17 @@ def read_log(path: str | Path, channels: Iterable[str] | None = None, raster: fl
     NaN where it was not logged (before its first and after its last sample, and in long gaps) instead of held
     or interpolated across: right for looking at a log, but a model driven by the log needs values everywhere."""
     found = _read(path, dbc)
+    start = getattr(found, "start_of_day", None)
     if channels is not None:
         wanted = list(channels)
         missing = [c for c in wanted if c not in found]
         if missing:
             raise NervusError(f"{Path(path).name}: no value {missing[0]!r}; it has {', '.join(found)}")
         found = {c: found[c] for c in wanted}
-    return SimResult.from_channels({n: (t, v) for n, (t, v, _u) in found.items()}, raster,
-                                   {n: u for n, (_t, _v, u) in found.items()}, gaps)  # fmt: skip
+    result = SimResult.from_channels({n: (t, v) for n, (t, v, _u) in found.items()}, raster,
+                                     {n: u for n, (_t, _v, u) in found.items()}, gaps)  # fmt: skip
+    result.start_of_day = start  # the clock time of t = 0
+    return result
 
 
 def log_channels(path: str | Path, dbc: str | Path | None = None) -> dict[str, str]:
@@ -124,7 +147,8 @@ def read_csv_channels(path: str | Path) -> Channels:
     if any(c in lower for c in _NAME_COLUMNS) and any(c in lower for c in _VALUE_COLUMNS):
         return _long(names, lower, body)
     tcol = _time_column(lower)
-    times = _times([r[tcol] for r in body], names[tcol])
+    origin: list[float] = []
+    times = _times([r[tcol] for r in body], names[tcol], origin)
     out: Channels = {}
     for k, (name, unit) in enumerate(names):
         if k == tcol:
@@ -133,7 +157,7 @@ def read_csv_channels(path: str | Path) -> Channels:
         ok = np.isfinite(values) & np.isfinite(times)
         if ok.any():
             out[_unique(_clean(name) or f"column {k + 1}", out)] = (times[ok], values[ok], unit)
-    return out
+    return _found(out, origin[0] if origin else None)
 
 
 def _long(names: list[tuple[str, str]], lower: list[str], body: list[list[str]]) -> Channels:
@@ -142,7 +166,8 @@ def _long(names: list[tuple[str, str]], lower: list[str], body: list[list[str]])
     vcol = next(lower.index(c) for c in _VALUE_COLUMNS if c in lower)
     ucol = next((lower.index(c) for c in _UNIT_COLUMNS if c in lower), None)
     tcol = _time_column([n if k not in (ncol, vcol) else "" for k, n in enumerate(lower)])
-    times = _past_midnight(_times([r[tcol] for r in body], names[tcol]))
+    origin: list[float] = []
+    times = _past_midnight(_times([r[tcol] for r in body], names[tcol], origin))
     samples: dict[str, tuple[list[float], list[float], str]] = {}
     for r, t in zip(body, times, strict=True):
         v = _number(r[vcol])
@@ -168,7 +193,8 @@ def _long(names: list[tuple[str, str]], lower: list[str], body: list[list[str]])
         samples[_unique(label, samples)] = (list(t_ok[first]), list(v_ok[first]),
                                             unit or ("°" if label in ("Latitude", "Longitude") else ""))  # fmt: skip
     t0 = min((ts[0] for ts, _vs, _u in samples.values()), default=0.0)  # Car Scanner: seconds since midnight
-    return {n: (np.array(ts) - t0, np.array(vs), u) for n, (ts, vs, u) in samples.items()}
+    start = origin[0] if origin else (t0 if 0 <= t0 < 86400 * 2 else None)
+    return _found({n: (np.array(ts) - t0, np.array(vs), u) for n, (ts, vs, u) in samples.items()}, start)
 
 
 _EXTRA_NAMES = {"latitude": "Latitude", "lat": "Latitude", "longitude": "Longitude", "longtitude": "Longitude",
@@ -282,7 +308,7 @@ def _time_column(lower: list[str]) -> int:
     return 0
 
 
-def _times(cells: list[str], name_unit: tuple[str, str]) -> Array:
+def _times(cells: list[str], name_unit: tuple[str, str], origin: list[float] | None = None) -> Array:
     """Time stamps in seconds: numbers (milliseconds if the name or unit says so), or date/clock times counted
     from the first one."""
     values = _column(cells)
@@ -298,6 +324,8 @@ def _times(cells: list[str], name_unit: tuple[str, str]) -> Array:
     if not ok.any():
         raise NervusError(f"no time stamps in the column {name_unit[0]!r}")
     t = clocks - clocks[ok][0]
+    if origin is not None:
+        origin.append(_day_seconds(float(clocks[ok][0])))
     if (t[ok] < -43200).any():  # clock times only, past midnight
         t[ok] = np.where(t[ok] < -43200, t[ok] + 86400, t[ok])
     return t
@@ -390,8 +418,9 @@ def _decode_dbc(frames: list[tuple[float, int, bool, bytes]], dbc: str | Path) -
             vs.append(unpack(s, payload))
     if not samples:
         raise NervusError("no frame in the log matches a message of the DBC file")
-    t0 = min((ts[0] for ts, _vs, _u in samples.values()), default=0.0)  # Car Scanner: seconds since midnight
-    return {n: (np.array(ts) - t0, np.array(vs), u) for n, (ts, vs, u) in samples.items()}
+    t0 = min((ts[0] for ts, _vs, _u in samples.values()), default=0.0)
+    start = _day_seconds(t0) if t0 > 86400 * 2 else None  # a logger's time stamps are dates (seconds since 1970)
+    return _found({n: (np.array(ts) - t0, np.array(vs), u) for n, (ts, vs, u) in samples.items()}, start)
 
 
 def _decode_obd(frames: list[tuple[float, int, bool, bytes]]) -> Channels:
@@ -415,5 +444,6 @@ def _decode_obd(frames: list[tuple[float, int, bool, bytes]]) -> Channels:
         vs.append(pid.decode(body))
     if not samples:
         raise NervusError("no OBD-II answers in the CAN log; give a DBC file to decode its other messages")
-    t0 = min((ts[0] for ts, _vs, _u in samples.values()), default=0.0)  # Car Scanner: seconds since midnight
-    return {n: (np.array(ts) - t0, np.array(vs), u) for n, (ts, vs, u) in samples.items()}
+    t0 = min((ts[0] for ts, _vs, _u in samples.values()), default=0.0)
+    start = _day_seconds(t0) if t0 > 86400 * 2 else None  # a logger's time stamps are dates (seconds since 1970)
+    return _found({n: (np.array(ts) - t0, np.array(vs), u) for n, (ts, vs, u) in samples.items()}, start)

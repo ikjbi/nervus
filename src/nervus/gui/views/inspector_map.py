@@ -275,6 +275,7 @@ class MapWindow(QWidget):
             unit = insp.unit(run, self.color_by.currentText())
             self.colorbar = pg.ColorBarItem(values=(lo, hi), colorMap=cmap, interactive=False, width=14,
                                             label=self.color_by.currentText() + (f" [{unit}]" if unit else ""))  # fmt: skip
+            self.colorbar.axis.setWidth(48)  # room for labels like 2300 or 4.5
             self.plot.layout.addItem(self.colorbar, 2, 5)
         else:
             route = pg.ScatterPlotItem(x, y, size=5, pen=None, brush=pg.mkBrush(t_.series[0]))

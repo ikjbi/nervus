@@ -375,6 +375,9 @@ tests/
       notes, two cursors and statistics, Fit, zoom box, wheel scrolls (⌘/Ctrl + wheel or pinch zooms), tall
       scrolling layout, plot order, normalised and log plots, x-y plots (gears, the GPS route), computed signals,
       signal styles, export of the visible data; fast with large logs
+- [x] Data Inspector for drives: the trip on an OpenStreetMap map coloured by any signal with a trip summary,
+      selections, x-y as points or binned means, grouped tools, a second y axis, the time of day, the estimated
+      gear, and a PDF report (0.3.4 and after)
 - [x] Onboarding: a guide page, a tutorial or a tested example for every feature (Data Inspector, data sets, UDS
       added); Getting started lists every area
 - [x] Code review (`.code-review/`): the OBD links, the logs and the Data Inspector; XCP, A2L, CAN, OBD over CAN,

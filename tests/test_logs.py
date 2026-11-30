@@ -181,3 +181,15 @@ no internal events logged
     assert rec["EngineCoolantTemp"][0] == 50.0
     with pytest.raises(NervusError, match="no OBD-II answers"):
         read_log(p)
+
+
+def test_the_time_of_day_a_log_starts(tmp_path: Path) -> None:
+    from nervus.examples import examples_dir
+
+    result = read_log(examples_dir() / "data" / "obd_scanner_log.csv")
+    assert result.start_of_day == pytest.approx(16 * 3600 + 5 * 60 + 12)
+    saved = SimResult.load(result.save(tmp_path / "run"))
+    assert saved.start_of_day == result.start_of_day
+    plain = tmp_path / "plain.csv"
+    plain.write_text("time,x\n0,1\n1,2\n", encoding="utf-8")
+    assert read_log(plain).start_of_day is None  # seconds only: no clock time

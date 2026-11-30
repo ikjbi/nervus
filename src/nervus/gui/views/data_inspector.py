@@ -150,6 +150,26 @@ class _View(pg.ViewBox):  # type: ignore[misc]
         super().mouseDragEvent(ev, axis)
 
 
+class _ClockAxis(pg.AxisItem):  # type: ignore[misc]
+    """A time axis that shows seconds, or (with *start* set) the time of day: 17:04:52."""
+
+    def __init__(self) -> None:
+        super().__init__("bottom")
+        self.start: float | None = None
+
+    def tickStrings(self, values: list[float], scale: float, spacing: float) -> list[str]:
+        if self.start is None:
+            return list(super().tickStrings(values, scale, spacing))
+        return [clock(self.start + v, spacing < 1) for v in values]
+
+
+def clock(seconds: float, fraction: bool = False) -> str:
+    """A time of day from seconds after midnight: ``17:04:52`` (``17:04:52.3`` with *fraction*)."""
+    s = seconds % 86400
+    h, m = int(s // 3600), int(s % 3600 // 60)
+    return f"{h:02d}:{m:02d}:{s % 60:04.1f}" if fraction else f"{h:02d}:{m:02d}:{int(s % 60):02d}"
+
+
 class _PlotArea(pg.GraphicsLayoutWidget):  # type: ignore[misc]
     """The plots. The wheel scrolls the page; it zooms with ⌘/Ctrl held or *wheel_zooms* on. A sideways swipe
     pans along the time; a pinch zooms."""
@@ -265,6 +285,7 @@ class DataInspector(QWidget):
         self._names_cache: dict[tuple[int, int], dict[str, str]] = {}
         self._renames_version = 0
         self.tall = False
+        self._right_views: dict[int, Any] = {}
         self.selection: tuple[float, float] | None = None
         """The selected stretch of time (Select tool), or None."""
         self.selection_plot = 0
@@ -348,6 +369,8 @@ class DataInspector(QWidget):
                                  "use it; zoom to it, highlight it or export it (Esc clears it)", True),
             ("select_all", "Select in every plot", "The selection marks every plot, not only the one dragged in",
              True),
+            ("clock", "Time of day", "The time axis in clock time (17:04:52) instead of seconds from the start, "
+                                     "for logs that have it", True),
             ("wheel", "Wheel zoom", "The plain mouse wheel zooms the time axis. Off: the wheel scrolls the page, and "
                                     "⌘/Ctrl + wheel or a pinch zooms", True),
             ("xy", "X–Y…", "Draw the active plot against another signal (fuel consumption against speed): a line, "
@@ -374,6 +397,8 @@ class DataInspector(QWidget):
             ("saveproj", "Save…", "Save the logs, names, plots, lines, zones and labels as a project (not the data)",
              False),
             ("image", "Picture…", "Save the plots as a picture (PNG or SVG)", False),
+            ("report", "Report (PDF)…", "A printable report: the trip summary and map (if the run has a GPS "
+                                        "route), the plots and their statistics", False),
             ("csv", "Visible data as CSV…", "Save the plotted signals in the visible time range as CSV", False),
             ("csv_selection", "Selection as CSV…", "Save the plotted signals in the selection as CSV", False),
             ("zoom_selection", "Zoom to the selection", "Show the selected time in every plot", False),
@@ -467,6 +492,7 @@ class DataInspector(QWidget):
         a["select"].toggled.connect(self.set_select_mode)
         a["select_all"].toggled.connect(lambda on: self._selection_scope(on))
         a["wheel"].toggled.connect(self.set_wheel_zoom)
+        a["clock"].toggled.connect(lambda _on: self.refresh())
         a["tall"].toggled.connect(self.set_tall)
         a["normalize"].toggled.connect(self.set_normalized)
         a["histogram"].toggled.connect(lambda on: self.set_histogram(30 if on else 0))
@@ -481,6 +507,7 @@ class DataInspector(QWidget):
         a["cursor2"].toggled.connect(self.set_cursor_b)
         a["stats"].toggled.connect(self.show_stats)
         a["image"].triggered.connect(self._save_image)
+        a["report"].triggered.connect(self._save_report)
         a["csv"].triggered.connect(self._export_view)
         a["csv_selection"].triggered.connect(lambda: self._export_view(selection=True))
         a["zoom_selection"].triggered.connect(self.zoom_to_selection)
@@ -559,14 +586,15 @@ class DataInspector(QWidget):
             ("Plots", [button("add"), button("remove"), button("up"), button("down"),
                        menu_button("Arrange", "Put the signals into plots, and the plots' heights",
                                    ["one", "split", "unit", None, "tall", height])]),
-            ("View", [button("fit"), button("zoombox"), button("select", select_menu), button("wheel")]),
+            ("View", [button("fit"), button("zoombox"), button("select", select_menu), button("wheel"),
+                      button("clock")]),
             ("Plot type", [button("xy"), button("histogram"), button("normalize"), button("settings")]),
             ("Annotate", [menu_button("Line", "A horizontal line (a value) or a vertical line (a time)",
                                       ["hline", "vline"]), button("zone"), button("note")]),
             ("Analyse", [button("cursor"), button("cursor2"), button("stats"), button("find"), button("map")]),
             ("Project", [button("open"), button("saveproj"),
                          menu_button("Export", "The plots as a picture, or the data as CSV",
-                                     ["image", "csv", "csv_selection"])]),
+                                     ["image", "report", "csv", "csv_selection"])]),
         ]  # fmt: skip
         bar = QWidget()
         bar.setObjectName("ribbon")
@@ -891,6 +919,13 @@ class DataInspector(QWidget):
         move.addAction("New plot").triggered.connect(lambda: self.move_signal(name, len(self.project.plots)))
         if self.project.plot_of(name) is not None:
             menu.addAction("Hide").triggered.connect(lambda: self._set_checked(name, False))
+        where = self.project.plot_of(name)
+        if where is not None and len(self.project.plots[where].signals) > 1:
+            on_right = name in self.project.plots[where].right
+            act = menu.addAction("On the right axis")
+            act.setCheckable(True)
+            act.setChecked(on_right)
+            act.triggered.connect(lambda on: self.set_right_axis(name, on))
         menu.addAction("Style…").triggered.connect(lambda: self.style_dialog(name))
         menu.addAction("Rename…").triggered.connect(lambda: self.signals.editItem(item))
         d = self.project.derived_named(name)
@@ -1324,7 +1359,9 @@ class DataInspector(QWidget):
         units = {self._series_name(r, s): self.unit(r, s) for _p, r, s, _x, _y in self._series()}
         parts = [f"{k} = {v:.4g}{(' ' + units[k]) if units.get(k) else ''}" if np.isfinite(v) else f"{k}: not logged"
                  for k, v in vals.items()]  # fmt: skip
-        text = f"t = {self.cursor_t:.3f} s — " + ", ".join(parts)
+        start = self.start_of_day()
+        when = f" ({clock(start + self.cursor_t, True)})" if start is not None else ""
+        text = f"t = {self.cursor_t:.3f} s{when} — " + ", ".join(parts)
         if self.cursor_b is not None:
             text = f"A: t = {self.cursor_t:.3f} s, B: t = {self.cursor_b:.3f} s, Δt = " \
                    f"{self.cursor_b - self.cursor_t:.3f} s — " + ", ".join(parts)  # fmt: skip
@@ -1484,10 +1521,13 @@ class DataInspector(QWidget):
         """Exactly *n* plot items, reused from the last drawing (creating plots is the slow part)."""
         while len(self.plot_items) > n:
             item = self.plot_items.pop()
+            right = self._right_views.pop(id(item), None)
+            if right is not None and right.scene() is not None:
+                right.scene().removeItem(right)
             self.area.removeItem(item)
         while len(self.plot_items) < n:
             vb = _View(self)
-            item = self.area.addPlot(row=len(self.plot_items), col=0, viewBox=vb)
+            item = self.area.addPlot(row=len(self.plot_items), col=0, viewBox=vb, axisItems={"bottom": _ClockAxis()})
             item.showGrid(x=True, y=True, alpha=0.4)
             item.setDownsampling(auto=True, mode="peak")
             item.setClipToView(True)
@@ -1548,10 +1588,15 @@ class DataInspector(QWidget):
             item.setLogMode(y=plot.log_y)
             mine = [s for s in series if s[0] == k]
             units = set()
+            right_units: set[str] = set()
+            right = self._right_views.get(id(item))
+            if right is not None:
+                right.clear()
             for _k, run, shown, xs, y in mine:
                 idx = keys.index((run.label, shown))
                 unit = self.unit(run, shown)
-                units.add(unit)
+                if shown not in plot.right or not plot.over_time:
+                    units.add(unit)
                 style = project.styles.get(shown, Style())
                 if style.color:  # its own colour: runs differ by the dash
                     color, dash = style.color, DASHES[self.checked_runs().index(run) % 4]
@@ -1578,6 +1623,11 @@ class DataInspector(QWidget):
                               pen=pg.mkPen(color, width=1.5), name=label)  # fmt: skip
                 elif plot.x_signal:
                     self._draw_xy(item, plot, run, xs, y, color, pen, style, label, kwargs)
+                elif shown in plot.right:  # against the second y axis
+                    curve = pg.PlotDataItem(xs, y, **{k: v for k, v in kwargs.items() if k != "name"})
+                    self._right_view(item).addItem(curve)
+                    legend.addItem(curve, label + " (right)")
+                    right_units.add(unit)
                 else:
                     item.plot(xs, y, **kwargs)
             legend.setVisible(bool(mine) and (len(mine) > 1 or n > 1))
@@ -1588,6 +1638,22 @@ class DataInspector(QWidget):
             else:
                 ylabel = plot.ylabel or (next(iter(units)) if len(units) == 1 else "")
             item.setLabel("left", ylabel)
+            if right_units:
+                item.showAxis("right")
+                item.getAxis("right").setStyle(showValues=True)
+                item.setLabel("right", " / ".join(sorted(u for u in right_units if u)))
+                item.getAxis("right").setPen(pg.mkPen(t.plot_grid))
+                item.getAxis("right").setTextPen(pg.mkPen(t.text_secondary))
+                item.getAxis("right").setWidth(64)  # room for its numbers and label (it does not grow by itself)
+                self._right_view(item).enableAutoRange(y=True)
+            elif plot.over_time and any(p.right for p in project.plots if p.over_time):
+                item.showAxis("right")  # an empty margin as wide as another plot's right axis: times line up
+                item.setLabel("right", None)
+                item.getAxis("right").setStyle(showValues=False)
+                item.getAxis("right").setPen(pg.mkPen(None))
+                item.getAxis("right").setWidth(64)
+            else:
+                item.hideAxis("right")
             if plot.title:
                 item.setTitle(plot.title, color=t.text, size="11pt")
             if plot.ymin is not None and plot.ymax is not None and plot.ymax > plot.ymin:
@@ -1614,9 +1680,16 @@ class DataInspector(QWidget):
                 item.enableAutoRange(x=True)
             else:
                 last_time = all(not p.over_time for p in project.plots[k + 1 :])
-                item.getAxis("bottom").setStyle(showValues=True)  # every plot: where in time, also when zoomed in
-                item.setLabel("bottom", (project.xlabel or "time") if last_time else None,
-                              units=None if project.xlabel or not last_time else "s")  # fmt: skip
+                start = self.start_of_day()
+                axis = item.getAxis("bottom")
+                axis.start = start
+                axis.enableAutoSIPrefix(start is None)
+                axis.setStyle(showValues=True)  # every plot: where in time, also when zoomed in
+                if start is not None:
+                    item.setLabel("bottom", (project.xlabel or "time of day") if last_time else None)
+                else:
+                    item.setLabel("bottom", (project.xlabel or "time") if last_time else None,
+                                  units=None if project.xlabel or not last_time else "s")  # fmt: skip
                 if first_time is None:
                     first_time = item
                     item.setXLink(None)
@@ -1772,6 +1845,42 @@ class DataInspector(QWidget):
         self._map.raise_()
         self._map.reload()
         return self._map
+
+    def _right_view(self, item: pg.PlotItem) -> pg.ViewBox:
+        """The second view of a plot, for its right y axis (shares the time axis), made when first needed."""
+        vb = self._right_views.get(id(item))
+        if vb is None:
+            vb = pg.ViewBox()
+            item.scene().addItem(vb)
+            item.getAxis("right").linkToView(vb)
+            vb.setXLink(item.vb)
+
+            def follow(main: pg.ViewBox = item.vb, other: pg.ViewBox = vb) -> None:
+                other.setGeometry(main.sceneBoundingRect())
+                other.linkedViewChanged(main, other.XAxis)
+
+            item.vb.sigResized.connect(lambda *_a: follow())
+            follow()
+            self._right_views[id(item)] = vb
+        return vb
+
+    def set_right_axis(self, name: str, on: bool) -> None:
+        """Draw a signal against the right y axis of its plot (or back on the left)."""
+        k = self.project.plot_of(name)
+        if k is None:
+            return
+        right = self.project.plots[k].right
+        if on and name not in right:
+            right.append(name)
+        elif not on and name in right:
+            right.remove(name)
+        self.changed()
+
+    def start_of_day(self) -> float | None:
+        """The clock time of t = 0 when *Time of day* is on (of the first ticked run that has one), else None."""
+        if not self.tools["clock"].isChecked():
+            return None
+        return next((r.result.start_of_day for r in self.checked_runs() if r.result.start_of_day is not None), None)
 
     def _x_unit(self, name: str) -> str:
         for run in self.checked_runs():
@@ -2047,6 +2156,20 @@ class DataInspector(QWidget):
         )
         if path:
             self.save_image(path)
+
+    def save_report(self, path: str, title: str = "Drive report") -> str:
+        """A PDF report of the plots and statistics, with the trip and its map when the Map window shows one."""
+        from nervus.gui.views.inspector_report import write_report
+
+        m = getattr(self, "_map", None)
+        return write_report(self, path, title, m if m is not None and m.isVisible() else None)
+
+    def _save_report(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Save a report", "report.pdf", "PDF (*.pdf)")
+        if path:
+            self.summary.setText(f"Saved {self.save_report(path)}" + (
+                "" if getattr(self, "_map", None) is not None and self._map.isVisible()
+                else " (open the Map first to have the trip and the map in it)"))  # fmt: skip
 
     # ------------------------------------------------------------------ projects
 

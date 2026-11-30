@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Data Inspector **report**: *Export ▸ Report (PDF)…*, a printable report with the trip summary and its map, the
+  plots and the statistics, and the notes with their times.
+- **Second y axis**: right-click a signal ▸ *On the right axis*, for two units in one plot (speed and engine
+  speed); plots without one keep a margin so the times still line up.
+- **Time of day**: the time axis in clock time (16:05:12) for logs that record it; results keep the start time
+  (`SimResult.start_of_day`, saved in `.nervres` files).
+- `gear(rpm, speed)` for computed signals: the gear estimated from engine and vehicle speed, to plot it or to
+  colour the map by it.
+
 ## [0.3.4] - 2026-11-30
 
 The Data Inspector: the trip on a map, selections, x-y plots of one signal against another, grouped tools.

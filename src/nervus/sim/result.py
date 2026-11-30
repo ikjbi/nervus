@@ -48,6 +48,8 @@ class SimResult:
     stats: SimStats | None = None
     units: dict[str, str] = field(default_factory=dict)
     """Units of measured signals (from a measurement or log file), keyed like :attr:`signals`."""
+    start_of_day: float | None = None
+    """For a log: the time of day of t = 0, in seconds after midnight (to show clock times), if the log had it."""
 
     @classmethod
     def from_channels(cls, channels: dict[str, tuple[Array, Array]], raster: float | None = None,
@@ -170,6 +172,7 @@ class SimResult:
             "aliases": self.aliases,
             "stats": self.stats.__dict__ if self.stats is not None else None,
             "units": self.units,
+            "start_of_day": self.start_of_day,
         }
         arrays: dict[str, Any] = {f"s{k}": v for k, v in enumerate(self.signals.values())}
         arrays["t"] = self.t
@@ -189,7 +192,8 @@ class SimResult:
             signals = {key: data[f"s{k}"] for k, key in enumerate(meta["keys"])}
             t = data["t"]
         stats = SimStats(**meta["stats"]) if meta.get("stats") else None
-        return cls(t, signals, meta.get("input_keys", {}), meta.get("aliases", {}), stats, meta.get("units", {}))
+        return cls(t, signals, meta.get("input_keys", {}), meta.get("aliases", {}), stats, meta.get("units", {}),
+                   meta.get("start_of_day"))  # fmt: skip
 
     def to_mat(self, path: str | Path) -> None:
         """Save as a MATLAB ``.mat`` file: ``t`` plus one variable per signal (names made MATLAB-safe)."""
