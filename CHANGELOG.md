@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-01
+
+Car logs and buses: the route map, codes and readiness, manufacturer PIDs, GPS while recording, a CAN Monitor with
+reverse engineering and a DBC editor, KWP2000, safer flashing, the drive library and preferences.
+
 ### Added
 - The Data Inspector's **map**: signals **along the route** (ticked in a list; drawn against the distance under
   the map, and in the report); **hovering** the route shows when you were there (the time of day) and their
