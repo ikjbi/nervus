@@ -6151,7 +6151,8 @@ the trigger), and <em>Then open in the Data Inspector</em> adds it there when it
 serial port, such as <code>/dev/cu.usbmodem1101</code> or <code>COM4</code>), or a phone app that sends NMEA over the network (for
 example <em>GPS2IP</em> on an iPhone or <em>Share GPS</em> on Android: put the phone and the laptop on the same network, start
 the app's TCP server and write <code>tcp:&lt;the phone's address&gt;:&lt;port&gt;</code>). The recording then gets <em>Latitude</em>,
-<em>Longitude</em> and <em>Speed (GPS)</em>, and the Data Inspector's map shows the drive.</p>
+<em>Longitude</em> and <em>Speed (GPS)</em>, the <strong>Map</strong> tab shows the route as you drive (following the car; untick
+<em>Follow the car</em> to look around), and the Data Inspector's map shows the drive afterwards.</p>
 <p><strong>Nothing is lost.</strong> Every recording is also written, sample by sample, to a CSV file in
 <code>Documents/Nervus/recordings</code> (the status names it), so a crash or a flat battery in the adapter keeps the drive.
 If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
