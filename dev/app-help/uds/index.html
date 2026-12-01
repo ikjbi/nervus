@@ -1422,6 +1422,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#over-ethernet-doip" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Over Ethernet (DoIP)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-the-command-line" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5861,6 +5872,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#over-ethernet-doip" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Over Ethernet (DoIP)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-the-command-line" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5993,6 +6015,22 @@ lengths are in the ECU's ODX description. In Python: <code>ecu.snapshot(dtc)</co
 (<code>01</code> … <code>FF</code>, ReadDataByLocalIdentifier <code>21</code>) work as with UDS. The sessions differ between makers (<code>81</code> default,
 <code>85</code> programming, <code>92</code> extended in many). Flashing over KWP2000 is maker-specific and not offered. In Python:
 <code>nervus.kwp.KwpClient</code>, with the same methods as the UDS client.</p>
+<h2 id="over-ethernet-doip">Over Ethernet (DoIP)<a class="headerlink" href="#over-ethernet-doip" title="Permanent link">&para;</a></h2>
+<p>Newer cars (most from about 2016 on, and every electric car) speak UDS over Ethernet: <strong>DoIP</strong> (ISO 13400), through
+an Ethernet cable from the OBD connector (an "ENET" cable: OBD pins 3, 11, 12 and 13 with pin 8 to switch it on).
+Choose <strong>Ethernet (DoIP)</strong> as the source, press <strong>Find</strong> to ask the network which cars answer, and <strong>Connect</strong>. The
+car usually has an address such as <code>169.254.x.x</code>: give the computer's Ethernet port an address in the same range
+(or let it pick one by itself). <em>ECU</em> is the logical address to send to (the gateway's, filled in by <em>Find</em>, or an
+ECU behind it); <em>Tester</em> is Nervus's own (0E00).</p>
+<p>From Python:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.doip</span><span class="w"> </span><span class="kn">import</span> <span class="n">DoipTransport</span><span class="p">,</span> <span class="n">discover</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nervus.uds</span><span class="w"> </span><span class="kn">import</span> <span class="n">UdsClient</span>
+
+<span class="n">car</span> <span class="o">=</span> <span class="n">discover</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>  <span class="c1"># VIN, address and logical address</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">UdsClient</span><span class="p">(</span><span class="n">DoipTransport</span><span class="p">(</span><span class="n">car</span><span class="o">.</span><span class="n">ip</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">car</span><span class="o">.</span><span class="n">address</span><span class="p">))</span>
+<span class="n">client</span><span class="o">.</span><span class="n">read_did</span><span class="p">(</span><span class="mh">0xF190</span><span class="p">)</span>
+</code></pre></div>
+<p><code>DoipServer(UdsServer(...))</code> puts a simulated ECU on the network, to try a tester without a car.</p>
 <h2 id="from-the-command-line">From the command line<a class="headerlink" href="#from-the-command-line" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>nervus.uds<span class="w"> </span>--interface<span class="w"> </span>pcan<span class="w"> </span>--channel<span class="w"> </span>PCAN_USBBUS1<span class="w"> </span>info<span class="w">      </span><span class="c1"># VIN, part and software numbers</span>
 python<span class="w"> </span>-m<span class="w"> </span>nervus.uds<span class="w"> </span>--interface<span class="w"> </span>pcan<span class="w"> </span>--channel<span class="w"> </span>PCAN_USBBUS1<span class="w"> </span>dtc<span class="w">       </span><span class="c1"># the trouble codes with their status</span>
