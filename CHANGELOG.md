@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
   Diagnostics window's *Ethernet (DoIP)* source and a DoIP server for a simulated ECU (`nervus.doip`).
 - CAN Monitor: **J1939** in the trace (parameter groups, BAM and RTS/CTS transport, DM1 trouble codes;
   `nervus.j1939`).
+- OBD recorder: a live **Map** tab (the route as you drive, following the car); dashboards **full screen** (a
+  HUD) with a **sound on alarms**.
 
 ## [0.3.7] - 2026-12-01
 

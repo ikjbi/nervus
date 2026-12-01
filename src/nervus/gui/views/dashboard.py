@@ -10,6 +10,7 @@ from typing import Any
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -77,6 +78,7 @@ class InstrumentWidget(QWidget):
 
     def mouseDoubleClickEvent(self, event: Any) -> None:
         self.edit_requested.emit(self)
+        event.ignore()  # on to the window too: full screen, a double-click closes it
 
     def contextMenuEvent(self, event: Any) -> None:
         self.menu_requested.emit(self, event.globalPos())
@@ -336,9 +338,15 @@ class DashboardWidget(QWidget):
     layout. Give it the signals that can be shown (:meth:`set_signals`) and the latest values (:meth:`set_values`)."""
 
     changed = Signal()
+    alarm_raised = Signal(str)
+    """A signal's instrument has just crossed its alarm limit."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, hud: bool = False) -> None:
         super().__init__(parent)
+        self.hud = hud
+        """Full screen: no buttons, the instruments fill the screen."""
+        self.hud_window: QWidget | None = None
+        self._alarmed: set[str] = set()
         self.dashboard = Dashboard()
         self.available: list[tuple[str, str]] = []
         self.suggest_from: Callable[[], list[tuple[str, str]]] | None = None
@@ -363,12 +371,22 @@ class DashboardWidget(QWidget):
         open_button.clicked.connect(self._open)
         save_button = QPushButton("Save…")
         save_button.clicked.connect(self._save)
-        bar = QHBoxLayout()
+        full = QPushButton("Full screen")
+        full.setToolTip("The instruments alone, as large as the screen (a HUD for the car); Esc or a double-click "
+                        "closes it")  # fmt: skip
+        full.clicked.connect(lambda: self.show_full_screen())
+        self.sound = QCheckBox("Sound on alarms")
+        self.sound.setToolTip("A beep when an instrument crosses its alarm limit")
+        bar_host = QWidget()
+        bar = QHBoxLayout(bar_host)
+        bar.setContentsMargins(0, 0, 0, 0)
         for w in (add, auto, reset, self.columns):
             bar.addWidget(w)
         bar.addStretch(1)
-        bar.addWidget(open_button)
-        bar.addWidget(save_button)
+        bar.addWidget(self.sound)
+        for b in (full, open_button, save_button):
+            bar.addWidget(b)
+        bar_host.setVisible(not hud)
         self.hint = QLabel("No instruments yet: press <b>Suggest</b> for one per recorded signal, or "
                            "<b>+ Instrument</b>.")  # fmt: skip
         self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -382,7 +400,7 @@ class DashboardWidget(QWidget):
         scroll.setWidget(self.grid_host)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addLayout(bar)
+        layout.addWidget(bar_host)
         layout.addWidget(self.hint)
         layout.addWidget(scroll, 1)
         self.rebuild()
@@ -416,8 +434,9 @@ class DashboardWidget(QWidget):
         cols = max(1, self.dashboard.columns)
         for k, inst in enumerate(self.dashboard.instruments):
             w = InstrumentWidget(inst)
-            w.edit_requested.connect(self.edit_instrument)
-            w.menu_requested.connect(self._menu)
+            if not self.hud:  # full screen: a double-click closes the window instead
+                w.edit_requested.connect(self.edit_instrument)
+                w.menu_requested.connect(self._menu)
             w.set_value(self._values.get(inst.signal))
             w.peak = None
             self.grid.addWidget(w, k // cols, k % cols)
@@ -426,7 +445,7 @@ class DashboardWidget(QWidget):
             self.grid.setColumnStretch(c, 1 if c < cols else 0)
         rows = (len(self.widgets) + cols - 1) // cols
         for r in range(rows + 8):  # the instruments keep their height; the room below stays empty
-            self.grid.setRowStretch(r, 1 if r == rows else 0)
+            self.grid.setRowStretch(r, (1 if r < rows else 0) if self.hud else (1 if r == rows else 0))
         self.hint.setVisible(not self.widgets)
 
     def set_values(self, values: Mapping[str, float]) -> None:
@@ -435,6 +454,32 @@ class DashboardWidget(QWidget):
         for w in self.widgets:
             if w.instrument.signal in values:
                 w.set_value(values[w.instrument.signal])
+                name = w.instrument.signal
+                value = values[name]
+                alarm = w.instrument.level(value if math.isfinite(value) else None) == ALARM
+                if alarm and name not in self._alarmed:
+                    self._alarmed.add(name)
+                    self.alarm_raised.emit(name)
+                    if self.sound.isChecked():
+                        QApplication.beep()
+                elif not alarm:
+                    self._alarmed.discard(name)
+        hud = self.hud_window
+        if hud is not None and hud.isVisible():
+            hud.dashboard_widget.set_values(values)  # type: ignore[attr-defined]
+
+    def show_full_screen(self, full: bool = True) -> QWidget:
+        """The instruments in a window of their own, full screen (*full* False: a normal window, for tests)."""
+        if self.hud_window is None:
+            self.hud_window = HudWindow(self)
+        hud: Any = self.hud_window
+        hud.dashboard_widget.set_dashboard(self.dashboard)
+        hud.dashboard_widget.set_values(self._values)
+        if full:
+            hud.showFullScreen()
+        else:
+            hud.show()
+        return hud
 
     def reset_peaks(self) -> None:
         for w in self.widgets:
@@ -517,3 +562,24 @@ class DashboardWidget(QWidget):
                                               "Dashboards (*.nervdash)")  # fmt: skip
         if path:
             self.dashboard.save(path)
+
+
+class HudWindow(QWidget):
+    """The dashboard full screen: the same instruments, no buttons; Esc or a double-click closes it."""
+
+    def __init__(self, source: DashboardWidget) -> None:
+        super().__init__(source, Qt.WindowType.Window)
+        self.setWindowTitle("Dashboard")
+        self.dashboard_widget = DashboardWidget(self, hud=True)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.addWidget(self.dashboard_widget)
+
+    def keyPressEvent(self, event: Any) -> None:
+        if event.key() == Qt.Key.Key_Escape:
+            self.close()
+        else:
+            super().keyPressEvent(event)
+
+    def mouseDoubleClickEvent(self, event: Any) -> None:
+        self.close()

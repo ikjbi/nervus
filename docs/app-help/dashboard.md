@@ -32,6 +32,12 @@ recording does too). Right-click an instrument to show it another way, move it o
 how many are side by side. **Save…** and **Open…** keep a dashboard as a `.nervdash` file, to use again for the
 next drive or the next ECU.
 
+## Full screen and alarms
+
+**Full screen** shows the instruments alone, as large as the screen: a head-up display for a laptop or tablet in
+the car (Esc or a double-click closes it). Tick **Sound on alarms** for a beep each time an instrument crosses its
+alarm limit; it sounds again only after the value has been back below the limit.
+
 ## Triggers
 
 The **Trigger** row sets when the recording keeps samples:

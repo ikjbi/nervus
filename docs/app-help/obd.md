@@ -106,7 +106,8 @@ the trigger), and *Then open in the Data Inspector* adds it there when it stops;
 serial port, such as `/dev/cu.usbmodem1101` or `COM4`), or a phone app that sends NMEA over the network (for
 example *GPS2IP* on an iPhone or *Share GPS* on Android: put the phone and the laptop on the same network, start
 the app's TCP server and write `tcp:<the phone's address>:<port>`). The recording then gets *Latitude*,
-*Longitude* and *Speed (GPS)*, and the Data Inspector's map shows the drive.
+*Longitude* and *Speed (GPS)*, the **Map** tab shows the route as you drive (following the car; untick
+*Follow the car* to look around), and the Data Inspector's map shows the drive afterwards.
 
 **Nothing is lost.** Every recording is also written, sample by sample, to a CSV file in
 `Documents/Nervus/recordings` (the status names it), so a crash or a flat battery in the adapter keeps the drive.

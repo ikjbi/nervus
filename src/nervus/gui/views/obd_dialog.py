@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 import threading
 from typing import TYPE_CHECKING, Any
 
@@ -294,6 +295,13 @@ class ObdRecordDialog(QDialog):
         self.views = QTabWidget()
         self.views.addTab(self.plots, "Plots")
         self.views.addTab(self.dashboard, "Dashboard")
+        from nervus.gui.views.live_map import LiveMap
+
+        self.live_map = LiveMap()
+        self.views.addTab(self.live_map, "Map")
+        self.views.currentChanged.connect(
+            lambda _i: self.live_map.redraw() if self.views.currentWidget() is self.live_map else None
+        )
         from nervus.gui.views.obd_diagnosis import DiagnosisPanel
 
         self.diagnosis = DiagnosisPanel(self)
@@ -629,6 +637,7 @@ class ObdRecordDialog(QDialog):
         self._stop.clear()
         self._trigger, self._started = trigger, False
         self.dashboard.reset_peaks()
+        self.live_map.clear()
         self.recording = None
         self.record_button.setText("Stop")
         self.save_button.setEnabled(False)
@@ -722,6 +731,7 @@ class ObdRecordDialog(QDialog):
         for name, series in self._data.items():
             series.append(values.get(name, np.nan))
         self._latest = values
+        self.live_map.add(values.get("Latitude", math.nan), values.get("Longitude", math.nan))
         if not self._redraw.isActive():
             self._redraw.start()  # redraw at most 10 times a second, however fast the samples come
 
@@ -732,6 +742,8 @@ class ObdRecordDialog(QDialog):
         for name, curve in self._curves.items():
             curve.setData(t, np.asarray(self._data[name], dtype=float), connect="finite")
         self.dashboard.set_values(self._latest)
+        if self.views.currentWidget() is self.live_map:
+            self.live_map.redraw()
         latest = ", ".join(f"{k} = {v:.1f}" for k, v in self._latest.items() if np.isfinite(v))
         if not self.is_recording:
             return

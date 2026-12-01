@@ -302,3 +302,34 @@ def test_record_when_connected_and_open_it(window, qtbot) -> None:  # type: igno
     again.auto_inspect.setChecked(False)
     again.close()
     dlg.close()
+
+
+def test_live_map_and_full_screen_dashboard(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus.dashboard import Instrument
+
+    dlg = window.show_obd()
+    m = dlg.live_map
+    m.background.setChecked(False)  # no tiles from the network in tests
+    for k in range(5):
+        dlg._on_sample(k * 1.0, {"Latitude": 59.33 + k * 1e-4, "Longitude": 18.06, "Vehicle speed": 50.0 + k})
+    dlg._on_sample(5.0, {"Latitude": float("nan"), "Longitude": float("nan")})  # no fix: left out
+    dlg.views.setCurrentWidget(m)
+    assert len(m.xs) == 5 and "5 positions" in m.status.text()
+    (x0, x1), _ = m.plot.vb.viewRange()
+    assert x0 < m.xs[-1] < x1  # following the car
+
+    board = dlg.dashboard
+    board.add_instrument(Instrument("Vehicle speed", "gauge", unit="km/h", lo=0, hi=200, warn=100, alarm=120))
+    raised: list[str] = []
+    board.alarm_raised.connect(raised.append)
+    board.set_values({"Vehicle speed": 130.0})
+    board.set_values({"Vehicle speed": 140.0})  # still in alarm: said once
+    board.set_values({"Vehicle speed": 60.0})
+    board.set_values({"Vehicle speed": 125.0})
+    assert raised == ["Vehicle speed", "Vehicle speed"]
+    hud = board.show_full_screen(full=False)
+    assert len(hud.dashboard_widget.widgets) == 1 and hud.dashboard_widget.widgets[0].value == 125.0
+    board.set_values({"Vehicle speed": 70.0})
+    assert hud.dashboard_widget.widgets[0].value == 70.0
+    hud.close()
+    dlg.close()

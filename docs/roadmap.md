@@ -193,7 +193,7 @@ So yes: Nervus can connect to an OBD-II adapter over Bluetooth, show the values 
 - **GPS while recording live:** a laptop has none. Read NMEA from a USB GPS or a phone over the network, so live
   recordings get a route on the map. (P2) *Done.*
 - **A live map** during the recording, and the dashboard **full screen** (a HUD mode), with sounds on alarms
-  (Torque, RaceChrono). (P2)
+  (Torque, RaceChrono). (P2) *Done.*
 - **Start by itself:** recording when the adapter connects or the engine starts, a new file per trip, and the
   last trip opened in the Data Inspector afterwards. (P2) *Done: when connected, and opened afterwards.*
 - **Service functions** through UDS routines: oil service reset, battery registration, DPF regeneration and the
