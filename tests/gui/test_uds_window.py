@@ -112,3 +112,19 @@ def test_uds_over_doip(window) -> None:  # type: ignore[no-untyped-def]
         dlg.disconnect_ecu()
         gateway.close()
         dlg.close()
+
+
+def test_output_control(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus.gui.views.uds_dialog import SIMULATED
+    from nervus.uds import ADJUST, EXTENDED, RETURN_CONTROL
+
+    dlg = window.show_uds()
+    dlg.source.setCurrentText(SIMULATED)
+    assert dlg.connect_ecu()
+    assert dlg.io_control(0xD001, ADJUST, b"\x01") is None  # the default session: refused
+    assert dlg.change_session(EXTENDED)
+    assert dlg.io_control(0xD001, ADJUST, b"\x01") == b"\x01"
+    assert dlg.read_data("D001") == b"\x01"
+    assert dlg.io_control(0xD001, RETURN_CONTROL) == b"\x00"
+    dlg.disconnect_ecu()
+    dlg.close()

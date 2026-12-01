@@ -46,6 +46,11 @@ SESSION_CONTROL, ECU_RESET, CLEAR_DTC, READ_DTC, READ_DID, SECURITY_ACCESS = 0x1
 WRITE_DID, ROUTINE_CONTROL, TESTER_PRESENT = 0x2E, 0x31, 0x3E
 REQUEST_DOWNLOAD, TRANSFER_DATA, TRANSFER_EXIT = 0x34, 0x36, 0x37
 READ_MEMORY = 0x23
+IO_CONTROL = 0x2F
+RETURN_CONTROL, RESET_TO_DEFAULT, FREEZE, ADJUST = 0x00, 0x01, 0x02, 0x03
+"""Input/output control: give control back to the ECU, set the default, hold the present value, set a value."""
+IO_PARAMETERS = {RETURN_CONTROL: "return control to the ECU", RESET_TO_DEFAULT: "reset to default",
+                 FREEZE: "freeze the present value", ADJUST: "set a value"}  # fmt: skip
 ERASE_MEMORY, CHECK_MEMORY, CHECK_DEPENDENCIES = 0xFF00, 0x0202, 0xFF01
 """The routines of the flash sequence (the identifiers most bootloaders use; set others on the client)."""
 
@@ -342,6 +347,13 @@ class UdsClient:
                 progress(len(out), length)
         return bytes(out)
 
+    def io_control(self, did: int, parameter: int = ADJUST, state: bytes = b"", mask: bytes = b"") -> bytes:
+        """Input/output control of an actuator or input (*did*): :data:`ADJUST` sets it to *state*,
+        :data:`FREEZE` holds it, :data:`RESET_TO_DEFAULT` and :data:`RETURN_CONTROL` give it back. Returns the
+        state the ECU reports. Usually needs the extended session and security access, and the car standing."""
+        a = self.request(bytes([IO_CONTROL, did >> 8, did & 0xFF, parameter]) + bytes(state) + bytes(mask))
+        return a[4:]
+
     def routine(self, rid: int, control: int = 0x01, data: bytes = b"") -> bytes:
         """Start (1), stop (2) or ask the result of (3) a routine; its answer data."""
         a = self.request(bytes([ROUTINE_CONTROL, control, rid >> 8, rid & 0xFF]) + bytes(data))
@@ -407,6 +419,10 @@ class UdsServer:
     dids: dict[int, bytes | Callable[[], bytes]] = field(default_factory=dict)
     writable: set[int] = field(default_factory=set)
     routines: dict[int, Callable[[bytes], bytes]] = field(default_factory=dict)
+    outputs: dict[int, bytes] = field(default_factory=dict)
+    """Identifiers a tester may control with service 0x2F (input/output control), with their default values."""
+    controlled: dict[int, bytes] = field(default_factory=dict)
+    """The values the tester has taken control of (read back by 0x22 while controlled)."""
     seed_key: Callable[[bytes], bytes] | None = None
     session: int = DEFAULT
     unlocked: bool = False
@@ -441,12 +457,14 @@ class UdsServer:
             if kind not in SESSIONS:
                 raise _NegativeResponseError(0x12)
             self.session, self.unlocked = kind, False
+            self.controlled.clear()  # leaving a session gives every output back to the ECU
             return None if req[1] & 0x80 else bytes([0x50, kind, 0x00, 0x32, 0x01, 0xF4])  # P2 50 ms, P2* 5 s
         if sid == TESTER_PRESENT:
             return None if req[1] & 0x80 else bytes([0x7E, 0x00])
         if sid == ECU_RESET:
             self.resets += 1
             self.session, self.unlocked = DEFAULT, False
+            self.controlled.clear()
             return bytes([0x51, req[1]])
         if sid == READ_DID:
             out = bytearray([0x62])
@@ -465,6 +483,26 @@ class UdsServer:
             return bytes([0x6E]) + req[1:3]
         if sid == SECURITY_ACCESS:
             return self._security(req)
+        if sid == IO_CONTROL:
+            did = int.from_bytes(req[1:3], "big")
+            if did not in self.outputs:
+                raise _NegativeResponseError(0x31)
+            self._need_extended(secure=True)
+            parameter = req[3]
+            if parameter == RETURN_CONTROL:
+                self.controlled.pop(did, None)
+            elif parameter == RESET_TO_DEFAULT:
+                self.controlled[did] = self.outputs[did]
+            elif parameter == FREEZE:
+                self.controlled[did] = self._did(did)
+            elif parameter == ADJUST:
+                size = len(self.outputs[did])
+                if len(req) < 4 + size:
+                    raise _NegativeResponseError(0x13)
+                self.controlled[did] = bytes(req[4 : 4 + size])
+            else:
+                raise _NegativeResponseError(0x31)
+            return bytes([0x6F]) + req[1:4] + self._did(did)
         if sid == READ_DTC:
             return self._read_dtc(req)
         if sid == CLEAR_DTC:
@@ -560,6 +598,10 @@ class UdsServer:
             raise _NegativeResponseError(0x33)
 
     def _did(self, did: int) -> bytes:
+        if did in self.controlled:
+            return self.controlled[did]
+        if did in self.outputs and did not in self.dids:
+            return self.outputs[did]
         if did == 0xF186:
             return bytes([self.session])
         if did == 0xF190 and self.ecu is not None and did not in self.dids:

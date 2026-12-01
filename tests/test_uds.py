@@ -142,3 +142,28 @@ def test_flashing_over_can(tmp_path) -> None:  # type: ignore[no-untyped-def]
         stop()
         tester_bus.shutdown()
         ecu_bus.shutdown()
+
+
+def test_input_output_control() -> None:
+    from nervus.uds import ADJUST, EXTENDED, FREEZE, RESET_TO_DEFAULT, RETURN_CONTROL
+
+    srv = UdsServer(dids={0xD001: b"\x00"}, outputs={0xD001: b"\x00", 0xD002: b"\x10\x00"},
+                    seed_key=lambda seed: bytes(b ^ 0x5A for b in seed))  # fmt: skip
+    c = UdsClient(DirectTransport(srv))
+    with pytest.raises(UdsError, match="not supported in active session"):
+        c.io_control(0xD001, ADJUST, b"\x01")
+    c.session(EXTENDED)
+    with pytest.raises(UdsError, match="security access denied"):
+        c.io_control(0xD001, ADJUST, b"\x01")
+    c.unlock(lambda seed: bytes(b ^ 0x5A for b in seed))
+    assert c.io_control(0xD001, ADJUST, b"\x01") == b"\x01" and c.read_did(0xD001) == b"\x01"
+    assert c.io_control(0xD002, FREEZE) == b"\x10\x00"
+    assert c.io_control(0xD002, RESET_TO_DEFAULT) == b"\x10\x00"
+    assert c.io_control(0xD001, RETURN_CONTROL) == b"\x00"
+    with pytest.raises(UdsError, match="out of range"):
+        c.io_control(0x1234, ADJUST, b"\x01")
+    with pytest.raises(UdsError, match="incorrect message length"):
+        c.io_control(0xD002, ADJUST, b"\x01")  # two bytes needed
+    c.io_control(0xD001, ADJUST, b"\x01")
+    c.session(0x01)  # leaving the session gives control back
+    assert c.read_did(0xD001) == b"\x00"

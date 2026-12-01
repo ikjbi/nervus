@@ -17,6 +17,8 @@ All notable changes to this project are documented here. The format follows
   `nervus.j1939`).
 - OBD recorder: a live **Map** tab (the route as you drive, following the car); dashboards **full screen** (a
   HUD) with a **sound on alarms**.
+- Diagnostics: **input/output control** (UDS 0x2F: set, hold, reset or give back an actuator), in the window
+  (*Control…*), in Python (`UdsClient.io_control`) and in the simulated ECU; *Unlock* takes a security level.
 
 ## [0.3.7] - 2026-12-01
 

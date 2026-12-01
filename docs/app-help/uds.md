@@ -22,8 +22,12 @@ Kvaser, Vector, SocketCAN, CANable; see [Hardware](https://ikjbi.github.io/nervu
   clears them in the extended session.
 - **Data and sessions**: *Read identification* reads the VIN and the part, software and hardware numbers; any
   identifier is read by its hex number (`F40C`: engine speed). *Write…* writes bytes to one. Change the
-  diagnostic session, and *Unlock* with the seed-and-key file (**Seed & key…**, a Python file with
-  `key(seed) -> bytes`).
+  diagnostic session, and *Unlock* a security level with the seed-and-key file (**Seed & key…**, a Python file
+  with `key(seed) -> bytes`). **Control…** takes over an actuator or input by its identifier (input/output
+  control, service 0x2F): set it to a value (switch a fan on, open a valve to 30 %), hold its present value,
+  reset it to its default, or give it back to the ECU. ECUs allow it only in the extended session, usually
+  after unlocking, and leaving the session gives everything back. Do it only with the car standing. The
+  simulated ECU has two outputs to try: `D001` (a fan, one byte) and `D002` (a valve, two bytes).
 - **Flash**: program a memory image into the ECU (below).
 - **Log**: every service and its result, with the time.
 
@@ -158,6 +162,7 @@ ecu.session(EXTENDED)
 ecu.unlock(lambda seed: my_key(seed))  # security access: the key function comes from the ECU's supplier
 ecu.write_did(0x0100, b"\x00\x20")
 ecu.routine(0x0203)  # start a routine
+ecu.io_control(0xD001, ADJUST, b"\x01")  # take over an output (from nervus.uds import ADJUST)
 ecu.clear_dtcs()
 ecu.reset()
 ```

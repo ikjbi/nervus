@@ -203,9 +203,20 @@ class UdsWindow(QWidget):
             self.session.addItem(f"{name.capitalize()} session", k)
         set_session = QPushButton("Change session")
         set_session.clicked.connect(lambda: self.change_session(int(self.session.currentData())))
+        self.unlock_level = QSpinBox()
+        self.unlock_level.setRange(1, 0x7F)
+        self.unlock_level.setSingleStep(2)
+        self.unlock_level.setDisplayIntegerBase(16)
+        self.unlock_level.setPrefix("level 0x")
+        self.unlock_level.setToolTip("The security level to unlock (odd: 1 for most extended-session work; the "
+                                     "seed-and-key file gets the level too, if it takes one)")  # fmt: skip
         unlock = QPushButton("Unlock")
         unlock.setToolTip("Security access with the seed-and-key file")
-        unlock.clicked.connect(lambda: self.unlock())
+        unlock.clicked.connect(lambda: self.unlock(self.unlock_level.value()))
+        control = QPushButton("Control…")
+        control.setToolTip("Input/output control (0x2F) of the identifier: set an actuator (a fan, a lamp, a valve) "
+                           "to a value, hold it, or give it back to the ECU. Only with the car standing.")  # fmt: skip
+        control.clicked.connect(self._io_control)
         self.data = QTableWidget(0, 3)
         self.data.setHorizontalHeaderLabels(["Identifier", "Name", "Value"])
         self.data.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
@@ -216,8 +227,8 @@ class UdsWindow(QWidget):
         report = QPushButton("Report (PDF)…")
         report.setToolTip("The ECU's identification and its trouble codes, as a PDF")
         report.clicked.connect(self._save_report)
-        left: list[QWidget] = [read_id, report, QLabel("Identifier"), self.did, read_did, write_did]
-        right: list[QWidget] = [self.session, set_session, unlock]
+        left: list[QWidget] = [read_id, report, QLabel("Identifier"), self.did, read_did, write_did, control]
+        right: list[QWidget] = [self.session, set_session, self.unlock_level, unlock]
         for item in left:
             row.addWidget(item)
         row.addStretch(1)
@@ -328,6 +339,7 @@ class UdsWindow(QWidget):
 
             self.server = UdsServer(ecu(self.ecu_name.text().strip() or "ecu"),
                                     dids={0xF195: b"Nervus simulated ECU", 0xF187: b"NV-0001"},
+                                    outputs={0xD001: b"\x00", 0xD002: b"\x00\x00"},  # a fan (on/off), a valve (%)
                                     flash_memory=MemoryImage([(0x8000, b"\xff" * 0x10000), (0x80000, b"\xff" * 0x1000)]),
                                     seed_key=self.seed_key)  # fmt: skip
             return UdsClient(DirectTransport(self.server))
@@ -509,6 +521,42 @@ class UdsWindow(QWidget):
                 self.write_data(int(self.did.text(), 16), bytes.fromhex(text))
             except ValueError as exc:
                 self._error(str(exc))
+
+    def io_control(self, did: int, parameter: int, state: bytes = b"") -> bytes | None:
+        """Input/output control of *did*; the state the ECU reports (shown with the data), or None."""
+        from nervus.uds import IO_PARAMETERS
+
+        what = f"control {did:04X}: {IO_PARAMETERS.get(parameter, hex(parameter))}" + (
+            f" {state.hex(' ')}" if state else "")  # fmt: skip
+        out = self._call(what, lambda c: c.io_control(did, parameter, state))
+        if out is not None:
+            self._show_data(did, out)
+        return out
+
+    def _io_control(self) -> None:
+        from nervus.uds import ADJUST, IO_PARAMETERS
+
+        try:
+            did = int(self.did.text(), 16)
+        except ValueError:
+            self._error(f"{self.did.text()!r} is not a hexadecimal identifier")
+            return
+        choices = [IO_PARAMETERS[k] for k in sorted(IO_PARAMETERS, reverse=True)]
+        choice, ok = QInputDialog.getItem(self, "Input/output control", f"{did:04X}:", choices, 0, False)
+        if not ok:
+            return
+        parameter = next(k for k, v in IO_PARAMETERS.items() if v == choice)
+        state = b""
+        if parameter == ADJUST:
+            text, ok = QInputDialog.getText(self, "Input/output control", f"The value for {did:04X} (hex bytes):")
+            if not ok:
+                return
+            try:
+                state = bytes.fromhex(text)
+            except ValueError as exc:
+                self._error(str(exc))
+                return
+        self.io_control(did, parameter, state)
 
     def change_session(self, kind: int) -> bool:
         """Change the diagnostic session; outside the default one, a tester present every 2 s keeps it open (an

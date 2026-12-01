@@ -337,7 +337,8 @@ images; and a simulated ECU.
   file, so values and codes are shown by name (ODIS, Monaco, CANape, DTS). (P2)
 - **DoIP:** UDS over Ethernet, as newer cars need (ODIS, ISTA, CANape). (P2) *Done; TLS (ISO 13400-2:2019) open.*
 - **Input and output control** (service 2F), the security levels, a tester present kept by itself, and a
-  library of routines per ECU. (P2) *Partly: tester present kept by itself.*
+  library of routines per ECU. (P2) *Partly: input/output control, security levels and tester present; the
+  library of routines open.*
 - **An ECU identification report:** part numbers, software and hardware versions, and the VIN, for every ECU,
   as a PDF (VCDS auto-scan, ODIS). (P2) *Done for one ECU (UDS and KWP2000).*
 - **Flash containers** (ODX-F, PDX), and blocks that are compressed, encrypted or signed (vendor-specific; with
