@@ -6006,6 +6006,12 @@ baud rate, or the IP address and port in its <code>IF_DATA XCP</code>), the addr
 <p>ECUs that protect calibration ask for <strong>seed and key</strong>: the ECU sends a random <em>seed</em>, and the tool must answer
 with the <em>key</em> computed by the supplier's algorithm. Put that algorithm in a Python file with a function
 <code>key(seed: bytes) -&gt; bytes</code> and choose it with <strong>Seed &amp; key…</strong> before you connect.</p>
+<p>The supplier usually gives the algorithm as a <strong>library</strong> instead: a Windows DLL (or a <code>.so</code> / <code>.dylib</code>).
+<strong>Seed &amp; key…</strong> takes that too. Nervus knows Vector's KeyGen interface (<code>GenerateKeyEx</code>, <code>GenerateKeyExOpt</code>, as
+CANoe and CANape load) and ASAM's for XCP (<code>XCP_ComputeKeyFromSeed</code>) and CCP (<code>ASAP1A_CCP_ComputeKeyFromSeed</code>),
+and tells the library the security level (for XCP, the resource being unlocked). A library is a program: Nervus
+asks before it loads one, so load only the one the ECU's supplier gave you. A 32-bit DLL needs a 32-bit Python;
+the error says so when the two do not match. In Python: <code>nervus.seedkey.load_seed_key("SeedKey.dll", level=0x11)</code>.</p>
 <p>The <strong>virtual ECU</strong> needs a C compiler (as for <a href="../codegen/">software-in-the-loop tests</a>). Nervus generates the
 code, compiles it, takes the addresses of the variables from the compiled code and writes them into the A2L file,
 so it behaves like a real ECU: the same windows, the same protocol, the same file.</p>

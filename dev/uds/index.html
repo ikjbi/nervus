@@ -5956,8 +5956,8 @@ ECU: do them on a bench or a test vehicle, never on a car in traffic.</p>
   clears them in the extended session.</li>
 <li><strong>Data and sessions</strong>: <em>Read identification</em> reads the VIN and the part, software and hardware numbers; any
   identifier is read by its hex number (<code>F40C</code>: engine speed). <em>Write…</em> writes bytes to one. Change the
-  diagnostic session, and <em>Unlock</em> a security level with the seed-and-key file (<strong>Seed &amp; key…</strong>, a Python file
-  with <code>key(seed) -&gt; bytes</code>). <strong>Control…</strong> takes over an actuator or input by its identifier (input/output
+  diagnostic session, and <em>Unlock</em> a security level with the seed-and-key file (<strong>Seed &amp; key…</strong>: a Python file
+  with <code>key(seed) -&gt; bytes</code>, or the supplier's DLL; see <a href="../calibration/#connect">Calibration</a>). <strong>Control…</strong> takes over an actuator or input by its identifier (input/output
   control, service 0x2F): set it to a value (switch a fan on, open a valve to 30 %), hold its present value,
   reset it to its default, or give it back to the ECU. ECUs allow it only in the extended session, usually
   after unlocking, and leaving the session gives everything back. Do it only with the car standing. The
