@@ -492,6 +492,23 @@ class Elm327:
                     out += parse_tests(r[1:])
         return out
 
+    def o2_tests(self) -> list[O2Test]:
+        """The oxygen sensor test results (mode 05) of a car before CAN (about 1996-2007): threshold voltages and
+        switch times of each sensor. CAN cars give these in mode 06 instead (an empty list here)."""
+        self._set_header("")
+        out: list[O2Test] = []
+        for sensor in O2_SENSORS:
+            data = parse_response(self.command(f"0500{sensor:02X}", "4500"), 5, 0)
+            if data is None or len(data) < 5:
+                continue
+            tids = supported_from_bitmask(0, data[1:5])
+            for tid in sorted(t for t in tids if t in O2_TESTS):
+                reply = parse_response(self.command(f"05{tid:02X}{sensor:02X}", f"45{tid:02X}"), 5, tid)
+                if reply is not None and len(reply) >= 2:
+                    name, scale, unit = O2_TESTS[tid]
+                    out.append(O2Test(sensor, tid, name, reply[1] * scale, unit))
+        return out
+
     def readiness(self) -> Readiness | None:
         """The warning lamp, the number of codes and the emission monitors (mode 01 PID 01)."""
         from nervus.dtc import readiness
@@ -535,6 +552,8 @@ class Diagnosis:
     """With more than one ECU: each one's codes."""
     tests: list[TestResult] = field(default_factory=list)
     """The on-board test results (mode 06), if the car reports them."""
+    o2_tests: list[O2Test] = field(default_factory=list)
+    """The oxygen sensor tests (mode 05) of a car before CAN."""
 
 
 def diagnose(client: Any) -> Diagnosis:
@@ -567,7 +586,36 @@ def diagnose(client: Any) -> Diagnosis:
             tests = client.monitor_tests()
         except Exception:  # not every car (or protocol) has mode 06
             tests = []
-    return Diagnosis(ready, codes, code, freeze, client.vin(), ecus, by_ecu, tests)
+    o2: list[O2Test] = []
+    if not tests and callable(getattr(client, "o2_tests", None)):  # a car before CAN: mode 05 instead
+        try:
+            o2 = client.o2_tests()
+        except Exception:  # not every car has mode 05 either
+            o2 = []
+    return Diagnosis(ready, codes, code, freeze, client.vin(), ecus, by_ecu, tests, o2)
+
+
+O2_SENSORS = {0x01: "bank 1 sensor 1", 0x02: "bank 1 sensor 2", 0x03: "bank 1 sensor 3", 0x04: "bank 1 sensor 4",
+              0x10: "bank 2 sensor 1", 0x20: "bank 2 sensor 2", 0x40: "bank 2 sensor 3", 0x80: "bank 2 sensor 4"}  # fmt: skip
+"""The oxygen sensors of mode 05, by their number (a bit each)."""
+O2_TESTS = {0x01: ("rich to lean threshold voltage", 0.005, "V"), 0x02: ("lean to rich threshold voltage", 0.005, "V"),
+            0x03: ("low voltage for the switch time", 0.005, "V"), 0x04: ("high voltage for the switch time", 0.005, "V"),
+            0x05: ("rich to lean switch time", 0.004, "s"), 0x06: ("lean to rich switch time", 0.004, "s"),
+            0x07: ("lowest voltage in the test", 0.005, "V"), 0x08: ("highest voltage in the test", 0.005, "V"),
+            0x09: ("time between transitions", 0.04, "s")}  # fmt: skip
+"""Mode 05 tests: id -> (what, scale of the byte, unit)."""
+
+
+@dataclass
+class O2Test:
+    sensor: int
+    tid: int
+    what: str
+    value: float
+    unit: str
+
+    def __str__(self) -> str:
+        return f"O2 {O2_SENSORS.get(self.sensor, hex(self.sensor))}: {self.what} = {self.value:.3g} {self.unit}"
 
 
 ECU_NAMES = {0x7E8: "Engine (ECM)", 0x7E9: "Transmission (TCM)", 0x7EA: "Hybrid / other", 0x10: "Engine (ECM)",

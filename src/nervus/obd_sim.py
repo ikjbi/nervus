@@ -72,6 +72,8 @@ class SimulatedEcu:
         """Further ECUs on the same bus (a gearbox at 7E9, …): they answer requests to every ECU (7DF) and those
         sent to their own address."""
         self.tests: dict[int, list[tuple[int, int, int, int, int]]] = {}
+        self.o2_tests: dict[tuple[int, int], int] = {}
+        """Mode 05 (oxygen sensor tests of cars before CAN): (test id, sensor) -> the raw byte."""
         """Mode 06 results: monitor id -> [(test id, unit and scaling id, value, minimum, maximum)] (raw)."""
         self.log: list[tuple[bytes, bytes | None]] = []
         """Requests and replies, for tests and debugging (the last 200)."""
@@ -154,6 +156,16 @@ class SimulatedEcu:
             for tid, uas, value, lo, hi in self.tests[mid]:
                 out += bytes([mid, tid, uas]) + value.to_bytes(2, "big") + lo.to_bytes(2, "big") + hi.to_bytes(2, "big")
             return bytes(out)
+        if mode == 0x05 and len(req) >= 3:  # oxygen sensor monitoring (cars before CAN)
+            tid, sensor = req[1], req[2]
+            if tid == 0x00:  # supported test ids 01-20
+                bits = 0
+                for t, _s in self.o2_tests:
+                    if 1 <= t <= 32:
+                        bits |= 1 << (32 - t)
+                return bytes([0x45, 0x00, sensor]) + bits.to_bytes(4, "big") if bits else None
+            o2 = self.o2_tests.get((tid, sensor))
+            return None if o2 is None else bytes([0x45, tid, sensor, o2])
         if mode == 0x22 and len(req) >= 3:  # read data by identifier (manufacturer data)
             did = int.from_bytes(req[1:3], "big")
             if did in self.identifiers:

@@ -153,7 +153,9 @@ The **Codes & readiness** tab of the recorder reads, with one press:
 With headers shown by the adapter, Nervus also asks **which ECUs answer** (the engine at 7E8, the gearbox at 7E9,
 a hybrid system …) and lists each one's codes. The car's **on-board test results** (mode 06, CAN cars) come
 last: every test the engine ran, its value and limits and whether it passed, failed ones first, with the
-**misfire counts per cylinder** (the last drive, and the average of the last ten).
+**misfire counts per cylinder** (the last drive, and the average of the last ten). Cars from before CAN (about
+1996-2007) give their **oxygen sensor tests** instead (mode 05): the threshold voltages and switch times of
+each sensor; one that switches quickly (well under a tenth of a second) is healthy.
 
 **Report (PDF)…** saves it all, for example before buying a used car or going to the inspection. **Clear
 codes…** (mode 04) clears the stored and pending codes and the freeze frame, after a warning: it also resets the

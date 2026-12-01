@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- OBD: the **oxygen sensor tests** (mode 05) of cars before CAN, in the codes and readiness report.
 - Computed signals: the **unit is worked out** from the signals' units, and adding or comparing different units
   is pointed out.
 - Spectrum: the **engine orders** (½, 1st, 2nd, 4th) marked at the run's engine speed.

@@ -245,3 +245,19 @@ def test_record_slow_values_less_often_to_a_file_and_reconnecting(tmp_path) -> N
                  reconnect=lambda: Elm327(car), on_status=heard.append)  # fmt: skip
     assert heard[0].startswith("the link failed") and heard[1].startswith("reconnected")
     assert res.t[-1] > 1.5 and set(res["rpm"]) == {2000.0}
+
+
+def test_oxygen_sensor_tests_of_older_cars() -> None:
+    from nervus.obd import diagnose
+    from nervus.obd_sim import SimulatedEcu
+
+    ecu = SimulatedEcu({"rpm": 800.0})
+    ecu.o2_tests = {(0x01, 0x01): 0x78, (0x05, 0x01): 0x10, (0x01, 0x02): 0x80}
+    elm = Elm327(ecu)
+    elm.initialize()
+    tests = elm.o2_tests()
+    assert [(t.sensor, t.tid) for t in tests] == [(1, 1), (1, 5), (2, 1)]
+    assert tests[0].value == pytest.approx(0.6) and tests[1].value == pytest.approx(0.064) and tests[1].unit == "s"
+    assert "bank 1 sensor 1" in str(tests[0])
+    d = diagnose(elm)
+    assert len(d.o2_tests) == 3

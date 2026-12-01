@@ -58,6 +58,11 @@ def diagnosis_html(d: Diagnosis, for_print: bool = False) -> str:
         rows = "".join(f"<tr><td>{html.escape(PIDS[n].description)}</td><td align='right'>{v:.4g}</td>"
                        f"<td>{html.escape(PIDS[n].unit)}</td></tr>" for n, v in d.freeze.items())  # fmt: skip
         parts.append(f"<h3>Freeze frame{cause}</h3><table cellpadding='3'>{rows}</table>")
+    if d.o2_tests:
+        rows = "".join(f"<tr><td>{html.escape(str(t).split(':', 1)[0])}</td><td>{html.escape(t.what)}</td>"
+                       f"<td>{t.value:.3g} {t.unit}</td></tr>" for t in d.o2_tests)  # fmt: skip
+        parts.append("<h3>Oxygen sensor tests (mode 05)</h3><p>A switching sensor (switch times well under a tenth of "
+                     f"a second) is a healthy one.</p><table cellpadding='3'>{rows}</table>")  # fmt: skip
     if d.tests:
         ordered = sorted(d.tests, key=lambda r: (r.passed, r.mid, r.tid))
         rows = "".join(f"<tr><td>{html.escape(r.name)}</td><td align='right'>{r.value}</td><td align='right'>"
