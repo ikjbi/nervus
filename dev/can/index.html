@@ -6345,6 +6345,11 @@ the monitor</strong> at once. With the Reverse tab, that is how a car's own mess
 <code>mon.send(0x3F0, b"\x01")</code> sends one (with <em>Listen only</em> off), and <code>mon.values()</code> holds the latest DBC signals; so a
 script can answer a frame, count events or check a value, as CANoe's CAPL nodes do. A function that raises an error
 is dropped and the status line says so.</p>
+<p><strong>Trucks and machines (J1939).</strong> Tick <strong>J1939</strong> (and set 250 kbit/s, the usual J1939 rate): the trace names the
+29-bit frames by their parameter group (<em>EEC1 engine speed from 00</em>), joins the messages longer than 8 bytes
+(BAM broadcasts and RTS/CTS connections), and shows the active trouble codes of DM1 messages as SPN and FMI (what
+is wrong and how: <em>SPN 110 FMI 0</em> is the coolant temperature above its normal range). In Python, <code>nervus.j1939</code>
+splits identifiers, joins transport messages, reads DM1 and sends BAM messages and requests.</p>
 <p><strong>With an OBD adapter.</strong> No CAN interface? Choose the interface <strong>elm327</strong> and as the channel the adapter's
 serial port, <code>ble:vLinker</code> (part of a Bluetooth LE name) or <code>wifi:192.168.0.10:35000</code>: the adapter's <em>monitor
 all</em> mode (<code>AT MA</code>) shows every frame on the OBD port's CAN. It only listens, and a cheap adapter's buffer
