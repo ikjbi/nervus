@@ -6358,8 +6358,56 @@ open a log with <strong>Tools → Open Vehicle Log…</strong>.</p>
 <p><img alt="A drive logged with a scanner app in four plots: a highlighted stretch of time, a band of normal coolant temperatures, a dotted speed limit, an event, two cursors and their statistics" src="../images/data-inspector-plots.png" /></p>
 <h2 id="runs-and-signals">Runs and signals<a class="headerlink" href="#runs-and-signals" title="Permanent link">&para;</a></h2>
 <p>The <strong>Runs</strong> list keeps the last 20 runs: every simulation, every test result and every file you load. Tick
-runs to show them. <em>Load…</em> reads a saved result (<code>.nervres</code>), an MDF4 measurement (<code>.mf4</code>) or a
-<a href="../obd/#logs-from-scanner-apps-and-can-loggers">vehicle log</a> (CSV, <code>.asc</code>, <code>.blf</code>, <code>.trc</code>, <code>.log</code>). Two files
+runs to show them. <em>Load…</em> reads a saved result (<code>.nervres</code>), an MDF measurement (MDF4 <code>.mf4</code>, MDF3 <code>.mdf</code> and
+<code>.dat</code>), a <a href="../obd/#logs-from-scanner-apps-and-can-loggers">vehicle log</a> (CSV, <code>.asc</code>, <code>.blf</code>, <code>.trc</code>, <code>.log</code>),
+and more:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>From</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.gpx</code></td>
+<td>a phone, a watch, a GPS logger</td>
+<td>latitude, longitude, elevation, the GPS speed</td>
+</tr>
+<tr>
+<td><code>.vbo</code></td>
+<td>Racelogic VBOX</td>
+<td>positions in degrees, the clock time from the file</td>
+</tr>
+<tr>
+<td><code>.csv</code></td>
+<td>RaceChrono (format 3 export)</td>
+<td>speeds in km/h; recognised by its first line</td>
+</tr>
+<tr>
+<td><code>.xlsx</code></td>
+<td>Excel</td>
+<td>the first sheet, read like a CSV file (a header, units in it); save old <code>.xls</code> as <code>.xlsx</code></td>
+</tr>
+<tr>
+<td><code>.mat</code></td>
+<td>MATLAB, Simulink</td>
+<td>vectors next to a time vector (<code>t</code>, <code>time</code>, <code>tout</code>) and Simulink's <em>structure with time</em>; not <code>timeseries</code> objects</td>
+</tr>
+<tr>
+<td><code>.parquet</code></td>
+<td>pandas, Python loggers</td>
+<td>with <code>pip install pyarrow</code></td>
+</tr>
+<tr>
+<td><code>.tdms</code></td>
+<td>NI LabVIEW, DAQ</td>
+<td>with <code>pip install npTDMS</code></td>
+</tr>
+</tbody>
+</table>
+<p>Two files
 with the same name get the labels <code>drive.csv</code> and <code>drive.csv (2)</code>. <em>Save run…</em> writes the last ticked run as
 <code>.nervres</code> (a baseline for test cases); <em>Export…</em> writes it as CSV, MATLAB <code>.mat</code> or MDF4. You can also drop
 logs, results and projects on the window.</p>
@@ -6741,7 +6789,8 @@ names you want; <strong>the files are never changed</strong>: the new names are 
 <p><img alt="Search and replace in signal names, with a preview" src="../images/data-inspector-rename.png" /></p>
 <h2 id="pictures-and-data">Pictures and data<a class="headerlink" href="#pictures-and-data" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Image…</strong> saves the plots as a PNG picture, or SVG for documents and reports.</li>
+<li><strong>Picture…</strong> saves the plots as a PNG picture, or SVG or PDF for documents and reports (they stay sharp);
+  right-click a plot ▸ <em>Save this plot as a picture…</em> for that plot alone.</li>
 <li><strong>Export view…</strong> saves the plotted signals in the time you see as CSV (every run on the time stamps of the
   first), for a spreadsheet or a report.</li>
 </ul>
