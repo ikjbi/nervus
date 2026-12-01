@@ -101,6 +101,28 @@ ECUs from before UDS (roughly 1998 to 2010) speak **KWP2000** (ISO 14230), on CA
 `85` programming, `92` extended in many). Flashing over KWP2000 is maker-specific and not offered. In Python:
 `nervus.kwp.KwpClient`, with the same methods as the UDS client.
 
+## Over Ethernet (DoIP)
+
+Newer cars (most from about 2016 on, and every electric car) speak UDS over Ethernet: **DoIP** (ISO 13400), through
+an Ethernet cable from the OBD connector (an "ENET" cable: OBD pins 3, 11, 12 and 13 with pin 8 to switch it on).
+Choose **Ethernet (DoIP)** as the source, press **Find** to ask the network which cars answer, and **Connect**. The
+car usually has an address such as `169.254.x.x`: give the computer's Ethernet port an address in the same range
+(or let it pick one by itself). *ECU* is the logical address to send to (the gateway's, filled in by *Find*, or an
+ECU behind it); *Tester* is Nervus's own (0E00).
+
+From Python:
+
+```python
+from nervus.doip import DoipTransport, discover
+from nervus.uds import UdsClient
+
+car = discover()[0]  # VIN, address and logical address
+client = UdsClient(DoipTransport(car.ip, target=car.address))
+client.read_did(0xF190)
+```
+
+`DoipServer(UdsServer(...))` puts a simulated ECU on the network, to try a tester without a car.
+
 ## From the command line
 
 ```sh

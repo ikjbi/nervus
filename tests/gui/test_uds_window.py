@@ -92,3 +92,23 @@ def test_report_and_tester_present(window, tmp_path) -> None:  # type: ignore[no
     assert (tmp_path / "ecu.pdf").read_bytes().startswith(b"%PDF") and path.endswith(".pdf")
     assert "P0302" in w.report_html() and "NV-0001" in w.report_html()
     w.close()
+
+
+def test_uds_over_doip(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus.doip import DoipServer
+    from nervus.gui.views.uds_dialog import DOIP_SOURCE
+    from nervus.uds import UdsServer
+
+    gateway = DoipServer(UdsServer(dids={0xF190: b"WVWZZZ1KZAW000001"}), vin="WVWZZZ1KZAW000001",
+                         address=0x1010, port=0)  # fmt: skip
+    dlg = window.show_uds()
+    try:
+        dlg.source.setCurrentText(DOIP_SOURCE)
+        found = dlg.find_vehicles(0.5, "127.0.0.1", gateway.port)
+        assert found and dlg.doip_target.text() == "1010" and dlg.doip_host.text().endswith(f":{gateway.port}")
+        assert dlg.connect_ecu()
+        assert dlg.client.read_did(0xF190) == b"WVWZZZ1KZAW000001"
+    finally:
+        dlg.disconnect_ecu()
+        gateway.close()
+        dlg.close()

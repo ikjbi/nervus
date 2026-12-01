@@ -243,6 +243,9 @@ class UdsClient:
 
     def _wait(self) -> bytes | None:
         """The answer that follows *response pending*, without sending again."""
+        receive = getattr(self.transport, "receive", None)
+        if callable(receive):  # DoIP: the next answer on the connection
+            return receive(self.pending_timeout)
         bus = getattr(self.transport, "bus", None)
         if bus is None:
             return self.transport.request(b"", self.timeout)

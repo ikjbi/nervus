@@ -37,6 +37,7 @@ from nervus.gui.theme import current_theme
 from nervus.uds import DEFAULT, DIDS, EXTENDED, PROGRAMMING, SESSIONS, UdsClient, UdsError
 
 CAN_SOURCE, SIMULATED = "CAN interface (python-can)", "Simulated ECU of a model (OBD Responder)"
+DOIP_SOURCE = "Ethernet (DoIP)"
 UDS, KWP = "UDS", "KWP2000"
 MASKS = (("Every stored code", 0xFF), ("Confirmed", 0x08), ("Pending", 0x04), ("Failing now", 0x01))
 
@@ -80,6 +81,7 @@ class UdsWindow(QWidget):
         self.client: UdsClient | None = None
         self.server: Any = None
         self._bus: Any = None
+        self._doip: Any = None
         self._stop_server: Any = None
         self.seed_key: Any = None
         self.session_kind = DEFAULT
@@ -90,7 +92,7 @@ class UdsWindow(QWidget):
 
         # ---- connection
         self.source = QComboBox()
-        self.source.addItems([CAN_SOURCE, SIMULATED])
+        self.source.addItems([CAN_SOURCE, SIMULATED, DOIP_SOURCE])
         self.protocol = QComboBox()
         self.protocol.addItems([UDS, KWP])
         self.protocol.setToolTip("UDS (ISO 14229) for ECUs from about 2008; KWP2000 (ISO 14230) for older ones. "
@@ -124,9 +126,30 @@ class UdsWindow(QWidget):
         sl.addWidget(QLabel("ECU name"))
         sl.addWidget(self.ecu_name)
         sl.addStretch(1)
+        self.doip_host = QLineEdit("")
+        self.doip_host.setPlaceholderText("the car's address, or Find")
+        self.doip_target = QLineEdit("1001")
+        self.doip_target.setMaximumWidth(70)
+        self.doip_target.setToolTip("The ECU's logical address (hex): the gateway's, or the ECU's behind it")
+        self.doip_tester = QLineEdit("0E00")
+        self.doip_tester.setMaximumWidth(70)
+        self.doip_tester.setToolTip("The tester's own logical address (hex): 0E00 to 0E7F for external testers")
+        find = QPushButton("Find")
+        find.setToolTip("Ask the network which cars answer (a vehicle identification broadcast)")
+        find.clicked.connect(lambda: self.find_vehicles())
+        doip_page = QWidget()
+        dl = QHBoxLayout(doip_page)
+        dl.setContentsMargins(0, 0, 0, 0)
+        doip_fields: list[tuple[str, QWidget]] = [("Address", self.doip_host), ("", find),
+                                                  ("ECU", self.doip_target), ("Tester", self.doip_tester)]  # fmt: skip
+        for label, widget in doip_fields:
+            if label:
+                dl.addWidget(QLabel(label))
+            dl.addWidget(widget)
         pages = QStackedWidget()
         pages.addWidget(can_page)
         pages.addWidget(sim_page)
+        pages.addWidget(doip_page)
         self.source.currentIndexChanged.connect(pages.setCurrentIndex)
         self.connect_button = QPushButton("Connect")
         self.connect_button.clicked.connect(self.toggle_connection)
@@ -308,6 +331,17 @@ class UdsWindow(QWidget):
                                     flash_memory=MemoryImage([(0x8000, b"\xff" * 0x10000), (0x80000, b"\xff" * 0x1000)]),
                                     seed_key=self.seed_key)  # fmt: skip
             return UdsClient(DirectTransport(self.server))
+        if self.source.currentText() == DOIP_SOURCE:
+            from nervus.doip import PORT, DoipTransport
+
+            host, _, port = self.doip_host.text().strip().partition(":")
+            if not host:
+                raise ValueError("the car's address is empty: write it, or press Find")
+            self._doip = DoipTransport(host, int(self.doip_target.text(), 16), int(self.doip_tester.text(), 16),
+                                       int(port) if port else PORT)  # fmt: skip
+            if kwp:
+                raise ValueError("KWP2000 does not run over Ethernet; choose UDS")
+            return UdsClient(self._doip)
         import can
 
         kwargs: dict[str, Any] = {"interface": self.interface.currentText().strip(), "channel": self.channel.text()}
@@ -321,7 +355,31 @@ class UdsWindow(QWidget):
             return KwpClient(transport)  # type: ignore[return-value]
         return UdsClient(transport)
 
+    def find_vehicles(
+        self, timeout: float = 1.0, broadcast: str = "255.255.255.255", port: int | None = None
+    ) -> list[Any]:
+        """Ask the network for DoIP vehicles; the first fills in the address and the ECU."""
+        from nervus.doip import PORT, discover
+
+        try:
+            found = discover(timeout, broadcast, port or PORT)
+        except OSError as exc:
+            self._error(f"Could not ask the network: {exc}")
+            return []
+        if not found:
+            self._error("No car answered. Is the Ethernet cable in, the ignition on, and the computer's address set "
+                        "(the car's network is often 169.254.x.x)?")  # fmt: skip
+            return []
+        v = found[0]
+        self.doip_host.setText(v.ip if port in (None, PORT) else f"{v.ip}:{port}")
+        self.doip_target.setText(f"{v.address:04X}")
+        self.status.setText(", ".join(f"{x.vin or '(no VIN)'} at {x.ip}, address {x.address:04X}" for x in found))
+        return found
+
     def disconnect_ecu(self) -> None:
+        doip, self._doip = self._doip, None
+        if doip is not None:
+            doip.close()
         if self._bus is not None:
             self._bus.shutdown()
             self._bus = None

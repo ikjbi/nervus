@@ -335,7 +335,7 @@ images; and a simulated ECU.
 - **KWP2000 and freeze frames (snapshot records)** (planned). (P1) *Done (KWP2000 on CAN; the K-line through an adapter is open).*
 - **ODX and PDX descriptions:** the services, data identifiers and trouble codes of an ECU, read from its ODX
   file, so values and codes are shown by name (ODIS, Monaco, CANape, DTS). (P2)
-- **DoIP:** UDS over Ethernet, as newer cars need (ODIS, ISTA, CANape). (P2)
+- **DoIP:** UDS over Ethernet, as newer cars need (ODIS, ISTA, CANape). (P2) *Done; TLS (ISO 13400-2:2019) open.*
 - **Input and output control** (service 2F), the security levels, a tester present kept by itself, and a
   library of routines per ECU. (P2) *Partly: tester present kept by itself.*
 - **An ECU identification report:** part numbers, software and hardware versions, and the VIN, for every ECU,

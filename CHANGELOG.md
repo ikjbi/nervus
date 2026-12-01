@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
   `lookup(x, "file.csv")`).
 - A2L: **FORM** conversions (formulas, evaluated from their syntax) and verbal tables with **ranges**
   (`COMPU_VTAB_RANGE`) and a default text.
+- Diagnostics: **DoIP** (UDS over Ethernet, ISO 13400): finding cars on the network, routing activation, the
+  Diagnostics window's *Ethernet (DoIP)* source and a DoIP server for a simulated ECU (`nervus.doip`).
 
 ## [0.3.7] - 2026-12-01
 
