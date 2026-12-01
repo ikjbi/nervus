@@ -683,6 +683,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#which-can-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which CAN window?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conversion" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5932,6 +5943,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#which-can-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which CAN window?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conversion" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6174,6 +6196,33 @@ the <strong>CAN</strong> library convert between signals and bytes; the others s
 <p>Set <em>dbc_file</em> (relative paths are relative to the model file), choose the <em>message</em> from the drop-down, and
 optionally list the <em>signals</em> to use (empty = all, in DBC order).</p>
 <p><img alt="The bit layout of the EngineData message in examples/data/vehicle.dbc" src="../images/blocks/can_frame.png" /></p>
+<h2 id="which-can-window">Which CAN window?<a class="headerlink" href="#which-can-window" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Window</th>
+<th>What it shows</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tools ▸ CAN Monitor…</strong></td>
+<td>a <strong>real</strong> CAN bus, live, through a CAN adapter: every identifier, DBC signals, sending, recording, reverse engineering</td>
+<td>with a car, an ECU on the bench, or a logger</td>
+</tr>
+<tr>
+<td><strong>Tools ▸ CAN Bus Trace…</strong></td>
+<td>the frames of the <strong>simulated</strong> buses of the model's last run (the CAN blocks)</td>
+<td>after running a model with CAN blocks</td>
+</tr>
+<tr>
+<td><strong>Tools ▸ Open Vehicle Log…</strong></td>
+<td>a <strong>recorded</strong> log (BLF, ASC, candump, TRC, CSV) decoded with a DBC file, in the Data Inspector</td>
+<td>to analyse a drive afterwards</td>
+</tr>
+</tbody>
+</table>
 <h2 id="conversion">Conversion<a class="headerlink" href="#conversion" title="Permanent link">&para;</a></h2>
 <p>Each signal occupies <em>length</em> bits starting at <em>start bit</em>:</p>
 <div class="arithmatex">\[ \mathrm{physical} = \mathrm{raw} \cdot \mathrm{factor} + \mathrm{offset} \]</div>
