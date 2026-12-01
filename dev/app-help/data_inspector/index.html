@@ -6526,7 +6526,8 @@ names, styles and computed signals (not zooming: use <strong>Fit</strong>).</p>
   signal at that time, with its unit.</li>
 <li><strong>Cursor B</strong> adds a second cursor: Δt between them, and the difference of every signal.</li>
 <li><strong>Statistics</strong> shows a table of every plotted signal: its value at A and at B, B − A, and its minimum,
-  maximum, mean and standard deviation between the cursors (or, without them, in the time you see). Right-click
+  maximum, mean, standard deviation, median and 5th and 95th percentiles (P5, P95: the value it was below 5 % and
+  95 % of the time) between the cursors (or, without them, in the time you see). Right-click
   it ▸ <em>Copy</em> (or ⌘C / Ctrl+C) to paste it into a spreadsheet.</li>
 </ul>
 <h2 id="histograms">Histograms<a class="headerlink" href="#histograms" title="Permanent link">&para;</a></h2>
@@ -6591,6 +6592,21 @@ project.</p>
 <td><code>{Vehicle speed} &gt; 50</code></td>
 <td>1 or 0</td>
 </tr>
+<tr>
+<td>time above 50 km/h</td>
+<td><code>seconds({Vehicle speed} &gt; 50)</code></td>
+<td>s</td>
+</tr>
+<tr>
+<td>a look-up table</td>
+<td><code>interp({Coolant temperature}, [-20, 20, 90], [3, 1.5, 1])</code></td>
+<td></td>
+</tr>
+<tr>
+<td>a table from a file</td>
+<td><code>lookup({Engine RPM}, "~/tables/torque.csv")</code></td>
+<td>Nm</td>
+</tr>
 </tbody>
 </table>
 <p>Arithmetic (<code>+ - * / **</code>), comparisons (1 or 0), <code>t</code> (the time), <code>pi</code>, <code>nan</code> and the functions <code>abs</code>, <code>sqrt</code>,
@@ -6598,7 +6614,11 @@ project.</p>
 <code>clip(x, lo, hi)</code> and <code>where(condition, a, b)</code> are allowed. Along the time: <code>smooth(x, seconds)</code> (a moving
 average), <code>median(x, seconds)</code> (a moving median: removes single misread spikes), <code>lowpass(x, tau)</code> (a first-order
 filter), <code>ddt(x)</code> (the change per second), <code>integral(x)</code> and <code>count(condition)</code> (how many times it became true
-so far: gear changes, knock events). For the fuel: <code>fuel_from_maf(maf)</code> (L/h from the air flow in g/s, petrol)
+so far: gear changes, knock events), <code>seconds(condition)</code> (how long it has held so far: time above a limit,
+idling), <code>sample(x, period)</code> (resampled every <em>period</em> seconds and held in between), <code>delay(x, seconds)</code> (the
+value that long ago) and <code>percentile(x, p)</code> (the value it was below p % of the time, over the run). Look-up
+tables: <code>interp(x, [breakpoints], [values])</code>, or <code>lookup(x, "file.csv")</code> with the breakpoints in the first column
+of a CSV file and the values in the second (a header line is skipped; <code>;</code> with decimal commas works too). For the fuel: <code>fuel_from_maf(maf)</code> (L/h from the air flow in g/s, petrol)
 and <code>maf_from_map(map, rpm, intake_temp, litres)</code> (the air flow without a MAF sensor).</p>
 <p><code>gear(rpm, speed)</code> estimates the gear from engine speed and vehicle speed alone, for a car that does not log
 it: in a gear their ratio is constant, so the ratios the car drives at most are its gears, numbered from the
