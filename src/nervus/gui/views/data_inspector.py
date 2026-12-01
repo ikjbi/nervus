@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, ClassVar
@@ -339,6 +340,27 @@ class _FlowLayout(QLayout):
             x += hint.width() + gap
             line = max(line, hint.height())
         return y + line - rect.y()
+
+
+GAP = 30.0
+"""Samples further apart than this (seconds) are a gap in the log: no value is made up between them."""
+
+
+def value_at(t: np.ndarray, y: np.ndarray, at: float) -> float:
+    """A signal's value at time *at*, between its own samples (a log samples each signal at its own times, NaN
+    between); NaN before its first sample, after its last, and in a gap longer than :data:`GAP`."""
+    ok = np.isfinite(y)
+    if not ok.any():
+        return math.nan
+    ts, ys = np.asarray(t, float)[ok], np.asarray(y, float)[ok]
+    k = int(np.searchsorted(ts, at, side="right"))
+    if k == 0 or (k == len(ts) and at > ts[-1]):
+        return float(ys[-1]) if k == len(ts) and at == ts[-1] else math.nan
+    if k == len(ts):
+        return float(ys[-1])
+    if ts[k] - ts[k - 1] > GAP:
+        return math.nan
+    return float(np.interp(at, ts[k - 1 : k + 1], ys[k - 1 : k + 1]))
 
 
 STAT_KEYS = ("A", "B", "delta", "min", "max", "mean", "std", "median", "p5", "p95")
@@ -1499,6 +1521,13 @@ class DataInspector(QWidget):
         else:
             self._apply_height()
 
+    def _plot_px(self) -> float:
+        """About how tall each plot is, in pixels."""
+        n = max(1, len(self.project.plots))
+        if self.tall:
+            return float(self.plot_height)
+        return max(1.0, self.scroll_area.viewport().height() - 40) / n
+
     def _apply_height(self) -> None:
         n = max(1, len(self.project.plots))
         self.area.setMinimumHeight(n * self.plot_height + 40 if self.tall else 0)
@@ -1681,7 +1710,7 @@ class DataInspector(QWidget):
         for _p, run, shown, _x, _y in self._series():
             t, y = self.run_t(run), self.values(run, shown)
             if y is not None and len(t):
-                out[self._series_name(run, shown)] = float(np.interp(t0, t, y))
+                out[self._series_name(run, shown)] = value_at(t, y, t0)
         return out
 
     def _series_name(self, run: Run, shown: str) -> str:
@@ -1693,8 +1722,12 @@ class DataInspector(QWidget):
             return ""
         vals = self.cursor_values()
         units = {self._series_name(r, s): self.unit(r, s) for _p, r, s, _x, _y in self._series()}
-        parts = [f"{k} = {v:.4g}{(' ' + units[k]) if units.get(k) else ''}" if np.isfinite(v) else f"{k}: not logged"
-                 for k, v in vals.items()]  # fmt: skip
+        parts = [f"{k} = {v:.4g}{(' ' + units[k]) if units.get(k) else ''}" for k, v in vals.items() if np.isfinite(v)]
+        missing = [k for k, v in vals.items() if not np.isfinite(v)]
+        if len(missing) == 1:
+            parts.append(f"{missing[0]}: not logged here")
+        elif missing:
+            parts.append(f"{len(missing)} signals not logged here")
         start = self.start_of_day()
         when = f" ({clock(start + self.cursor_t, True)})" if start is not None else ""
         text = f"t = {self.time_text(self.cursor_t)}{when} — " + ", ".join(parts)
@@ -1869,6 +1902,8 @@ class DataInspector(QWidget):
                 viewBox=vb,
                 axisItems={"bottom": _TimeAxis("bottom"), "top": _TimeAxis("top")},
             )
+            for side in ("left", "right"):  # no "(x0.001)" or "mkm": the values as they are, in their unit
+                item.getAxis(side).enableAutoSIPrefix(False)
             item.showGrid(x=True, y=True, alpha=0.4)
             item.setDownsampling(auto=True, mode="peak")
             item.setClipToView(True)
@@ -2043,7 +2078,9 @@ class DataInspector(QWidget):
                 start = self.start_of_day()
                 axis = item.getAxis("bottom")
                 axis.mode = "elapsed" if long_run else "seconds"
-                axis.setStyle(showValues=True)  # every plot: where in time, also when zoomed in
+                small = self._plot_px() < 140  # many plots squeezed: the time only under the last one
+                item.getAxis("left").setStyle(maxTickLevel=0 if self._plot_px() < 110 else 1)  # fewer, apart
+                axis.setStyle(showValues=last_time or not small)  # else every plot: where in time, also zoomed in
                 fmt = "h:mm:ss" if duration >= 3600 else "m:ss"
                 item.setLabel("bottom", (project.xlabel or f"time ({fmt if long_run else 's'})") if last_time else None)
                 top = item.getAxis("top")

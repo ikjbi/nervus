@@ -735,6 +735,8 @@ class MapWindow(QWidget):
             p.plot(self.route_km, v[self.route_k], pen=pg.mkPen(t_.series[i % len(t_.series)], width=2),
                    connect="finite")  # fmt: skip
             p.setLabel("left", unit or " ")
+            for side in ("left", "bottom"):  # "km", not "mkm" or "(x0.001)"
+                p.getAxis(side).enableAutoSIPrefix(False)
             p.getAxis("left").setWidth(52)
             title = pg.TextItem(name, anchor=(0, 0), color=t_.text_secondary)
             title.setParentItem(p.vb)  # fixed in the plot's corner, whatever the range
@@ -749,7 +751,7 @@ class MapWindow(QWidget):
             if i < len(names) - 1:
                 p.getAxis("bottom").setStyle(showValues=False)
             else:
-                p.setLabel("bottom", "Distance", units="km")
+                p.setLabel("bottom", "Distance (km)")
             hover = pg.InfiniteLine(angle=90, pen=pg.mkPen(t_.text_secondary, width=1, style=Qt.PenStyle.DashLine))
             cursor = pg.InfiniteLine(angle=90, pen=pg.mkPen(t_.accent, width=2))
             for line in (hover, cursor):

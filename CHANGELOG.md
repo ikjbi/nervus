@@ -128,6 +128,11 @@ reverse engineering and a DBC editor, KWP2000, safer flashing, the drive library
   CAN and ECU tools, by category and priority.
 
 ### Fixed
+- Data Inspector: the value at the cursor of a log that samples each signal at its own times is the value between
+  its samples (it said *not logged* for nearly every signal), not made up across a gap of over 30 s; the
+  signals without a value there are counted, not listed.
+- Axes show values in their own unit: no more *(x0.001)* or *mkm*; many small plots keep the time only under
+  the last one and fewer value ticks, so the numbers no longer overlap.
 - Data Inspector: the plot height (*Arrange ▸ px per plot*) can always be changed; it turns scrolling on (it was
   greyed out until *Scroll* was ticked).
 - A GPX file of a run whose name has `&` or `<` is valid XML.

@@ -906,3 +906,14 @@ def test_map_marks_other_runs_and_kml(window, tmp_path) -> None:  # type: ignore
     assert out.endswith(".kml") and "<LineString>" in text and text.count("<Point>") == len(m.marks)
     m.map_style.setCurrentText("Terrain")
     assert "OpenTopoMap" in m.attribution_text()
+
+
+def test_value_at_the_cursor_in_a_sparse_log() -> None:
+    from nervus.gui.views.data_inspector import value_at
+
+    t = np.array([0.0, 1.0, 2.0, 3.0, 100.0, 101.0])
+    y = np.array([10.0, np.nan, 30.0, np.nan, 50.0, np.nan])  # each signal logged at its own times
+    assert value_at(t, y, 1.0) == 20.0  # between its own samples
+    assert np.isnan(value_at(t, y, 50.0))  # a gap of 98 s: nothing made up
+    assert np.isnan(value_at(t, y, -1.0)) and value_at(t, y, 100.0) == 50.0
+    assert np.isnan(value_at(t, np.full(6, np.nan), 1.0))
