@@ -6191,7 +6191,9 @@ computed signals: <code>fuel_from_maf({MAF})</code> and <code>maf_from_map({MAP}
 <p>With headers shown by the adapter, Nervus also asks <strong>which ECUs answer</strong> (the engine at 7E8, the gearbox at 7E9,
 a hybrid system …) and lists each one's codes. The car's <strong>on-board test results</strong> (mode 06, CAN cars) come
 last: every test the engine ran, its value and limits and whether it passed, failed ones first, with the
-<strong>misfire counts per cylinder</strong> (the last drive, and the average of the last ten).</p>
+<strong>misfire counts per cylinder</strong> (the last drive, and the average of the last ten). Cars from before CAN (about
+1996-2007) give their <strong>oxygen sensor tests</strong> instead (mode 05): the threshold voltages and switch times of
+each sensor; one that switches quickly (well under a tenth of a second) is healthy.</p>
 <p><strong>Report (PDF)…</strong> saves it all, for example before buying a used car or going to the inspection. <strong>Clear
 codes…</strong> (mode 04) clears the stored and pending codes and the freeze frame, after a warning: it also resets the
 readiness monitors, so the car is <em>not ready</em> for an inspection until it has been driven enough again (often
