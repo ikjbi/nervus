@@ -240,7 +240,11 @@ fold back to lower ones), so for vibration use a fast logger or an accelerometer
 
 **Find ▾ ▸ Performance…** finds the best runs in each drive from its vehicle speed: 0–100 km/h, 80–120 km/h,
 the quarter mile from a standstill (and the speed at its end), 100–0 km/h braking (the distance and the time), and
-the strongest acceleration and braking in g. Double-click one to see it in the plots.
+the strongest acceleration and braking in g, and the **highest power at the wheels**: an estimate from the speed
+alone, with the car's mass from the OBD recorder's *Car…* profile (1400 kg if none), and the usual rolling and
+air resistance. On a level road without wind it is within some 10 %: compare runs of the same car, not the
+brochure (which gives the engine's power, before the gearbox). Double-click one to see it in the plots. As a
+computed signal: `wheel_power({Vehicle speed}, 1500)` (kW, for a mass of 1500 kg).
 
 ![](../images/data-inspector-spectrum.png)
 

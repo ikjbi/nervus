@@ -895,6 +895,17 @@ class PerformanceDialog(QDialog):
         self.rows: list[tuple[Any, Any]] = []
         self.compute()
 
+    def mass(self) -> float:
+        """The car's mass (kg, from the OBD recorder's *Car…* profile), for the power estimate."""
+        import json
+
+        settings = getattr(self.inspector, "qsettings", None)
+        try:
+            stored = json.loads(str(settings.value("obd/car", "{}") or "{}")) if settings is not None else {}
+            return float(stored.get("mass", 1400.0))
+        except (ValueError, TypeError, AttributeError):
+            return 1400.0
+
     def _speed(self, run: Any) -> str | None:
         insp = self.inspector
         names = list(insp.shown_names(run))
@@ -911,11 +922,12 @@ class PerformanceDialog(QDialog):
             v = insp.values(run, name, raw=True) if name else None
             if v is None:
                 continue
-            for p in performance(insp.run_t(run), v):
+            for p in performance(insp.run_t(run), v, self.mass()):
                 self.rows.append((run, p))
         self.table.setRowCount(len(self.rows))
         for r, (run, p) in enumerate(self.rows):
-            value = f"{p.value:.2f} {p.unit}" if p.unit == "g" else f"{p.value:.1f} {p.unit}"
+            value = f"{p.value:.2f} {p.unit}" if p.unit == "g" else (
+                f"{p.value:.0f} kW ({p.value * 1.341:.0f} hp)" if p.unit == "kW" else f"{p.value:.1f} {p.unit}")  # fmt: skip
             for c, text in enumerate((run.label, p.what, value, insp.time_text(p.start), insp.time_text(p.end))):
                 self.table.setItem(r, c, QTableWidgetItem(text))
         if not self.rows:

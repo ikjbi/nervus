@@ -125,7 +125,7 @@ The marks are a starting point for planning, not decisions.
 - **More signal maths:** percentiles and time in a range in the statistics; resampling; a median filter; a
   counter of events; a look-up table from a CSV; unit-aware arithmetic. (P2) *Done, except unit-aware arithmetic.*
 - **Performance numbers:** 0–100 km/h, 80–120 km/h, ¼ mile, braking distance, and power from acceleration and the
-  car's mass (Torque, Dragy, RaceChrono). (P2) *Done: the times and g; power open.*
+  car's mass (Torque, Dragy, RaceChrono). (P2) *Done.*
 - **Video synchronised with the log:** a dashcam or phone video that plays with the cursor (MoTeC, AiM, CANape,
   RaceRender). (P2) *Done; data overlaid on the video and video export open.*
 - **The map:**

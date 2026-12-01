@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Performance: the **power at the wheels**, estimated from the speed and the car's mass (`wheel_power()` in
+  computed signals).
 - Diagnostics: a **library of routines** per ECU (start, stop, result; from the ODX description; saved as JSON).
 - A2L: **VIRTUAL** measurements (computed from others) and **variant coding** (*Variant…* in the Calibration
   window, read from the ECU where the A2L file says how).

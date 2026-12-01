@@ -265,3 +265,19 @@ def test_more_signal_maths(tmp_path) -> None:  # type: ignore[no-untyped-def]
         evaluate('lookup(speed, "missing.csv")', t, sig)
     with pytest.raises(ValueError, match="not allowed"):
         evaluate('speed + "text"', t, sig)  # text only as lookup's file name
+
+
+def test_power_at_the_wheels() -> None:
+    from nervus.inspector_project import performance, wheel_power
+
+    t = np.arange(0, 20.0, 0.1)
+    speed = np.minimum(t * 10.0, 150.0)  # 10 km/h per second up to 150
+    p = wheel_power(t, speed, mass=1500, cda=0.0, rolling=0.0, smooth=0.0)
+    # mass * a * v at 100 km/h: 1500 kg * 2.78 m/s² * 27.8 m/s
+    assert p[100] == pytest.approx(1500 * (10 / 3.6) * (100 / 3.6) / 1000, rel=0.02)
+    drag = wheel_power(t, np.full(len(t), 100.0), mass=1500, smooth=0.0)
+    assert drag[50] == pytest.approx((1500 * 9.81 * 0.012 + 0.5 * 1.2 * 0.65 * (100 / 3.6) ** 2) * 100 / 3.6 / 1000,
+                                     rel=1e-6)  # fmt: skip
+    best = [x for x in performance(t, speed, mass=1500) if x.unit == "kW"]
+    assert len(best) == 1 and 100 < best[0].value < 200
+    assert not [x for x in performance(t, speed) if x.unit == "kW"]

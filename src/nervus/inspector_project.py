@@ -672,7 +672,8 @@ def _maf_from_map(*args: Any) -> np.ndarray:
 _TIMED: dict[str, Callable[..., Any]] = {"smooth": _smooth, "lowpass": _lowpass, "ddt": _ddt,
                                          "derivative": _ddt, "integral": _integral, "median": _median,
                                          "count": _count, "seconds": _seconds, "sample": _sample,
-                                         "delay": _delay, "percentile": _percentile}  # fmt: skip
+                                         "delay": _delay, "percentile": _percentile,
+                                         "wheel_power": lambda t, v, mass=1400.0: wheel_power(t, v, mass)}  # fmt: skip
 FUNCTIONS = tuple(sorted({*_UNARY, *_TIMED}))
 """The functions an expression may call."""
 
@@ -919,7 +920,7 @@ class Performance:
     unit: str
 
 
-def performance(t: np.ndarray, speed_kmh: np.ndarray) -> list[Performance]:
+def performance(t: np.ndarray, speed_kmh: np.ndarray, mass: float | None = None) -> list[Performance]:
     """The best acceleration and braking runs in a drive (from its vehicle speed in km/h): 0–100 km/h, 80–120 km/h,
     the quarter mile (402 m) from a standstill with its speed at the end, 100–0 km/h braking (time and distance),
     and the strongest acceleration and braking (g). A run counts from the last moment below its start speed."""
@@ -981,7 +982,32 @@ def performance(t: np.ndarray, speed_kmh: np.ndarray) -> list[Performance]:
         out.append(Performance("Strongest acceleration", float(t[k]), float(t[k]), float(acc[k]), "g"))
         k = int(np.argmin(acc))
         out.append(Performance("Strongest braking", float(t[k]), float(t[k]), float(-acc[k]), "g"))
+    if mass:
+        power = wheel_power(t, v, mass)
+        if np.isfinite(power).any():
+            k = int(np.nanargmax(power))
+            out.append(Performance(f"Highest power at the wheels (estimate, {mass:.0f} kg; at {v[k]:.0f} km/h)",
+                                   float(t[k]), float(t[k]), float(power[k]), "kW"))  # fmt: skip
     return out
+
+
+AIR_DENSITY = 1.2
+"""kg/m³ (air at about 20 °C)."""
+
+
+def wheel_power(t: np.ndarray, speed_kmh: np.ndarray, mass: float = 1400.0, cda: float = 0.65,
+                rolling: float = 0.012, smooth: float = 1.0) -> np.ndarray:  # fmt: skip
+    """The power at the wheels, in kW, estimated from the speed alone: what accelerates the car's *mass* (kg,
+    with the driver) and overcomes the rolling resistance (coefficient *rolling*) and the air (drag area *cda*,
+    Cd × frontal area in m²). The acceleration comes from the speed smoothed over *smooth* seconds; on a level road
+    and without wind, it is within some 10 %: compare runs of the same car rather than with the brochure."""
+    t = np.asarray(t, dtype=float)
+    v = _smooth(t, np.asarray(speed_kmh, dtype=float), smooth) / 3.6
+    if len(v) < 2:
+        return np.full(len(v), np.nan)
+    a = np.gradient(v, t)
+    force = mass * a + mass * 9.81 * rolling * (v > 0.1) + 0.5 * AIR_DENSITY * cda * v**2
+    return force * v / 1000.0
 
 
 def split_trips(t: np.ndarray, speed: np.ndarray | None = None, gap: float = 60.0,
