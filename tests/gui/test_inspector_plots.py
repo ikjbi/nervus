@@ -924,3 +924,27 @@ def test_value_at_the_cursor_in_a_sparse_log() -> None:
     assert np.isnan(value_at(t, y, 50.0))  # a gap of 98 s: nothing made up
     assert np.isnan(value_at(t, y, -1.0)) and value_at(t, y, 100.0) == 50.0
     assert np.isnan(value_at(t, np.full(6, np.nan), 1.0))
+
+
+def test_video_in_step_with_the_log(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+    from nervus.inspector_project import InspectorProject
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    video = insp.video_panel()
+    assert insp.side_open("video")
+    if video.player is None:
+        pytest.skip("no Qt Multimedia")
+    clip = tmp_path / "dashcam.mp4"
+    clip.write_bytes(b"\0" * 64)  # not a real video: the player says so, the panel keeps working
+    assert video.open_video(str(clip))
+    insp.move_cursor_to(42.0)
+    assert video.sync_here() == pytest.approx(42.0 - video.position())
+    assert video.log_time(10.0) == pytest.approx(video.offset.value() + 10.0)
+    data = insp.project.to_dict(tmp_path)
+    assert data["video"] == {"path": "dashcam.mp4", "offset": pytest.approx(video.offset.value())}
+    back = InspectorProject.from_dict(data, tmp_path)
+    assert back.video["path"] == str(clip.resolve())
+    insp.close_side("video")

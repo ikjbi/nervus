@@ -16,10 +16,11 @@ for f in sorted((ROOT / "examples").rglob("*")):
 datas += [(str(ROOT / "CONTRIBUTORS.md"), "nervus"), (str(ROOT / "LICENSE"), "nervus")]
 hidden = collect_submodules("nervus")  # blocks are registered when their modules are imported
 hidden += collect_submodules("bleak")  # Bluetooth LE OBD adapters: bleak picks its backend at run time
-# Parts of Qt that Nervus does not use (they would make the application hundreds of MB larger).
+# Parts of Qt that Nervus does not use (they would make the application hundreds of MB larger). Qt Multimedia
+# stays: the Data Inspector plays videos of a drive.
 UNUSED_QT = ["QtWebEngineCore", "QtWebEngineWidgets", "QtWebEngineQuick", "QtWebChannel", "QtWebSockets", "QtQuick",
              "QtQuick3D", "QtQml", "QtQuickWidgets", "Qt3DCore", "Qt3DRender", "Qt3DInput", "Qt3DLogic",
-             "Qt3DAnimation", "Qt3DExtras", "QtMultimedia", "QtMultimediaWidgets", "QtCharts", "QtDataVisualization",
+             "Qt3DAnimation", "Qt3DExtras", "QtCharts", "QtDataVisualization",
              "QtGraphs", "QtBluetooth", "QtNfc", "QtPositioning", "QtLocation", "QtSensors", "QtSerialBus",
              "QtRemoteObjects", "QtScxml", "QtSql", "QtTextToSpeech", "QtPdf", "QtPdfWidgets", "QtSpatialAudio",
              "QtHttpServer", "QtDesigner", "QtUiTools", "QtHelp"]

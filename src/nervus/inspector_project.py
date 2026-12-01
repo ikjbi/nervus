@@ -171,6 +171,8 @@ class InspectorProject:
     """The time range shown (None: everything)."""
     offsets: dict[str, float] = field(default_factory=dict)
     """Run label -> seconds it is shown later (to line runs up; see the Data Inspector's *Shift in time*)."""
+    video: dict[str, Any] = field(default_factory=dict)
+    """The video shown with the plots: ``path``, and ``offset``, the log time of the video's start (seconds)."""
 
     # ------------------------------------------------------------------ names
 
@@ -326,6 +328,8 @@ class InspectorProject:
             s["path"] = _relative(s["path"], folder)
             if s["dbc"]:
                 s["dbc"] = _relative(s["dbc"], folder)
+        if data["video"].get("path"):
+            data["video"]["path"] = _relative(data["video"]["path"], folder)
         return data
 
     @classmethod
@@ -357,6 +361,9 @@ class InspectorProject:
         xr = data.get("xrange")
         project.xrange = (float(xr[0]), float(xr[1])) if xr and len(xr) == 2 else None
         project.offsets = {str(k): float(v) for k, v in dict(data.get("offsets", {})).items()}
+        video = dict(data.get("video") or {})
+        if video.get("path"):
+            project.video = {"path": absolute(str(video["path"])), "offset": float(video.get("offset", 0.0))}
         if int(data.get("version", 1)) < 2:
             project._lift_shared_lines()
         return project

@@ -319,6 +319,16 @@ signals again), the columns, and *Open…*/*Save…* (`.nervdash` files) work as
 
 ![The dashboard at the cursor, 1:10 into the drive](images/data-inspector-dashboard.png)
 
+## Video
+
+**Video** (beside the plots, like the map) plays a video of the drive, a dashcam's or a phone's on the
+dashboard, in step with the log: playing it moves the cursor through the plots, the map and the table, and
+moving the cursor shows the frame of that moment. Put them in step once: find a moment you can see in both
+(pulling away, a brake light, a gear change), put the video there (the slider, or play and pause) and the cursor
+there, and press **In step here**. The offset (*log time at the start*) can also be typed, and is saved with the
+project. The sound is off to begin with. MP4 and MOV play everywhere; other formats as the computer's own
+player can.
+
 ## Sample by sample
 
 **Table** (in *Analyse*) lists the plotted signals of a run sample by sample, beside the plots. The row at the

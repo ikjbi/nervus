@@ -524,6 +524,8 @@ class DataInspector(QWidget):
                                         "third, or the time spent there; into a calibration map", False),
             ("table", "Table", "The plotted signals sample by sample, following the cursor (copy them to a "
                                "spreadsheet); ← → step the cursor sample by sample", False),
+            ("video", "Video", "A video of the drive (a dashcam, a phone) beside the plots, in step with the cursor",
+             False),
             ("map", "Map", "The GPS route on a map, coloured by a signal (speed, fuel consumption, gear), with a "
                             "trip summary", False),
             ("open", "Open…", f"Open a Data Inspector project ({SUFFIX}): its logs, names and plots", False),
@@ -684,6 +686,7 @@ class DataInspector(QWidget):
         a["map"].triggered.connect(lambda: self.map_window())
         a["dashboard"].triggered.connect(lambda: self.dashboard_panel())
         a["table"].triggered.connect(lambda: self.table_panel())
+        a["video"].triggered.connect(lambda: self.video_panel())
         a["opmap"].triggered.connect(lambda: self.operating_map())
         a["open"].triggered.connect(self._open_project)
         a["saveproj"].triggered.connect(self._save_project)
@@ -773,7 +776,7 @@ class DataInspector(QWidget):
             ("Analyse", [button("cursor"), button("cursor2"), button("stats"),
                          menu_button("Find", "Where a condition holds, the performance runs, the operating map",
                                      ["find", "performance", "opmap"]),
-                         button("map"), button("dashboard"), button("table")]),
+                         button("map"), button("dashboard"), button("table"), button("video")]),
             ("Project", [button("open"), button("saveproj"),
                          menu_button("Export", "The plots as a picture, or the data as CSV",
                                      ["image", "report", "csv", "csv_selection"])]),
@@ -2264,7 +2267,8 @@ class DataInspector(QWidget):
 
     # ------------------------------------------------------------------ beside the plots: map and dashboard
 
-    SIDE_TITLES: ClassVar[dict[str, str]] = {"map": "Map", "dashboard": "Dashboard", "table": "Table"}
+    SIDE_TITLES: ClassVar[dict[str, str]] = {"map": "Map", "dashboard": "Dashboard", "table": "Table",
+                                             "video": "Video"}  # fmt: skip
 
     def side_page(self, key: str) -> QWidget:
         """The map or the dashboard (made when first needed)."""
@@ -2279,6 +2283,11 @@ class DataInspector(QWidget):
 
                 self._table = SampleTable(self)
                 self._side_pages[key] = self._table
+            elif key == "video":
+                from nervus.gui.views.inspector_video import VideoPanel
+
+                self._video = VideoPanel(self)
+                self._side_pages[key] = self._video
             else:
                 from nervus.gui.views.dashboard import DashboardWidget
 
@@ -2424,6 +2433,13 @@ class DataInspector(QWidget):
         table = getattr(self, "_table", None)
         if table is not None and self.side_open("table"):
             table.follow(self.cursor_t)
+        video = getattr(self, "_video", None)
+        if video is not None and self.side_open("video"):
+            video.follow(self.cursor_t)
+
+    def video_panel(self) -> Any:
+        """A video of the drive beside the plots, in step with the cursor."""
+        return self.show_side("video")
 
     def run_t(self, run: Run) -> np.ndarray:
         """A run's times as shown: its own, shifted by the run's offset (see :meth:`shift_run`)."""

@@ -127,7 +127,7 @@ The marks are a starting point for planning, not decisions.
 - **Performance numbers:** 0–100 km/h, 80–120 km/h, ¼ mile, braking distance, and power from acceleration and the
   car's mass (Torque, Dragy, RaceChrono). (P2) *Done: the times and g; power open.*
 - **Video synchronised with the log:** a dashcam or phone video that plays with the cursor (MoTeC, AiM, CANape,
-  RaceRender). (P2)
+  RaceRender). (P2) *Done; data overlaid on the video and video export open.*
 - **The map:**
   - several runs on one map;
   - points where an event happened (where did I brake hardest?);

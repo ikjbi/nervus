@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Data Inspector: a **video** of the drive beside the plots, in step with the cursor (*In step here*; saved in the
+  project). The installers keep Qt Multimedia for it.
 - More **log formats**: MATLAB `.mat`, Excel `.xlsx`, VBOX `.vbo`, RaceChrono CSV, MDF3 (`.mdf`, `.dat`), Parquet
   and NI TDMS (`nervus.log_formats`); pictures of the plots, or of one plot, as **PDF** too.
 - **Search in the help** (⌘F in the Help window, *Help ▸ Search Help…*): every section of every page, the best
