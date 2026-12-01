@@ -102,3 +102,30 @@ def test_writing_a_dbc_file(tmp_path) -> None:  # type: ignore[no-untyped-def]
     msgs = load_dbc(DBC)
     again = load_dbc(write_dbc(msgs.values(), tmp_path / "copy"))
     assert again == msgs  # signals, value tables, cycle times, CAN FD, start values
+
+
+def test_error_frames_give_the_error_state() -> None:
+    from nervus.can_monitor import BusMonitor, ErrorState, bus_state, read_error_frame
+
+    st = read_error_frame(0x004 | 0x200, bytes([0, 0x08, 0, 0, 0, 0, 100, 3]))  # TX warning, counters given
+    assert (st.state, st.tx, st.rx) == ("warning", 100, 3) and "error warning" in st.last
+    read_error_frame(0x004, bytes([0, 0x20]), st)
+    assert st.state == "passive" and st.text().startswith("error passive (TX 100")
+    read_error_frame(0x040 | 0x020, b"", st)
+    assert st.state == "bus off" and "no acknowledge" in st.last
+    read_error_frame(0x100, b"", st)
+    assert st.state == "active"
+    assert ErrorState().text() == ""
+    mon = BusMonitor()
+    mon.feed(0.0, 0x004 | 0x200, False, bytes([0, 0x10, 0, 0, 0, 0, 0, 140]), error=True)
+    assert mon.errors == 1 and mon.error_state.state == "passive" and mon.error_state.rx == 140
+
+    class Fixed:
+        state = type("S", (), {"name": "PASSIVE"})()
+
+    class Unknown:
+        @property
+        def state(self) -> None:
+            raise NotImplementedError
+
+    assert bus_state(Fixed()) == "passive" and bus_state(Unknown()) is None

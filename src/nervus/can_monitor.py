@@ -94,6 +94,68 @@ def parse_filter(text: str) -> Callable[[int], bool]:
     return keep
 
 
+@dataclass
+class ErrorState:
+    """The controller's error state, as error frames report it (SocketCAN, and interfaces that send the same)."""
+
+    state: str = "active"
+    """``active``, ``warning`` (a counter past 96), ``passive`` (past 127: it no longer sends error frames) or
+    ``bus off`` (past 255: it stopped sending)."""
+    tx: int | None = None
+    """The transmit error counter, when the frame carries it."""
+    rx: int | None = None
+    last: str = ""
+    """What the last error frame said."""
+
+    def text(self) -> str:
+        counters = f" (TX {self.tx}, RX {self.rx})" if self.tx is not None and self.rx is not None else ""
+        return f"error {self.state}{counters}" if self.state != "active" or counters else ""
+
+
+_ERROR_CLASSES = ((0x001, "TX timeout"), (0x002, "lost arbitration"), (0x008, "protocol violation"),
+                  (0x010, "transceiver fault"), (0x020, "no acknowledge (no other node?)"), (0x040, "bus off"),
+                  (0x080, "bus error"), (0x100, "controller restarted"))  # fmt: skip
+
+
+def read_error_frame(can_id: int, data: bytes, state: ErrorState | None = None) -> ErrorState:
+    """The error state after an error frame: the class bits of its identifier, the controller's state in byte 1
+    and the counters in bytes 6 and 7 (the SocketCAN layout)."""
+    st = state or ErrorState()
+    kinds = [name for bit, name in _ERROR_CLASSES if can_id & bit]
+    data = bytes(data).ljust(8, b"\x00")
+    if can_id & 0x004:  # controller problems
+        ctrl = data[1]
+        if ctrl & 0x40:
+            st.state = "active"
+            kinds.append("back to error active")
+        elif ctrl & 0x30:
+            st.state = "passive"
+            kinds.append("error passive")
+        elif ctrl & 0x0C:
+            st.state = "warning"
+            kinds.append("error warning")
+        if ctrl & 0x03:
+            kinds.append("buffer overflow")
+    if can_id & 0x040:
+        st.state = "bus off"
+    if can_id & 0x100 and st.state == "bus off":
+        st.state = "active"
+    if can_id & 0x200:  # the counters are given
+        st.tx, st.rx = data[6], data[7]
+    st.last = ", ".join(kinds) or "error frame"
+    return st
+
+
+def bus_state(bus: Any) -> str | None:
+    """The state the interface reports (``active``, ``passive`` or ``bus off``), or None if it cannot."""
+    try:
+        state = bus.state
+    except (NotImplementedError, AttributeError, OSError):
+        return None
+    name = getattr(state, "name", str(state)).upper()
+    return {"ACTIVE": "active", "PASSIVE": "passive", "ERROR": "bus off"}.get(name)
+
+
 class BusMonitor:
     """The state of a bus from the frames it carried (thread-safe: a reader thread can feed it)."""
 
@@ -105,6 +167,7 @@ class BusMonitor:
         self.trace: deque[tuple[float, int, bool, bytes, str]] = deque(maxlen=trace_size)
         """(time, identifier, extended, data, "rx" or "tx") of the last frames."""
         self.errors = 0
+        self.error_state = ErrorState()
         self.total = 0
         self._recent: deque[tuple[float, int]] = deque()
         self.values: dict[str, tuple[float, float]] = {}
@@ -149,6 +212,7 @@ class BusMonitor:
             self._recent.clear()
             self.values.clear()
             self.errors = self.total = 0
+            self.error_state = ErrorState()
             for ts, vs in self.history.values():
                 ts.clear()
                 vs.clear()
@@ -160,6 +224,7 @@ class BusMonitor:
             self.total += 1
             if error:
                 self.errors += 1
+                read_error_frame(can_id, data, self.error_state)
                 return
             data = bytes(data)
             self.trace.append((t, can_id, extended, data, direction))

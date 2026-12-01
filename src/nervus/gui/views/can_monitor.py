@@ -43,6 +43,7 @@ from nervus.can_monitor import (
     BusMonitor,
     IsoTp,
     Transmit,
+    bus_state,
     describe_frame,
     parse_data,
     parse_filter,
@@ -451,7 +452,11 @@ class CanMonitorWindow(QWidget):
                         )
         if self.reverse.capturing and not msg.is_error_frame:
             self.reverse.add(t, msg.arbitration_id, msg.is_extended_id, data)
-        if msg.is_error_frame or not self._keep(msg.arbitration_id):
+        if msg.is_error_frame:
+            self._trace_lines.append(f"{t:10.4f}  {direction}  error frame  {data.hex(' ').upper():<24}  "
+                                     f"{self.monitor.error_state.last}")  # fmt: skip
+            return
+        if not self._keep(msg.arbitration_id):
             return
         ident = f"{msg.arbitration_id:08X}" if msg.is_extended_id else f"{msg.arbitration_id:03X}     "
         if msg.is_extended_id:
@@ -500,7 +505,23 @@ class CanMonitorWindow(QWidget):
         mode = "listening" if self.listen_only.isChecked() else "sending allowed"
         rec = f" · recording {Path(self.record_path).name}" if self.logger is not None else ""
         self.stats.setText(f"{self.monitor.rate():.0f} frames/s · load {self.monitor.load():.0%} · "
-                           f"{self.monitor.errors} error frames · {len(rows)} IDs · {mode}{rec}")  # fmt: skip
+                           f"{self.monitor.errors} error frames · {len(rows)} IDs · {mode}{rec}"
+                           + self._error_text())  # fmt: skip
+
+    def _error_text(self) -> str:
+        """The controller's error state, coloured, for the status line ('' while all is well)."""
+        st = self.monitor.error_state
+        if self.bus is not None and not self.listen_only.isChecked():  # listening sets the state passive itself
+            reported = bus_state(self.bus)
+            if reported is not None and (reported != "active" or st.state != "warning"):
+                st.state = reported
+        text = st.text()
+        if not text:
+            return ""
+        t = current_theme()
+        colour = t.warning if st.state in ("active", "warning") else t.error
+        last = f": {st.last}" if st.last else ""
+        return f" · <span style='color:{colour}'>{text}{last}</span>"
 
     def _show_decoded(self) -> None:
         r = self.table.currentRow()

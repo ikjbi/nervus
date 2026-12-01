@@ -19,6 +19,8 @@ All notable changes to this project are documented here. The format follows
   HUD) with a **sound on alarms**.
 - Diagnostics: **input/output control** (UDS 0x2F: set, hold, reset or give back an actuator), in the window
   (*Control…*), in Python (`UdsClient.io_control`) and in the simulated ECU; *Unlock* takes a security level.
+- CAN Monitor: the controller's **error state** (warning, passive, bus off) and **error counters** in the status
+  line, and error frames in the trace.
 
 ## [0.3.7] - 2026-12-01
 

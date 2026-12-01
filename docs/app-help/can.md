@@ -193,7 +193,11 @@ rpm`, `read data F190 (VIN)`, a refusal with its reason; a message split over se
 Under the tabs: **Pause**, a **filter** of identifiers (`7E8-7EF, 100, 18DA*`, and `!200` to hide one),
 **Clear**, and **● Record…**, which writes every frame to a BLF, ASC, candump, CSV or MF4 file; open it with
 *Tools → Open Vehicle Log* and the DBC file to look at the signals in the Data Inspector. The status line gives
-the frames per second, the bus load (an estimate without bit stuffing) and the error frames.
+the frames per second, the bus load (an estimate without bit stuffing) and the error frames. When the interface
+reports it (SocketCAN error frames, PCAN and others), it also gives the controller's **error state**: *warning*
+(an error counter past 96), *passive* (past 127) or *bus off* (it stopped sending), with the transmit and receive
+error counters and what the last error frame said (*no acknowledge* usually means no other node is on the
+bus, or the bit rate is wrong). Error frames are listed in the Trace too.
 
 ![The CAN Monitor on a bus with the chassis.dbc messages and an OBD answer; the highlighted bytes changed in the last second](../images/can-monitor.png)
 

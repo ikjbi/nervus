@@ -235,7 +235,7 @@ What exists:
 - **Recording a real bus** to BLF, ASC or MDF4, with the triggers and pre-trigger time the recorder already has,
   and **replaying** a log onto a bus with its timing (SavvyCAN, CANalyzer, `canplayer`). (P1) *Done.*
 - **Bus statistics:** the load, frames per second, error frames, the error counters and bus-off, with an error
-  frame view (PCAN-View, CANalyzer). (P1) *Done, except the error counters and bus-off state.*
+  frame view (PCAN-View, CANalyzer). (P1) *Done.*
 - **Reverse engineering, for cars without a DBC file:**
   - a view of which bits change;
   - finding the signal that follows an action ("press the brake now");
