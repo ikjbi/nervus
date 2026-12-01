@@ -341,6 +341,10 @@ class _FlowLayout(QLayout):
         return y + line - rect.y()
 
 
+STAT_KEYS = ("A", "B", "delta", "min", "max", "mean", "std", "median", "p5", "p95")
+STAT_TITLES = ("A", "B", "B − A", "Min", "Max", "Mean", "Std", "Median", "P5", "P95")
+
+
 class DataInspector(QWidget):
     """Runs on the left (tick to show), their signals under them (tick to plot, search, rename, style, compute),
     the plots on the right. A ticked signal goes to the *active* plot (click a plot to make it active). With
@@ -528,8 +532,13 @@ class DataInspector(QWidget):
         self.scroll_area.setWidgetResizable(True)
         self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
         self.scroll_area.setWidget(self.area)
-        self.stats = QTableWidget(0, 9)
-        self.stats.setHorizontalHeaderLabels(["Signal", "Unit", "A", "B", "B − A", "Min", "Max", "Mean", "Std"])
+        self.stats = QTableWidget(0, 2 + len(STAT_KEYS))
+        self.stats.setHorizontalHeaderLabels(["Signal", "Unit", *STAT_TITLES])
+        for c, tip in ((9, "Half the time the value was below this"), (10, "5 % of the time below this"),
+                       (11, "95 % of the time below this")):  # fmt: skip
+            item = self.stats.horizontalHeaderItem(c)
+            if item is not None:
+                item.setToolTip(tip)
         self.stats.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.stats.verticalHeader().setVisible(False)
         self.stats.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -1703,17 +1712,11 @@ class DataInspector(QWidget):
         """The statistics as tab-separated text on the clipboard (pastes into a spreadsheet)."""
         from PySide6.QtWidgets import QApplication
 
-        header = ["Signal", "Unit", "A", "B", "B - A", "Min", "Max", "Mean", "Std"]
+        header = ["Signal", "Unit", *(h.replace("−", "-") for h in STAT_TITLES)]
         lines = ["\t".join(header)]
         for row in self.statistics():
             lines.append(
-                "\t".join(
-                    [row["signal"], row["unit"]]
-                    + [
-                        "" if row[k] is None else f"{row[k]:.6g}"
-                        for k in ("A", "B", "delta", "min", "max", "mean", "std")
-                    ]
-                )
+                "\t".join([row["signal"], row["unit"]] + ["" if row[k] is None else f"{row[k]:.6g}" for k in STAT_KEYS])
             )
         text = "\n".join(lines)
         QApplication.clipboard().setText(text)
@@ -1775,10 +1778,11 @@ class DataInspector(QWidget):
                 row[key] = float(np.interp(at, t, y)) if at is not None and len(t) else None
             row["delta"] = row["B"] - row["A"] if row["A"] is not None and row["B"] is not None else None
             if part.size:
+                p5, median, p95 = (float(v) for v in np.percentile(part, [5, 50, 95]))
                 row.update(min=float(part.min()), max=float(part.max()), mean=float(part.mean()),
-                           std=float(part.std()))  # fmt: skip
+                           std=float(part.std()), median=median, p5=p5, p95=p95)  # fmt: skip
             else:
-                row.update(min=None, max=None, mean=None, std=None)
+                row.update(min=None, max=None, mean=None, std=None, median=None, p5=None, p95=None)
             rows.append(row)
         return rows
 
@@ -1788,9 +1792,7 @@ class DataInspector(QWidget):
         rows = self.statistics()
         self.stats.setRowCount(len(rows))
         for r, row in enumerate(rows):
-            cells = [row["signal"], row["unit"]] + [
-                "" if row[k] is None else f"{row[k]:.5g}" for k in ("A", "B", "delta", "min", "max", "mean", "std")
-            ]
+            cells = [row["signal"], row["unit"]] + ["" if row[k] is None else f"{row[k]:.5g}" for k in STAT_KEYS]
             for c, text in enumerate(cells):
                 item = QTableWidgetItem(text)
                 if c >= 2:

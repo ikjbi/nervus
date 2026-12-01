@@ -243,3 +243,25 @@ def test_splitting_into_trips() -> None:
     trips = split_trips(t, speed)
     assert len(trips) == 3 and trips[0] == (0, 100)
     assert split_trips(t[:100], speed[:100]) == [(0, 100)]
+
+
+def test_more_signal_maths(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.inspector_project import evaluate
+
+    t = np.arange(0.0, 10.0, 0.5)
+    speed = t * 10  # 0 … 95
+    sig = {"speed": speed}.get
+
+    assert evaluate("seconds(speed > 50)", t, sig)[-1] == pytest.approx(4.0)  # from 55 to 95: 8 intervals of 0.5 s
+    held = evaluate("sample(speed, 2)", t, sig)
+    assert list(held[:5]) == [0, 0, 0, 0, 20]
+    assert np.isnan(evaluate("delay(speed, 1)", t, sig)[0]) and evaluate("delay(speed, 1)", t, sig)[4] == 10
+    assert evaluate("percentile(speed, 50)", t, sig)[0] == pytest.approx(47.5)
+    assert list(evaluate("interp(speed, [0, 50, 100], [0, 1, 1])", t, sig)[[0, 5, 19]]) == [0, 0.5, 1]
+    table = tmp_path / "gear.csv"
+    table.write_text("speed;ratio\n0;3,5\n100;0,5\n")
+    assert evaluate(f'lookup(speed, "{table}")', t, sig)[10] == pytest.approx(2.0)
+    with pytest.raises(ValueError, match="no file"):
+        evaluate('lookup(speed, "missing.csv")', t, sig)
+    with pytest.raises(ValueError, match="not allowed"):
+        evaluate('speed + "text"', t, sig)  # text only as lookup's file name

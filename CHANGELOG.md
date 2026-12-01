@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Data Inspector: **median, P5 and P95** in the statistics; computed signals get `seconds(condition)`,
+  `sample(x, period)`, `delay(x, s)`, `percentile(x, p)` and look-up tables (`interp(x, [..], [..])`,
+  `lookup(x, "file.csv")`).
+
 ## [0.3.7] - 2026-12-01
 
 Car logs and buses: the route map, codes and readiness, manufacturer PIDs, GPS while recording, a CAN Monitor with

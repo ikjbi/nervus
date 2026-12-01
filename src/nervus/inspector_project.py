@@ -499,6 +499,85 @@ def _count(t: np.ndarray, x: np.ndarray) -> np.ndarray:
     return np.cumsum(rises).astype(float)
 
 
+def _seconds(t: np.ndarray, condition: np.ndarray) -> np.ndarray:
+    """How many seconds *condition* has held up to each moment (time above a limit, in a gear, idling)."""
+    on = np.nan_to_num(np.asarray(condition, dtype=float)) != 0
+    if len(t) < 2:
+        return np.zeros(len(t))
+    return np.concatenate(([0.0], np.cumsum(np.diff(t) * on[:-1])))
+
+
+def _sample(t: np.ndarray, x: np.ndarray, period: float = 1.0) -> np.ndarray:
+    """*x* resampled every *period* seconds and held in between (as a slower logger would have seen it)."""
+    x = np.asarray(x, dtype=float)
+    if period <= 0 or not len(t):
+        return x
+    grid = np.floor((t - t[0]) / period) * period + t[0]
+    k = np.clip(np.searchsorted(t, grid, side="right") - 1, 0, len(t) - 1)
+    return x[k]
+
+
+def _delay(t: np.ndarray, x: np.ndarray, seconds: float = 0.0) -> np.ndarray:
+    """*x* as it was *seconds* earlier (NaN before the run had that much time); a negative delay looks ahead."""
+    x = np.asarray(x, dtype=float)
+    if not len(t):
+        return x
+    return np.interp(t - seconds, t, x, left=np.nan, right=np.nan)
+
+
+def _percentile(t: np.ndarray, x: np.ndarray, percent: float = 50.0) -> np.ndarray:
+    """The value *x* was below for *percent* % of the samples, over the whole run (a constant)."""
+    x = np.asarray(x, dtype=float)
+    ok = x[np.isfinite(x)]
+    return np.full(len(t), float(np.percentile(ok, percent)) if ok.size else np.nan)
+
+
+def _interp(x: Any, xs: Any, ys: Any) -> np.ndarray:
+    """A look-up table: *x* through the breakpoints *xs* and their values *ys* (lists), straight lines in between
+    and the end values beyond."""
+    xs, ys = np.asarray(xs, dtype=float), np.asarray(ys, dtype=float)
+    if xs.ndim != 1 or xs.shape != ys.shape or len(xs) < 2:
+        raise ValueError("interp(x, [breakpoints], [values]): two lists of the same length, at least two each")
+    order = np.argsort(xs)
+    return np.interp(np.asarray(x, dtype=float), xs[order], ys[order])
+
+
+_TABLES: dict[tuple[str, float], tuple[np.ndarray, np.ndarray]] = {}
+
+
+def read_table(path: str) -> tuple[np.ndarray, np.ndarray]:
+    """The first two numeric columns of a CSV file (a header line is skipped; ``,`` ``;`` or tab between values,
+    a decimal comma with ``;``)."""
+    p = Path(path).expanduser()
+    if not p.is_file():
+        raise ValueError(f"lookup(): no file {path!r}")
+    key = (str(p.resolve()), p.stat().st_mtime)
+    if key in _TABLES:
+        return _TABLES[key]
+    xs, ys = [], []
+    for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        parts = [c.replace(",", ".") for c in line.split(";")] if ";" in line else re.split(r"[,\t]", line)
+        try:
+            a, b = float(parts[0]), float(parts[1])
+        except (ValueError, IndexError):
+            continue  # a header or a note
+        xs.append(a)
+        ys.append(b)
+    if len(xs) < 2:
+        raise ValueError(f"lookup(): {p.name} needs two columns of numbers, at least two rows")
+    _TABLES[key] = (np.array(xs), np.array(ys))
+    return _TABLES[key]
+
+
+def _lookup(x: Any, path: str) -> np.ndarray:
+    """*x* through the table in a CSV file (breakpoints in the first column, values in the second)."""
+    xs, ys = read_table(path)
+    return _interp(x, xs, ys)
+
+
 def _lowpass(t: np.ndarray, x: np.ndarray, tau: float = 1.0) -> np.ndarray:
     """A first-order low-pass filter with time constant *tau* seconds."""
     x = np.asarray(x, dtype=float)
@@ -570,6 +649,7 @@ _UNARY: dict[str, Callable[..., Any]] = {
     "abs": np.abs, "sqrt": np.sqrt, "exp": np.exp, "log": np.log, "log10": np.log10, "sin": np.sin,
     "cos": np.cos, "tan": np.tan, "round": np.round, "floor": np.floor, "ceil": np.ceil, "sign": np.sign,
     "min": np.minimum, "max": np.maximum, "clip": np.clip, "where": np.where, "gear": estimate_gears,
+    "interp": _interp, "lookup": _lookup,
     "fuel_from_maf": lambda maf, afr=14.7, density=745.0: np.asarray(maf, float) / afr / density * 3600,
     "maf_from_map": lambda map_kpa, rpm, intake_c, displacement, ve=0.85: _maf_from_map(map_kpa, rpm, intake_c,
                                                                                        displacement, ve),
@@ -584,7 +664,8 @@ def _maf_from_map(*args: Any) -> np.ndarray:
 
 _TIMED: dict[str, Callable[..., Any]] = {"smooth": _smooth, "lowpass": _lowpass, "ddt": _ddt,
                                          "derivative": _ddt, "integral": _integral, "median": _median,
-                                         "count": _count}  # fmt: skip
+                                         "count": _count, "seconds": _seconds, "sample": _sample,
+                                         "delay": _delay, "percentile": _percentile}  # fmt: skip
 FUNCTIONS = tuple(sorted({*_UNARY, *_TIMED}))
 """The functions an expression may call."""
 
@@ -593,7 +674,9 @@ def evaluate(expression: str, t: np.ndarray, signal: Callable[[str], np.ndarray 
     """The values of a computed signal at the time stamps *t*. ``signal(name)`` gives the values of another
     signal (on *t*), or None if there is none. Arithmetic (``+ - * / ** %``), comparisons (1 or 0), ``t`` (the
     time), ``pi``, ``e``, ``nan`` (no value) and the functions in :data:`FUNCTIONS` are allowed; ``smooth(x, seconds)``,
-    ``lowpass(x, tau)``, ``ddt(x)`` and ``integral(x)`` work along the time. Raises ``ValueError``."""
+    ``lowpass(x, tau)``, ``ddt(x)``, ``integral(x)``, ``seconds(cond)``, ``sample(x, period)``, ``delay(x, s)`` and
+    ``percentile(x, p)`` work along the time; ``interp(x, [xs], [ys])`` and ``lookup(x, "table.csv")`` are look-up
+    tables. Raises ``ValueError``."""
     braced: dict[str, str] = {}
 
     def brace(m: re.Match[str]) -> str:
@@ -618,6 +701,8 @@ def evaluate(expression: str, t: np.ndarray, signal: Callable[[str], np.ndarray 
             return ev(node.body)
         if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
             return float(node.value)
+        if isinstance(node, ast.List):  # breakpoints: [0, 10, 20]
+            return np.array([float(ev(e)) for e in node.elts])
         if isinstance(node, ast.Name):
             if node.id in braced:
                 return value(braced[node.id])
@@ -644,6 +729,11 @@ def evaluate(expression: str, t: np.ndarray, signal: Callable[[str], np.ndarray 
             name = node.func.id
             if name not in _TIMED and name not in _UNARY:
                 raise ValueError(f"unknown function {name!r}; use {', '.join(FUNCTIONS)}")
+            if name == "lookup":  # lookup(x, "table.csv"): the one place a text is allowed (a file name)
+                if len(node.args) != 2 or not (isinstance(node.args[1], ast.Constant)
+                                               and isinstance(node.args[1].value, str)):  # fmt: skip
+                    raise ValueError('lookup(x, "table.csv"): a signal and the name of a CSV file in quotes')
+                return _lookup(ev(node.args[0]), node.args[1].value)
             args = [ev(a) for a in node.args]
             try:
                 return _TIMED[name](t, *args) if name in _TIMED else _UNARY[name](*args)

@@ -152,7 +152,8 @@ names, styles and computed signals (not zooming: use **Fit**).
   signal at that time, with its unit.
 - **Cursor B** adds a second cursor: Δt between them, and the difference of every signal.
 - **Statistics** shows a table of every plotted signal: its value at A and at B, B − A, and its minimum,
-  maximum, mean and standard deviation between the cursors (or, without them, in the time you see). Right-click
+  maximum, mean, standard deviation, median and 5th and 95th percentiles (P5, P95: the value it was below 5 % and
+  95 % of the time) between the cursors (or, without them, in the time you see). Right-click
   it ▸ *Copy* (or ⌘C / Ctrl+C) to paste it into a spreadsheet.
 
 ## Histograms
@@ -191,13 +192,20 @@ project.
 | consumption | `where({Vehicle speed} > 5, {Fuel rate} / {Vehicle speed} * 100, nan)` | L/100 km |
 | smoothed | `smooth({Engine RPM}, 2)` | rpm |
 | over the limit | `{Vehicle speed} > 50` | 1 or 0 |
+| time above 50 km/h | `seconds({Vehicle speed} > 50)` | s |
+| a look-up table | `interp({Coolant temperature}, [-20, 20, 90], [3, 1.5, 1])` | |
+| a table from a file | `lookup({Engine RPM}, "~/tables/torque.csv")` | Nm |
 
 Arithmetic (`+ - * / **`), comparisons (1 or 0), `t` (the time), `pi`, `nan` and the functions `abs`, `sqrt`,
 `exp`, `log`, `log10`, `sin`, `cos`, `tan`, `round`, `floor`, `ceil`, `sign`, `min(a, b)`, `max(a, b)`,
 `clip(x, lo, hi)` and `where(condition, a, b)` are allowed. Along the time: `smooth(x, seconds)` (a moving
 average), `median(x, seconds)` (a moving median: removes single misread spikes), `lowpass(x, tau)` (a first-order
 filter), `ddt(x)` (the change per second), `integral(x)` and `count(condition)` (how many times it became true
-so far: gear changes, knock events). For the fuel: `fuel_from_maf(maf)` (L/h from the air flow in g/s, petrol)
+so far: gear changes, knock events), `seconds(condition)` (how long it has held so far: time above a limit,
+idling), `sample(x, period)` (resampled every *period* seconds and held in between), `delay(x, seconds)` (the
+value that long ago) and `percentile(x, p)` (the value it was below p % of the time, over the run). Look-up
+tables: `interp(x, [breakpoints], [values])`, or `lookup(x, "file.csv")` with the breakpoints in the first column
+of a CSV file and the values in the second (a header line is skipped; `;` with decimal commas works too). For the fuel: `fuel_from_maf(maf)` (L/h from the air flow in g/s, petrol)
 and `maf_from_map(map, rpm, intake_temp, litres)` (the air flow without a MAF sensor).
 
 `gear(rpm, speed)` estimates the gear from engine speed and vehicle speed alone, for a car that does not log
