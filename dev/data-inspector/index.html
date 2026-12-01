@@ -6703,7 +6703,11 @@ fold back to lower ones), so for vibration use a fast logger or an accelerometer
 <h2 id="performance">Performance<a class="headerlink" href="#performance" title="Permanent link">&para;</a></h2>
 <p><strong>Find ▾ ▸ Performance…</strong> finds the best runs in each drive from its vehicle speed: 0–100 km/h, 80–120 km/h,
 the quarter mile from a standstill (and the speed at its end), 100–0 km/h braking (the distance and the time), and
-the strongest acceleration and braking in g. Double-click one to see it in the plots.</p>
+the strongest acceleration and braking in g, and the <strong>highest power at the wheels</strong>: an estimate from the speed
+alone, with the car's mass from the OBD recorder's <em>Car…</em> profile (1400 kg if none), and the usual rolling and
+air resistance. On a level road without wind it is within some 10 %: compare runs of the same car, not the
+brochure (which gives the engine's power, before the gearbox). Double-click one to see it in the plots. As a
+computed signal: <code>wheel_power({Vehicle speed}, 1500)</code> (kW, for a mass of 1500 kg).</p>
 <p><img alt="A made-up track day: the spectrum of a seat vibration (4.2 Hz) under the speed" src="../images/data-inspector-spectrum.png" /></p>
 <p><img alt="Its performance runs" src="../images/data-inspector-performance.png" /></p>
 <h2 id="x-y-plots">X-y plots<a class="headerlink" href="#x-y-plots" title="Permanent link">&para;</a></h2>
