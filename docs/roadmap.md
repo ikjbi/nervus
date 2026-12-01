@@ -121,7 +121,7 @@ The marks are a starting point for planning, not decisions.
 - **Splitting a long log** into trips (at standstills or ignition off), and laps or segments from a GPS line or
   a point you click on the map (MoTeC, AiM, RaceChrono). (P2) *Done: at gaps and standstills; laps open.*
 - **Spectrum and order analysis:** FFT, spectrogram, and order tracking against engine speed, for vibration and
-  noise (vSignalyzer, MDA, HEAD acoustics). (P2) *Done: the spectrum; order tracking open.*
+  noise (vSignalyzer, MDA, HEAD acoustics). (P2) *Done: the spectrum with the engine orders marked; an order spectrum over a run-up open.*
 - **More signal maths:** percentiles and time in a range in the statistics; resampling; a median filter; a
   counter of events; a look-up table from a CSV; unit-aware arithmetic. (P2) *Done, except unit-aware arithmetic.*
 - **Performance numbers:** 0–100 km/h, 80–120 km/h, ¼ mile, braking distance, and power from acceleration and the

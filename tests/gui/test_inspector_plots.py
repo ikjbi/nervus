@@ -948,3 +948,26 @@ def test_video_in_step_with_the_log(window, tmp_path) -> None:  # type: ignore[n
     back = InspectorProject.from_dict(data, tmp_path)
     assert back.video["path"] == str(clip.resolve())
     insp.close_side("video")
+
+
+def test_engine_orders_in_a_spectrum(window) -> None:  # type: ignore[no-untyped-def]
+    import pyqtgraph as pg
+
+    from nervus.sim import SimResult
+
+    t = np.arange(0, 20, 0.002)
+    rpm = np.full(len(t), 3000.0)  # 50 revolutions a second: 2nd order 100 Hz
+    shake = 0.3 * np.sin(2 * np.pi * 100.0 * t)
+    res = SimResult(t, {"Engine RPM:0": rpm.reshape(-1, 1), "Accel:0": shake.reshape(-1, 1)},
+                    units={"Engine RPM:0": "rpm", "Accel:0": "g"})  # fmt: skip
+    window.sim_model.clear_runs()
+    window.sim_model.add_run(res, "bench")
+    insp = window.show_inspector()
+    insp.plot_signals([["Accel"]])
+    insp.tools["spectrum"].setChecked(True)
+    orders = insp.engine_orders(window.sim_model.runs[0], t)
+    assert dict(orders) == {0.5: 25.0, 1.0: 50.0, 2.0: 100.0, 4.0: 200.0}
+    lines = [i for i in insp.plot.items if isinstance(i, pg.InfiniteLine) and i.label is not None]
+    assert sorted(round(line.value()) for line in lines) == [25, 50, 100, 200]
+    curve = insp.plot.listDataItems()[0]
+    assert curve.xData[int(np.argmax(curve.yData))] == pytest.approx(100.0, abs=0.5)  # the peak is the 2nd order

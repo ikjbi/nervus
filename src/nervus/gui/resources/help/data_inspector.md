@@ -236,6 +236,11 @@ selection, between the cursors, or the whole run): a vibration, an oscillating c
 frequency. A log read a few times a second shows only slow frequencies (up to half its sample rate; faster ones
 fold back to lower ones), so for vibration use a fast logger or an accelerometer.
 
+**Engine orders.** When the run has an engine speed (in rpm), dashed lines mark its orders at the mean engine
+speed of that time: ½ (a four-stroke's camshaft), 1st (the crankshaft), 2nd (a four-cylinder's firing) and
+4th (an eight-cylinder's). A peak on one of them comes from the engine; one between them from the wheels, the
+road or the driveline. Take a stretch at a steady engine speed for sharp peaks.
+
 ## Performance
 
 **Find ▾ ▸ Performance…** finds the best runs in each drive from its vehicle speed: 0–100 km/h, 80–120 km/h,

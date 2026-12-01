@@ -1544,6 +1544,33 @@ class DataInspector(QWidget):
         self.project.plots[self.active if index is None else index].normalized = on
         self.changed()
 
+    ORDERS: ClassVar[tuple[float, ...]] = (0.5, 1.0, 2.0, 4.0)
+    """The engine orders marked in a spectrum: half (a four-stroke's camshaft), the crankshaft, and the firing
+    frequencies of a four-cylinder (2) and an eight-cylinder (4) four-stroke engine."""
+
+    def engine_orders(self, run: Run, xs: np.ndarray) -> list[tuple[float, float]]:
+        """(order, frequency in Hz) at the run's mean engine speed in the time *xs* covers; [] without one."""
+        rpm_name = next((n for n in self.shown_names(run) if self.unit(run, n, raw=True).lower() == "rpm"), None)
+        if rpm_name is None or not len(xs):
+            return []
+        t, rpm = self.run_t(run), self.values(run, rpm_name, raw=True)
+        if rpm is None:
+            return []
+        inside = (t >= float(np.min(xs))) & (t <= float(np.max(xs))) & np.isfinite(rpm)
+        if not inside.any():
+            return []
+        mean = float(np.mean(rpm[inside]))
+        return [(k, k * mean / 60.0) for k in self.ORDERS] if mean > 100 else []
+
+    def _draw_orders(self, item: pg.PlotItem, run: Run, xs: np.ndarray) -> None:
+        """Dashed lines at the engine orders, so a peak can be told to come from the engine (or not)."""
+        colour = current_theme().text_secondary
+        for k, f in self.engine_orders(run, xs):
+            name = {0.5: "½", 1.0: "1st", 2.0: "2nd", 4.0: "4th"}.get(k, f"{k:g}")
+            line = pg.InfiniteLine(f, angle=90, pen=pg.mkPen(colour, width=1, style=Qt.PenStyle.DashLine),
+                                   label=f"{name} order", labelOpts={"position": 0.92, "color": colour})  # fmt: skip
+            item.addItem(line, ignoreBounds=True)
+
     def set_spectrum(self, on: bool, index: int | None = None) -> None:
         """Draw a plot (the active one) as the spectrum of its signals (False: as curves again)."""
         plot = self.project.plots[self.active if index is None else index]
@@ -2025,6 +2052,8 @@ class DataInspector(QWidget):
                     self._draw_samples(item if shown not in plot.right else self._right_view(item), run, shown,
                                        xs, y, color)  # fmt: skip
             legend.setVisible(bool(mine) and (len(mine) > 1 or n > 1))
+            if plot.spectrum and mine:
+                self._draw_orders(item, mine[0][1], mine[0][3])
             if plot.spectrum:
                 ylabel = plot.ylabel or (
                     "amplitude" + (f" [{next(iter(units))}]" if len(units) == 1 and next(iter(units)) else "")
