@@ -267,9 +267,18 @@ is under *Details*, which opens by itself when the map has room (in a window of 
 - **Click** the route: the Data Inspector's cursor goes there, and a window lists every signal's value at that
   point. Filter it, and colour the route by a signal or show it along the route from there.
 
-**GPX.** *Details ▸ Export the route (GPX)…* writes the route, with its clock times, for a map service or a sports
-app; a GPX file from a phone, a watch or a GPS logger opens as a run (*Load…*): latitude, longitude, elevation and
-the speed from the GPS.
+- **Mark where** (under *Details*) marks the places where a condition becomes true, written as a computed signal:
+  `ddt({Vehicle speed}) < -8` for hard braking (more than 8 km/h per second), `{Engine RPM} > 5000`, a knock
+  counter rising. The status line says how many there are.
+- **Other runs** draws the routes of the other ticked runs in grey under this one: the same commute on several
+  days, or two laps.
+- **Terrain** (the box next to *Map background*) shows height lines and hills (OpenTopoMap) instead of the
+  streets. A run with an elevation (from a GPS or a GPX file) can show it *along the route*, against the
+  distance.
+
+**GPX and KML.** *Details ▸ Export the route…* writes the route as GPX, with its clock times, for a map service or
+a sports app, or as KML for Google Earth, with the marks as placemarks. A GPX file from a phone, a watch or a GPS
+logger opens as a run (*Load…*): latitude, longitude, elevation and the speed from the GPS.
 
 A dot shows where the car is at the Data Inspector's cursor. Next to the map, the **trip**: duration, distance
 (from the GPS), average and top speed, time standing still, and with a fuel rate in L/h the fuel used and the
@@ -277,8 +286,8 @@ average consumption (over the time the fuel rate was logged).
 
 ![](figures/data-inspector-map.png)
 
-The map tiles are downloaded from openstreetmap.org as they are needed and kept in a cache (map data ©
-OpenStreetMap contributors). Turn *Map background* off to draw the route without them, for example without a
+The map tiles are downloaded from openstreetmap.org (or opentopomap.org for *Terrain*) as they are needed and
+kept in a cache (map data © OpenStreetMap contributors). Turn *Map background* off to draw the route without them, for example without a
 network, or if the route should not leave your computer: the tile requests show the area you look at.
 
 ## Beside the plots: map and dashboard

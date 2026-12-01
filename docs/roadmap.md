@@ -135,7 +135,7 @@ The marks are a starting point for planning, not decisions.
   - the elevation along the route;
   - export of the route to GPX or KML.
 
-  (P2)
+  (P2) *Done; a satellite background open (no free source).*
 - **A library of drives:** a list of every log with its date, car, distance and fuel, searchable, with trends
   across drives (consumption per month, how often a fault came back). Today each file is opened on its own.
   (P2) *Done: the table, CSV and `nervus.drives`; search and trend plots open.*

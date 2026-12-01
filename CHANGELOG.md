@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- The Data Inspector's map: **Mark where** (the places a condition becomes true), the **other runs** in grey, a
+  **terrain** background, and the route as **KML** for Google Earth.
 - Data Inspector: **median, P5 and P95** in the statistics; computed signals get `seconds(condition)`,
   `sample(x, period)`, `delay(x, s)`, `percentile(x, p)` and look-up tables (`interp(x, [..], [..])`,
   `lookup(x, "file.csv")`).
@@ -123,6 +125,7 @@ reverse engineering and a DBC editor, KWP2000, safer flashing, the drive library
   CAN and ECU tools, by category and priority.
 
 ### Fixed
+- A GPX file of a run whose name has `&` or `<` is valid XML.
 - The GUI tests clear the macOS hidden flag of the Qt plugins right before Qt starts (it aborted now and then).
 - *Stop* during a long variable-step simulation without breakpoints is seen after every solver step (it used to
   wait for the whole time span).

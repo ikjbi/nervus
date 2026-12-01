@@ -50,6 +50,12 @@ R = 6378137.0
 WORLD = 2 * math.pi * R
 TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 ATTRIBUTION = "© OpenStreetMap contributors"
+STYLES = {
+    "Streets": (TILE_URL, ATTRIBUTION),
+    "Terrain": ("https://tile.opentopomap.org/{z}/{x}/{y}.png",
+                "© OpenStreetMap contributors, SRTM; style © OpenTopoMap (CC-BY-SA)"),
+}  # fmt: skip
+"""The map backgrounds: name -> (tile URL, attribution). Terrain shows the height lines and the hills."""
 MAX_TILES = 48
 """At most this many tiles for one view (OpenStreetMap asks tools not to load more than needed)."""
 
@@ -105,12 +111,15 @@ def _cache_dir() -> Path:
     return Path(base) / "nervus" / "tiles"
 
 
-def fetch_tile(z: int, x: int, y: int, timeout: float = 10.0) -> bytes | None:
-    """A map tile (PNG), from the cache or OpenStreetMap; None if it cannot be had (offline, say)."""
-    path = _cache_dir() / str(z) / str(x) / f"{y}.png"
+def fetch_tile(z: int, x: int, y: int, timeout: float = 10.0, style: str = "Streets") -> bytes | None:
+    """A map tile (PNG), from the cache or the tile server of *style* (see :data:`STYLES`); None if it cannot be
+    had (offline, say)."""
+    url = STYLES.get(style, STYLES["Streets"])[0]
+    folder = _cache_dir() if style == "Streets" else _cache_dir() / style.lower()
+    path = folder / str(z) / str(x) / f"{y}.png"
     if path.exists():
         return path.read_bytes()
-    request = urllib.request.Request(TILE_URL.format(z=z, x=x, y=y),
+    request = urllib.request.Request(url.format(z=z, x=x, y=y),
                                      headers={"User-Agent": f"Nervus/{__version__} (+https://github.com/ikjbi/nervus)"})  # fmt: skip
     try:
         with urllib.request.urlopen(request, timeout=timeout) as answer:
@@ -318,8 +327,20 @@ class MapWindow(QWidget):
         self.lat = QComboBox()
         self.lon = QComboBox()
         self.color_by = QComboBox()
-        self.background = QCheckBox("Map background (OpenStreetMap)")
+        self.background = QCheckBox("Map background")
         self.background.setChecked(True)
+        self.map_style = QComboBox()
+        self.map_style.addItems(list(STYLES))
+        self.map_style.setToolTip("Streets, or terrain with height lines (OpenTopoMap)")
+        self.mark = QLineEdit()
+        self.mark.setPlaceholderText("Mark where: e.g. ddt({Vehicle speed}) < -8")
+        self.mark.setClearButtonEnabled(True)
+        self.mark.setToolTip("A condition, written as a computed signal: the places where it becomes true get a red "
+                             "mark (hard braking, a knock, the engine past 5000 rpm)")  # fmt: skip
+        self.others = QCheckBox("Other runs")
+        self.others.setToolTip("Draw the routes of the other ticked runs in grey under this one")
+        self.marks: list[tuple[float, float, float]] = []
+        """(time, latitude, longitude) of each place *Mark where* found."""
         self.background.setToolTip("Downloads map tiles from openstreetmap.org as needed (they are cached); off: "
                                    "the route on a plain grid")  # fmt: skip
         self.position = QLabel()
@@ -396,7 +417,12 @@ class MapWindow(QWidget):
         sv.setContentsMargins(4, 0, 0, 0)
         sv.addLayout(form)
         sv.addWidget(self.position_box)
-        sv.addWidget(self.background)
+        bg = QHBoxLayout()
+        bg.addWidget(self.background)
+        bg.addWidget(self.map_style, 1)
+        sv.addLayout(bg)
+        sv.addWidget(self.others)
+        sv.addWidget(self.mark)
         sv.addWidget(QLabel("<b>Along the route</b>"))
         sv.addWidget(self.along_filter)
         sv.addWidget(self.along_list, 2)
@@ -405,8 +431,8 @@ class MapWindow(QWidget):
         hint = QLabel("<small>Hover the route to see when you were there; click it for every value at that point "
                       "(and to put the Data Inspector's cursor there).</small>")  # fmt: skip
         hint.setWordWrap(True)
-        gpx = QPushButton("Export the route (GPX)…")
-        gpx.setToolTip("The route as a GPX file, for a map service or a sports app")
+        gpx = QPushButton("Export the route…")
+        gpx.setToolTip("The route as a GPX file (a sports app, a map service) or KML (Google Earth), with the marks")
         gpx.clicked.connect(self._export_gpx)
         sv.addWidget(gpx)
         sv.addWidget(hint)
@@ -437,6 +463,9 @@ class MapWindow(QWidget):
         for box in (self.lat, self.lon, self.color_by):
             box.currentIndexChanged.connect(lambda _k: self.draw())
         self.background.toggled.connect(self._background_changed)
+        self.map_style.currentIndexChanged.connect(lambda _k: self._background_changed(self.background.isChecked()))
+        self.others.toggled.connect(lambda _on: self.draw())
+        self.mark.editingFinished.connect(lambda: self.draw())
         self.along_list.itemChanged.connect(self._along_changed)
         self.along_filter.textChanged.connect(self._filter_along)
         self.view.scene().sigMouseMoved.connect(self._map_moved)
@@ -667,6 +696,9 @@ class MapWindow(QWidget):
         else:
             route = pg.ScatterPlotItem(x, y, size=5, pen=None, brush=pg.mkBrush(t_.series[0]))
         self.plot.addItem(route)
+        if self.others.isChecked():
+            self._draw_other_runs(run)
+        self._draw_marks(run, lat, lon)
         self.marker = pg.ScatterPlotItem(size=14, pen=pg.mkPen("#ffffff", width=2), brush=pg.mkBrush(t_.accent))
         self.marker.setZValue(50)
         self.plot.addItem(self.marker)
@@ -860,6 +892,74 @@ class MapWindow(QWidget):
         except (ValueError, TypeError, AttributeError):
             return 0.0
 
+    def _draw_other_runs(self, shown: Any) -> int:
+        """The routes of the other runs in the list, thin and grey under this one; how many were drawn."""
+        drawn = 0
+        insp = self.inspector
+        for k in range(self.run.count()):
+            run = next((r for r in insp.sim.runs if r.label == self.run.itemText(k)), None)
+            if run is None or run is shown:
+                continue
+            names = sorted(insp.shown_names(run))
+            lats = position_candidates(names, lambda n, r=run: insp.values(r, n), lambda n, r=run: insp.unit(r, n, raw=True),
+                                       90, ("lat", "bredd"))  # fmt: skip
+            lons = position_candidates(names, lambda n, r=run: insp.values(r, n), lambda n, r=run: insp.unit(r, n, raw=True),
+                                       180, ("lon", "lng", "läng"))  # fmt: skip
+            lat_name = self.lat.currentText() if self.lat.currentText() in lats else (lats[0] if lats else None)
+            lon_name = self.lon.currentText() if self.lon.currentText() in lons else (
+                next((n for n in lons if n != lat_name), None))  # fmt: skip
+            if lat_name is None or lon_name is None:
+                continue
+            la, lo = insp.values(run, lat_name), insp.values(run, lon_name)
+            ok = np.isfinite(la) & np.isfinite(lo) & (np.abs(la) > 1e-6) & (np.abs(lo) > 1e-6)
+            if ok.sum() < 2:
+                continue
+            x, y = mercator(la[ok], lo[ok])
+            line = pg.PlotDataItem(x, y, pen=pg.mkPen(QColor(110, 110, 110, 170), width=2))
+            line.setZValue(-10)
+            self.plot.addItem(line)
+            drawn += 1
+        return drawn
+
+    def _draw_marks(self, run: Any, lat: np.ndarray, lon: np.ndarray) -> None:
+        """The places where *Mark where* becomes true, as red marks."""
+        from nervus.inspector_project import evaluate, stretches
+
+        self.marks = []
+        text = self.mark.text().strip()
+        if not text or run is None:
+            return
+        t = np.asarray(run.result.t, dtype=float)
+        try:
+            cond = evaluate(text, t, lambda n: self.inspector.values(run, n))
+        except ValueError as exc:
+            self.status.setText(f"Mark where: {exc}")
+            return
+        la, lo = filled(np.asarray(lat, float)), filled(np.asarray(lon, float))
+        for start, _end in stretches(t, cond):
+            k = int(np.searchsorted(t, start))
+            if k < len(la) and np.isfinite(la[k]) and np.isfinite(lo[k]):
+                self.marks.append((float(self.inspector.run_t(run)[k]), float(la[k]), float(lo[k])))
+        if self.marks:
+            x, y = mercator(np.array([m[1] for m in self.marks]), np.array([m[2] for m in self.marks]))
+            dots = pg.ScatterPlotItem(x, y, size=13, symbol="t", pen=pg.mkPen("#ffffff", width=1.5),
+                                      brush=pg.mkBrush(current_theme().error))  # fmt: skip
+            dots.setZValue(40)
+            self.plot.addItem(dots)
+        self.status.setText(f"{len(self.marks)} places where {text}.")
+
+    def export_kml(self, path: str) -> str:
+        """The route and the marks as KML (Google Earth)."""
+        from nervus.gpx import write_kml
+
+        run = self._run()
+        if run is None or not len(self.route_t):
+            raise ValueError("no route to export")
+        marks = [(la, lo, f"{self.mark.text().strip()} at {_clock(t)}") for t, la, lo in self.marks]
+        out = write_kml(path, self.route_lat, self.route_lon, run.label, marks)
+        self.status.setText(f"Saved {out}")
+        return str(out)
+
     def export_gpx(self, path: str) -> str:
         """The route (with the clock times if the log has them) as a GPX file."""
         from nervus.gpx import write_gpx
@@ -879,9 +979,13 @@ class MapWindow(QWidget):
         if not len(self.route_t):
             self.status.setText("There is no route to export.")
             return
-        path, _ = QFileDialog.getSaveFileName(self, "Export the route", "route.gpx", "GPX (*.gpx)")
+        path, chosen = QFileDialog.getSaveFileName(self, "Export the route", "route.gpx",
+                                                   "GPX (*.gpx);;KML, Google Earth (*.kml)")  # fmt: skip
         if path:
-            self.export_gpx(path)
+            if path.lower().endswith(".kml") or "KML" in chosen:
+                self.export_kml(path)
+            else:
+                self.export_gpx(path)
 
     def trip_summary(self, run: Any, lat: np.ndarray, lon: np.ndarray) -> str:
         """Duration, distance, speeds, fuel (with a fuel rate signal in L/h) and time standing still."""
@@ -948,8 +1052,15 @@ class MapWindow(QWidget):
             self._zoom = z
         missing = [(tx, ty) for tx, ty in tiles if (z, tx, ty) not in self._tiles]
         if missing:
-            self.status.setText(f"Map: zoom level {z}, {len(missing)} tiles to load. Map data {ATTRIBUTION}.")
-            self.loader.load(z, missing, self.fetch)
+            self.status.setText(
+                f"Map: zoom level {z}, {len(missing)} tiles to load. Map data {self.attribution_text()}."
+            )
+            style = self.map_style.currentText()
+            fetch = self.fetch if self.fetch is not fetch_tile else (lambda z, x, y: fetch_tile(z, x, y, style=style))
+            self.loader.load(z, missing, fetch)
+
+    def attribution_text(self) -> str:
+        return STYLES.get(self.map_style.currentText(), STYLES["Streets"])[1]
 
     def _place_tile(self, z: int, tx: int, ty: int, data: bytes) -> None:
         if z != self._zoom or (z, tx, ty) in self._tiles or not self.background.isChecked():
@@ -966,7 +1077,7 @@ class MapWindow(QWidget):
         item.setZValue(-100)
         self.plot.addItem(item, ignoreBounds=True)
         self._tiles[(z, tx, ty)] = item
-        self.status.setText(f"Map data {ATTRIBUTION}.")
+        self.status.setText(f"Map data {self.attribution_text()}.")
 
 
 def _time_of_day(seconds: float) -> str:

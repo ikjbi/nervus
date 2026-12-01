@@ -13,6 +13,7 @@ import math
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 import numpy as np
 
@@ -76,7 +77,7 @@ def write_gpx(path: str | Path, t: np.ndarray, lat: np.ndarray, lon: np.ndarray,
         base = d.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(seconds=start_of_day)
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<gpx version="1.1" creator="Nervus" xmlns="http://www.topografix.com/GPX/1/1">',
-             f"  <trk><name>{name}</name><trkseg>"]  # fmt: skip
+             f"  <trk><name>{escape(name)}</name><trkseg>"]  # fmt: skip
     for ti, la, lo in zip(np.asarray(t, float), np.asarray(lat, float), np.asarray(lon, float), strict=False):
         if not (np.isfinite(la) and np.isfinite(lo)) or (abs(la) < 1e-6 and abs(lo) < 1e-6):
             continue
@@ -86,5 +87,29 @@ def write_gpx(path: str | Path, t: np.ndarray, lat: np.ndarray, lon: np.ndarray,
             when = f"<time>{stamp.strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3]}Z</time>"
         lines.append(f'    <trkpt lat="{la:.7f}" lon="{lo:.7f}">{when}</trkpt>')
     lines += ["  </trkseg></trk>", "</gpx>", ""]
+    p.write_text("\n".join(lines), encoding="utf-8")
+    return p
+
+
+def write_kml(path: str | Path, lat: np.ndarray, lon: np.ndarray, name: str = "Nervus",
+              marks: list[tuple[float, float, str]] | None = None) -> Path:  # fmt: skip
+    """The route as KML (Google Earth, Google My Maps): a line, and *marks* (latitude, longitude, text) as
+    placemarks; points without a position are left out."""
+    p = Path(path)
+    if p.suffix.lower() != ".kml":
+        p = p.with_suffix(".kml")
+    coords = " ".join(f"{lo:.7f},{la:.7f}" for la, lo in zip(np.asarray(lat, float), np.asarray(lon, float),
+                                                             strict=False)
+                      if np.isfinite(la) and np.isfinite(lo) and not (abs(la) < 1e-6 and abs(lo) < 1e-6))  # fmt: skip
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',
+             f"  <name>{escape(name)}</name>",
+             '  <Style id="route"><LineStyle><color>ffd06f1f</color><width>4</width></LineStyle></Style>',
+             f"  <Placemark><name>{escape(name)}</name><styleUrl>#route</styleUrl>",
+             f"    <LineString><tessellate>1</tessellate><coordinates>{coords}</coordinates></LineString>",
+             "  </Placemark>"]  # fmt: skip
+    for la, lo, text in marks or []:
+        lines.append(f"  <Placemark><name>{escape(text)}</name><Point><coordinates>{lo:.7f},{la:.7f}"
+                     "</coordinates></Point></Placemark>")  # fmt: skip
+    lines += ["</Document></kml>", ""]
     p.write_text("\n".join(lines), encoding="utf-8")
     return p

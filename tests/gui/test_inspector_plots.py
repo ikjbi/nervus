@@ -870,3 +870,35 @@ def test_route_as_gpx(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
     channels, start = read_gpx(path)
     assert len(channels["Latitude"][0]) == len(m.route_t) and start == pytest.approx(16 * 3600 + 5 * 60 + 12, abs=1)
     insp.close_side("map")
+
+
+def test_map_marks_other_runs_and_kml(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    log = str(examples_dir() / "data" / "obd_scanner_log.csv")
+    assert insp.load_file(log) and insp.load_file(log)  # the same drive twice: "obd_scanner_log.csv (2)"
+    from PySide6.QtCore import Qt
+
+    for i in range(insp.runs.count()):
+        insp.runs.item(i).setCheckState(Qt.CheckState.Checked)
+    m = insp.map_window()
+    m.fetch = lambda z, x, y: None
+    m.background.setChecked(False)
+    m.reload()
+    m.mark.setText("{Speed (OBD)} > 80")
+    m.draw()
+    assert m.marks and "places where {Speed (OBD)} > 80" in m.status.text()
+    m.mark.setText("{No such signal} > 1")
+    m.draw()
+    assert not m.marks and "no signal named" in m.status.text()
+    m.mark.setText("{Speed (OBD)} > 80")
+    m.others.setChecked(True)
+    assert m._draw_other_runs(m._run()) == 1
+    m.draw()
+    out = m.export_kml(str(tmp_path / "drive"))
+    text = Path(out).read_text(encoding="utf-8")
+    assert out.endswith(".kml") and "<LineString>" in text and text.count("<Point>") == len(m.marks)
+    m.map_style.setCurrentText("Terrain")
+    assert "OpenTopoMap" in m.attribution_text()
