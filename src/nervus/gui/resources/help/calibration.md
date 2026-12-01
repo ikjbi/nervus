@@ -197,7 +197,9 @@ ECU maker's tool before flashing, or the ECU may refuse the new calibration.
 Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),
 characteristics of type `VALUE`, `VAL_BLK`, `CURVE` and `MAP`, axis points stored in the record (`STD_AXIS`),
 computed (`FIX_AXIS`) or shared with other maps (`COM_AXIS` and `AXIS_PTS`), conversion methods (`IDENTICAL`,
-`LINEAR`, `RAT_FUNC`, tables with and without interpolation, verbal tables), record layouts with alignment and
+`LINEAR`, `RAT_FUNC`, tables with and without interpolation, verbal tables with single values or ranges and a
+default text, and `FORM` formulas, which are evaluated from their syntax and never executed; without a
+`FORMULA_INV`, a value to write is found by search), record layouts with alignment and
 static layouts (every item of a record layout is counted, also those Nervus does not use, such as `RESERVED`),
 byte order, memory segments (only `DATA` segments are written), and the XCP connection.
 

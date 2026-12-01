@@ -461,7 +461,8 @@ def apply(image: MemoryLike, a2l: Any, data: DataSet, names: Iterable[str] | Non
             continue
         cm = a2l.compu(c.conversion)
         if v.kind == "VALUE" and v.text and cm.kind == "TAB_VERB":  # a verbal value: its number from the table
-            raw_of = {label: r for r, label in cm.labels.items()}
+            raw_of = {label: float(lo) for lo, _hi, label in cm.ranges}  # a range: its lowest raw value
+            raw_of.update({label: r for r, label in cm.labels.items()})
             if v.text not in raw_of:
                 result.failed.append((name, f"{v.text!r} is not one of {', '.join(raw_of)}"))
                 continue

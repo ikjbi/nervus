@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows
 - Data Inspector: **median, P5 and P95** in the statistics; computed signals get `seconds(condition)`,
   `sample(x, period)`, `delay(x, s)`, `percentile(x, p)` and look-up tables (`interp(x, [..], [..])`,
   `lookup(x, "file.csv")`).
+- A2L: **FORM** conversions (formulas, evaluated from their syntax) and verbal tables with **ranges**
+  (`COMPU_VTAB_RANGE`) and a default text.
 
 ## [0.3.7] - 2026-12-01
 

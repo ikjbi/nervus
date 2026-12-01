@@ -9,8 +9,8 @@
     master.download(c.address, c.encode(values, a2l))
 
 Reads MEASUREMENT, CHARACTERISTIC (VALUE, VAL_BLK, CURVE, MAP), AXIS_PTS, AXIS_DESCR (STD_AXIS, FIX_AXIS,
-COM_AXIS), COMPU_METHOD (IDENTICAL, LINEAR, RAT_FUNC, TAB_INTP, TAB_NOINTP, TAB_VERB), COMPU_VTAB, COMPU_TAB,
-RECORD_LAYOUT, MOD_COMMON (byte order, alignment), MEMORY_SEGMENT and the XCP connection (IF_DATA XCP: CAN
+COM_AXIS), COMPU_METHOD (IDENTICAL, LINEAR, RAT_FUNC, TAB_INTP, TAB_NOINTP, TAB_VERB, FORM), COMPU_VTAB,
+COMPU_VTAB_RANGE, COMPU_TAB, RECORD_LAYOUT, MOD_COMMON (byte order, alignment), MEMORY_SEGMENT and the XCP connection (IF_DATA XCP: CAN
 identifiers and baud rate, UDP/TCP port and address). Other blocks are skipped.
 """
 
@@ -19,6 +19,7 @@ from __future__ import annotations
 import bisect
 import re
 import struct
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -119,6 +120,14 @@ class CompuMethod:
     """TAB_INTP / TAB_NOINTP: (raw, physical) pairs, sorted by raw."""
     labels: dict[int, str] = field(default_factory=dict)
     """TAB_VERB: raw value -> text."""
+    ranges: list[tuple[float, float, str]] = field(default_factory=list)
+    """TAB_VERB with a COMPU_VTAB_RANGE: (lowest raw, highest raw, text)."""
+    default_text: str = ""
+    """TAB_VERB: the text of raw values the table does not list (DEFAULT_VALUE)."""
+    formula: str = ""
+    """FORM: the conversion of ``X1`` (the raw value), e.g. ``X1 * 0.1 - 40``."""
+    formula_inv: str = ""
+    """FORM: the inverse (FORMULA_INV), used to write values; without it, found numerically."""
 
     def to_physical(self, raw: float) -> float:
         k = self.kind
@@ -131,6 +140,8 @@ class CompuMethod:
                 raise A2lError(f"{self.name}: quadratic RAT_FUNC conversions are not supported")
             den = e * raw - b
             return (c - f * raw) / den if den else float("nan")
+        if k == "FORM" and self.formula:
+            return _formula(self.formula, raw, self.name)
         if k in ("TAB_INTP", "TAB_NOINTP") and self.table:
             xs = [x for x, _ in self.table]
             ys = [y for _, y in self.table]
@@ -154,6 +165,10 @@ class CompuMethod:
             if a or d:
                 raise A2lError(f"{self.name}: quadratic RAT_FUNC conversions are not supported")
             return (b * phys + c) / (e * phys + f)
+        if k == "FORM" and self.formula_inv:
+            return _formula(self.formula_inv, phys, self.name)
+        if k == "FORM" and self.formula:
+            return _invert(lambda r: _formula(self.formula, r, self.name), phys, self.name)
         if k in ("TAB_INTP", "TAB_NOINTP") and self.table:
             pairs = sorted((y, x) for x, y in self.table)
             ys, xs = [p[0] for p in pairs], [p[1] for p in pairs]
@@ -166,7 +181,45 @@ class CompuMethod:
         return phys
 
     def label(self, raw: float) -> str:
-        return self.labels.get(int(raw), "") if self.kind == "TAB_VERB" else ""
+        if self.kind != "TAB_VERB":
+            return ""
+        if int(raw) in self.labels:
+            return self.labels[int(raw)]
+        for lo, hi, text in self.ranges:
+            if lo <= raw <= hi:
+                return text
+        return self.default_text
+
+
+def _formula(expression: str, x: float, name: str) -> float:
+    """An A2L FORMULA at X1 = *x*: evaluated from its syntax, never executed (``X``, ``X1`` and ``x1`` are the
+    raw value; C's ``&&``, ``||`` and ``!`` work too)."""
+    import numpy as np
+
+    from nervus.inspector_project import evaluate
+
+    text = expression.replace("&&", " and ").replace("||", " or ")
+    text = re.sub(r"!(?!=)", " not ", text)
+    raw = np.array([float(x)])
+    try:
+        out = evaluate(text, np.zeros(1), lambda n: raw if n.upper() in ("X", "X1") else None)
+    except ValueError as exc:
+        raise A2lError(f"{name}: the formula {expression!r}: {exc}") from exc
+    return float(out[0])
+
+
+def _invert(fn: Callable[[float], float], target: float, name: str) -> float:
+    """The raw value that *fn* turns into *target* (a FORM conversion without FORMULA_INV): the secant method."""
+    a, b = 0.0, 1.0
+    fa, fb = fn(a) - target, fn(b) - target
+    for _ in range(60):
+        if fb == fa:
+            break
+        a, b, fa = b, b - fb * (b - a) / (fb - fa), fb
+        fb = fn(b) - target
+        if abs(fb) < 1e-9 * max(1.0, abs(target)):
+            return b
+    raise A2lError(f"{name}: the formula has no FORMULA_INV, and {target} could not be found by search")
 
 
 IDENTICAL = CompuMethod("NO_COMPU_METHOD")
@@ -577,6 +630,7 @@ def parse_a2l(text: str) -> A2lFile:
                 continue
     vtabs = {n.args[0]: n for n in mod.all("COMPU_VTAB") if n.args}
     tabs = {n.args[0]: n for n in mod.all("COMPU_TAB") if n.args}
+    ranges = {n.args[0]: n for n in mod.all("COMPU_VTAB_RANGE") if n.args}
     for n in mod.all("COMPU_METHOD"):
         a = n.args
         if len(a) < 5:
@@ -588,12 +642,27 @@ def parse_a2l(text: str) -> A2lFile:
         elif cm.kind == "RAT_FUNC":
             coef = n.keyword("COEFFS", 6)
             cm.coeffs = tuple(_num(x) for x in coef) if coef else (0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+        elif cm.kind == "FORM":
+            form = n.first("FORMULA")
+            if form is not None and form.args:
+                cm.formula = form.args[0]
+                inv = form.keyword("FORMULA_INV")
+                cm.formula_inv = inv[0] if inv else ""
         elif cm.kind in ("TAB_INTP", "TAB_NOINTP", "TAB_VERB"):
             ref = n.keyword("COMPU_TAB_REF")
             if ref and ref[0] in vtabs and cm.kind == "TAB_VERB":
                 t = vtabs[ref[0]].args
                 pairs = t[4 : 4 + 2 * _int(t[3])]
                 cm.labels = {int(_num(pairs[k])): pairs[k + 1] for k in range(0, len(pairs) - 1, 2)}
+                default = vtabs[ref[0]].keyword("DEFAULT_VALUE")
+                cm.default_text = default[0] if default else ""
+            elif ref and ref[0] in ranges and cm.kind == "TAB_VERB":
+                t = ranges[ref[0]].args
+                triples = t[3 : 3 + 3 * _int(t[2])]
+                cm.ranges = [(_num(triples[k]), _num(triples[k + 1]), triples[k + 2])
+                             for k in range(0, len(triples) - 2, 3)]  # fmt: skip
+                default = ranges[ref[0]].keyword("DEFAULT_VALUE")
+                cm.default_text = default[0] if default else ""
             elif ref and ref[0] in tabs:
                 t = tabs[ref[0]].args
                 pairs = t[4 : 4 + 2 * _int(t[3])]
