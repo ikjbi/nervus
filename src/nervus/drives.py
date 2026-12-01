@@ -65,8 +65,10 @@ def _integral(t: np.ndarray, v: np.ndarray) -> float:
     return float(np.sum((np.diff(t) * (v[1:] + v[:-1]) / 2)[ok])) if len(t) > 1 else 0.0
 
 
-def summarize(result: Any, path: Path, extra: Iterable[str] = ()) -> Drive:
-    """The summary of one run (its file at *path*)."""
+def summarize(result: Any, path: Path, extra: Iterable[str] = (),
+              computed: Iterable[tuple[str, str, str]] = ()) -> Drive:  # fmt: skip
+    """The summary of one run (its file at *path*). *computed* are computed signals (name, expression, unit; as
+    the Data Inspector's): worked out for the run, so *extra* can name them too."""
     t = np.asarray(result.t, dtype=float)
     stamp = datetime.fromtimestamp(path.stat().st_mtime)
     start = getattr(result, "start_of_day", None)
@@ -75,6 +77,22 @@ def summarize(result: Any, path: Path, extra: Iterable[str] = ()) -> Drive:
     duration = float(t[-1] - t[0]) if len(t) > 1 else 0.0
     d = Drive(path, stamp, duration)
     values = _standard(result)
+    for name, expression, unit in computed:
+        from nervus.inspector_project import evaluate
+
+        def signal(n: str) -> np.ndarray | None:
+            found = values.get(n)
+            if found is not None:
+                return found[0]
+            try:
+                return np.asarray(result[n], dtype=float).ravel()
+            except (KeyError, ValueError):
+                return None
+
+        try:
+            values[name] = (evaluate(expression, t, signal), unit)
+        except ValueError:
+            continue  # a signal it needs is not in this log
     speed = values.get("Vehicle speed") or values.get("Speed (GPS)")
     if speed is not None and speed[1].lower() in ("km/h", "kmh"):
         v = speed[0]
@@ -113,17 +131,18 @@ def read_any(path: Path) -> Any:
 
 
 def scan(folder: str | Path, extra: Iterable[str] = (), progress: Callable[[int, int], None] | None = None,
-         recursive: bool = False) -> list[Drive]:  # fmt: skip
+         recursive: bool = False, computed: Iterable[tuple[str, str, str]] = ()) -> list[Drive]:  # fmt: skip
     """Every readable log in *folder* (and below it, with *recursive*), summed up, the oldest first; files that
     cannot be read are listed with their error."""
     root = Path(folder).expanduser()
     pattern = "**/*" if recursive else "*"
     files = sorted(p for p in root.glob(pattern) if p.is_file() and p.suffix.lower() in SUFFIXES)
     wanted = list(extra)
+    formulas = list(computed)
     out: list[Drive] = []
     for k, p in enumerate(files):
         try:
-            out.append(summarize(read_any(p), p, wanted))
+            out.append(summarize(read_any(p), p, wanted, formulas))
         except Exception as exc:  # not a log Nervus reads: listed, not fatal
             out.append(Drive(p, datetime.fromtimestamp(p.stat().st_mtime), 0.0, error=str(exc) or type(exc).__name__))
         if progress is not None:
@@ -157,3 +176,31 @@ def write_csv(drives: list[Drive], path: str | Path) -> Path:
         for d in drives:
             w.writerow([*row(d, cols), d.error])
     return p
+
+
+def monthly(drives: Iterable[Drive], column: str) -> list[tuple[str, float, int]]:
+    """A column's mean per month (``2026-09``), with the number of drives: consumption per month, say. For
+    consumption and speeds the mean is weighted by the distance."""
+    sums: dict[str, list[float]] = {}
+    for d in drives:
+        v = value(d, column)
+        if d.error or not math.isfinite(v):
+            continue
+        weight = d.distance_km if column in WEIGHTED and math.isfinite(d.distance_km) and d.distance_km > 0 else 1.0
+        acc = sums.setdefault(d.date.strftime("%Y-%m"), [0.0, 0.0, 0])
+        acc[0] += v * weight
+        acc[1] += weight
+        acc[2] += 1
+    return [(m, a[0] / a[1], int(a[2])) for m, a in sorted(sums.items()) if a[1] > 0]
+
+
+WEIGHTED = ("consumption [L/100 km]", "average speed [km/h]")
+
+
+def value(d: Drive, column: str) -> float:
+    """A drive's value in a column of the table (by its header), NaN if it has none."""
+    plain = {"duration [min]": d.duration / 60, "distance [km]": d.distance_km, "average speed [km/h]": d.average_speed,
+             "top speed [km/h]": d.top_speed, "fuel [L]": d.fuel_l, "consumption [L/100 km]": d.consumption}  # fmt: skip
+    if column in plain:
+        return float(plain[column])
+    return float(d.extra.get(column, math.nan))

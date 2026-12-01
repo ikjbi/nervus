@@ -422,7 +422,18 @@ for a spreadsheet. Files that are not logs are listed in grey, with the reason a
 
 ![](figures/drive-library.png)
 
-In Python, `nervus.drives.scan(folder, extra=[...])` gives the same rows, to run one analysis over many logs.
+- **Search** filters the drives by file name or date (`2026-09` for September).
+- **Computed signals** works out the Data Inspector's [computed signals](#computed-signals) for every drive, so
+  their mean and highest value can be columns too (name them under **Also**): the time over a limit, the fuel
+  cost, a knock count.
+- **Trend…** draws a column against the date: a dot for every drive and a line through each month's mean (the
+  consumption and the speeds weighted by the distance): is the car using more fuel this winter?
+- **Reports…** writes the Data Inspector's [report](#a-report-of-the-drive) of every drive shown, as it is set up
+  now (its plots, computed signals and statistics, and the map), as PDF files in a folder: one analysis over many
+  logs.
+
+In Python, `nervus.drives.scan(folder, extra=[...], computed=[(name, expression, unit)])` gives the same rows, and
+`nervus.drives.monthly(drives, column)` the means per month.
 
 ## Large logs
 

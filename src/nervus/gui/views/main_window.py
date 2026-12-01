@@ -605,10 +605,35 @@ class MainWindow(QMainWindow):
         self._calibration.raise_()
         return self._calibration
 
+    def report_of_drive(self, path: str, pdf: str) -> bool:
+        """The Data Inspector's report (its plots, statistics and map, as they are set up) of one log, as a PDF; the
+        log is shown alone for it and taken away again."""
+        insp = self.show_inspector()
+        before = {r.label: r for r in self.sim_model.runs}
+        ticked = set(insp.checked_run_labels())
+        if not insp.load_file(path):
+            return False
+        run = next((r for r in self.sim_model.runs if r.label not in before), None)
+        if run is None:
+            return False
+        try:
+            for i in range(insp.runs.count()):
+                item = insp.runs.item(i)
+                item.setCheckState(Qt.CheckState.Checked if item.text() == run.label else Qt.CheckState.Unchecked)
+            insp.save_report(pdf, f"Drive {Path(path).stem}")
+            return True
+        finally:
+            self.sim_model.remove_run(run)
+            for i in range(insp.runs.count()):
+                item = insp.runs.item(i)
+                item.setCheckState(Qt.CheckState.Checked if item.text() in ticked else Qt.CheckState.Unchecked)
+
     def show_drive_library(self) -> Any:
         from nervus.gui.views.drive_library import DriveLibrary
 
-        dlg = DriveLibrary(lambda path: self.show_inspector().load_file(path), self)
+        dlg = DriveLibrary(lambda path: self.show_inspector().load_file(path), self,
+                           lambda: [(d.name, d.expression, d.unit) for d in self.show_inspector().project.derived],
+                           self.report_of_drive)  # fmt: skip
         dlg.show()
         return dlg
 

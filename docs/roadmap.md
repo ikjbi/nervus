@@ -138,9 +138,9 @@ The marks are a starting point for planning, not decisions.
   (P2) *Done; a satellite background open (no free source).*
 - **A library of drives:** a list of every log with its date, car, distance and fuel, searchable, with trends
   across drives (consumption per month, how often a fault came back). Today each file is opened on its own.
-  (P2) *Done: the table, CSV and `nervus.drives`; search and trend plots open.*
+  (P2) *Done.*
 - **Batch analysis:** run a project, its computed signals and a report over a folder of logs, and get one table
-  or report (MDA batch, asammdf, CANape scripts). (P2) *Partly: `nervus.drives.scan` sums up a folder; projects and reports over it open.*
+  or report (MDA batch, asammdf, CANape scripts). (P2) *Done: the drive library's computed signals and reports of every drive.*
 - **More file formats:**
   - in: MDF3, MATLAB `.mat`, Parquet, NI TDMS, Excel `.xlsx`, VBOX `.vbo`, GPX, RaceChrono and Torque trip
     exports (*GPX: done*);

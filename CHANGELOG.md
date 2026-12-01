@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Drive library: **search**, the Data Inspector's **computed signals** for every drive, **trend** plots against
+  the date with monthly means, and **batch reports** (the Data Inspector's report of every drive as PDFs).
 - Diagnostics: **All ECUs…**, every ECU on the bus with its identification and codes, in one PDF report
   (`nervus.flashing.scan_ecus`).
 - Diagnostics: the ECU's **ODX / PDX description**: data by name and decoded, trouble code texts, *Read all
