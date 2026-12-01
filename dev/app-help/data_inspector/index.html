@@ -6665,18 +6665,30 @@ is under <em>Details</em>, which opens by itself when the map has room (in a win
   (speed, engine speed, the estimated gear and the fuel consumption are ticked to begin with).</li>
 <li><strong>Hover</strong> the route, or the plots under it: a box shows when you were there (the time of day, the time into
   the run, the distance) and the ticked signals' values, and a line marks the point in the plots.</li>
-<li><strong>Click</strong> the route: the Data Inspector's cursor goes there, and a window lists every signal's value at that
-  point. Filter it, and colour the route by a signal or show it along the route from there.</li>
+<li>
+<p><strong>Click</strong> the route: the Data Inspector's cursor goes there, and a window lists every signal's value at that
+  point. Filter it, and colour the route by a signal or show it along the route from there.</p>
+</li>
+<li>
+<p><strong>Mark where</strong> (under <em>Details</em>) marks the places where a condition becomes true, written as a computed signal:
+  <code>ddt({Vehicle speed}) &lt; -8</code> for hard braking (more than 8 km/h per second), <code>{Engine RPM} &gt; 5000</code>, a knock
+  counter rising. The status line says how many there are.</p>
+</li>
+<li><strong>Other runs</strong> draws the routes of the other ticked runs in grey under this one: the same commute on several
+  days, or two laps.</li>
+<li><strong>Terrain</strong> (the box next to <em>Map background</em>) shows height lines and hills (OpenTopoMap) instead of the
+  streets. A run with an elevation (from a GPS or a GPX file) can show it <em>along the route</em>, against the
+  distance.</li>
 </ul>
-<p><strong>GPX.</strong> <em>Details ▸ Export the route (GPX)…</em> writes the route, with its clock times, for a map service or a sports
-app; a GPX file from a phone, a watch or a GPS logger opens as a run (<em>Load…</em>): latitude, longitude, elevation and
-the speed from the GPS.</p>
+<p><strong>GPX and KML.</strong> <em>Details ▸ Export the route…</em> writes the route as GPX, with its clock times, for a map service or
+a sports app, or as KML for Google Earth, with the marks as placemarks. A GPX file from a phone, a watch or a GPS
+logger opens as a run (<em>Load…</em>): latitude, longitude, elevation and the speed from the GPS.</p>
 <p>A dot shows where the car is at the Data Inspector's cursor. Next to the map, the <strong>trip</strong>: duration, distance
 (from the GPS), average and top speed, time standing still, and with a fuel rate in L/h the fuel used and the
 average consumption (over the time the fuel rate was logged).</p>
 <p><img alt="" src="../../images/data-inspector-map.png" /></p>
-<p>The map tiles are downloaded from openstreetmap.org as they are needed and kept in a cache (map data ©
-OpenStreetMap contributors). Turn <em>Map background</em> off to draw the route without them, for example without a
+<p>The map tiles are downloaded from openstreetmap.org (or opentopomap.org for <em>Terrain</em>) as they are needed and
+kept in a cache (map data © OpenStreetMap contributors). Turn <em>Map background</em> off to draw the route without them, for example without a
 network, or if the route should not leave your computer: the tile requests show the area you look at.</p>
 <h2 id="beside-the-plots-map-and-dashboard">Beside the plots: map and dashboard<a class="headerlink" href="#beside-the-plots-map-and-dashboard" title="Permanent link">&para;</a></h2>
 <p><strong>Map</strong> and <strong>Dashboard</strong> (in <em>Analyse</em>) open as tabs beside the plots, so the route, the instruments and the
