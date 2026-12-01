@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
   (`COMPU_VTAB_RANGE`) and a default text.
 - Diagnostics: **DoIP** (UDS over Ethernet, ISO 13400): finding cars on the network, routing activation, the
   Diagnostics window's *Ethernet (DoIP)* source and a DoIP server for a simulated ECU (`nervus.doip`).
+- CAN Monitor: **J1939** in the trace (parameter groups, BAM and RTS/CTS transport, DM1 trouble codes;
+  `nervus.j1939`).
 
 ## [0.3.7] - 2026-12-01
 

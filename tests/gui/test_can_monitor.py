@@ -175,3 +175,25 @@ def test_scripts_on_bus_events(window, qtbot) -> None:  # type: ignore[no-untype
         mon.disconnect_bus()
         car.shutdown()
     mon.close()
+
+
+def test_j1939_in_the_trace(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from nervus.j1939 import DM1, Dm1Code, dm1_bytes, frames
+
+    mon = window.show_can_monitor()
+    truck = can.Bus(interface="virtual", channel="j1939_test")
+    assert mon.connect_bus(can.Bus(interface="virtual", channel="j1939_test"))
+    try:
+        mon.j1939.setChecked(True)
+        for can_id, data in frames(DM1, dm1_bytes([Dm1Code(110, 0, 3), Dm1Code(100, 1, 1)], amber=True), 0x00):
+            truck.send(can.Message(arbitration_id=can_id, data=data, is_extended_id=True))
+
+        def text() -> str:
+            return mon.trace.toPlainText() + "\n".join(mon._trace_lines)
+
+        qtbot.waitUntil(lambda: mon.poll() == 0 and "SPN 100" in text(), timeout=3000)
+        assert "transport broadcast" in text()
+    finally:
+        mon.disconnect_bus()
+        truck.shutdown()
+    mon.close()

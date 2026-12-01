@@ -250,7 +250,7 @@ What exists:
   - ISO-TP transfers joined, and UDS and OBD requests and answers shown by name (CANalyzer, Wireshark);
   - J1939 transport protocol (BAM and RTS/CTS) and the DM1 trouble codes.
 
-  (P2) *Done for OBD-II, UDS and KWP2000 with ISO-TP; J1939 transport open.*
+  (P2) *Done: OBD-II, UDS and KWP2000 with ISO-TP, and J1939 (transport and DM1).*
 - **Scripts on bus events:** run Python on a message, a signal change or a timer, as a node that answers or
   checks (CANoe's CAPL, BUSMASTER nodes). (P2) *Done: from the console.*
 - **More interfaces:**

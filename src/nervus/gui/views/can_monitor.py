@@ -50,6 +50,7 @@ from nervus.can_monitor import (
 )
 from nervus.gui.theme import current_theme
 from nervus.gui.views.dashboard import DashboardWidget
+from nervus.j1939 import J1939
 
 INTERFACES = ("socketcan", "pcan", "kvaser", "vector", "slcan", "gs_usb", "ixxat", "elm327", "virtual")
 ELM = "elm327"
@@ -110,6 +111,10 @@ class CanMonitorWindow(QWidget):
         self.listen_only.setToolTip("Never send a frame (and ask the interface not to acknowledge, where it can). "
                                     "Untick to send or replay: only on a bench or with the car standing still.")  # fmt: skip
         self.listen_only.toggled.connect(self._listen_changed)
+        self.j1939 = QCheckBox("J1939")
+        self.j1939.setToolTip("Trucks, buses, tractors, machines: name the 29-bit frames by their parameter group, "
+                              "join transport messages (BAM, RTS/CTS) and show DM1 trouble codes in the trace")  # fmt: skip
+        self._j1939 = J1939()
         self.connect_btn = QPushButton("Connect")
         self.connect_btn.setDefault(True)
         self.connect_btn.clicked.connect(self.toggle_connection)
@@ -124,7 +129,7 @@ class CanMonitorWindow(QWidget):
         self.dbc_label.setObjectName("muted")
         top = QHBoxLayout()
         for w in (QLabel("Interface"), self.interface, QLabel("Channel"), self.channel, QLabel("Bitrate"),
-                  self.bitrate, self.fd, self.listen_only, self.connect_btn, dbc_btn, edit_btn, self.dbc_label):  # fmt: skip
+                  self.bitrate, self.fd, self.listen_only, self.j1939, self.connect_btn, dbc_btn, edit_btn, self.dbc_label):  # fmt: skip
             top.addWidget(w)
         top.addStretch(1)
 
@@ -449,7 +454,10 @@ class CanMonitorWindow(QWidget):
         if msg.is_error_frame or not self._keep(msg.arbitration_id):
             return
         ident = f"{msg.arbitration_id:08X}" if msg.is_extended_id else f"{msg.arbitration_id:03X}     "
-        meaning = "" if msg.is_extended_id else describe_frame(msg.arbitration_id, data, self._isotp)
+        if msg.is_extended_id:
+            meaning = self._j1939.describe(msg.arbitration_id, data) if self.j1939.isChecked() else ""
+        else:
+            meaning = describe_frame(msg.arbitration_id, data, self._isotp)
         self._trace_lines.append(f"{t:10.4f}  {direction}  {ident}  [{len(data):2d}]  {data.hex(' ').upper():<24}"
                                  + (f"  {meaning}" if meaning else ""))  # fmt: skip
 
