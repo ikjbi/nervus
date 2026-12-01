@@ -5993,6 +5993,11 @@ what you change.</p>
 <td>ECUs on CAN, through a CAN adapter (<a href="../hardware/">Hardware</a>)</td>
 <td><code>interface:channel:bitrate:request id:response id</code>, e.g. <code>pcan:PCAN_USBBUS1:500000:0x7E0:0x7E8</code></td>
 </tr>
+<tr>
+<td><strong>CCP on CAN</strong></td>
+<td>older ECUs (CCP 2.1, before XCP): reading, calibrating and seed and key; values are measured by polling</td>
+<td><code>interface:channel:bitrate:CRO id:DTO id:station address</code>, e.g. <code>pcan:PCAN_USBBUS1:500000:0x7F0:0x7F1:0x0000</code></td>
+</tr>
 </tbody>
 </table>
 <p>For a real ECU, choose its <strong>A2L file</strong> first. If the A2L file describes the connection (the CAN identifiers and
