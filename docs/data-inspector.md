@@ -9,8 +9,21 @@ open a log with **Tools → Open Vehicle Log…**.
 ## Runs and signals
 
 The **Runs** list keeps the last 20 runs: every simulation, every test result and every file you load. Tick
-runs to show them. *Load…* reads a saved result (`.nervres`), an MDF4 measurement (`.mf4`) or a
-[vehicle log](obd.md#logs-from-scanner-apps-and-can-loggers) (CSV, `.asc`, `.blf`, `.trc`, `.log`). Two files
+runs to show them. *Load…* reads a saved result (`.nervres`), an MDF measurement (MDF4 `.mf4`, MDF3 `.mdf` and
+`.dat`), a [vehicle log](obd.md#logs-from-scanner-apps-and-can-loggers) (CSV, `.asc`, `.blf`, `.trc`, `.log`),
+and more:
+
+| File | From | Notes |
+|---|---|---|
+| `.gpx` | a phone, a watch, a GPS logger | latitude, longitude, elevation, the GPS speed |
+| `.vbo` | Racelogic VBOX | positions in degrees, the clock time from the file |
+| `.csv` | RaceChrono (format 3 export) | speeds in km/h; recognised by its first line |
+| `.xlsx` | Excel | the first sheet, read like a CSV file (a header, units in it); save old `.xls` as `.xlsx` |
+| `.mat` | MATLAB, Simulink | vectors next to a time vector (`t`, `time`, `tout`) and Simulink's *structure with time*; not `timeseries` objects |
+| `.parquet` | pandas, Python loggers | with `pip install pyarrow` |
+| `.tdms` | NI LabVIEW, DAQ | with `pip install npTDMS` |
+
+Two files
 with the same name get the labels `drive.csv` and `drive.csv (2)`. *Save run…* writes the last ticked run as
 `.nervres` (a baseline for test cases); *Export…* writes it as CSV, MATLAB `.mat` or MDF4. You can also drop
 logs, results and projects on the window.
@@ -362,7 +375,8 @@ Renaming is also how you compare a log with a simulation: give the log's signal 
 
 ## Pictures and data
 
-- **Image…** saves the plots as a PNG picture, or SVG for documents and reports.
+- **Picture…** saves the plots as a PNG picture, or SVG or PDF for documents and reports (they stay sharp);
+  right-click a plot ▸ *Save this plot as a picture…* for that plot alone.
 - **Export view…** saves the plotted signals in the time you see as CSV (every run on the time stamps of the
   first), for a spreadsheet or a report.
 

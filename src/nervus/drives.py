@@ -21,7 +21,7 @@ from typing import Any
 
 import numpy as np
 
-SUFFIXES = (".csv", ".mf4", ".mdf", ".nervres", ".gpx")
+SUFFIXES = (".csv", ".mf4", ".mdf", ".nervres", ".gpx", ".vbo", ".xlsx", ".mat", ".parquet", ".tdms")
 """The files a scan reads (CAN logs need a DBC file, so they are left out)."""
 
 

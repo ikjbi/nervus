@@ -77,10 +77,12 @@ from nervus.units import METRIC, QUANTITIES, UK, US, convert
 
 __all__ = ["DataInspector", "PlotSettingsDialog", "RenameDialog"]
 
-LOG_FILTER = "Vehicle logs (*.csv *.txt *.asc *.blf *.trc *.log *.gpx);;All files (*)"
+LOG_FILTER = ("Vehicle logs (*.csv *.txt *.asc *.blf *.trc *.log *.gpx *.vbo *.xlsx *.mat *.parquet *.tdms);;"
+              "All files (*)")  # fmt: skip
 LOAD_FILTER = (
-    "Results and logs (*.nervres *.mf4 *.mdf *.csv *.txt *.asc *.blf *.trc *.log *.gpx);;Nervus results (*.nervres);;"
-    "MDF4 measurements (*.mf4 *.mdf);;" + LOG_FILTER
+    "Results and logs (*.nervres *.mf4 *.mdf *.dat *.csv *.txt *.asc *.blf *.trc *.log *.gpx *.vbo *.xlsx *.mat "
+    "*.parquet *.tdms);;Nervus results (*.nervres);;"
+    "MDF measurements (*.mf4 *.mdf *.dat);;" + LOG_FILTER
 )
 PROJECT_FILTER = f"Data Inspector projects (*{SUFFIX})"
 PENS = {"solid": Qt.PenStyle.SolidLine, "dash": Qt.PenStyle.DashLine, "dot": Qt.PenStyle.DotLine,
@@ -117,6 +119,7 @@ class _View(pg.ViewBox):  # type: ignore[misc]
             ("Zoom to the selection", lambda: inspector.zoom_to_selection()),
             ("Highlight the selection as a zone", lambda: inspector.selection_as_zone()),
             ("Plot settings…", lambda: inspector.plot_settings(self.index)),
+            ("Save this plot as a picture…", lambda: inspector._save_image(self.index)),
             ("Move plot up", lambda: inspector.move_plot(self.index, -1)),
             ("Move plot down", lambda: inspector.move_plot(self.index, 1)),
             ("Remove plot", lambda: inspector.remove_plot(self.index)),
@@ -526,7 +529,8 @@ class DataInspector(QWidget):
             ("open", "Open…", f"Open a Data Inspector project ({SUFFIX}): its logs, names and plots", False),
             ("saveproj", "Save…", "Save the logs, names, plots, lines, zones and labels as a project (not the data)",
              False),
-            ("image", "Picture…", "Save the plots as a picture (PNG or SVG)", False),
+            ("image", "Picture…", "Save the plots as a picture (PNG, SVG or PDF); right-click a plot for that plot alone",
+             False),
             ("report", "Report (PDF)…", "A printable report: the trip summary and map (if the run has a GPS "
                                         "route), the plots and their statistics", False),
             ("csv", "Visible data as CSV…", "Save the plotted signals in the visible time range as CSV", False),
@@ -667,7 +671,7 @@ class DataInspector(QWidget):
         a["cursor"].toggled.connect(self.set_cursor)
         a["cursor2"].toggled.connect(self.set_cursor_b)
         a["stats"].toggled.connect(self.show_stats)
-        a["image"].triggered.connect(self._save_image)
+        a["image"].triggered.connect(lambda: self._save_image())
         a["report"].triggered.connect(self._save_report)
         a["csv"].triggered.connect(self._export_view)
         a["csv_selection"].triggered.connect(lambda: self._export_view(selection=True))
@@ -2756,7 +2760,7 @@ class DataInspector(QWidget):
 
         try:
             lower = path.lower()
-            if lower.endswith((".mf4", ".mdf")):
+            if lower.endswith((".mf4", ".mdf", ".dat")):
                 from nervus.mdf import read_mdf
 
                 result = read_mdf(path)
@@ -2848,32 +2852,52 @@ class DataInspector(QWidget):
             except (OSError, ValueError) as exc:
                 QMessageBox.warning(self, "Export view", str(exc))
 
-    def save_image(self, path: str) -> str:
-        """The plots as a picture: SVG (for documents) or PNG."""
-        if path.lower().endswith(".svg"):
-            from PySide6.QtGui import QPainter
+    def save_image(self, path: str, plot: int | None = None) -> str:
+        """The plots (or only plot *plot*) as a picture: PNG, SVG or PDF (for documents: they stay sharp)."""
+        from PySide6.QtCore import QRect, QRectF
+        from PySide6.QtGui import QPainter
+
+        if plot is not None and 0 <= plot < len(self.plot_items):
+            box = self.area.mapFromScene(self.plot_items[plot].sceneBoundingRect()).boundingRect()
+            source = box.intersected(self.area.viewport().rect())
+        else:
+            source = self.area.viewport().rect()
+        size = source.size()
+        lower = path.lower()
+        if lower.endswith(".svg"):
             from PySide6.QtSvg import QSvgGenerator
 
             svg = QSvgGenerator()
             svg.setFileName(path)
-            svg.setSize(self.area.size())
-            svg.setViewBox(self.area.rect())
+            svg.setSize(size)
+            svg.setViewBox(QRect(0, 0, size.width(), size.height()))
             svg.setTitle("Nervus Data Inspector")
             painter = QPainter(svg)
-            self.area.render(painter)
+            self.area.render(painter, QRectF(0, 0, size.width(), size.height()), source)
+            painter.end()
+        elif lower.endswith(".pdf"):
+            from PySide6.QtCore import QMarginsF, QSizeF
+            from PySide6.QtGui import QPageLayout, QPageSize, QPdfWriter
+
+            pdf = QPdfWriter(path)
+            pdf.setResolution(96)
+            pdf.setPageSize(QPageSize(QSizeF(size.width(), size.height()), QPageSize.Unit.Point))
+            pdf.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout.Unit.Point)
+            painter = QPainter(pdf)
+            target = QRectF(0, 0, pdf.width(), pdf.height())
+            self.area.render(painter, target, source)
             painter.end()
         else:
-            if not path.lower().endswith((".png", ".jpg", ".jpeg")):
+            if not lower.endswith((".png", ".jpg", ".jpeg")):
                 path += ".png"
-            self.area.grab().save(path)
+            self.area.viewport().grab(source).save(path)
         return path
 
-    def _save_image(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(
-            self, "Save the plots as a picture", "plots.png", "PNG (*.png);;SVG (*.svg)"
-        )
+    def _save_image(self, plot: int | None = None) -> None:
+        name = "plot.png" if plot is not None else "plots.png"
+        path, _ = QFileDialog.getSaveFileName(self, "Save as a picture", name, "PNG (*.png);;SVG (*.svg);;PDF (*.pdf)")
         if path:
-            self.save_image(path)
+            self.save_image(path, plot)
 
     def save_report(self, path: str, title: str = "Drive report") -> str:
         """A PDF report of the plots and statistics, with the trip and its map when the Map window shows one."""

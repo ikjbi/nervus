@@ -146,7 +146,7 @@ The marks are a starting point for planning, not decisions.
     exports (*GPX: done*);
   - out: MDF4 and `.mat` from the Data Inspector (*done*, with GPX), and SVG or PDF of single plots.
 
-  (P2)
+  (P2) *Done.*
 - **Very large files:** MDF files of several GB opened lazily, a signal read only when it is plotted, with a
   progress bar while loading (asammdf, CANape). (P3)
 - **Bookmarks:** saved views (the time range plus the plots) to come back to, and notes listed in a table. (P3)

@@ -125,6 +125,14 @@ def _read(path: str | Path, dbc: str | Path | None) -> Channels:
         except (ValueError, OSError) as exc:
             raise NervusError(str(exc)) from exc
         return _found(gpx, start)
+    from nervus.log_formats import read_other
+
+    other = read_other(p) if dbc is None else None
+    if other is not None:
+        channels, start = other
+        if not channels:
+            raise NervusError(f"{p.name}: no numeric values to read")
+        return _found(channels, start)
     if is_can_log(p) or dbc is not None or _python_can_csv(p):
         found = read_can_channels(p, dbc)
     else:
@@ -140,10 +148,14 @@ def _read(path: str | Path, dbc: str | Path | None) -> Channels:
 def read_csv_channels(path: str | Path) -> Channels:
     """The values of a scanner app's or logger's CSV file, each with its own time stamps (see the module docs)."""
     text = Path(path).read_text(encoding="utf-8-sig", errors="replace")
-    rows = _rows(text)
+    return table_channels(_rows(text), Path(path).name)
+
+
+def table_channels(rows: list[list[str]], name: str = "the table") -> Channels:
+    """The values of a table of text cells (a CSV file's, or a spreadsheet's), as :func:`read_csv_channels`."""
     start = _header_row(rows)
     if start is None:
-        raise NervusError(f"{Path(path).name}: no table of numbers found")
+        raise NervusError(f"{name}: no table of numbers found")
     if start < 0:  # no header: number the columns
         header, body = [f"column {k + 1}" for k in range(len(rows[0]))], rows
     else:

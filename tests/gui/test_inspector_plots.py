@@ -127,6 +127,13 @@ def test_lines_labels_cursor_and_image(insp, tmp_path: Path) -> None:  # type: i
     assert not insp._cursors
     assert Path(insp.save_image(str(tmp_path / "plots"))).stat().st_size > 1000
     assert "<svg" in Path(insp.save_image(str(tmp_path / "plots.svg"))).read_text()[:400]
+    pdf = Path(insp.save_image(str(tmp_path / "plots.pdf")))
+    assert pdf.read_bytes()[:4] == b"%PDF"
+    whole = Path(insp.save_image(str(tmp_path / "all.png")))
+    one = Path(insp.save_image(str(tmp_path / "one.png"), plot=0))
+    from PySide6.QtGui import QImage
+
+    assert QImage(str(one)).height() < QImage(str(whole)).height() or len(insp.plot_items) == 1
 
 
 def test_project_save_and_open(insp, window, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]

@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- More **log formats**: MATLAB `.mat`, Excel `.xlsx`, VBOX `.vbo`, RaceChrono CSV, MDF3 (`.mdf`, `.dat`), Parquet
+  and NI TDMS (`nervus.log_formats`); pictures of the plots, or of one plot, as **PDF** too.
 - **Search in the help** (⌘F in the Help window, *Help ▸ Search Help…*): every section of every page, the best
   first, with a snippet; opening a hit goes to the section and marks the word. The CAN page starts with which CAN
   window is for what.
