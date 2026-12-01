@@ -298,6 +298,7 @@ class UdsWindow(QWidget):
         tabs.addTab(codes_page, "Trouble codes")
         tabs.addTab(data_page, "Data and sessions")
         tabs.addTab(flash_page, "Flash")
+        tabs.addTab(self._routines_page(), "Routines")
         tabs.addTab(self.log, "Log")
         self.tabs = tabs
 
@@ -353,6 +354,7 @@ class UdsWindow(QWidget):
             self.server = UdsServer(ecu(self.ecu_name.text().strip() or "ecu"),
                                     dids={0xF195: b"Nervus simulated ECU", 0xF187: b"NV-0001"},
                                     outputs={0xD001: b"\x00", 0xD002: b"\x00\x00"},  # a fan (on/off), a valve (%)
+                                    routines={0x0203: lambda _data: b"\x00"},  # a throttle learn: done
                                     flash_memory=MemoryImage([(0x8000, b"\xff" * 0x10000), (0x80000, b"\xff" * 0x1000)]),
                                     seed_key=self.seed_key)  # fmt: skip
             return UdsClient(DirectTransport(self.server))
@@ -507,6 +509,122 @@ class UdsWindow(QWidget):
         shown = (described.text(value) or _show(value)) if described is not None and described.values else _show(value)
         for col, text in enumerate((f"{did:04X}", name, shown)):
             self.data.setItem(r, col, QTableWidgetItem(text))
+
+    # ------------------------------------------------------------------ routines
+
+    def _routines_page(self) -> QWidget:
+        page = QWidget()
+        v = QVBoxLayout(page)
+        self.routine_table = QTableWidget(0, 4)
+        self.routine_table.setHorizontalHeaderLabels(["Routine", "Identifier (hex)", "Start data (hex)", "Note"])
+        self.routine_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        self.routine_table.verticalHeader().setVisible(False)
+        row = QHBoxLayout()
+        for text, tip, fn in (
+            ("Start", "Start the selected routine (in the extended session, usually after Unlock)", lambda: self.run_routine(0x01)),
+            ("Stop", "Stop it", lambda: self.run_routine(0x02)),
+            ("Result", "Ask for its result", lambda: self.run_routine(0x03)),
+            ("+", "Add a routine", lambda: self.add_routine()),
+            ("−", "Remove the selected routine", self._remove_routine),
+            ("From the description", "The routines of the ECU's ODX description", lambda: self.routines_from_odx()),
+            ("Open…", "Open a routine library (JSON)", self._open_routines),
+            ("Save…", "Save the list as a routine library (JSON), for the next time", self._save_routines),
+        ):  # fmt: skip
+            b = QPushButton(text)
+            b.setToolTip(tip)
+            b.clicked.connect(lambda _c=False, f=fn: f())
+            row.addWidget(b)
+        row.addStretch(1)
+        self.routine_result = QLabel("A library of the ECU's routines: bleed the brakes, learn the throttle, reset "
+                                     "adaptations. Only with the car standing, as the workshop manual says.")  # fmt: skip
+        self.routine_result.setWordWrap(True)
+        v.addLayout(row)
+        v.addWidget(self.routine_table, 1)
+        v.addWidget(self.routine_result)
+        return page
+
+    def routines(self) -> list[Any]:
+        from nervus.routines import Routine
+
+        out = []
+        for r in range(self.routine_table.rowCount()):
+            cells = []
+            for c in range(4):
+                item = self.routine_table.item(r, c)
+                cells.append(item.text().strip() if item is not None else "")
+            try:
+                rid = int(cells[1].lower().removeprefix("0x"), 16)
+            except ValueError:
+                continue
+            out.append(Routine(cells[0] or f"Routine {rid:04X}", rid, cells[2], cells[3]))
+        return out
+
+    def add_routine(self, routine: Any = None) -> None:
+        from nervus.routines import Routine
+
+        r = routine or Routine("New routine", 0x0200)
+        k = self.routine_table.rowCount()
+        self.routine_table.insertRow(k)
+        for c, text in enumerate((r.name, f"{r.rid:04X}", r.data, r.note)):
+            self.routine_table.setItem(k, c, QTableWidgetItem(text))
+
+    def set_routines(self, routines: list[Any]) -> None:
+        self.routine_table.setRowCount(0)
+        for r in routines:
+            self.add_routine(r)
+
+    def _remove_routine(self) -> None:
+        r = self.routine_table.currentRow()
+        if r >= 0:
+            self.routine_table.removeRow(r)
+
+    def routines_from_odx(self) -> int:
+        from nervus.routines import Routine
+
+        if self.odx is None or not self.odx.routines:
+            self._error("The description (Description… on the data tab) has no routines.")
+            return 0
+        known = {r.rid for r in self.routines()}
+        new = [Routine(name, rid) for rid, name in sorted(self.odx.routines.items()) if rid not in known]
+        for r in new:
+            self.add_routine(r)
+        return len(new)
+
+    def run_routine(self, control: int = 0x01, row: int | None = None) -> bytes | None:
+        """Start (1), stop (2) or ask the result of (3) the selected routine (or *row*); its answer data."""
+        r = self.routine_table.currentRow() if row is None else row
+        routines = self.routines()
+        if not 0 <= r < len(routines):
+            self._error("Select a routine first.")
+            return None
+        routine = routines[r]
+        what = {1: "start", 2: "stop", 3: "result of"}.get(control, "control")
+        try:
+            data = routine.data_bytes() if control == 0x01 else b""
+        except NervusError as exc:
+            self._error(str(exc))
+            return None
+        out = self._call(f"{what} {routine.name} ({routine.rid:04X})", lambda c: c.routine(routine.rid, control, data))
+        if out is not None:
+            self.routine_result.setText(f"{routine.name}: {what} — answer {out.hex(' ').upper() or '(no data)'}")
+        return out
+
+    def _open_routines(self) -> None:
+        from nervus.routines import load_routines
+
+        path, _ = QFileDialog.getOpenFileName(self, "Routine library", "", "Routine libraries (*.json)")
+        if path:
+            try:
+                self.set_routines(load_routines(path))
+            except NervusError as exc:
+                self._error(str(exc))
+
+    def _save_routines(self) -> None:
+        from nervus.routines import save_routines
+
+        path, _ = QFileDialog.getSaveFileName(self, "Save the routine library", "routines.json", "JSON (*.json)")
+        if path:
+            self.status.setText(f"Saved {save_routines(self.routines(), path)}")
 
     def load_odx(self, path: str) -> bool:
         from nervus.odx import OdxError, load_odx

@@ -172,3 +172,24 @@ def test_every_ecu_on_the_bus(window, tmp_path) -> None:  # type: ignore[no-unty
         ecu_bus.shutdown()
         gearbox_bus.shutdown()
         dlg.close()
+
+
+def test_routine_library(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+    from nervus.gui.views.uds_dialog import SIMULATED
+    from nervus.routines import load_routines, save_routines
+    from nervus.uds import EXTENDED
+
+    dlg = window.show_uds()
+    dlg.source.setCurrentText(SIMULATED)
+    assert dlg.connect_ecu() and dlg.load_odx(str(examples_dir() / "data" / "engine_ecu.odx"))
+    assert dlg.routines_from_odx() == 1 and dlg.routines()[0].name == "Throttle body learn"
+    assert dlg.run_routine(0x01, row=0) is None  # the default session: refused
+    assert dlg.change_session(EXTENDED)
+    assert dlg.run_routine(0x01, row=0) == b"\x00" and "Throttle body learn" in dlg.routine_result.text()
+    out = save_routines(dlg.routines(), tmp_path / "engine")
+    dlg.set_routines([])
+    dlg.set_routines(load_routines(out))
+    assert [(r.name, r.rid) for r in dlg.routines()] == [("Throttle body learn", 0x0203)]
+    dlg.disconnect_ecu()
+    dlg.close()

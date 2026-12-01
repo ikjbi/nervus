@@ -29,6 +29,10 @@ Kvaser, Vector, SocketCAN, CANable; see [Hardware](https://ikjbi.github.io/nervu
   after unlocking, and leaving the session gives everything back. Do it only with the car standing. The
   simulated ECU has two outputs to try: `D001` (a fan, one byte) and `D002` (a valve, two bytes).
 - **Flash**: program a memory image into the ECU (below).
+- **Routines**: a library of the ECU's routines (service 0x31: bleed the brakes, learn the throttle, reset
+  adaptations), with their identifiers, start data and a note on when to run them. *Start*, *Stop* and *Result*
+  run the selected one (in the extended session, usually after *Unlock*); *From the description* fills it from
+  the ODX file; *Save…* keeps it as a JSON file for the next time (`nervus.routines`).
 - **Log**: every service and its result, with the time.
 
 Outside the default session, the window sends a **tester present** every 2 seconds, so the ECU keeps the

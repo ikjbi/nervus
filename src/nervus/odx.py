@@ -104,6 +104,8 @@ class OdxDatabase:
     dids: dict[int, OdxDid] = field(default_factory=dict)
     dtcs: dict[int, OdxDtc] = field(default_factory=dict)
     """By the 3-byte UDS code (the trouble code with its failure type byte)."""
+    routines: dict[int, str] = field(default_factory=dict)
+    """Routine identifier (service 0x31) -> its name."""
 
     def dtc_text(self, raw: int) -> str:
         found = self.dtcs.get(raw) or self.dtcs.get(raw & 0xFFFF00)
@@ -235,6 +237,9 @@ def load_odx(path: str | Path) -> OdxDatabase:
                 if coded:
                     consts.append((_int(_text(param, "BYTE-POSITION", "0")) or 0, _int(coded)))
             consts.sort()
+            if len(consts) >= 3 and consts[0][1] == 0x31 and consts[1][1] == 0x01 and consts[2][1] is not None:
+                db.routines[consts[2][1]] = _text(service, "LONG-NAME") or _text(service, "SHORT-NAME")
+                continue
             if len(consts) < 2 or consts[0][1] != _READ_DID:
                 continue
             did = consts[1][1]
