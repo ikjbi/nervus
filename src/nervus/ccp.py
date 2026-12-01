@@ -94,6 +94,8 @@ class CcpMaster:
             a = self._cmd(GET_SEED, bytes([res]))
             if not a[0]:  # not protected
                 continue
+            if hasattr(seed_key, "level"):  # a library: the resource is its level
+                seed_key.level = res
             key = bytes(seed_key(bytes(a[1:5])))
             if len(key) > 6:
                 raise CcpError(f"CCP keys have at most 6 bytes; the key function gave {len(key)}")

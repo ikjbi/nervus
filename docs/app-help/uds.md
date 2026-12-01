@@ -22,8 +22,8 @@ Kvaser, Vector, SocketCAN, CANable; see [Hardware](https://ikjbi.github.io/nervu
   clears them in the extended session.
 - **Data and sessions**: *Read identification* reads the VIN and the part, software and hardware numbers; any
   identifier is read by its hex number (`F40C`: engine speed). *Write…* writes bytes to one. Change the
-  diagnostic session, and *Unlock* a security level with the seed-and-key file (**Seed & key…**, a Python file
-  with `key(seed) -> bytes`). **Control…** takes over an actuator or input by its identifier (input/output
+  diagnostic session, and *Unlock* a security level with the seed-and-key file (**Seed & key…**: a Python file
+  with `key(seed) -> bytes`, or the supplier's DLL; see [Calibration](calibration.md#connect)). **Control…** takes over an actuator or input by its identifier (input/output
   control, service 0x2F): set it to a value (switch a fan on, open a valve to 30 %), hold its present value,
   reset it to its default, or give it back to the ECU. ECUs allow it only in the extended session, usually
   after unlocking, and leaving the session gives everything back. Do it only with the car standing. The

@@ -673,7 +673,8 @@ class XcpMaster:
 
     def unlock(self, seed_key: Callable[[bytes], bytes], resources: int = RESOURCE_CAL_PAG | RESOURCE_DAQ) -> None:
         """Unlock protected resources: ask for a seed, send ``seed_key(seed)``. The function comes from the ECU
-        supplier (often a DLL; wrap it in Python)."""
+        supplier: a Python function, or its library (:func:`nervus.seedkey.load_seed_key`), which is told the
+        resource as its level (the XCP key interface's *privilege*)."""
         for res in (RESOURCE_CAL_PAG, RESOURCE_DAQ):
             if not resources & res:
                 continue
@@ -681,6 +682,8 @@ class XcpMaster:
             n = a[1]
             if n == 0:
                 continue  # not protected
+            if hasattr(seed_key, "level"):
+                seed_key.level = res
             key = seed_key(bytes(a[2 : 2 + n]))
             self._cmd(bytes([UNLOCK, len(key)]) + key)
 

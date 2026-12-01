@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from nervus.core.errors import NervusError
 from nervus.gui.theme import current_theme
 from nervus.uds import DEFAULT, DIDS, EXTENDED, PROGRAMMING, SESSIONS, UdsClient, UdsError
 
@@ -407,13 +408,13 @@ class UdsWindow(QWidget):
         super().closeEvent(event)
 
     def _choose_key(self) -> None:
-        from nervus.gui.views.calibration import load_seed_key
+        from nervus.gui.views.calibration import SEED_KEY_FILTER, load_seed_key
 
-        path, _ = QFileDialog.getOpenFileName(self, "Seed and key", "", "Python (*.py)")
+        path, _ = QFileDialog.getOpenFileName(self, "Seed and key", "", SEED_KEY_FILTER)
         if path:
             try:
-                self.seed_key = load_seed_key(path)
-            except (OSError, ValueError, SyntaxError) as exc:
+                self.seed_key = load_seed_key(path, self, self.unlock_level.value())
+            except (OSError, ValueError, SyntaxError, NervusError) as exc:
                 self._error(str(exc))
                 return
             self._log(f"seed and key from {Path(path).name}")
@@ -632,6 +633,8 @@ class UdsWindow(QWidget):
         if self.seed_key is None:
             self._error("Choose the seed-and-key file first (Seed & key…).")
             return False
+        if hasattr(self.seed_key, "level"):  # a library computes the key for a level
+            self.seed_key.level = level
         return self._call("unlocked", lambda c: c.unlock(self.seed_key, level) or True) is not None
 
     # ------------------------------------------------------------------ flashing

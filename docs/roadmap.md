@@ -303,7 +303,7 @@ What exists:
 
   (P2) *Done: checksums and the EPK check; PGM, STIM and resume open.*
 - **Seed and key from the vendor's DLL** (the usual form on Windows), loaded only after the user agrees, as the
-  Python seed and key files are now. (P2)
+  Python seed and key files are now. (P2) *Done.*
 - **More of the A2L standard:** VIRTUAL measurements, COMPU_VTAB_RANGE and TAB_INTP conversions, variant coding,
   and several ECUs in one experiment. (P2) *Partly: COMPU_VTAB_RANGE, default texts and FORM formulas.*
 - **Label lists:** `.lab` files, to save and load a set of measurements or characteristics (INCA, CANape). (P2) *Done.*

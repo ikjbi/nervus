@@ -58,14 +58,21 @@ RATES = (1, 2, 5, 10, 100)
 DATA_SET_FILTER = "Data sets (*.dcm *.cdfx *.cdf);;DCM (DAMOS) (*.dcm);;CDF 2.0 (*.cdfx *.cdf)"
 
 
-def load_seed_key(path: str) -> Callable[[bytes], bytes]:
-    """A seed-and-key function from a Python file that defines ``key(seed: bytes) -> bytes``."""
-    namespace: dict[str, Any] = {}
-    exec(compile(Path(path).read_text(encoding="utf-8"), path, "exec"), namespace)
-    fn = namespace.get("key")
-    if not callable(fn):
-        raise ValueError(f"{path} must define key(seed) -> bytes")
-    return fn
+def load_seed_key(path: str, parent: QWidget | None = None, level: int = 0x01) -> Callable[[bytes], bytes]:
+    """A seed-and-key function from a Python file (``key(seed) -> bytes``) or the supplier's library (.dll, .so,
+    .dylib: asked first, with *parent*; see :mod:`nervus.seedkey`)."""
+    from nervus.seedkey import LIBRARY_SUFFIXES, LIBRARY_WARNING
+    from nervus.seedkey import load_seed_key as load
+
+    if Path(path).suffix.lower() in LIBRARY_SUFFIXES and parent is not None:
+        answer = QMessageBox.question(parent, "Seed and key", LIBRARY_WARNING.format(name=Path(path).name)
+                                      + "\n\nLoad it?")  # fmt: skip
+        if answer != QMessageBox.StandardButton.Yes:
+            raise ValueError("not loaded")
+    return load(path, level)
+
+
+SEED_KEY_FILTER = "Seed and key (*.py *.dll *.so *.dylib);;Python (*.py);;Libraries (*.dll *.so *.dylib)"
 
 
 class _OperatingCell(QStyledItemDelegate):
@@ -426,10 +433,10 @@ class CalibrationWindow(QWidget):
         return True
 
     def _choose_seed_key(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Seed and key (Python)", "", "Python (*.py)")
+        path, _ = QFileDialog.getOpenFileName(self, "Seed and key", "", SEED_KEY_FILTER)
         if path:
             try:
-                self.seed_key = load_seed_key(path)
+                self.seed_key = load_seed_key(path, self)
                 self.seed_key_path = str(Path(path).resolve())
                 self.status.setText(f"Seed and key from {Path(path).name}")
             except Exception as exc:  # the user's file: show why it fails
@@ -863,7 +870,7 @@ class CalibrationWindow(QWidget):
             if load_seed_key_file is None:
                 load_seed_key_file = QMessageBox.question(
                     self, "Seed and key", f"The experiment uses the seed and key file\n{exp.seed_key}\n\nIt is "
-                    "Python code: load and run it only if you trust it. Load it?") == QMessageBox.StandardButton.Yes  # fmt: skip
+                    "Python code or a program library: load and run it only if you trust it. Load it?") == QMessageBox.StandardButton.Yes  # fmt: skip
             if load_seed_key_file:
                 self.seed_key = load_seed_key(exp.seed_key)
                 self.seed_key_path = exp.seed_key

@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Seed and key from the supplier's library** (DLL, `.so`, `.dylib`): Vector KeyGen (`GenerateKeyEx`,
+  `GenerateKeyExOpt`) and the ASAM XCP and CCP interfaces, in the Calibration and Diagnostics windows, asked
+  before loading (`nervus.seedkey`).
 - Data Inspector: a **video** of the drive beside the plots, in step with the cursor (*In step here*; saved in the
   project). The installers keep Qt Multimedia for it.
 - More **log formats**: MATLAB `.mat`, Excel `.xlsx`, VBOX `.vbo`, RaceChrono CSV, MDF3 (`.mdf`, `.dat`), Parquet
