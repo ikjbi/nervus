@@ -1461,6 +1461,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#offline-a-memory-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offline: a memory image
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a2l-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5883,6 +5894,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#offline-a-memory-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offline: a memory image
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a2l-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5980,6 +6002,11 @@ with the <em>key</em> computed by the supplier's algorithm. Put that algorithm i
 <p>The <strong>virtual ECU</strong> needs a C compiler (as for <a href="../codegen/">software-in-the-loop tests</a>). Nervus generates the
 code, compiles it, takes the addresses of the variables from the compiled code and writes them into the A2L file,
 so it behaves like a real ECU: the same windows, the same protocol, the same file.</p>
+<p><strong>The right A2L file.</strong> When the A2L file names the software it describes (<code>EPK</code> and <code>ADDR_EPK</code> in <code>MOD_PAR</code>),
+Nervus reads that identifier from the ECU on connecting. If they differ, the ECU runs other software, its
+addresses may not fit, and <em>Allow writes</em> stays off until the right A2L file is loaded. In Python,
+<code>XcpMaster.checksum(address, size)</code> asks the ECU for a CRC-32 over a block (BUILD_CHECKSUM), to compare its memory
+with an image without reading it.</p>
 <h2 id="measure">Measure<a class="headerlink" href="#measure" title="Permanent link">&para;</a></h2>
 <p>Tick measurements in the list on the left. They appear in the plot (the last 10 seconds) and in the table
 with their current value. Nervus asks the ECU to send them by itself at every cycle of its task (<strong>DAQ lists</strong>,
@@ -6004,12 +6031,18 @@ with the limits of the A2L file; the <strong>Trigger</strong> row starts and sto
   (double-click: back to the first view); the table's current cell is marked on it with its axis values, and
   clicking a point of the surface selects that cell in the table.</li>
 </ul>
+<p><strong>The operating point.</strong> When the A2L file names the measurements a curve or map is read at (each axis's
+<em>input quantity</em>: engine speed and load for an ignition map), Nervus measures them and shows where the ECU
+reads the map now: a ring around the nearest cell in the table, a point with a fading trail on the 3-D view, a
+line on a curve, and the interpolated value under the table. That is the cell to change for the engine's
+present state.</p>
 <p><img alt="" src="../../images/calibration-map.png" /></p>
 <p>The A2L file Nervus generates for a model describes each Lookup Table block as a calibration tool expects:
 its table as a <strong>CURVE</strong> (1-D) or <strong>MAP</strong> (2-D) and its breakpoints as <strong>AXIS_PTS</strong> objects, shared by every
 table that uses the same breakpoint variable (<code>rpm_axis</code> below the advance, knock-limit and MBT maps). So
 INCA, CANape and the Calibration window show them as curves and maps with their axes, and a DCM data set has
-them as KENNLINIE / KENNFELD with their STUETZSTELLENVERTEILUNG.</p>
+them as KENNLINIE / KENNFELD with their STUETZSTELLENVERTEILUNG. Each axis names the signal the block reads
+along it (<code>INPUT_QUANTITY</code>, here <code>ECU_B.rpm</code> and <code>ECU_B.load_pct</code>), so the operating point is shown.</p>
 <p><strong>Allow writes</strong> must be ticked before anything is written. It is off when you connect to a real ECU, so
 looking at the calibration never changes it by accident, and on for the virtual ECU of a model. Changing a
 calibration changes how the engine or the vehicle behaves: write only on a bench, or in a test vehicle standing
@@ -6019,6 +6052,36 @@ ECU's raw value (with the conversion method of the A2L file), writes only the by
 characteristic back. Every write is listed in the <strong>write log</strong> with the old and the new value.</p>
 <p>A step of more than a quarter of the allowed range (from 2 to 8 of 0 … 10, say) is asked about before it is
 written, as a typo (<code>80</code> for <code>8.0</code>) usually is. A refused write is listed in the write log too.</p>
+<p><strong>Several cells at once.</strong> Select cells (drag, or Shift/⌘-click) and use <strong>Edit ▾</strong> (or right-click):</p>
+<table>
+<thead>
+<tr>
+<th>Edit</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>Set to…</em>, <em>Add…</em>, <em>Multiply by…</em></td>
+<td>the same to every selected cell (+2° of advance, ×0.95 of fuel)</td>
+</tr>
+<tr>
+<td><em>Interpolate between the corners</em></td>
+<td>straight lines between the corner cells of the selection: a row or a column becomes linear, a block a smooth surface between its four corners</td>
+</tr>
+<tr>
+<td><em>Smooth</em></td>
+<td>each selected cell becomes the mean of itself and its neighbours</td>
+</tr>
+<tr>
+<td><em>Copy</em> / <em>Paste</em> (⌘C / ⌘V)</td>
+<td>tab-separated values, to and from a spreadsheet; pasted from the current cell on</td>
+</tr>
+</tbody>
+</table>
+<p>All selected values are written in one step, with the same checks as a single value (the limits, and one
+question if the largest step is big). <strong>Undo</strong> (⌘Z in the table) writes back the values before the last change,
+as many steps back as you made. Values changed since connecting are <strong>bold</strong>; hover one for the value it had.</p>
 <p><strong>Working page / Reference page.</strong> ECUs keep two copies of their calibration: the <strong>working page</strong> in RAM,
 which you change, and the <strong>reference page</strong> with the original, safe values. Switching to the reference page
 puts the safe calibration back in one click (it cannot be changed); switching back restores your changes.</p>
@@ -6077,6 +6140,16 @@ experiment file, so keep the experiment next to its A2L file and the folder can 
 <span class="n">cal</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"ECU_P.advance_map"</span><span class="p">,</span> <span class="mf">30.0</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 <span class="n">cal</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="s2">"ECU_B.error"</span><span class="p">)</span>  <span class="c1"># the latest value of a ticked measurement</span>
 </code></pre></div>
+<p><strong>Label lists.</strong> <em>Experiment ▾ ▸ Save label list…</em> writes the measured variables and the shown characteristic as
+a <code>.lab</code> file, the label list INCA and CANape read; <em>Open label list…</em> measures a list's variables (those the A2L
+file has) and shows its first characteristic, so a set of labels moves between the tools.</p>
+<h2 id="offline-a-memory-image">Offline: a memory image<a class="headerlink" href="#offline-a-memory-image" title="Permanent link">&para;</a></h2>
+<p>Choose the target <strong>Offline: a memory image (HEX, S19)</strong>, the A2L file, and <strong>Connect</strong>: Nervus asks for the image
+(a HEX or S-record file read from the ECU, or the one from the supplier) and opens it in the place of the ECU. The
+editors, the 3-D view, <em>Edit ▾</em>, <em>Undo</em> and the data sets work on the image as on an ECU (there is nothing to
+measure). <strong>Experiment ▾ ▸ Save the image…</strong> writes it back, as Intel HEX or S-records by the file's suffix, to
+flash with the Diagnostics window. Many ECUs check a checksum over their calibration: correct it with the
+ECU maker's tool before flashing, or the ECU may refuse the new calibration.</p>
 <h2 id="a2l-files">A2L files<a class="headerlink" href="#a2l-files" title="Permanent link">&para;</a></h2>
 <p>Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),
 characteristics of type <code>VALUE</code>, <code>VAL_BLK</code>, <code>CURVE</code> and <code>MAP</code>, axis points stored in the record (<code>STD_AXIS</code>),

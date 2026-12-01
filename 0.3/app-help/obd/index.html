@@ -1361,6 +1361,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#checking-an-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking an adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-from-the-command-line" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1376,6 +1387,28 @@
     <span class="md-ellipsis">
       
         Recording in the editor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#codes-and-readiness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codes and readiness
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#manufacturer-pids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manufacturer PIDs
       
     </span>
   </a>
@@ -5861,6 +5894,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#checking-an-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking an adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-from-the-command-line" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5876,6 +5920,28 @@
     <span class="md-ellipsis">
       
         Recording in the editor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#codes-and-readiness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codes and readiness
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#manufacturer-pids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manufacturer PIDs
       
     </span>
   </a>
@@ -6043,6 +6109,16 @@ uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </sp
 </code></pre></div>
 <p>The standalone Nervus applications include everything needed. From a source checkout, install it with
 <code>uv sync --extra obd</code> (pyserial for serial ports, bleak for Bluetooth LE).</p>
+<h2 id="checking-an-adapter">Checking an adapter<a class="headerlink" href="#checking-an-adapter" title="Permanent link">&para;</a></h2>
+<p>Before a drive, check the adapter with the car (ignition on):</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.hwcheck<span class="w"> </span>obd<span class="w"> </span>--ble<span class="w"> </span>vLinker<span class="w">          </span><span class="c1"># or --port /dev/cu.OBDII, or --wifi</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.hwcheck<span class="w"> </span>obd<span class="w"> </span>--port<span class="w"> </span>COM5<span class="w"> </span>--custom<span class="w"> </span>my_car.nervpid
+</code></pre></div>
+<p>It connects, asks the adapter what it is and the car which PIDs it reports, measures how fast one PID and a sweep
+over all of them are answered (and whether the car takes several PIDs per request), counts the trouble codes,
+reads the VIN, and tries your manufacturer PIDs. Every step says whether it worked; a report
+(<code>hwcheck-&lt;date&gt;.md</code>) is written next to you. It leaves out the VIN and the codes themselves, so it can be sent
+with a bug report as it is. Only read requests are sent.</p>
 <h2 id="reading-from-the-command-line">Reading from the command line<a class="headerlink" href="#reading-from-the-command-line" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>obd<span class="w">          </span><span class="c1"># installs pyserial and bleak</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>pids<span class="w">                                 </span><span class="c1"># PIDs Nervus can decode</span>
@@ -6065,6 +6141,106 @@ interval, and press <strong>Record</strong>. Each PID gets its own plot while it
 <p>The <strong>Dashboard</strong> tab shows the values as gauges, bars, numbers, lamps and texts, with warning and alarm limits,
 and the <strong>Trigger</strong> row records only what you want: from <code>throttle &gt; 90</code> to <code>throttle &lt; 20</code>, with the seconds
 before. See <a href="../dashboard/">Dashboards and recording triggers</a>.</p>
+<p><strong>Fast and slow values.</strong> <em>Slow values less often</em> (on to begin with) reads the temperatures, the fuel level,
+the battery voltage and the time since start only every tenth sweep, so engine speed, speed and throttle are read
+several times as often. When the recording ends, the status says how often each value was read. In the Data
+Inspector, <em>Samples</em> shows where each was really read.</p>
+<p><strong>By itself.</strong> <em>Record when connected</em> starts the recording as soon as the car answers (with the ticked PIDs and
+the trigger), and <em>Then open in the Data Inspector</em> adds it there when it stops; both are kept for the next time.</p>
+<p><strong>A route for live recordings.</strong> A laptop has no GPS. Give the recorder one under <strong>GPS</strong>: a USB GPS receiver (its
+serial port, such as <code>/dev/cu.usbmodem1101</code> or <code>COM4</code>), or a phone app that sends NMEA over the network (for
+example <em>GPS2IP</em> on an iPhone or <em>Share GPS</em> on Android: put the phone and the laptop on the same network, start
+the app's TCP server and write <code>tcp:&lt;the phone's address&gt;:&lt;port&gt;</code>). The recording then gets <em>Latitude</em>,
+<em>Longitude</em> and <em>Speed (GPS)</em>, and the Data Inspector's map shows the drive.</p>
+<p><strong>Nothing is lost.</strong> Every recording is also written, sample by sample, to a CSV file in
+<code>Documents/Nervus/recordings</code> (the status names it), so a crash or a flat battery in the adapter keeps the drive.
+If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
+a minute and records on, with a gap; the status says so.</p>
+<p><strong>The car.</strong> <em>Car…</em> (under the PID list) keeps the car's fuel, engine size, mass, tank and fuel price. When the car
+reports no fuel rate (PID 5E; many petrol cars do not), the recording gets an estimated <strong>fuel_rate_est</strong> (L/h)
+from the air flow (MAF), or, without a MAF sensor, from the manifold pressure, engine speed and intake
+temperature with the engine size: petrol burns 14.7 g of air per g of fuel. The Data Inspector's map then shows the
+fuel used and, with a price, its cost. A diesel runs lean by a varying amount, so its fuel needs the fuel rate. In
+computed signals: <code>fuel_from_maf({MAF})</code> and <code>maf_from_map({MAP}, {RPM}, {Intake temperature}, 1.4)</code>.</p>
+<h2 id="codes-and-readiness">Codes and readiness<a class="headerlink" href="#codes-and-readiness" title="Permanent link">&para;</a></h2>
+<p>The <strong>Codes &amp; readiness</strong> tab of the recorder reads, with one press:</p>
+<ul>
+<li>whether the car is <strong>ready for an emissions inspection</strong>: the warning lamp (MIL) and every emission monitor
+  the engine has (catalyst, EVAP, oxygen sensors, EGR, … for a petrol engine; the particulate filter, NOx and
+  boost for a diesel), complete or not since the codes were last cleared. A monitor that is not complete needs
+  more driving (often a cold start, a steady motorway stretch and a stop), for example after a battery change;</li>
+<li>the <strong>trouble codes</strong>, stored, pending and permanent, each with its meaning (<em>P0302: Cylinder 2 misfire
+  detected</em>; manufacturer codes are named as such);</li>
+<li>the <strong>freeze frame</strong>: the engine speed, load, temperatures, fuel trims and speed when the code was set, and
+  which code set it;</li>
+<li>the VIN.</li>
+</ul>
+<p>With headers shown by the adapter, Nervus also asks <strong>which ECUs answer</strong> (the engine at 7E8, the gearbox at 7E9,
+a hybrid system …) and lists each one's codes. The car's <strong>on-board test results</strong> (mode 06, CAN cars) come
+last: every test the engine ran, its value and limits and whether it passed, failed ones first, with the
+<strong>misfire counts per cylinder</strong> (the last drive, and the average of the last ten).</p>
+<p><strong>Report (PDF)…</strong> saves it all, for example before buying a used car or going to the inspection. <strong>Clear
+codes…</strong> (mode 04) clears the stored and pending codes and the freeze frame, after a warning: it also resets the
+readiness monitors, so the car is <em>not ready</em> for an inspection until it has been driven enough again (often
+several days). Clear after a repair, not before an inspection.</p>
+<p><img alt="The codes and readiness of a simulated car with a misfire on cylinder 2" src="../../images/obd-codes.png" /></p>
+<h2 id="manufacturer-pids">Manufacturer PIDs<a class="headerlink" href="#manufacturer-pids" title="Permanent link">&para;</a></h2>
+<p>The standard PIDs stop at what emissions law asks for. The gear, the oil temperature, the battery's state of
+charge, the soot in the particulate filter and much more are only in the makers' own data, read with <strong>mode 22</strong>
+(<em>read data by identifier</em>: <code>22 1310</code>) or <strong>mode 21</strong> (older cars), often from one ECU: the gearbox at <code>7E1</code>
+rather than the engine at <code>7E0</code>. Apps such as Torque and Car Scanner define them by the request, the ECU and a
+formula over the answer's bytes, and so does Nervus.</p>
+<p><strong>Manufacturer PIDs…</strong> (under the PID list) opens the editor: one row per value.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Example</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name</td>
+<td><code>oil_temp</code></td>
+<td>the signal's name in the recording (and in trigger conditions)</td>
+</tr>
+<tr>
+<td>Request</td>
+<td><code>22 1310</code></td>
+<td>mode and identifier, in hex</td>
+</tr>
+<tr>
+<td>ECU (header)</td>
+<td><code>7E0</code></td>
+<td>the CAN identifier the request goes to; empty: every emissions ECU (7DF)</td>
+</tr>
+<tr>
+<td>Formula</td>
+<td><code>A-40</code>, <code>(A*256+B)/10</code>, <code>signed(A)</code>, <code>{A:7}</code></td>
+<td>the value from the answer's data bytes <code>A</code>, <code>B</code>, <code>C</code>, …</td>
+</tr>
+<tr>
+<td>Unit, Min, Max</td>
+<td><code>°C</code>, <code>-40</code>, <code>160</code></td>
+<td>for the plots and the dashboard</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Import…</strong> reads a Torque custom PID file (<code>.csv</code>, as Torque exports it and many shared lists come) or a
+Nervus PID list (<code>.nervpid</code>); <strong>Export…</strong> writes either. <strong>Test</strong> reads the selected row once from the
+connected car: <em>no answer</em> means that ECU does not have that identifier, or the header is wrong. The PIDs are
+listed after the standard ones (in the accent colour), are ticked and recorded like them, and are kept for the
+next time. A formula is never run as code: only numbers, the byte names, arithmetic, comparisons and the functions
+<code>signed</code>, <code>signed16</code>, <code>bit</code>, <code>abs</code>, <code>min</code>, <code>max</code> and <code>round</code> are allowed.</p>
+<p><img alt="The manufacturer PID editor: an oil temperature from the engine and the gear from the gearbox, tested against a simulated car" src="../../images/obd-pids.png" /></p>
+<p>The identifiers and formulas differ for every make, and often for every model year: they come from forums, the
+apps' shared lists or the maker's documentation. Check a value against what the car shows (the oil temperature
+gauge, the gear indicator) before trusting it. Reading them is a read request like the standard PIDs; Nervus
+does not send writing or coding requests.</p>
+<p>From the command line: <code>uv run python -m nervus.obd record --port … --custom my_car.nervpid --pids rpm,oil_temp,gear</code>.
+In Python, <code>record(elm, ["rpm", "oil_temp"], 60, custom=load_pids("my_car.nervpid"))</code> (see
+<code>nervus.obd_custom</code>).</p>
 <h2 id="logs-from-scanner-apps-and-can-loggers">Logs from scanner apps and CAN loggers<a class="headerlink" href="#logs-from-scanner-apps-and-can-loggers" title="Permanent link">&para;</a></h2>
 <p>Already have a log? <strong>Tools → Open Vehicle Log…</strong> (or <em>Load…</em> in the Data Inspector) opens it as a run in the
 Data Inspector, next to your simulations. Nervus reads:</p>

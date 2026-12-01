@@ -421,6 +421,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#tell-us-what-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tell us what works
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5823,6 +5834,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#tell-us-what-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tell us what works
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5957,6 +5979,15 @@ WiFi all work (see <a href="../obd/#connecting-the-adapter">Connecting the adapt
 CAN adapter with an <strong>OBD-II to DB9 cable</strong> (cars) or a <strong>J1939 9-pin Deutsch cable</strong> (trucks) works; check which
 pins the adapter uses for CAN-H and CAN-L before you buy the cable. Nervus only <em>reads</em> from a vehicle (see
 <a href="../roadmap/#safety-and-the-law">Safety and the law</a>).</p>
+<h2 id="tell-us-what-works">Tell us what works<a class="headerlink" href="#tell-us-what-works" title="Permanent link">&para;</a></h2>
+<p>Nervus is tested against simulated cars, ECUs and buses; real adapters, interfaces and boards differ. If you try
+one, run the hardware check and send the report it writes (an issue on GitHub is fine):</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.hwcheck<span class="w"> </span>obd<span class="w"> </span>--ble<span class="w"> </span>vLinker
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.hwcheck<span class="w"> </span>can<span class="w"> </span>--interface<span class="w"> </span>socketcan<span class="w"> </span>--channel<span class="w"> </span>can0<span class="w"> </span>--bitrate<span class="w"> </span><span class="m">500000</span>
+</code></pre></div>
+<p>The reports leave out the VIN and the trouble codes. For a whole drive, follow the
+<a href="../developer/help-wanted/#a-drive-with-your-obd-ii-adapter">checklist</a>. What has been tried is listed here as
+reports come in.</p>
 
 
 

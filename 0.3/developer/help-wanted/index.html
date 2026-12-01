@@ -5705,6 +5705,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-drive-with-your-obd-ii-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A drive with your OBD-II adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#logs-from-your-scanner-app" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5780,6 +5791,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-drive-with-your-obd-ii-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A drive with your OBD-II adapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#logs-from-your-scanner-app" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5838,6 +5860,43 @@ have MATLAB with Simulink and Stateflow:</p>
 <p>If the script stops with an error, report the error message (releases differ in small ways). The
 <a href="https://github.com/ikjbi/nervus/blob/main/scripts/matlab/README.md">README in scripts/matlab</a> also explains how to
 build the lamp model by hand.</p>
+<h2 id="a-drive-with-your-obd-ii-adapter">A drive with your OBD-II adapter<a class="headerlink" href="#a-drive-with-your-obd-ii-adapter" title="Permanent link">&para;</a></h2>
+<p>Nervus's OBD-II side is tested against a simulated car; a real adapter in a real car is what it needs most. About
+half an hour, with the car parked for the first steps and a short drive for the last. Update first
+(<code>git pull</code>, then <code>uv sync --extra obd</code>), and close the adapter's phone app: an adapter talks to one device at a
+time.</p>
+<p><strong>1. The hardware check (car parked, ignition on or engine running).</strong></p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>scan<span class="w">                       </span><span class="c1"># Bluetooth LE adapters nearby; note your adapter's name</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.hwcheck<span class="w"> </span>obd<span class="w"> </span>--ble<span class="w"> </span>&lt;name&gt;<span class="w">       </span><span class="c1"># or --port /dev/cu.&lt;adapter&gt; (classic Bluetooth, USB),</span>
+<span class="w">                                                       </span><span class="c1"># or --wifi (join the adapter's WiFi first)</span>
+</code></pre></div>
+<p>It writes <code>hwcheck-&lt;date&gt;.md</code>. The report leaves out the VIN and the trouble codes; send it as it is. If the scan
+does not find the adapter, or the check stops at <em>Open the link</em>, note what it says (and whether the adapter is
+Bluetooth LE, classic Bluetooth or WiFi, and its make).</p>
+<p><strong>2. The recorder (car parked).</strong> <code>uv run nervus</code> ▸ <em>Tools ▸ Record from OBD-II…</em>:</p>
+<ul>
+<li>choose the source and <strong>Connect</strong>: how long did it take? How many PIDs does it report?</li>
+<li><strong>Codes &amp; readiness ▸ Read codes and readiness</strong>: does the result look right (the warning lamp as on the
+  dashboard, the monitors)? A screenshot helps; cover the VIN.</li>
+<li>tick a few PIDs, <strong>Record</strong> for 30 s with the engine idling, <strong>Stop</strong>: the status line says how often each value
+  was read (<em>rpm 4.1/s, …</em>). Copy that line.</li>
+</ul>
+<p><strong>3. A short drive (someone else drives, or record and look afterwards).</strong> Record with the <strong>Dashboard</strong> tab
+open; try a trigger such as <code>speed &gt; 30</code>. Afterwards, <em>Open in Data Inspector</em>, then the <strong>Map</strong> (only if your
+logs have GPS) and <strong>Table</strong>. Note anything that looked wrong, froze or was slow. The drive is also in
+<code>Documents/Nervus/recordings</code> as a CSV file: keep it, it has no position in it.</p>
+<p><strong>4. If the link dropped</strong> during the drive (out of range, the adapter restarted): did the status say
+<em>reconnecting</em> and did the recording go on?</p>
+<p><strong>5. Optional: manufacturer PIDs.</strong> If you have a Torque PID list for your car, import it under <em>Manufacturer
+PIDs…</em> and press <strong>Test</strong> on a few rows; note which answer.</p>
+<p><strong>Optional: a route.</strong> If your phone has an NMEA app (GPS2IP, Share GPS), put its <code>tcp:address:port</code> under
+<strong>GPS</strong> in the recorder: the drive then shows on the map.</p>
+<p><strong>6. Optional: the OBD port's CAN.</strong> With the car on, <code>uv run python -m nervus.hwcheck can --interface elm327
+--channel ble:&lt;name&gt;</code> (or a serial port) listens for 5 s through the adapter; then <em>Tools ▸ CAN Monitor…</em>,
+interface <strong>elm327</strong>, to watch it. Does it see frames beyond the diagnostic answers (7E8)? Does it say <em>BUFFER
+FULL</em>?</p>
+<p>Send the report from step 1 and your notes (an issue, or in the chat). Do not send the VIN or the trouble codes
+unless you want to; nothing else in these steps identifies the car.</p>
 <h2 id="logs-from-your-scanner-app">Logs from your scanner app<a class="headerlink" href="#logs-from-your-scanner-app" title="Permanent link">&para;</a></h2>
 <p>Nervus reads <a href="../../obd/#logs-from-scanner-apps-and-can-loggers">logs from OBD-II scanner apps and CAN loggers</a>.
 If a log from your app does not open, attach a short piece of it to an issue (remove the GPS columns if you
