@@ -83,6 +83,8 @@ class UdsWindow(QWidget):
         self.server: Any = None
         self._bus: Any = None
         self._doip: Any = None
+        self.odx: Any = None
+        """The ECU's description (a nervus.odx.OdxDatabase), once loaded."""
         self._stop_server: Any = None
         self.seed_key: Any = None
         self.session_kind = DEFAULT
@@ -214,6 +216,12 @@ class UdsWindow(QWidget):
         unlock = QPushButton("Unlock")
         unlock.setToolTip("Security access with the seed-and-key file")
         unlock.clicked.connect(lambda: self.unlock(self.unlock_level.value()))
+        describe = QPushButton("Description…")
+        describe.setToolTip("The ECU's ODX file or PDX package: data and trouble codes by name, values decoded")
+        describe.clicked.connect(self._choose_odx)
+        read_all = QPushButton("Read all described")
+        read_all.setToolTip("Read every data identifier the description has")
+        read_all.clicked.connect(lambda: self.read_described())
         control = QPushButton("Control…")
         control.setToolTip("Input/output control (0x2F) of the identifier: set an actuator (a fan, a lamp, a valve) "
                            "to a value, hold it, or give it back to the ECU. Only with the car standing.")  # fmt: skip
@@ -228,7 +236,8 @@ class UdsWindow(QWidget):
         report = QPushButton("Report (PDF)…")
         report.setToolTip("The ECU's identification and its trouble codes, as a PDF")
         report.clicked.connect(self._save_report)
-        left: list[QWidget] = [read_id, report, QLabel("Identifier"), self.did, read_did, write_did, control]
+        left: list[QWidget] = [read_id, report, describe, read_all, QLabel("Identifier"), self.did, read_did, write_did,
+                               control]  # fmt: skip
         right: list[QWidget] = [self.session, set_session, self.unlock_level, unlock]
         for item in left:
             row.addWidget(item)
@@ -443,6 +452,8 @@ class UdsWindow(QWidget):
         for r, d in enumerate(codes):
             text = str(d)
             description = text.split("  ", 1)[1] if "  " in text else ""
+            if self.odx is not None and self.odx.dtc_text(d.raw):
+                description = self.odx.dtc_text(d.raw)
             for col, value in enumerate((d.code, ", ".join(d.flags) or "no fault", description)):
                 self.codes.setItem(r, col, QTableWidgetItem(value))
         self.status.setText(f"{len(codes)} trouble codes.")
@@ -488,8 +499,44 @@ class UdsWindow(QWidget):
 
         r = self.data.rowCount()
         self.data.insertRow(r)
-        for col, text in enumerate((f"{did:04X}", DIDS.get(did, ""), _show(value))):
+        described = self.odx.dids.get(did) if self.odx is not None else None
+        name = described.name if described is not None else DIDS.get(did, "")
+        shown = (described.text(value) or _show(value)) if described is not None and described.values else _show(value)
+        for col, text in enumerate((f"{did:04X}", name, shown)):
             self.data.setItem(r, col, QTableWidgetItem(text))
+
+    def load_odx(self, path: str) -> bool:
+        from nervus.odx import OdxError, load_odx
+
+        try:
+            self.odx = load_odx(path)
+        except (OdxError, OSError) as exc:
+            self._error(f"Description: {exc}")
+            return False
+        self.status.setText(f"{Path(path).name}: {self.odx.name or 'ECU'}, {len(self.odx.dids)} data identifiers, "
+                            f"{len(self.odx.dtcs)} trouble codes")  # fmt: skip
+        self._log(f"description {Path(path).name}")
+        return True
+
+    def _choose_odx(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "The ECU's description", "",
+                                              "ODX (*.odx *.odx-d *.pdx);;All files (*)")  # fmt: skip
+        if path:
+            self.load_odx(path)
+
+    def read_described(self) -> int:
+        """Read every data identifier of the description (ODX); how many answered."""
+        if self.odx is None or not self.odx.dids:
+            self._error("Load the ECU's description (Description…) first.")
+            return 0
+        self.data.setRowCount(0)
+        found = 0
+        for did in sorted(self.odx.dids):
+            value = self._call(f"read {did:04X}", lambda c, d=did: c.read_did(d))
+            if value is not None:
+                self._show_data(did, value)
+                found += 1
+        return found
 
     def read_identification(self) -> int:
         self.data.setRowCount(0)

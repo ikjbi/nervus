@@ -105,6 +105,15 @@ ECUs from before UDS (roughly 1998 to 2010) speak **KWP2000** (ISO 14230), on CA
 `85` programming, `92` extended in many). Flashing over KWP2000 is maker-specific and not offered. In Python:
 `nervus.kwp.KwpClient`, with the same methods as the UDS client.
 
+## The ECU's description (ODX)
+
+An ECU's maker describes its diagnostics in an **ODX** file (`.odx`, `.odx-d`) or a **PDX** package (a zip of them):
+the data identifiers with their names and how to read their values, and the trouble codes with their texts. With
+**Description…** (on the data tab) the window uses it: data is shown by name and decoded (`Coolant temperature =
+90 °C, Fan = fast`), trouble codes get the maker's texts, and **Read all described** reads every identifier the
+file has. `examples/data/engine_ecu.odx` is a small made-up one to try with the simulated ECU. An ODX file is
+XML and is read as data; nothing in it runs. In Python: `nervus.odx.load_odx("ecu.pdx")`.
+
 ## Over Ethernet (DoIP)
 
 Newer cars (most from about 2016 on, and every electric car) speak UDS over Ethernet: **DoIP** (ISO 13400), through

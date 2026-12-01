@@ -128,3 +128,18 @@ def test_output_control(window) -> None:  # type: ignore[no-untyped-def]
     assert dlg.io_control(0xD001, RETURN_CONTROL) == b"\x00"
     dlg.disconnect_ecu()
     dlg.close()
+
+
+def test_an_odx_description(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+    from nervus.gui.views.uds_dialog import SIMULATED
+
+    dlg = window.show_uds()
+    dlg.source.setCurrentText(SIMULATED)
+    assert dlg.connect_ecu()
+    assert dlg.load_odx(str(examples_dir() / "data" / "engine_ecu.odx")) and "3 data identifiers" in dlg.status.text()
+    assert dlg.read_described() >= 1  # the simulated ECU answers F40C (engine speed) and F190 (its VIN)
+    names = {dlg.data.item(r, 1).text(): dlg.data.item(r, 2).text() for r in range(dlg.data.rowCount())}
+    assert names["Engine speed"].endswith(" rpm")
+    dlg.disconnect_ecu()
+    dlg.close()

@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Diagnostics: the ECU's **ODX / PDX description**: data by name and decoded, trouble code texts, *Read all
+  described* (`nervus.odx`; `examples/data/engine_ecu.odx`).
 - **Seed and key from the supplier's library** (DLL, `.so`, `.dylib`): Vector KeyGen (`GenerateKeyEx`,
   `GenerateKeyExOpt`) and the ASAM XCP and CCP interfaces, in the Calibration and Diagnostics windows, asked
   before loading (`nervus.seedkey`).
