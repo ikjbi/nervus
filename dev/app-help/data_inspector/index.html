@@ -6850,7 +6850,19 @@ consumption, and the mean and highest value of any signals named under <strong>A
 from different apps line up). Click a column to sort by it, double-click a drive to open it here, and <strong>Save CSV…</strong>
 for a spreadsheet. Files that are not logs are listed in grey, with the reason as a tooltip.</p>
 <p><img alt="" src="../../images/drive-library.png" /></p>
-<p>In Python, <code>nervus.drives.scan(folder, extra=[...])</code> gives the same rows, to run one analysis over many logs.</p>
+<ul>
+<li><strong>Search</strong> filters the drives by file name or date (<code>2026-09</code> for September).</li>
+<li><strong>Computed signals</strong> works out the Data Inspector's <a href="#computed-signals">computed signals</a> for every drive, so
+  their mean and highest value can be columns too (name them under <strong>Also</strong>): the time over a limit, the fuel
+  cost, a knock count.</li>
+<li><strong>Trend…</strong> draws a column against the date: a dot for every drive and a line through each month's mean (the
+  consumption and the speeds weighted by the distance): is the car using more fuel this winter?</li>
+<li><strong>Reports…</strong> writes the Data Inspector's <a href="#a-report-of-the-drive">report</a> of every drive shown, as it is set up
+  now (its plots, computed signals and statistics, and the map), as PDF files in a folder: one analysis over many
+  logs.</li>
+</ul>
+<p>In Python, <code>nervus.drives.scan(folder, extra=[...], computed=[(name, expression, unit)])</code> gives the same rows, and
+<code>nervus.drives.monthly(drives, column)</code> the means per month.</p>
 <h2 id="large-logs">Large logs<a class="headerlink" href="#large-logs" title="Permanent link">&para;</a></h2>
 <p>A long drive with many values stays quick: every curve is drawn with at most a few points per pixel (the peaks
 are kept, so no spike disappears), only the part you see is drawn, and long curves are drawn without
