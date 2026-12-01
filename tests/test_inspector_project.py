@@ -281,3 +281,21 @@ def test_power_at_the_wheels() -> None:
     best = [x for x in performance(t, speed, mass=1500) if x.unit == "kW"]
     assert len(best) == 1 and 100 < best[0].value < 200
     assert not [x for x in performance(t, speed) if x.unit == "kW"]
+
+
+def test_units_of_expressions() -> None:
+    from nervus.inspector_project import expression_unit
+
+    units = {"Engine RPM": "rpm", "Vehicle speed": "km/h", "Fuel rate": "L/h", "x": "m"}.get
+
+    def unit(expr: str) -> tuple[str, list[str]]:
+        return expression_unit(expr, lambda n: units(n, ""))
+
+    assert unit("{Engine RPM} / {Vehicle speed}") == ("rpm/(km/h)", [])
+    assert unit("ddt({Vehicle speed})") == ("km/h/s", [])
+    assert unit("x * x") == ("m^2", []) and unit("sqrt(x ** 2)") == ("m", [])
+    assert unit("{Vehicle speed} > 50") == ("", []) and unit("count({Engine RPM} > 5000)") == ("", [])
+    assert unit("where({Vehicle speed} > 5, {Fuel rate}, nan)") == ("L/h", [])
+    assert unit("{Vehicle speed} + {Engine RPM}") == ("", ["adds km/h and rpm"])
+    assert unit("{Vehicle speed} > {Engine RPM}")[1] == ["compares km/h and rpm"]
+    assert unit("x / x") == ("", []) and unit("wheel_power({Vehicle speed}, 1500)") == ("kW", [])

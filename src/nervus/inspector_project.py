@@ -755,6 +755,111 @@ def evaluate(expression: str, t: np.ndarray, signal: Callable[[str], np.ndarray 
     return np.full(len(t), float(out)) if out.ndim == 0 else out
 
 
+_SAME_UNIT = {"abs", "round", "floor", "ceil", "smooth", "median", "lowpass", "min", "max", "clip", "sample", "delay",
+              "percentile", "where"}  # fmt: skip
+_NO_UNIT = {"sign", "exp", "log", "log10", "sin", "cos", "tan", "count", "gear"}
+_FIXED_UNIT = {"seconds": "s", "fuel_from_maf": "L/h", "maf_from_map": "g/s", "wheel_power": "kW"}
+
+
+def _unit_text(units: dict[str, int]) -> str:
+    top = [u if e == 1 else f"{u}^{e}" for u, e in units.items() if e > 0]
+    bottom = [u if e == -1 else f"{u}^{-e}" for u, e in units.items() if e < 0]
+    text = "·".join(top) or ("1" if bottom else "")
+    for b in bottom:
+        text += f"/({b})" if "/" in b else f"/{b}"
+    return text
+
+
+def expression_unit(expression: str, unit_of: Callable[[str], str]) -> tuple[str, list[str]]:
+    """The unit of a computed signal, from the units of the signals it uses (*unit_of(name)*), and warnings
+    (values of different units added or compared). Each signal's unit is taken as one symbol: ``km/h`` times
+    ``s`` is ``km/h·s``, ``ddt`` divides by ``s``, ``integral`` multiplies by it, comparisons give no unit."""
+    braced: dict[str, str] = {}
+
+    def brace(m: re.Match[str]) -> str:
+        key = f"_s{len(braced)}"
+        braced[key] = m.group(1).strip()
+        return key
+
+    try:
+        tree = ast.parse(_BRACED.sub(brace, expression.strip()), mode="eval")
+    except SyntaxError:
+        return "", []
+    warnings: list[str] = []
+
+    def mul(a: dict[str, int] | None, b: dict[str, int] | None, sign: int = 1) -> dict[str, int] | None:
+        if a is None or b is None:
+            return None
+        out = dict(a)
+        for u, e in b.items():
+            out[u] = out.get(u, 0) + sign * e
+        return {u: e for u, e in out.items() if e}
+
+    def same(a: dict[str, int] | None, b: dict[str, int] | None, what: str) -> dict[str, int] | None:
+        if a is None or b is None:
+            return a if b is None else b
+        if a and b and a != b:
+            warnings.append(f"{what} {_unit_text(a)} and {_unit_text(b)}")
+            return None
+        return a or b
+
+    def unit(node: ast.AST) -> dict[str, int] | None:
+        if isinstance(node, ast.Expression):
+            return unit(node.body)
+        if isinstance(node, (ast.Constant, ast.List)):
+            return {}
+        if isinstance(node, ast.Name):
+            if node.id == "t":
+                return {"s": 1}
+            if node.id in _CONSTANTS:
+                return {}
+            name = braced.get(node.id, node.id)
+            u = unit_of(name)
+            return {u: 1} if u else {}
+        if isinstance(node, ast.UnaryOp):
+            return {} if isinstance(node.op, ast.Not) else unit(node.operand)
+        if isinstance(node, (ast.BoolOp, ast.Compare)):
+            if isinstance(node, ast.Compare) and len(node.comparators) == 1:
+                same(unit(node.left), unit(node.comparators[0]), "compares")
+            return {}
+        if isinstance(node, ast.BinOp):
+            a, b = unit(node.left), unit(node.right)
+            if isinstance(node.op, (ast.Add, ast.Sub)):
+                return same(a, b, "adds" if isinstance(node.op, ast.Add) else "subtracts")
+            if isinstance(node.op, ast.Mult):
+                return mul(a, b)
+            if isinstance(node.op, ast.Div):
+                return mul(a, b, -1)
+            if isinstance(node.op, ast.Pow) and isinstance(node.right, ast.Constant) and a is not None:
+                power = node.right.value
+                if isinstance(power, int):
+                    return {u: e * power for u, e in a.items()}
+            return None if a else {}
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            name, args = node.func.id, node.args
+            if name in _FIXED_UNIT:
+                return {_FIXED_UNIT[name]: 1}
+            if name in _NO_UNIT:
+                return {}
+            if name in ("ddt", "derivative") and args:
+                return mul(unit(args[0]), {"s": 1}, -1)
+            if name == "integral" and args:
+                return mul(unit(args[0]), {"s": 1})
+            if name == "sqrt" and args:
+                a = unit(args[0])
+                if a is not None and all(e % 2 == 0 for e in a.values()):
+                    return {u: e // 2 for u, e in a.items()}
+                return None
+            if name in _SAME_UNIT and args:
+                first = args[1] if name == "where" and len(args) > 1 else args[0]
+                return unit(first)
+            return None
+        return None
+
+    found = unit(tree)
+    return (_unit_text(found) if found is not None else ""), warnings
+
+
 _BIN: dict[type[ast.operator], Callable[[Any, Any], Any]] = {
     ast.Add: np.add, ast.Sub: np.subtract, ast.Mult: np.multiply, ast.Div: np.true_divide, ast.Pow: np.power,
     ast.Mod: np.mod,

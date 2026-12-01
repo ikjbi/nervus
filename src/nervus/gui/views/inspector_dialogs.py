@@ -336,15 +336,36 @@ class DerivedDialog(QDialog):
                 )
         if problem:
             self.note.setText(problem)
+        elif expr:
+            unit, warnings = self.worked_out_unit()
+            self.unit.setPlaceholderText(
+                f"{unit} (worked out; type another to change it)" if unit else "e.g. rpm/(km/h)"
+            )
+            if warnings:
+                self.note.setText(self.note.text() + " Note: it " + "; it ".join(warnings) + ".")
         self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(not problem)
         return not problem
+
+    def worked_out_unit(self) -> tuple[str, list[str]]:
+        """The unit of the expression from the units of its signals, and warnings (see expression_unit)."""
+        from nervus.inspector_project import expression_unit
+
+        insp = self.inspector
+
+        def unit_of(name: str) -> str:
+            for run in insp.checked_runs() or list(insp.sim.runs):
+                if name in insp.shown_names(run):
+                    return str(insp.unit(run, name))
+            return ""
+
+        return expression_unit(self.expression.text().strip(), unit_of)
 
     def accept(self) -> None:
         if not self.check():
             return
         project = self.inspector.project
         name = self.name.text().strip()
-        d = Derived(name, self.expression.text().strip(), self.unit.text().strip())
+        d = Derived(name, self.expression.text().strip(), self.unit.text().strip() or self.worked_out_unit()[0])
         if self.derived is not None:
             old = self.derived.name
             project.derived[project.derived.index(self.derived)] = d

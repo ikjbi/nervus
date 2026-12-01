@@ -971,3 +971,21 @@ def test_engine_orders_in_a_spectrum(window) -> None:  # type: ignore[no-untyped
     assert sorted(round(line.value()) for line in lines) == [25, 50, 100, 200]
     curve = insp.plot.listDataItems()[0]
     assert curve.xData[int(np.argmax(curve.yData))] == pytest.approx(100.0, abs=0.5)  # the peak is the 2nd order
+
+
+def test_the_unit_of_a_computed_signal_is_worked_out(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+    from nervus.gui.views.inspector_dialogs import DerivedDialog
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    dlg = DerivedDialog(insp)
+    dlg.name.setText("ratio")
+    dlg.expression.setText("{Engine RPM} / {Speed (OBD)}")
+    assert "rpm/(km/h)" in dlg.unit.placeholderText()
+    dlg.expression.setText("{Engine RPM} + {Speed (OBD)}")
+    assert "adds rpm and km/h" in dlg.note.text()
+    dlg.expression.setText("{Engine RPM} / {Speed (OBD)}")
+    dlg.accept()
+    assert insp.project.derived_named("ratio").unit == "rpm/(km/h)"

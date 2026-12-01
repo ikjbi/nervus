@@ -229,6 +229,11 @@ it are numbered one lower, so check it against what you know of the car. The
 dialog says for which runs the signal can be computed, or why not. A computed signal is listed in the accent
 colour; right-click it to edit or delete it. Nothing is executed: the expression is evaluated from its syntax.
 
+**Units.** Leave the unit empty and Nervus works it out from the signals' units: `{Engine RPM} / {Vehicle
+speed}` is `rpm/(km/h)`, `ddt({Vehicle speed})` is `km/h/s`, `integral(...)` multiplies by seconds, a comparison
+has none. The unit box shows it before you add the signal. When an expression adds, subtracts or compares
+values of different units (`{Vehicle speed} + {Engine RPM}`), the dialog says so: usually a mistake.
+
 ## Spectrum
 
 **Spectrum** (in *Plot type*) draws the active plot's signals as the amplitude of each frequency (an FFT, of the

@@ -1353,11 +1353,18 @@ class DataInspector(QWidget):
 
     def add_derived(self, name: str, expression: str, unit: str = "", plot: bool = True) -> bool:
         """Add a computed signal (and plot it in the active plot). False if it cannot be computed for any ticked
-        run."""
-        from nervus.inspector_project import Derived
+        run. Without a *unit*, it is worked out from the units of the signals it uses."""
+        from nervus.inspector_project import Derived, expression_unit
 
         if not self.derived_runs(expression)[0]:
             return False
+        if not unit:
+            runs = self.checked_runs() or list(self.sim.runs)
+
+            def unit_of(n: str) -> str:
+                return next((str(self.unit(r, n)) for r in runs if n in self.shown_names(r)), "")
+
+            unit = expression_unit(expression, unit_of)[0]
         self.project.derived.append(Derived(name, expression, unit))
         if plot and self.project.plot_of(name) is None:
             self.project.add_signal(name, min(self.active, len(self.project.plots) - 1))
