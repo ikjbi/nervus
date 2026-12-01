@@ -340,7 +340,7 @@ images; and a simulated ECU.
   library of routines per ECU. (P2) *Partly: input/output control, security levels and tester present; the
   library of routines open.*
 - **An ECU identification report:** part numbers, software and hardware versions, and the VIN, for every ECU,
-  as a PDF (VCDS auto-scan, ODIS). (P2) *Done for one ECU (UDS and KWP2000).*
+  as a PDF (VCDS auto-scan, ODIS). (P2) *Done: one ECU (UDS and KWP2000), and every ECU at the OBD addresses on CAN.*
 - **Flash containers** (ODX-F, PDX), and blocks that are compressed, encrypted or signed (vendor-specific; with
   the ECU maker's tools). (P3)
 

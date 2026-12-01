@@ -38,6 +38,11 @@ extended or programming session (it falls back to the default one after a few se
 **Report (PDF)…** on the data tab writes the ECU's identification (the VIN, part, software and hardware numbers)
 and its trouble codes, for a workshop file or before and after a repair.
 
+**All ECUs…** (connected with a CAN interface) asks every ECU on the bus, at the eight OBD addresses (7E0 to 7E7):
+the ones that answer are listed with their part and software numbers, and the report (PDF) gives each one's
+identification and trouble codes, with the VIN: the whole car on one page, before and after a repair or when
+buying a used car. In Python: `nervus.flashing.scan_ecus(bus)`.
+
 ## Flashing
 
 Flashing writes new software or a new calibration into the ECU's flash memory through its **bootloader**. Nervus

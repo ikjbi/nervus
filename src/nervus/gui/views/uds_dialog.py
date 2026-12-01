@@ -216,6 +216,9 @@ class UdsWindow(QWidget):
         unlock = QPushButton("Unlock")
         unlock.setToolTip("Security access with the seed-and-key file")
         unlock.clicked.connect(lambda: self.unlock(self.unlock_level.value()))
+        every = QPushButton("All ECUs…")
+        every.setToolTip("Ask every ECU on the bus (7E0-7E7) for its identification and codes, and save it as a PDF")
+        every.clicked.connect(self._scan_all)
         describe = QPushButton("Description…")
         describe.setToolTip("The ECU's ODX file or PDX package: data and trouble codes by name, values decoded")
         describe.clicked.connect(self._choose_odx)
@@ -236,7 +239,7 @@ class UdsWindow(QWidget):
         report = QPushButton("Report (PDF)…")
         report.setToolTip("The ECU's identification and its trouble codes, as a PDF")
         report.clicked.connect(self._save_report)
-        left: list[QWidget] = [read_id, report, describe, read_all, QLabel("Identifier"), self.did, read_did, write_did,
+        left: list[QWidget] = [read_id, report, every, describe, read_all, QLabel("Identifier"), self.did, read_did, write_did,
                                control]  # fmt: skip
         right: list[QWidget] = [self.session, set_session, self.unlock_level, unlock]
         for item in left:
@@ -650,7 +653,44 @@ class UdsWindow(QWidget):
                 f"<h2>Trouble codes ({len(codes)})</h2>"
                 + (f"<table cellpadding='3'>{code_rows}</table>" if codes else "<p>None.</p>"))  # fmt: skip
 
+    def scan_all(self, pairs: list[tuple[int, int]] | None = None, timeout: float = 0.2) -> list[Any]:
+        """Every ECU that answers on the CAN bus (connected with a CAN interface): listed with the data, kept for
+        :meth:`save_scan_report`."""
+        from nervus.flashing import scan_ecus
+
+        if self._bus is None:
+            self._error("Connect with a CAN interface first: the scan asks every ECU on that bus.")
+            return []
+        with self.lock:
+            self.scanned = scan_ecus(self._bus, pairs, timeout)
+        self.data.setRowCount(0)
+        for e in self.scanned:
+            r = self.data.rowCount()
+            self.data.insertRow(r)
+            summary = ", ".join(f"{k} {v}" for k, v in list(e.identification.items())[:3]) or "answers"
+            codes = f"; {len(e.codes)} codes" if e.codes else ""
+            for col, text in enumerate((f"{e.request_id:03X}", e.name, summary + codes)):
+                self.data.setItem(r, col, QTableWidgetItem(text))
+        self.status.setText(f"{len(self.scanned)} ECUs answered.")
+        self._log(f"scan: {len(self.scanned)} ECUs")
+        return list(self.scanned)
+
+    def save_scan_report(self, path: str) -> str:
+        from nervus.flashing import scan_report_html
+
+        return self._write_pdf(path, scan_report_html(getattr(self, "scanned", [])))
+
+    def _scan_all(self) -> None:
+        if not self.scan_all():
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "Save the report of every ECU", "ecus.pdf", "PDF (*.pdf)")
+        if path:
+            self.status.setText(f"Saved {self.save_scan_report(path)}")
+
     def save_report(self, path: str) -> str:
+        return self._write_pdf(path, self.report_html())
+
+    def _write_pdf(self, path: str, html_text: str, title: str = "ECU report") -> str:
         from PySide6.QtCore import QMarginsF
         from PySide6.QtGui import QPageLayout, QPageSize, QPdfWriter, QTextDocument
 
@@ -658,9 +698,9 @@ class UdsWindow(QWidget):
             path += ".pdf"
         doc = QTextDocument()
         doc.setDefaultStyleSheet("body { font-family: Helvetica, Arial; font-size: 10pt; }")
-        doc.setHtml(self.report_html())
+        doc.setHtml(html_text)
         writer = QPdfWriter(path)
-        writer.setTitle("ECU report")
+        writer.setTitle(title)
         writer.setResolution(150)
         writer.setPageLayout(QPageLayout(QPageSize(QPageSize.PageSizeId.A4), QPageLayout.Orientation.Portrait,
                                          QMarginsF(15, 15, 15, 15), QPageLayout.Unit.Millimeter))  # fmt: skip

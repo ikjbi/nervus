@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 EXAMPLES = Path(__file__).parents[2] / "examples"
 
 
@@ -143,3 +145,30 @@ def test_an_odx_description(window) -> None:  # type: ignore[no-untyped-def]
     assert names["Engine speed"].endswith(" rpm")
     dlg.disconnect_ecu()
     dlg.close()
+
+
+def test_every_ecu_on_the_bus(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    can = pytest.importorskip("can")
+    from nervus.uds import UdsServer, serve_can
+
+    ecu_bus = can.Bus(interface="virtual", channel="scan_test")
+    gearbox_bus = can.Bus(interface="virtual", channel="scan_test")
+    stops = [serve_can(UdsServer(dids={0xF190: b"WVWZZZ1KZAW000001", 0xF187: b"03L906018"}), ecu_bus),
+             serve_can(UdsServer(dids={0xF187: b"0AM927769"}), gearbox_bus, 0x7E1, 0x7E9)]  # fmt: skip
+    dlg = window.show_uds()
+    try:
+        dlg.interface.setCurrentText("virtual")
+        dlg.channel.setText("scan_test")
+        assert dlg.connect_ecu()
+        ecus = dlg.scan_all(timeout=0.1)
+        assert [(e.request_id, e.name) for e in ecus] == [(0x7E0, "Engine (ECM)"), (0x7E1, "Transmission (TCM)")]
+        assert ecus[0].vin == "WVWZZZ1KZAW000001" and ecus[1].identification["part number"] == "0AM927769"
+        pdf = dlg.save_scan_report(str(tmp_path / "ecus"))
+        assert pdf.endswith(".pdf") and (tmp_path / "ecus.pdf").read_bytes()[:4] == b"%PDF"
+    finally:
+        dlg.disconnect_ecu()
+        for stop in stops:
+            stop()
+        ecu_bus.shutdown()
+        gearbox_bus.shutdown()
+        dlg.close()

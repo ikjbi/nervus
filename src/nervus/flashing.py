@@ -165,3 +165,68 @@ def flash_safely(client: Any, image: Any, history: FlashHistory | None = None,
 
 
 __all__ = ["FlashHistory", "FlashResult", "UdsError", "flash_safely", "identification", "image_crc"]
+
+
+@dataclass
+class EcuReport:
+    """One ECU that answered a scan."""
+
+    request_id: int
+    response_id: int
+    name: str
+    vin: str
+    identification: dict[str, str]
+    codes: list[Any]
+    note: str = ""
+
+
+def scan_ecus(bus: Any, pairs: list[tuple[int, int]] | None = None, timeout: float = 0.2) -> list[EcuReport]:
+    """Every ECU on a CAN bus that answers UDS: by default the eight OBD addresses (7E0-7E7, answering on
+    7E8-7EF); more as (request, response) *pairs*. For each: its identification, VIN and trouble codes."""
+    from nervus.obd import ECU_NAMES
+    from nervus.uds import CanTransport, UdsClient, UdsError
+
+    pairs = pairs if pairs is not None else [(0x7E0 + k, 0x7E8 + k) for k in range(8)]
+    found: list[EcuReport] = []
+    for tx, rx in pairs:
+        client = UdsClient(CanTransport(bus, tx, rx), timeout=timeout, pending_timeout=2.0)
+        try:
+            client.tester_present()
+        except UdsError as exc:
+            if "no answer" in str(exc):
+                continue  # nobody there
+        ident = identification(client)
+        try:
+            vin = client.vin()
+        except Exception:  # not every ECU knows the VIN
+            vin = ""
+        note = ""
+        try:
+            codes = client.dtcs(0xFF)
+        except Exception as exc:  # an ECU that answers but does not give codes in this session
+            codes, note = [], f"codes: {exc}"
+        found.append(EcuReport(tx, rx, ECU_NAMES.get(rx, f"ECU at {rx:03X}"), vin, ident, codes, note))
+    return found
+
+
+def scan_report_html(ecus: list[EcuReport], title: str = "The car's ECUs") -> str:
+    """The ECUs of a scan as HTML, for a PDF: identification and codes of each."""
+    import html
+    from datetime import datetime
+
+    parts = [f"<h1>{html.escape(title)}</h1><p style='color:#666'>{datetime.now():%Y-%m-%d %H:%M} · "
+             f"{len(ecus)} ECUs answered · Nervus</p>"]  # fmt: skip
+    vins = {e.vin for e in ecus if e.vin}
+    if vins:
+        parts.append(f"<p>VIN: <b>{html.escape(', '.join(sorted(vins)))}</b></p>")
+    for e in ecus:
+        rows = "".join(
+            f"<tr><td>{html.escape(k)}</td><td>{html.escape(v)}</td></tr>" for k, v in e.identification.items()
+        )
+        parts.append(f"<h2>{html.escape(e.name)} ({e.request_id:03X} → {e.response_id:03X})</h2>"
+                     f"<table cellpadding='3'>{rows or '<tr><td>no identification data</td></tr>'}</table>")  # fmt: skip
+        if e.codes:
+            parts.append("<p>" + "<br>".join(html.escape(str(c)) for c in e.codes) + "</p>")
+        else:
+            parts.append(f"<p>{html.escape(e.note or 'No trouble codes.')}</p>")
+    return "".join(parts)

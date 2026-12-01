@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Diagnostics: **All ECUs…**, every ECU on the bus with its identification and codes, in one PDF report
+  (`nervus.flashing.scan_ecus`).
 - Diagnostics: the ECU's **ODX / PDX description**: data by name and decoded, trouble code texts, *Read all
   described* (`nervus.odx`; `examples/data/engine_ecu.odx`).
 - **Seed and key from the supplier's library** (DLL, `.so`, `.dylib`): Vector KeyGen (`GenerateKeyEx`,
