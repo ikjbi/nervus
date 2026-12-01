@@ -190,7 +190,13 @@ editor at once and are **one undo step** (*Edit ▸ Undo* reverts them). Assigni
 
 **Help → Nervus Help** opens the guide and the full block reference inside the app. The list on the left has the
 guide pages, then **Tutorials** and **Block reference**: click one to fold it open (the tutorials by topic, the blocks
-by category). Links between pages open in the Help window. Select a block and press
+by category). Links between pages open in the Help window. **Search** with the field above the list (⌘F /
+Ctrl+F, or *Help → Search Help…*): every section with all your words is listed, the best first, with a snippet;
+click one to go to that section, with the word marked.
+
+![Searching the help for CAN](images/help-search.png)
+
+Select a block and press
 **F1** (or **?** in the Properties panel) to jump straight to its page. Equations are typeset, and many blocks
 have explanatory figures:
 

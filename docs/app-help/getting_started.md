@@ -27,7 +27,8 @@ newest version (only when you choose it).
 
 ## What Nervus can do
 
-Every feature has a page in this Help window (the list on the left):
+Every feature has a page in this Help window (the list on the left). To look something up, type in the
+**search** field above the list (⌘F / Ctrl+F): *CAN*, *trigger*, *seed and key*, *map*.
 
 | Area | Features | Help page |
 |---|---|---|

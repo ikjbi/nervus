@@ -8,6 +8,7 @@ from __future__ import annotations
 import inspect
 import math
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 from nervus.blocks.registry import categories
@@ -229,3 +230,81 @@ def docs_page_for_app(markdown: str, docs_name: str = "") -> str:
         return f"> **{title}:** {body}\n"
 
     return re.sub(r'!!! (\w+)(?: "([^"]*)")?\n((?:    .*\n?)+)', admonition, s)
+
+
+@dataclass
+class SearchHit:
+    key: str
+    """The page (as the Help window names it: ``page:can``, ``block:gain``)."""
+    page: str
+    """The page's title."""
+    heading: str
+    """The section's heading ('' for the top of the page)."""
+    anchor: str
+    snippet: str
+    score: float
+
+
+_HEADING = re.compile(r"^(#{1,4})\s+(.+?)\s*#*$")
+_MARKUP = re.compile(r"!\[[^\]]*\]\([^)]*\)|<[^>]+>|[*_`>#|]|\[([^\]]*)\]\([^)]*\)")
+
+
+def plain_text(markdown: str) -> str:
+    """Markdown without its markup (links keep their text, images and tags go), for snippets and matching."""
+    text = _MARKUP.sub(lambda m: m.group(1) or "", markdown)
+    text = re.sub(r"-{3,}|:?-{3,}:?", " ", text)  # table rules
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def heading_anchor(heading: str) -> str:
+    text = re.sub(r"[^\w\s-]", "", heading.lower()).strip()
+    return re.sub(r"\s+", "-", text)
+
+
+def sections(markdown: str) -> list[tuple[str, str]]:
+    """A page as (heading, text) sections, split at its headings (the text before the first one: heading '')."""
+    out: list[tuple[str, list[str]]] = [("", [])]
+    fenced = False
+    for line in markdown.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        m = None if fenced else _HEADING.match(line)
+        if m:
+            out.append((plain_text(m.group(2)), []))
+        else:
+            out[-1][1].append(line)
+    return [(h, "\n".join(body)) for h, body in out if h or "".join(body).strip()]
+
+
+def search_help(pages: dict[str, tuple[str, str]], query: str, limit: int = 60) -> list[SearchHit]:
+    """The sections of *pages* (key -> (title, markdown)) that have every word of *query* (ignoring case), the
+    best first: words in the page title count most, then in the heading, then how often they occur."""
+    words = [w for w in query.lower().split() if w]
+    if not words:
+        return []
+    hits: list[SearchHit] = []
+    for key, (title, markdown) in pages.items():
+        low_title = title.lower()
+        for heading, body in sections(markdown):
+            text = plain_text(body)
+            low_heading, low_text = heading.lower(), text.lower()
+            if not all(w in low_title or w in low_heading or w in low_text for w in words):
+                continue
+            score = 4.0 if key.startswith("page:") else 0.0  # the guide explains; the block reference is terse
+            own_heading = low_heading != low_title and not low_heading.startswith(("tutorial: ", low_title))
+            for w in words:
+                score += 8 * (w in low_title) + min(low_text.count(w), 5)
+                if own_heading:
+                    score += 6 * (w in low_heading)
+                    if re.search(rf"\b{re.escape(w)}\b", low_heading):
+                        score += 3  # a whole word in the heading: "CAN" rather than "scan"
+            if not heading:
+                score -= 2  # the top of a page: its sections say more
+            first = min((low_text.find(w) for w in words if w in low_text), default=0)
+            start = max(0, first - 60)
+            snippet = (
+                ("…" if start else "") + text[start : start + 180].strip() + ("…" if start + 180 < len(text) else "")
+            )
+            hits.append(SearchHit(key, title, heading, heading_anchor(heading) if heading else "", snippet, score))
+    hits.sort(key=lambda h: (-h.score, h.page, h.heading))
+    return hits[:limit]

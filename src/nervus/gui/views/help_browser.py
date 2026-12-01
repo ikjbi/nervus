@@ -7,13 +7,27 @@ from importlib import resources
 from typing import Any
 
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QImage, QTextCursor
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QSplitter, QTextBrowser, QTreeWidget, QTreeWidgetItem, QWidget
+from PySide6.QtGui import QDesktopServices, QImage, QKeySequence, QShortcut, QTextCursor, QTextDocument
+from PySide6.QtWidgets import (
+    QDialog,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QSplitter,
+    QStackedWidget,
+    QTextBrowser,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 from nervus.blocks import categories
 from nervus.gui.theme import ThemeManager, current_theme
 from nervus.gui.views.math_render import markdown_with_math
-from nervus.help import admonitions_to_quotes, block_help_markdown
+from nervus.help import SearchHit, admonitions_to_quotes, block_help_markdown, search_help
 
 FIGURE_WIDTH = 680  # px; figures are rendered at 2x for sharp display
 
@@ -109,15 +123,42 @@ class HelpBrowser(QDialog):
         self.resize(1000, 680)
         self.index = QTreeWidget()
         self.index.setHeaderHidden(True)
-        self.index.setMinimumWidth(220)
-        self.index.setMaximumWidth(340)
         self.index.setIndentation(14)
         self.index.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.text = HelpText()
         self.text.setOpenLinks(False)
         self.text.anchorClicked.connect(self.open_link)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search the help (⌘F): CAN, trigger, seed…")
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.search_for)
+        self.search.returnPressed.connect(lambda: self.open_hit(0))
+        self.results = QListWidget()
+        self.results.setWordWrap(True)
+        self.results.setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.results.currentRowChanged.connect(lambda r: self.open_hit(r) if r >= 0 else None)
+        self.no_results = QLabel("")
+        self.no_results.setWordWrap(True)
+        self.no_results.setObjectName("muted")
+        self.hits: list[SearchHit] = []
+        self.left = QStackedWidget()
+        self.left.addWidget(self.index)
+        found = QWidget()
+        fl = QVBoxLayout(found)
+        fl.setContentsMargins(0, 0, 0, 0)
+        fl.addWidget(self.no_results)
+        fl.addWidget(self.results, 1)
+        self.left.addWidget(found)
+        side = QWidget()
+        side.setMinimumWidth(220)
+        side.setMaximumWidth(380)
+        sl = QVBoxLayout(side)
+        sl.setContentsMargins(0, 0, 0, 0)
+        sl.addWidget(self.search)
+        sl.addWidget(self.left, 1)
+        QShortcut(QKeySequence(QKeySequence.StandardKey.Find), self, self.focus_search)
         splitter = QSplitter()
-        splitter.addWidget(self.index)
+        splitter.addWidget(side)
         splitter.addWidget(self.text)
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([280, 720])
@@ -207,6 +248,51 @@ class HelpBrowser(QDialog):
         self.index.scrollToItem(item)
         if anchor:
             self.scroll_to_heading(anchor)
+
+    def focus_search(self) -> None:
+        self.search.setFocus()
+        self.search.selectAll()
+
+    def search_for(self, query: str) -> list[SearchHit]:
+        """List the sections that have every word of *query*; an empty query shows the contents again."""
+        if not query.strip():
+            self.left.setCurrentIndex(0)
+            self.hits = []
+            return []
+        titles = {key: item.text(0) for key, item in self._items.items()}
+        pages = {key: (titles.get(key, key), md) for key, md in self._pages.items()}
+        self.hits = search_help(pages, query)
+        self.results.blockSignals(True)
+        self.results.clear()
+        for hit in self.hits:
+            where = f"{hit.page} › {hit.heading}" if hit.heading else hit.page
+            item = QListWidgetItem(f"{where}\n{hit.snippet}")
+            item.setToolTip(where)
+            self.results.addItem(item)
+        self.results.blockSignals(False)
+        self.no_results.setText(f"{len(self.hits)} sections" if self.hits else
+                                f"Nothing found for “{query.strip()}”. Try fewer or other words.")  # fmt: skip
+        self.left.setCurrentIndex(1)
+        return self.hits
+
+    def open_hit(self, row: int) -> None:
+        """Show a search hit: its page, scrolled to its section, with the first word found selected."""
+        if not 0 <= row < len(self.hits):
+            return
+        hit = self.hits[row]
+        item = self._items.get(hit.key)
+        if item is None:
+            return
+        self.index.blockSignals(True)
+        self.index.setCurrentItem(item)
+        self.index.blockSignals(False)
+        self._show(item)
+        if hit.anchor:
+            self.scroll_to_heading(hit.anchor)
+        words = self.search.text().split()
+        if words and not self.text.find(words[0]):  # the word from the section on; else from the top
+            self.text.moveCursor(QTextCursor.MoveOperation.Start)
+            self.text.find(words[0], QTextDocument.FindFlag(0))
 
     def show_block(self, type_id: str) -> None:
         self.show_page(f"block:{type_id}")

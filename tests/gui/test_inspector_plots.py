@@ -192,6 +192,10 @@ def test_tall_layout_order_and_normalise(insp) -> None:  # type: ignore[no-untyp
     assert insp.area.minimumHeight() >= 900
     insp.set_tall(False)
     assert insp.area.minimumHeight() == 0
+    assert insp.plot_height_box.isEnabled()  # a height can be chosen any time: it turns scrolling on
+    insp.plot_height_box.setValue(200)
+    assert insp.tall and insp.tools["tall"].isChecked() and insp.area.minimumHeight() >= 600
+    insp.set_tall(False)
     insp.set_active(2)
     insp.tools["up"].trigger()
     assert [p.signals for p in insp.project.plots] == [["Motor RPM"], ["Kylvätsketemperatur"], ["Fordonshastighet"]]

@@ -15,6 +15,14 @@ optionally list the *signals* to use (empty = all, in DBC order).
 
 ![The bit layout of the EngineData message in examples/data/vehicle.dbc](../images/blocks/can_frame.png)
 
+## Which CAN window?
+
+| Window | What it shows | When |
+|---|---|---|
+| **Tools ▸ CAN Monitor…** | a **real** CAN bus, live, through a CAN adapter: every identifier, DBC signals, sending, recording, reverse engineering | with a car, an ECU on the bench, or a logger |
+| **Tools ▸ CAN Bus Trace…** | the frames of the **simulated** buses of the model's last run (the CAN blocks) | after running a model with CAN blocks |
+| **Tools ▸ Open Vehicle Log…** | a **recorded** log (BLF, ASC, candump, TRC, CSV) decoded with a DBC file, in the Data Inspector | to analyse a drive afterwards |
+
 ## Conversion
 
 Each signal occupies *length* bits starting at *start bit*:

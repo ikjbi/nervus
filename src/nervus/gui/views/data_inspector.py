@@ -522,8 +522,8 @@ class DataInspector(QWidget):
         self.plot_height_box.setSingleStep(20)
         self.plot_height_box.setValue(PLOT_HEIGHT)
         self.plot_height_box.setSuffix(" px per plot")
-        self.plot_height_box.setToolTip("The height of each plot when they scroll")
-        self.plot_height_box.setEnabled(False)
+        self.plot_height_box.setToolTip("The height of each plot; changing it turns scrolling on (every plot its own "
+                                        "height, the others below)")  # fmt: skip
         ribbon = self._ribbon()
         pg.setConfigOptions(antialias=True)
         self.area = _PlotArea(self)
@@ -1488,14 +1488,16 @@ class DataInspector(QWidget):
     def set_tall(self, on: bool) -> None:
         """Every plot its own height, scrolling down to the others (instead of all squeezed into the window)."""
         self.tall = on
-        self.plot_height_box.setEnabled(on)
         if self.tools["tall"].isChecked() != on:
             self.tools["tall"].setChecked(on)
         self._apply_height()
 
     def _set_plot_height(self, px: int) -> None:
         self.plot_height = px
-        self._apply_height()
+        if not self.tall:
+            self.set_tall(True)  # a height only means something when the plots scroll
+        else:
+            self._apply_height()
 
     def _apply_height(self) -> None:
         n = max(1, len(self.project.plots))

@@ -358,6 +358,8 @@ class MainWindow(QMainWindow):
             "Model &Advisor…", self.show_advisor, "Ctrl+Shift+A", "Check the model for risky modelling practices"
         )
         self.act_help = self._action("Nervus &Help", self.show_help, "Ctrl+?", "Open the help", "help")
+        self.act_search_help = self._action("&Search Help…", self.search_help, None,
+                                            "Search every page of the help: a window, a word, a setting")  # fmt: skip
         self.act_welcome = self._action(
             "&Welcome…", self.show_welcome, None, "Start here: the first tutorial, examples and recent models"
         )
@@ -447,7 +449,7 @@ class MainWindow(QMainWindow):
         m = mb.addMenu("&Help")
         m.addActions([self.act_welcome, self.act_tour])
         m.addSeparator()
-        m.addActions([self.act_help, self.act_block_help, self.act_palette])
+        m.addActions([self.act_help, self.act_search_help, self.act_block_help, self.act_palette])
         m.addSeparator()
         m.addActions([self.act_updates, self.act_crash_log])
         m.addSeparator()
@@ -1321,6 +1323,14 @@ class MainWindow(QMainWindow):
         return editor
 
     # ------------------------------------------------------------------ help
+
+    def search_help(self, query: str = "") -> HelpBrowser:
+        """The Help window with the search field ready (and *query* searched)."""
+        browser = self._help_browser()
+        if query:
+            browser.search.setText(query)
+        browser.focus_search()
+        return browser
 
     def _help_browser(self) -> HelpBrowser:
         if self._help is None:

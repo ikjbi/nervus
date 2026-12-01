@@ -42,3 +42,16 @@ def test_help_browser_renders_math_and_figures(window) -> None:  # type: ignore[
     assert not browser.text.loadResource(
         2, browser.text.source().resolved(__import__("PySide6.QtCore").QtCore.QUrl("figures/gain_modes.png"))
     ).isNull()
+
+
+def test_searching_the_help(window) -> None:  # type: ignore[no-untyped-def]
+    browser = window.search_help("CAN Monitor")
+    assert browser.left.currentIndex() == 1 and browser.hits
+    top = browser.hits[0]
+    assert "CAN" in top.page + top.heading and "Monitor" in top.page + top.heading
+    browser.results.setCurrentRow(0)
+    assert browser._current == top.key and browser.text.textCursor().hasSelection()
+    assert not browser.search_for("qwertyuiop") and "Nothing found" in browser.no_results.text()
+    browser.search.clear()
+    assert browser.left.currentIndex() == 0  # the contents again
+    browser.close()

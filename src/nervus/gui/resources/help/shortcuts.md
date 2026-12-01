@@ -30,3 +30,4 @@ On macOS use ⌘ where *Ctrl* is listed.
 | Pan | Space + drag, middle mouse, or trackpad scroll |
 | Help for the selected block | F1 |
 | Help | Ctrl+? |
+| Search the help (in the Help window) | Ctrl+F (⌘F) |

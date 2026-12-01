@@ -400,6 +400,16 @@ def about_shots(win) -> None:  # type: ignore[no-untyped-def]
     dlg.close()
 
 
+def help_search_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The Help window searching for CAN, the first hit open."""
+    browser = win.search_help("CAN")
+    browser.resize(1200, 760)
+    browser.results.setCurrentRow(0)
+    QApplication.processEvents()
+    grab(browser, "help-search.png")
+    browser.close()
+
+
 def drive_library_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The drive library over a folder of made-up drives (synthetic speeds and fuel rates, no real routes)."""
     import os
@@ -961,6 +971,7 @@ def main() -> None:
         ["pids"],
         ["canmonitor"],
         ["drives"],
+        ["helpsearch"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -974,7 +985,8 @@ def main() -> None:
                  "settings": settings_shots, "calibration": calibration_shots,
                  "board": board_shots, "stateflow": stateflow_shots,
                  "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots,
-                 "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots}  # fmt: skip
+                 "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots,
+                 "helpsearch": help_search_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()
