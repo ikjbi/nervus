@@ -5991,6 +5991,10 @@ ECU: do them on a bench or a test vehicle, never on a car in traffic.</p>
 extended or programming session (it falls back to the default one after a few seconds of silence).
 <strong>Report (PDF)…</strong> on the data tab writes the ECU's identification (the VIN, part, software and hardware numbers)
 and its trouble codes, for a workshop file or before and after a repair.</p>
+<p><strong>All ECUs…</strong> (connected with a CAN interface) asks every ECU on the bus, at the eight OBD addresses (7E0 to 7E7):
+the ones that answer are listed with their part and software numbers, and the report (PDF) gives each one's
+identification and trouble codes, with the VIN: the whole car on one page, before and after a repair or when
+buying a used car. In Python: <code>nervus.flashing.scan_ecus(bus)</code>.</p>
 <h2 id="flashing">Flashing<a class="headerlink" href="#flashing" title="Permanent link">&para;</a></h2>
 <p>Flashing writes new software or a new calibration into the ECU's flash memory through its <strong>bootloader</strong>. Nervus
 follows the sequence most bootloaders use: the programming session, security access (level 0x11 by default),
