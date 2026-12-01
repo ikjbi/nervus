@@ -6361,7 +6361,11 @@ rpm</code>, <code>read data F190 (VIN)</code>, a refusal with its reason; a mess
 <p>Under the tabs: <strong>Pause</strong>, a <strong>filter</strong> of identifiers (<code>7E8-7EF, 100, 18DA*</code>, and <code>!200</code> to hide one),
 <strong>Clear</strong>, and <strong>● Record…</strong>, which writes every frame to a BLF, ASC, candump, CSV or MF4 file; open it with
 <em>Tools → Open Vehicle Log</em> and the DBC file to look at the signals in the Data Inspector. The status line gives
-the frames per second, the bus load (an estimate without bit stuffing) and the error frames.</p>
+the frames per second, the bus load (an estimate without bit stuffing) and the error frames. When the interface
+reports it (SocketCAN error frames, PCAN and others), it also gives the controller's <strong>error state</strong>: <em>warning</em>
+(an error counter past 96), <em>passive</em> (past 127) or <em>bus off</em> (it stopped sending), with the transmit and receive
+error counters and what the last error frame said (<em>no acknowledge</em> usually means no other node is on the
+bus, or the bit rate is wrong). Error frames are listed in the Trace too.</p>
 <p><img alt="The CAN Monitor on a bus with the chassis.dbc messages and an OBD answer; the highlighted bytes changed in the last second" src="../images/can-monitor.png" /></p>
 <p><strong>Listen only</strong> is on when the window opens: Nervus then never sends, and asks the interface not to acknowledge
 frames where it can (<code>PASSIVE</code>, e.g. PEAK). Untick it to send or replay; the first frame after connecting asks
