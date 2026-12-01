@@ -6697,6 +6697,10 @@ it is empty. It finds the gears the drive used: a gear that was hardly driven in
 it are numbered one lower, so check it against what you know of the car. The
 dialog says for which runs the signal can be computed, or why not. A computed signal is listed in the accent
 colour; right-click it to edit or delete it. Nothing is executed: the expression is evaluated from its syntax.</p>
+<p><strong>Units.</strong> Leave the unit empty and Nervus works it out from the signals' units: <code>{Engine RPM} / {Vehicle
+speed}</code> is <code>rpm/(km/h)</code>, <code>ddt({Vehicle speed})</code> is <code>km/h/s</code>, <code>integral(...)</code> multiplies by seconds, a comparison
+has none. The unit box shows it before you add the signal. When an expression adds, subtracts or compares
+values of different units (<code>{Vehicle speed} + {Engine RPM}</code>), the dialog says so: usually a mistake.</p>
 <h2 id="spectrum">Spectrum<a class="headerlink" href="#spectrum" title="Permanent link">&para;</a></h2>
 <p><strong>Spectrum</strong> (in <em>Plot type</em>) draws the active plot's signals as the amplitude of each frequency (an FFT, of the
 selection, between the cursors, or the whole run): a vibration, an oscillating controller, a misfire's
