@@ -1422,6 +1422,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-ecus-description-odx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The ECU's description (ODX)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#over-ethernet-doip" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5872,6 +5883,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-ecus-description-odx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The ECU's description (ODX)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#over-ethernet-doip" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6019,6 +6041,13 @@ lengths are in the ECU's ODX description. In Python: <code>ecu.snapshot(dtc)</co
 (<code>01</code> … <code>FF</code>, ReadDataByLocalIdentifier <code>21</code>) work as with UDS. The sessions differ between makers (<code>81</code> default,
 <code>85</code> programming, <code>92</code> extended in many). Flashing over KWP2000 is maker-specific and not offered. In Python:
 <code>nervus.kwp.KwpClient</code>, with the same methods as the UDS client.</p>
+<h2 id="the-ecus-description-odx">The ECU's description (ODX)<a class="headerlink" href="#the-ecus-description-odx" title="Permanent link">&para;</a></h2>
+<p>An ECU's maker describes its diagnostics in an <strong>ODX</strong> file (<code>.odx</code>, <code>.odx-d</code>) or a <strong>PDX</strong> package (a zip of them):
+the data identifiers with their names and how to read their values, and the trouble codes with their texts. With
+<strong>Description…</strong> (on the data tab) the window uses it: data is shown by name and decoded (<code>Coolant temperature =
+90 °C, Fan = fast</code>), trouble codes get the maker's texts, and <strong>Read all described</strong> reads every identifier the
+file has. <code>examples/data/engine_ecu.odx</code> is a small made-up one to try with the simulated ECU. An ODX file is
+XML and is read as data; nothing in it runs. In Python: <code>nervus.odx.load_odx("ecu.pdx")</code>.</p>
 <h2 id="over-ethernet-doip">Over Ethernet (DoIP)<a class="headerlink" href="#over-ethernet-doip" title="Permanent link">&para;</a></h2>
 <p>Newer cars (most from about 2016 on, and every electric car) speak UDS over Ethernet: <strong>DoIP</strong> (ISO 13400), through
 an Ethernet cable from the OBD connector (an "ENET" cable: OBD pins 3, 11, 12 and 13 with pin 8 to switch it on).
