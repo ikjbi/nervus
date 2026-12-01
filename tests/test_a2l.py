@@ -1,6 +1,7 @@
 import pytest
 
 from nervus.a2l import A2lError
+from nervus.examples import examples_dir
 
 
 def test_formula_and_range_conversions() -> None:
@@ -28,3 +29,22 @@ def test_formula_and_range_conversions() -> None:
     bad = parse_a2l(text.replace("sqrt(X1) * 2", "__import__('os')"))
     with pytest.raises(A2lError):
         bad.compu_methods["CM_SQRT"].to_physical(1)
+
+
+A2L_VARIANTS = (examples_dir() / "data" / "variants.a2l").read_text()
+
+
+def test_virtual_measurements_and_variants() -> None:
+    from nervus.a2l import parse_a2l
+
+    a2l = parse_a2l(A2L_VARIANTS)
+    assert a2l.measurements["power"].virtual == ["rpm", "torque"]
+    assert a2l.virtual_value("power", {"rpm": 3000.0, "torque": 200.0}.__getitem__) == pytest.approx(62.83, rel=1e-3)
+    assert a2l.variant_criteria == {"Gearbox": ["Manual", "Automatic"], "Market": ["EU", "US"]}
+    assert a2l.variant_selectors == {"Gearbox": "gearbox_type"}
+    # Manual/EU, (Manual/US forbidden), Automatic/EU, Automatic/US
+    assert a2l.variant_address("idle", {"Gearbox": "Automatic", "Market": "EU"}) == 0x4100
+    assert a2l.choose_variant({"Gearbox": "Automatic", "Market": "US"}) == ["idle"]
+    assert a2l.characteristics["idle"].address == 0x4200
+    with pytest.raises(A2lError):
+        a2l.variant_address("idle", {"Gearbox": "Manual", "Market": "US"})

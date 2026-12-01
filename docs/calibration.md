@@ -42,6 +42,14 @@ The **virtual ECU** needs a C compiler (as for [software-in-the-loop tests](code
 code, compiles it, takes the addresses of the variables from the compiled code and writes them into the A2L file,
 so it behaves like a real ECU: the same windows, the same protocol, the same file.
 
+**Virtual measurements and variants.** A measurement the A2L file marks `VIRTUAL` is not in the ECU's memory but
+computed from others (`X1`, `X2`, … of its conversion's formula: the power from the engine speed and torque, say):
+Nervus reads those and computes it (such measurements are measured by polling). When the A2L file describes
+several **variants** of the software (`VARIANT_CODING`: a manual or an automatic gearbox, a market), **Variant…**
+chooses this ECU's: the characteristics that differ are then read and written at that variant's addresses. Where
+the A2L file names the measurement that tells the variant, the dialog reads it from the ECU and fills it in.
+`examples/data/variants.a2l` is a small example.
+
 **The right A2L file.** When the A2L file names the software it describes (`EPK` and `ADDR_EPK` in `MOD_PAR`),
 Nervus reads that identifier from the ECU on connecting. If they differ, the ECU runs other software, its
 addresses may not fit, and *Allow writes* stays off until the right A2L file is loaded. In Python,

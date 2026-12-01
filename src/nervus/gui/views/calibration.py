@@ -186,6 +186,12 @@ class CalibrationWindow(QWidget):
         row2 = QHBoxLayout()
         row2.addWidget(a2l_btn)
         row2.addWidget(self.a2l_label, 1)
+        self.variant_btn = QPushButton("Variant…")
+        self.variant_btn.setToolTip("The A2L file describes several variants (gearbox, market, …): choose this ECU's, "
+                                    "so the characteristics are read and written at its addresses")  # fmt: skip
+        self.variant_btn.clicked.connect(self._choose_variant)
+        self.variant_btn.setVisible(False)
+        row2.addWidget(self.variant_btn)
         row2.addWidget(key_btn)
         row2.addWidget(self.connect_btn)
         row2.addWidget(self.page)
@@ -430,7 +436,60 @@ class CalibrationWindow(QWidget):
             self.address.setText(f"{parts[0]}:{parts[1] if len(parts) > 1 else ''}:{c.baudrate or 500000}:"
                                  f"0x{c.request_id:X}:0x{c.response_id:X}")  # fmt: skip
         self._fill_tree()
+        self.variant_btn.setVisible(bool(self.a2l.variant_criteria))
         return True
+
+    def set_variant(self, chosen: dict[str, str]) -> list[str]:
+        """Use the characteristics of a variant (*chosen*: criterion -> value); the names of those that moved."""
+        if self.a2l is None:
+            return []
+        moved = self.a2l.choose_variant(chosen)
+        self.variant = dict(chosen)
+        self.status.setText(f"Variant {', '.join(chosen.values())}: {len(moved)} characteristics at its addresses")
+        return moved
+
+    def read_variant(self) -> dict[str, str]:
+        """The variant the ECU says it is (its selection measurements: the value's number picks the criterion's
+        value); criteria without a selector, or that cannot be read, are left out."""
+        out: dict[str, str] = {}
+        if self.a2l is None or self.master is None:
+            return out
+        for criterion, selector in self.a2l.variant_selectors.items():
+            m = self.a2l.measurements.get(selector)
+            values = self.a2l.variant_criteria.get(criterion, [])
+            if m is None or not values:
+                continue
+            try:
+                k = int(m.decode(self.master.upload(m.address, m.size()), self.a2l)[0])
+            except Exception:  # not readable: the user chooses
+                continue
+            if 0 <= k < len(values):
+                out[criterion] = values[k]
+        return out
+
+    def _choose_variant(self) -> None:
+        if self.a2l is None:
+            return
+        from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QFormLayout
+
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Variant")
+        form = QFormLayout(dlg)
+        found = self.read_variant()
+        current = getattr(self, "variant", {})
+        boxes = {}
+        for criterion, values in self.a2l.variant_criteria.items():
+            box = QComboBox()
+            box.addItems(values)
+            box.setCurrentText(found.get(criterion) or current.get(criterion, values[0] if values else ""))
+            form.addRow(criterion + (" (from the ECU)" if criterion in found else ""), box)
+            boxes[criterion] = box
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dlg.accept)
+        buttons.rejected.connect(dlg.reject)
+        form.addRow(buttons)
+        if dlg.exec():
+            self.set_variant({c: b.currentText() for c, b in boxes.items()})
 
     def _choose_seed_key(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Seed and key", "", SEED_KEY_FILTER)
@@ -722,6 +781,8 @@ class CalibrationWindow(QWidget):
         if not self.watched:
             return
         try:
+            if any(self.a2l.measurements[n].virtual for n in self.watched):
+                raise ValueError("virtual measurements are computed from others")
             groups: dict[int, list[Any]] = {}
             for n in self.watched:
                 groups.setdefault(self.rates.get(n, 1), []).append(self._daq_signal(self.a2l.measurements[n]))
@@ -730,7 +791,17 @@ class CalibrationWindow(QWidget):
             rates = ", ".join("every cycle" if e == 1 else f"every {e}th" for e in sorted(groups))
             self.status.setText(f"Measuring with DAQ (event 0; {rates})")
         except Exception as exc:  # no DAQ, or the values do not fit in a packet: poll them
-            self.status.setText(f"Measuring by polling ({exc})" if "fit" in str(exc) else "Measuring by polling")
+            reason = str(exc)
+            self.status.setText(f"Measuring by polling ({reason})" if "fit" in reason or "virtual" in reason
+                                else "Measuring by polling")  # fmt: skip
+
+    def _read_measurement(self, name: str) -> float:
+        """A measurement's value now, by reading the ECU (a virtual one: computed from the ones it names)."""
+        assert self.a2l is not None and self.master is not None
+        m = self.a2l.measurements[name]
+        if m.virtual:
+            return self.a2l.virtual_value(name, self._read_measurement)
+        return float(m.decode(self.master.upload(m.address, m.size()), self.a2l)[0])
 
     def _acquire(self) -> None:
         if self.master is None or self.a2l is None or isinstance(self.master, ImageMaster):
@@ -745,8 +816,7 @@ class CalibrationWindow(QWidget):
                 for name in self.watched:
                     if (self._polls - 1) % self.rates.get(name, 1):
                         continue
-                    m = self.a2l.measurements[name]
-                    new[name] = [(now, m.decode(self.master.upload(m.address, m.size()), self.a2l)[0])]
+                    new[name] = [(now, self._read_measurement(name))]
         except Exception as exc:  # the ECU stopped answering
             self.status.setText(f"Measurement failed: {exc}")
             return

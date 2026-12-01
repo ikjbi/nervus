@@ -191,18 +191,24 @@ class CompuMethod:
         return self.default_text
 
 
-def _formula(expression: str, x: float, name: str) -> float:
-    """An A2L FORMULA at X1 = *x*: evaluated from its syntax, never executed (``X``, ``X1`` and ``x1`` are the
-    raw value; C's ``&&``, ``||`` and ``!`` work too)."""
+def _formula(expression: str, x: float | list[float], name: str) -> float:
+    """An A2L FORMULA at X1 = *x* (or X1, X2, … = the values of *x*, for a virtual measurement): evaluated from its
+    syntax, never executed (``X`` is X1; C's ``&&``, ``||`` and ``!`` work too)."""
     import numpy as np
 
     from nervus.inspector_project import evaluate
 
     text = expression.replace("&&", " and ").replace("||", " or ")
     text = re.sub(r"!(?!=)", " not ", text)
-    raw = np.array([float(x)])
+    xs = [float(v) for v in (x if isinstance(x, list) else [x])]
+
+    def variable(n: str) -> Any:
+        key = n.upper()
+        k = 1 if key == "X" else int(key[1:]) if re.fullmatch(r"X\d+", key) else 0
+        return np.array([xs[k - 1]]) if 1 <= k <= len(xs) else None
+
     try:
-        out = evaluate(text, np.zeros(1), lambda n: raw if n.upper() in ("X", "X1") else None)
+        out = evaluate(text, np.zeros(1), variable)
     except ValueError as exc:
         raise A2lError(f"{name}: the formula {expression!r}: {exc}") from exc
     return float(out[0])
@@ -238,6 +244,8 @@ class Measurement:
     byte_order: str | None = None
     bit_mask: int | None = None
     unit: str = ""
+    virtual: list[str] = field(default_factory=list)
+    """A VIRTUAL measurement: the measurements it is computed from (X1, X2, … of its conversion's formula)."""
 
     def size(self, a2l: A2lFile | None = None) -> int:
         return struct.calcsize(DATATYPES[self.datatype]) * self.count
@@ -529,8 +537,59 @@ class A2lFile:
     epk_address: int | None = None
     """Where the ECU keeps that identifier (MOD_PAR ADDR_EPK): compared when connecting."""
 
+    variant_criteria: dict[str, list[str]] = field(default_factory=dict)
+    """VARIANT_CODING: each criterion (``Gearbox``) and its values (``Manual``, ``Automatic``)."""
+    variant_selectors: dict[str, str] = field(default_factory=dict)
+    """Criterion -> the measurement or characteristic in the ECU that says which value is active."""
+    variant_characteristics: dict[str, tuple[list[str], list[int]]] = field(default_factory=dict)
+    """Characteristic -> (the criteria it depends on, its address in each allowed combination of their values)."""
+    variant_forbidden: list[dict[str, str]] = field(default_factory=list)
+    """Combinations of criterion values that do not exist (VAR_FORBIDDEN_COMB)."""
+
     def compu(self, name: str) -> CompuMethod:
         return self.compu_methods.get(name, IDENTICAL)
+
+    def virtual_value(self, name: str, value_of: Any) -> float:
+        """A VIRTUAL measurement's value from its inputs (*value_of(name)* gives each input's physical value)."""
+        m = self.measurements[name]
+        inputs = [float(value_of(n)) for n in m.virtual]
+        cm = self.compu(m.conversion)
+        if cm.kind == "FORM" and cm.formula:
+            return _formula(cm.formula, inputs, cm.name)
+        return cm.to_physical(inputs[0]) if inputs else float("nan")
+
+    def variant_address(self, characteristic: str, chosen: dict[str, str]) -> int:
+        """The address of a characteristic for the chosen value of each criterion (*chosen*: criterion -> value).
+        The addresses are listed for the combinations in order, the last criterion changing fastest, without the
+        forbidden ones."""
+        import itertools
+
+        criteria, addresses = self.variant_characteristics[characteristic]
+        combos = [dict(zip(criteria, values, strict=True))
+                  for values in itertools.product(*(self.variant_criteria.get(c, []) for c in criteria))]  # fmt: skip
+        combos = [c for c in combos if not any(all(c.get(k) == v for k, v in f.items() if k in c)
+                                                 and set(f) <= set(c) for f in self.variant_forbidden)]  # fmt: skip
+        want = {c: chosen[c] for c in criteria if c in chosen}
+        for k, combo in enumerate(combos):
+            if all(combo[c] == want.get(c) for c in criteria) and k < len(addresses):
+                return addresses[k]
+        raise A2lError(f"{characteristic}: no address for {want}")
+
+    def choose_variant(self, chosen: dict[str, str]) -> list[str]:
+        """Put the variant characteristics at their addresses for *chosen*; the names of those that moved."""
+        moved = []
+        for name in self.variant_characteristics:
+            c = self.characteristics.get(name)
+            if c is None:
+                continue
+            try:
+                address = self.variant_address(name, chosen)
+            except A2lError:
+                continue
+            if c.address != address:
+                c.address = address
+                moved.append(name)
+        return moved
 
     def record_layout(self, name: str) -> RecordLayout:
         try:
@@ -711,7 +770,37 @@ def parse_a2l(text: str) -> A2lFile:
                         _byte_order(n), _bit_mask(n))  # fmt: skip
         unit = n.keyword("PHYS_UNIT")
         m.unit = unit[0] if unit else out.unit(m.conversion)
+        virtual = n.first("VIRTUAL")
+        if virtual is not None:
+            m.virtual = list(virtual.args)
         out.measurements[m.name] = m
+    coding = mod.first("VARIANT_CODING")
+    if coding is not None:
+        for n in coding.all("VAR_CRITERION"):
+            a = n.args
+            if a:
+                values = [v for v in a[2:] if v not in ("VAR_MEASUREMENT", "VAR_SELECTION_CHARACTERISTIC")]
+                selector = n.keyword("VAR_MEASUREMENT") or n.keyword("VAR_SELECTION_CHARACTERISTIC")
+                if selector:
+                    values = [v for v in values if v != selector[0]]
+                    out.variant_selectors[a[0]] = selector[0]
+                out.variant_criteria[a[0]] = values
+        for n in coding.all("VAR_FORBIDDEN_COMB"):
+            a = n.args
+            out.variant_forbidden.append({a[k]: a[k + 1] for k in range(0, len(a) - 1, 2)})
+        for n in coding.all("VAR_CHARACTERISTIC"):
+            a = n.args
+            if not a:
+                continue
+            addresses = []
+            var_address = n.first("VAR_ADDRESS")
+            if var_address is not None:
+                for x in var_address.args:
+                    try:
+                        addresses.append(_int(x))
+                    except A2lError:
+                        continue
+            out.variant_characteristics[a[0]] = (list(a[1:]), addresses)
     for n in mod.all("AXIS_PTS"):
         a = n.args
         if len(a) < 10:

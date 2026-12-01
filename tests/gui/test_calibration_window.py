@@ -381,3 +381,26 @@ def test_calibration_over_ccp(window) -> None:  # type: ignore[no-untyped-def]
     finally:
         slave.close()
         ecu_bus.shutdown()
+
+
+def test_variants_and_virtual_measurements(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import struct
+
+    from nervus.datasets import MemoryImage
+    from nervus.examples import examples_dir
+    from nervus.gui.views.calibration import OFFLINE
+
+    (tmp_path / "ecu.a2l").write_text((examples_dir() / "data" / "variants.a2l").read_text())
+    image = MemoryImage([(0x100, struct.pack("<HH", 3000, 200) + bytes(12) + b"\x01"),
+                         (0x4000, b"\x00" * 0x300)])  # fmt: skip
+    image.save(tmp_path / "ecu.hex")
+    cal = window.show_calibration()
+    assert cal.load_a2l(str(tmp_path / "ecu.a2l")) and cal.variant_btn.isVisibleTo(cal)
+    cal.target.setCurrentText(OFFLINE)
+    cal.address.setText(str(tmp_path / "ecu.hex"))
+    assert cal.connect_ecu()
+    assert cal.read_variant() == {"Gearbox": "Automatic"}  # gearbox_type = 1
+    assert cal.set_variant({"Gearbox": "Automatic", "Market": "US"}) == ["idle"]
+    assert cal.a2l.characteristics["idle"].address == 0x4200
+    assert cal._read_measurement("power") == pytest.approx(3000 * 200 / 9549)
+    cal.disconnect_ecu()
