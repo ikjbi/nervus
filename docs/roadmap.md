@@ -292,7 +292,7 @@ What exists:
 
 **Missing**
 
-- **CCP** for older ECUs (planned). (P2)
+- **CCP** for older ECUs (planned). (P2) *Done: reading, calibrating, seed and key; CCP's DAQ lists open.*
 - **Offline calibration:** open a HEX or binary image with its A2L file, edit it without an ECU, and save it with
   its checksums corrected (INCA, CANape, WinOLS, TunerPro). (P2) *Done, except correcting checksums.*
 - **XCP features:**
@@ -372,7 +372,7 @@ images; and a simulated ECU.
 - *Done in 0.3:* the [Calibration window](calibration.md) with A2L import of any ECU, the XCP master on CAN,
   CAN FD, UDP and TCP with DAQ lists, seed and key, working and reference pages, value/curve/map editors,
   recording to MDF4, and a virtual ECU. *In 0.3.6:* [dashboards and recording triggers](dashboard.md), 3-D
-  map views, and lookup tables as curves and maps in generated A2L files. *Still open:* CCP.
+  map views, and lookup tables as curves and maps in generated A2L files. *Since 0.3.7:* CCP.
 
 ## 0.7 and 0.8: data sets, flashing and diagnostics
 

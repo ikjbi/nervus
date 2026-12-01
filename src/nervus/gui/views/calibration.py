@@ -47,7 +47,8 @@ from nervus.sim.result import SimResult
 from nervus.triggers import Trigger, TriggerGate
 
 OFFLINE = "Offline: a memory image (HEX, S19)"
-TARGETS = ("Virtual ECU of this model", "XCP on UDP", "XCP on TCP", "XCP on CAN", OFFLINE)
+CCP = "CCP on CAN"
+TARGETS = ("Virtual ECU of this model", "XCP on UDP", "XCP on TCP", "XCP on CAN", CCP, OFFLINE)
 WINDOW = 10.0
 """Seconds of measurement shown in the plot."""
 MAX_STEP = 0.25
@@ -390,11 +391,13 @@ class CalibrationWindow(QWidget):
         self.address.setVisible(not vecu)
         if self.target.currentText() == OFFLINE:
             self.address.setPlaceholderText("the image file (HEX, S19): Connect asks for it")
-        if self.target.currentText() == "XCP on CAN" and ":" not in self.address.text().split(".")[-1]:
+        on_can = self.target.currentText() in ("XCP on CAN", CCP)
+        if on_can and ":" not in self.address.text().split(".")[-1]:
             self.address.setText("virtual:nervus:500000:0x7F0:0x7F1")
-        elif self.target.currentText() != "XCP on CAN" and self.address.text().startswith(
-            ("virtual", "pcan", "kvaser")
-        ):
+        if self.target.currentText() == CCP:
+            self.address.setToolTip("interface:channel:bit rate:CRO id:DTO id[:station address], e.g. "
+                                    "pcan:PCAN_USBBUS1:500000:0x7F0:0x7F1:0x0000")  # fmt: skip
+        elif not on_can and self.address.text().startswith(("virtual", "pcan", "kvaser")):
             self.address.setText("127.0.0.1:5555")
 
     def _choose_a2l(self) -> None:
@@ -443,7 +446,7 @@ class CalibrationWindow(QWidget):
 
         kind = self.target.currentText()
         text = self.address.text().strip()
-        if kind == "XCP on CAN":
+        if kind in ("XCP on CAN", CCP):
             import can
 
             parts = text.split(":")
@@ -484,7 +487,14 @@ class CalibrationWindow(QWidget):
                         QMessageBox.information(self, "Calibration", "Choose the ECU's A2L file first.")
                         return False
                     transport = self._transport()
-                self.master = XcpMaster(transport, timeout=0.3)
+                if self.target.currentText() == CCP:
+                    from nervus.ccp import CcpMaster
+
+                    parts = self.address.text().strip().split(":")
+                    station = int(parts[5], 0) if len(parts) > 5 and parts[5] else 0
+                    self.master = CcpMaster(transport.bus, transport.request_id, transport.response_id, station)
+                else:
+                    self.master = XcpMaster(transport, timeout=0.3)
                 info = self.master.connect()
             if self.seed_key is not None:
                 self.master.unlock(self.seed_key)

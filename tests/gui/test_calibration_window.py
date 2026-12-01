@@ -344,3 +344,40 @@ def test_offline_calibration_of_a_memory_image(window, tmp_path) -> None:  # typ
     tuned = from_image(MemoryImage.load(out), cal.a2l, ["ECU_P.advance_map"])
     assert tuned["ECU_P.advance_map"].values[2][1] == 33.0
     cal.disconnect_ecu()
+
+
+def test_calibration_over_ccp(window) -> None:  # type: ignore[no-untyped-def]
+    """The virtual ECU's memory behind a simulated CCP ECU on a virtual bus: read and write a map over CCP."""
+    can = pytest.importorskip("can")
+    from nervus import load
+    from nervus.ccp import CcpSlave
+    from nervus.datasets import MemoryImage
+    from nervus.gui.views.calibration import CCP
+
+    window.diagram_model.set_diagram(load(Path(__file__).parents[2] / "examples" / "ignition_knock.nervus"))
+    cal = window.show_calibration()
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    a2l_path = cal.vecu.a2l_path
+    c = cal.a2l.characteristics["ECU_P.advance_map"]
+    image = MemoryImage([(c.address, cal.master.upload(c.address, c.size(cal.a2l)))])
+    for ap in cal.a2l.axis_pts.values():
+        image.write(ap.address, cal.master.upload(ap.address, ap.size(cal.a2l)), extend=True)
+    cal.disconnect_ecu()
+    ecu_bus = can.Bus(interface="virtual", channel="ccp_window")
+    slave = CcpSlave(ecu_bus, image)
+    try:
+        cal.load_a2l(a2l_path)
+        cal.target.setCurrentText(CCP)
+        cal.address.setText("virtual:ccp_window:500000:0x7F0:0x7F1")
+        assert cal.connect_ecu()
+        cal.allow_writes.setChecked(True)
+        cal.show_characteristic("ECU_P.advance_map")
+        before = image.read(c.address, c.size(cal.a2l))
+        assert cal.write_value("ECU_P.advance_map", 2, 1, 33.0, force=True)
+        assert image.read(c.address, c.size(cal.a2l)) != before
+        cal.disconnect_ecu()
+    finally:
+        slave.close()
+        ecu_bus.shutdown()

@@ -21,6 +21,8 @@ All notable changes to this project are documented here. The format follows
   (*Control…*), in Python (`UdsClient.io_control`) and in the simulated ECU; *Unlock* takes a security level.
 - CAN Monitor: the controller's **error state** (warning, passive, bus off) and **error counters** in the status
   line, and error frames in the trace.
+- Calibration: **CCP on CAN** for older ECUs (reading, calibrating, seed and key; measured by polling;
+  `nervus.ccp` with a simulated CCP ECU).
 
 ## [0.3.7] - 2026-12-01
 
