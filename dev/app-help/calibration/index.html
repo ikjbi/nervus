@@ -1461,6 +1461,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#remote-control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote control
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#offline-a-memory-image" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5894,6 +5905,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#remote-control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote control
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#offline-a-memory-image" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6161,6 +6183,63 @@ experiment file, so keep the experiment next to its A2L file and the folder can 
 <p><strong>Label lists.</strong> <em>Experiment ▾ ▸ Save label list…</em> writes the measured variables and the shown characteristic as
 a <code>.lab</code> file, the label list INCA and CANape read; <em>Open label list…</em> measures a list's variables (those the A2L
 file has) and shows its first characteristic, so a set of labels moves between the tools.</p>
+<h2 id="remote-control">Remote control<a class="headerlink" href="#remote-control" title="Permanent link">&para;</a></h2>
+<p>Test automation (a test bench, a HIL rig, a CI job) can drive the window from outside, as it drives INCA or CANape
+through ASAP3 or MCD-3. <strong>Experiment ▾ ▸ Remote control…</strong> starts a small HTTP interface that speaks JSON, and
+shows its address and a token. Any language can use it; with <code>curl</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">TOKEN</span><span class="o">=</span>...<span class="w">  </span><span class="c1"># shown in the window (Copy the token)</span>
+curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span>http://127.0.0.1:8765/api/characteristics/ECU_P.Kp
+<span class="c1"># {"name": "ECU_P.Kp", "value": 1.5}</span>
+curl<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": 2.0}'</span><span class="w"> </span>http://127.0.0.1:8765/api/characteristics/ECU_P.Kp
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/status</code></td>
+<td>connected or not, the target, the A2L file, whether writes are allowed, recording or not</td>
+</tr>
+<tr>
+<td><code>GET /api/characteristics</code></td>
+<td>the names of the characteristics</td>
+</tr>
+<tr>
+<td><code>GET /api/characteristics/&lt;name&gt;</code></td>
+<td>its value: a number, a list (curve) or rows (map)</td>
+</tr>
+<tr>
+<td><code>PUT /api/characteristics/&lt;name&gt;</code></td>
+<td><code>{"value": 2.0}</code>, <code>{"value": 30, "row": 3, "column": 1}</code> or <code>{"values": [...]}</code></td>
+</tr>
+<tr>
+<td><code>GET /api/measurements</code></td>
+<td>the names of the measurements, and which are measured</td>
+</tr>
+<tr>
+<td><code>PUT /api/measurements</code></td>
+<td><code>{"names": ["ECU_B.error"]}</code>: measure these</td>
+</tr>
+<tr>
+<td><code>GET /api/measurements/&lt;name&gt;</code></td>
+<td>its latest value</td>
+</tr>
+<tr>
+<td><code>POST /api/recording</code></td>
+<td><code>{"on": true}</code> starts; <code>{"on": false, "path": "run.mf4"}</code> stops and saves</td>
+</tr>
+</tbody>
+</table>
+<p>An error comes back as <code>{"error": "..."}</code> with status 400 (a wrong request), 403 (refused), 404 (no such name) or
+401 (no token). Only this computer can connect, and only with the token, so a web page or another user cannot.
+Writes follow the window's rules: <strong>Allow writes</strong> must be ticked in the window (the remote side cannot tick it),
+the A2L limits hold, and a step of more than a quarter of the range is refused rather than asked about. The
+interface stops when the window closes. From Python, <code>nervus.remote.RemoteServer</code> puts the same interface around
+your own object.</p>
 <h2 id="offline-a-memory-image">Offline: a memory image<a class="headerlink" href="#offline-a-memory-image" title="Permanent link">&para;</a></h2>
 <p>Choose the target <strong>Offline: a memory image (HEX, S19)</strong>, the A2L file, and <strong>Connect</strong>: Nervus asks for the image
 (a HEX or S-record file read from the ECU, or the one from the supplier) and opens it in the place of the ECU. The
