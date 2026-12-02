@@ -238,6 +238,31 @@ A car maker's own CAN messages are rarely documented. The **Reverse** tab finds 
 
 In Python: `nervus.can_reverse` (`bit_activity`, `find_action`, `fit_signal`, `obd_references`, `write_dbc`).
 
+### Two interfaces joined: a gateway for tests
+
+With two interfaces, Nervus can sit between an ECU and the rest of the car (or a bench) and pass every frame on,
+except where a rule blocks or changes it. That shows what an ECU does when a message is missing or says
+something else:
+
+```bash
+python -m nervus.can_gateway pcan:PCAN_USBBUS1 pcan:PCAN_USBBUS2 --bitrate 500000 \
+    --rule "block 0x3E9 a>b" --rule "change 0x100 XX XX 10" --log both_sides.asc
+```
+
+| Rule | What it does |
+|---|---|
+| `block 0x3E9` | the frame is not sent on |
+| `change 0x100 XX XX 10` | bytes replaced on the way (`XX` keeps a byte) |
+| `id 0x7E0 0x7E1` | sent on with another identifier |
+
+Identifiers are written as in the CAN Monitor's filter (`0x700-0x7FF`, `7E*`, `all`). A rule may end with `a>b`
+or `b>a` to apply in one direction only, and the first rule that matches decides. `--rules file.txt` reads them
+from a file, one per line. When it stops, `--log` writes both sides into one log on one clock: channel 1 is what
+came from side A, channel 2 what came from side B, so the two buses can be compared frame by frame. From Python,
+`nervus.can_gateway.Gateway` does the same, and its rules can change while it runs.
+
+Use it on a bench or a car standing still: a blocked or changed message can make an ECU do something unexpected.
+
 ### Checking an interface
 
 `uv run python -m nervus.hwcheck can --interface pcan --channel PCAN_USBBUS1 --bitrate 500000` (or
