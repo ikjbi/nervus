@@ -456,3 +456,29 @@ def test_remote_control(window, qtbot, tmp_path) -> None:  # type: ignore[no-unt
     finally:
         cal.stop_remote()
         cal.disconnect_ecu()
+
+
+def test_automatic_calibration(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from nervus import load
+
+    window.diagram_model.set_diagram(load(Path(__file__).parents[2] / "examples" / "throttle_ecu.nervus"))
+    cal = window.show_calibration()
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    try:
+        dlg = cal.show_autocal()
+        dlg.set_variable(0, "ECU_P.Kp", 0.5, 3.0, 4)
+        dlg.response.setCurrentText("ECU_B.error")
+        dlg.settle.setValue(0.1)
+        dlg.average.setValue(0.2)
+        assert dlg.run() and len(dlg.points) == 4 and dlg.results.rowCount() == 4
+        assert cal.read("ECU_P.Kp") == 1.5  # put back as it was
+        dlg.degree.setValue(2)
+        assert dlg.model is not None and dlg.model.n == 4 and "R²" in dlg.model_label.text()
+        best = dlg.find_best()
+        assert 0.5 <= best["ECU_P.Kp"] <= 3.0 and dlg.write_button.isEnabled()
+        assert dlg.write_best() and cal.read("ECU_P.Kp") == pytest.approx(best["ECU_P.Kp"], rel=1e-3)
+        dlg.close()
+    finally:
+        cal.disconnect_ecu()

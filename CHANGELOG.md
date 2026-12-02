@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Calibration: **automatic calibration** (*Experiment ▾ ▸ Automatic calibration…*): sweep up to three values
+  while measuring, fit a polynomial model, find and write the best setting; curves and maps from the model in
+  Python (`nervus.autocal`).
 - CAN: **two interfaces joined as a gateway** (`python -m nervus.can_gateway`), with rules that block,
   change or rename frames on the way, and both sides logged on one clock.
 - Calibration: **TunerPro definitions** (`.xdf`) in the place of an A2L file, and raw **`.bin` images**, to
@@ -67,6 +70,9 @@ All notable changes to this project are documented here. The format follows
   `nervus.ccp` with a simulated CCP ECU).
 
 ### Fixed
+- Data Inspector: the **height of the plots** can be chosen on macOS (*Arrange ▾ ▸ Height of each plot*: the
+  box inside the menu closed the menu instead of taking the click); arranging more plots than fit readably turns
+  scrolling on by itself.
 - The advice when an optional package is missing (Bluetooth LE needs bleak): `uv sync --all-extras` in a source
   checkout (`uv sync --extra obd` alone took the GUI packages away), else pip of the very Python that runs Nervus.
   `pip install "nervus[gui]"` now brings the OBD packages (pyserial, bleak) too, since the OBD recorder is in the

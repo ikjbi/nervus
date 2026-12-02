@@ -312,7 +312,7 @@ What exists:
   - fit a model to the results;
   - generate the map from the fit.
 
-  ETAS ASCMO and AVL CAMEO do this, and Nervus's parameter sweeps already do it on the model. (P3)
+  ETAS ASCMO and AVL CAMEO do this, and Nervus's parameter sweeps already do it on the model. (P3) *Done.*
 - **A remote-control interface** (ASAM MCD-3 MC or ASAP3, or a small REST interface), so test automation can
   drive Nervus as it drives INCA or CANape. (P3) *Done: a small REST interface (Experiment ▾ ▸ Remote control…).*
 - **Definitions from tuning tools:** TunerPro XDF and RomRaider definitions, to edit images of cars that have no

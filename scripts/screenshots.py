@@ -410,6 +410,48 @@ def help_search_shots(win) -> None:  # type: ignore[no-untyped-def]
     browser.close()
 
 
+def autocal_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """Automatic calibration of a made-up engine on a bench (torque over spark advance, best near 25 degrees):
+    the virtual ECUs of the examples run without their plant, so nothing there answers a sweep."""
+    from nervus.a2l import parse_a2l
+    from nervus.gui.views.autocal_dialog import AutoCalDialog
+
+    class Bench(QWidget):  # what the dialog needs of the Calibration window
+        def __init__(self) -> None:
+            super().__init__()
+            self.a2l = parse_a2l("""/begin PROJECT P "" /begin MODULE M ""
+                /begin RECORD_LAYOUT RL FNC_VALUES 1 FLOAT32_IEEE ROW_DIR DIRECT /end RECORD_LAYOUT
+                /begin CHARACTERISTIC spark_advance "" VALUE 0x100 RL 0 NO_COMPU_METHOD 0 45 /end CHARACTERISTIC
+                /begin MEASUREMENT torque "" FLOAT32_IEEE NO_COMPU_METHOD 0 0 0 400 ECU_ADDRESS 0x200
+                /end MEASUREMENT /end MODULE /end PROJECT""")
+            self.master, self.watched, self.advance = object(), ["torque"], 15.0
+            self.rng = np.random.default_rng(3)
+
+        def write(self, name, value):  # type: ignore[no-untyped-def]
+            self.advance = value
+
+        def read(self, name):  # type: ignore[no-untyped-def]
+            return self.advance
+
+        def value(self, name):  # type: ignore[no-untyped-def]
+            return 180 - 0.12 * (self.advance - 25) ** 2 + float(self.rng.normal(0, 0.8))
+
+        def watch(self, names):  # type: ignore[no-untyped-def]
+            self.watched = list(names)
+
+    bench = Bench()
+    dlg = AutoCalDialog(bench)
+    dlg.set_variable(0, "spark_advance", 5.0, 45.0, 9)
+    dlg.response.setCurrentText("torque")
+    dlg.settle.setValue(0.0)
+    dlg.average.setValue(0.3)
+    dlg.run()
+    dlg.find_best()
+    QApplication.processEvents()
+    grab(dlg, "calibration-autocal.png")
+    dlg.close()
+
+
 def xdf_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The Calibration window offline: the made-up demo ECU's TunerPro definition on its .bin image."""
     import shutil
@@ -1030,6 +1072,7 @@ def main() -> None:
         ["helpsearch"],
         ["docked"],
         ["xdf"],
+        ["autocal"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -1044,7 +1087,7 @@ def main() -> None:
                  "board": board_shots, "stateflow": stateflow_shots,
                  "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots,
                  "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots,
-                 "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots}  # fmt: skip
+                 "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots, "autocal": autocal_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

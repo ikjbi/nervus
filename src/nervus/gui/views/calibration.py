@@ -217,6 +217,7 @@ class CalibrationWindow(QWidget):
         exp_menu.addAction("Open label list…").triggered.connect(self._open_lab)
         exp_menu.addAction("Save label list…").triggered.connect(self._save_lab)
         exp_menu.addSeparator()
+        exp_menu.addAction("Automatic calibration…").triggered.connect(self.show_autocal)
         exp_menu.addAction("Remote control…").triggered.connect(self.show_remote)
         exp_btn.setMenu(exp_menu)
         row2.addWidget(exp_btn)
@@ -1051,6 +1052,15 @@ class CalibrationWindow(QWidget):
             self.remote.close()
             self.remote = None
             self.status.setText("Remote control stopped")
+
+    def show_autocal(self) -> Any:
+        """Sweep values on the ECU while measuring, fit a model and write the best setting."""
+        from nervus.gui.views.autocal_dialog import show
+
+        if self.a2l is None:
+            self.status.setText("Automatic calibration: load the A2L file and connect first.")
+            return None
+        return show(self)
 
     def show_remote(self) -> Any:
         from nervus.gui.views.remote_control import RemoteDialog

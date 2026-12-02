@@ -203,6 +203,34 @@ cal.value("ECU_B.error")  # the latest value of a ticked measurement
 a `.lab` file, the label list INCA and CANape read; *Open label list…* measures a list's variables (those the A2L
 file has) and shows its first characteristic, so a set of labels moves between the tools.
 
+## Automatic calibration
+
+**Experiment ▾ ▸ Automatic calibration…** finds a good setting by measuring, as ETAS ASCMO and AVL CAMEO do on a
+larger scale. Choose up to three values to sweep (each from–to, in steps), the measurement that tells how good a
+setting is (torque, a control error, fuel flow), and how long to wait at each point before measuring (*to
+settle*) and to average over. **Run the sweep** writes every point through the window (with its limits and its
+write log), measures, and gives the values their first settings back at the end.
+
+![A sweep of spark advance on a made-up engine bench: the measured torque, the fitted model and the best](images/calibration-autocal.png)
+
+A polynomial model is fitted to the points (degree 1 to 4; R² near 1 means it describes them well, and *spread*
+shows points that were noisy or had not settled). **Find the best** gives the setting where the model is highest,
+lowest or nearest a target, and **Write the best** writes it. With three or more values, *Spread points (Latin
+hypercube)* covers the ranges with fewer points than every combination.
+
+From Python, `nervus.autocal` does the same steps (`grid`, `sweep`, `fit`, `optimum`), and fills a curve or a
+map from the model (`curve_values`, `map_values`), for example the best advance at every speed and load measured:
+
+```python
+from nervus.autocal import fit, grid, map_values, sweep
+
+cal = calibration()  # in the console
+points = sweep(grid({"spark_advance": (5, 45)}, 9), cal.write, cal.value, ["torque"], settle=2, average=3)
+model = fit(points, "torque", degree=2)
+```
+
+A sweep changes the ECU's calibration point by point: run it only where that is safe, on a bench or a test vehicle.
+
 ## Remote control
 
 Test automation (a test bench, a HIL rig, a CI job) can drive the window from outside, as it drives INCA or CANape
