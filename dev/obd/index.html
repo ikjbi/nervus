@@ -6176,7 +6176,9 @@ a minute and records on, with a gap; the status says so.</p>
 reports no fuel rate (PID 5E; many petrol cars do not), the recording gets an estimated <strong>fuel_rate_est</strong> (L/h)
 from the air flow (MAF), or, without a MAF sensor, from the manifold pressure, engine speed and intake
 temperature with the engine size: petrol burns 14.7 g of air per g of fuel. The Data Inspector's map then shows the
-fuel used and, with a price, its cost. A diesel runs lean by a varying amount, so its fuel needs the fuel rate. In
+fuel used and, with a price, its cost. A diesel runs lean by a varying amount, so its fuel needs the fuel rate. With the speed recorded, it also gets <strong>wheel_power_est</strong> (kW): the power at the wheels from the
+acceleration, the mass, the drag area (Cd × frontal area) and the rolling resistance in <em>Car…</em>; on a level road
+it is within some 10 %, good for comparing runs of the same car. In
 computed signals: <code>fuel_from_maf({MAF})</code> and <code>maf_from_map({MAP}, {RPM}, {Intake temperature}, 1.4)</code>.</p>
 <p><img alt="Recording from the simulated engine ECU of examples/obd_ecu.py" src="../images/obd-record.png" /></p>
 <h2 id="codes-and-readiness">Codes and readiness<a class="headerlink" href="#codes-and-readiness" title="Permanent link">&para;</a></h2>
