@@ -6918,6 +6918,9 @@ for a spreadsheet. Files that are not logs are listed in grey, with the reason a
 <p>A long drive with many values stays quick: every curve is drawn with at most a few points per pixel (the peaks
 are kept, so no spike disappears), only the part you see is drawn, and long curves are drawn without
 antialiasing. An hour of 80 values logged 16 times a second (4.8 million values) loads in about 2 s.</p>
+<p>An MDF file of 100 MB or more (several GB from a logger or a test bench) is opened <strong>lazily</strong>: only its list of
+channels and its time base are read, and a channel is read the first time it is plotted, so it opens in seconds
+and memory holds only what you look at. A file of 50 MB or more shows a busy bar while it opens.</p>
 <h2 id="comparing-runs">Comparing runs<a class="headerlink" href="#comparing-runs" title="Permanent link">&para;</a></h2>
 <p>With two runs ticked, Nervus shows the largest difference of every plotted signal under the plots.
 <em>Difference to first run</em> plots every run minus the first ticked run. This is how a test result is checked
