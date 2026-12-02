@@ -1397,6 +1397,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Flashing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#flash-containers-odx-f-pdx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flash containers (ODX-F, PDX)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5858,6 +5875,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Flashing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#flash-containers-odx-f-pdx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flash containers (ODX-F, PDX)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6004,7 +6038,8 @@ buying a used car. In Python: <code>nervus.flashing.scan_ecus(bus)</code>.</p>
 follows the sequence most bootloaders use: the programming session, security access (level 0x11 by default),
 and for every segment of the image erase (routine FF00), RequestDownload, TransferData in blocks as large as the
 ECU allows, RequestTransferExit and a check of the memory (routine 0202, CRC-32); then the dependency check
-(routine FF01) and a reset. The image is an Intel HEX or S-record file (<a href="../calibration/#data-sets">Data sets</a>).</p>
+(routine FF01) and a reset. The image is an Intel HEX or S-record file (<a href="../calibration/#data-sets">Data sets</a>), or a
+session of a <a href="#flash-containers-odx-f-pdx">flash container</a>.</p>
 <p>In the window: <strong>Flash ▸ Image…</strong>, the security level, <strong>Flash…</strong>. Before anything is written it shows what is
 in the ECU now (its part number, software number and version) and what will be (the segments and their CRC-32),
 and asks.</p>
@@ -6033,6 +6068,25 @@ way back and the log.</p>
 from a tuned data set to the ECU can be tried without hardware: <code>examples/data_sets.py</code> writes the tuned
 calibration into <code>examples/data/ecu_tuned.s19</code>; flash it in the window. Every refusal of the ECU (a wrong key,
 memory that is not flash, a failed check) stops the programming with the ECU's reason.</p>
+<h3 id="flash-containers-odx-f-pdx">Flash containers (ODX-F, PDX)<a class="headerlink" href="#flash-containers-odx-f-pdx" title="Permanent link">&para;</a></h3>
+<p>ECU makers ship software for flashing as a <strong>flash container</strong>: an <code>.odx-f</code> file (ODX, ISO 22901), usually
+inside a <code>.pdx</code> package with the data files. Choose one in <strong>Flash ▸ Image…</strong> like a HEX file. A container
+holds <strong>sessions</strong> (what is flashed together, for example the application or only the calibration); Nervus
+asks which one, and shows its data blocks and their addresses, the identifiers the session expects in the ECU
+(its hardware or part number), what it brings (the new software numbers), and its <strong>checksums</strong> (CRC-32 is
+checked against the data; others are left to the ECU). Before flashing, Nervus compares what the session expects
+with what the ECU says it is and warns when they differ: it may be software for another ECU. On the command
+line a difference stops the flash.</p>
+<p>Much of the software in real containers is <strong>compressed or encrypted</strong> (an <code>ENCRYPT-COMPRESS-METHOD</code> other
+than 00), and signed. Only the ECU maker's tools can unpack such blocks, so Nervus lists those sessions as
+<em>cannot be flashed</em> and leaves them alone. A signature is sent as it is; the ECU checks it.
+<code>examples/data/ecu_tuned.odx-f</code> is a made-up container for the simulated ECU: its <em>Calibration</em> session
+flashes <code>ecu_tuned.s19</code>, its <em>Application</em> session is encrypted.</p>
+<p><img alt="" src="../../images/uds-flash-container.png" /></p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>nervus.uds<span class="w"> </span>--interface<span class="w"> </span>virtual<span class="w"> </span>--channel<span class="w"> </span><span class="nb">test</span><span class="w"> </span>flash<span class="w"> </span>examples/data/ecu_tuned.odx-f<span class="w"> </span>--session<span class="w"> </span>Calibration
+</code></pre></div>
+<p>In Python: <code>load_flash_container("software.pdx").session("Calibration").image()</code> gives the memory image
+(<code>nervus.odx_flash</code>).</p>
 <blockquote>
 <p><strong>A wrong image can make an ECU unusable:</strong> Flash only images made for that ECU, on a bench, with a stable power supply. A real bootloader checks the software before it starts it, but recovering a failed flash may need the supplier's tools.</p>
 </blockquote>
