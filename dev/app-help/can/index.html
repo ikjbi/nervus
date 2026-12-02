@@ -6402,7 +6402,7 @@ splits identifiers, joins transport messages, reads DM1 and sends BAM messages a
 <p><strong>With an OBD adapter.</strong> No CAN interface? Choose the interface <strong>elm327</strong> and as the channel the adapter's
 serial port, <code>ble:vLinker</code> (part of a Bluetooth LE name) or <code>wifi:192.168.0.10:35000</code>: the adapter's <em>monitor
 all</em> mode (<code>AT MA</code>) shows every frame on the OBD port's CAN. It only listens, and a cheap adapter's buffer
-overflows on a busy bus (frames in between are lost; OBDLink adapters keep up far better). Many cars put only the
+overflows on a busy bus (frames in between are lost; OBDLink adapters, which Nervus puts in their own monitor mode <code>STMA</code>, keep up far better). Many cars put only the
 diagnostic answers on the OBD port; others show their own traffic there too.</p>
 <p>In the <strong>Trace</strong>, diagnostic frames (7DF and 7E0–7EF) are named: <code>OBD live data engine speed</code>, <code>answer: … = 2000
 rpm</code>, <code>read data F190 (VIN)</code>, a refusal with its reason; a message split over several frames is joined
