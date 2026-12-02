@@ -45,7 +45,6 @@ from PySide6.QtWidgets import (
     QToolButton,
     QVBoxLayout,
     QWidget,
-    QWidgetAction,
 )
 
 from nervus.gui.models.simulation_model import Run, SimulationModel
@@ -93,6 +92,8 @@ ANTIALIAS_POINTS = 3000
 """Curves with more points are drawn without antialiasing: Qt strokes an antialiased wide line over a long,
 noisy curve a few hundred times slower (seconds per curve), and the difference is not visible at that density."""
 PLOT_HEIGHT = 220
+READABLE = 90
+"""Below this many pixels a plot is hard to read: arranging more plots than fit turns scrolling on."""
 """The height of one plot in the tall layout (Scroll), in pixels."""
 
 Series = tuple[int, Run, str, np.ndarray, np.ndarray]
@@ -762,8 +763,10 @@ class DataInspector(QWidget):
             b.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
             return b
 
-        height = QWidgetAction(self)
-        height.setDefaultWidget(self.plot_height_box)
+        # plain menu items: a spin box inside a menu does not take clicks on macOS (the menu closes)
+        height = QMenu("Height of each plot", self)
+        height.setToolTip("Choosing a height turns scrolling on: every plot that tall, the others below")
+        height.aboutToShow.connect(lambda: self._fill_height_menu(height))
         select_menu = QMenu(self)
         for key in ("select_all", None, "zoom_selection", "zone_selection", "csv_selection", None, "clear_selection"):
             select_menu.addSeparator() if key is None else select_menu.addAction(a[key])
@@ -771,7 +774,7 @@ class DataInspector(QWidget):
             ("History", [button("undo"), button("redo")]),
             ("Plots", [button("add"), button("remove"), button("up"), button("down"),
                        menu_button("Arrange", "Put the signals into plots, and the plots' heights",
-                                   ["one", "split", "unit", "distance", None, "tall", height])]),
+                                   ["one", "split", "unit", "distance", None, "tall", height.menuAction()])]),
             ("View", [button("fit"), button("zoombox"), button("select", select_menu), button("bookmarks"),
                       menu_button("Show", "The time of day above the plots, the measured samples, and whether the "
                                   "plain wheel zooms", ["clock", "samples", "wheel"]),
@@ -1409,8 +1412,41 @@ class DataInspector(QWidget):
     def _relayout(self, change: Any) -> None:
         change()
         self.active = 0
+        n = len(self.project.plots)
+        if not self.tall and n > 1 and (self.scroll_area.viewport().height() - 40) / n < READABLE:
+            # too many plots to read squeezed into the window: they scroll instead, each readable
+            self.plot_height_box.setValue(max(self.plot_height, 160))
+            self.set_tall(True)
+            self.summary.setText(f"{n} plots: they scroll now, {self.plot_height} px each (Arrange ▾ ▸ Height of "
+                                 "each plot)")  # fmt: skip
         self.refresh()
         self.projectChanged.emit()
+
+    HEIGHTS: ClassVar[tuple[int, ...]] = (120, 160, 220, 300, 400, 600)
+
+    def _fill_height_menu(self, menu: QMenu) -> None:
+        menu.clear()
+        for px in self.HEIGHTS:
+            act = menu.addAction(f"{px} px")
+            act.setCheckable(True)
+            act.setChecked(self.tall and self.plot_height == px)
+            act.triggered.connect(lambda _c=False, px=px: self.set_plot_height(px))
+        menu.addSeparator()
+        menu.addAction("Other…").triggered.connect(self._ask_plot_height)
+
+    def _ask_plot_height(self) -> None:
+        from PySide6.QtWidgets import QInputDialog
+
+        px, ok = QInputDialog.getInt(self, "Height of each plot", "Pixels per plot (the plots scroll):",
+                                     self.plot_height, 80, 2000, 20)  # fmt: skip
+        if ok:
+            self.set_plot_height(px)
+
+    def set_plot_height(self, px: int) -> None:
+        """Every plot *px* pixels tall, scrolling down to the others."""
+        self.plot_height_box.setValue(int(px))
+        if not self.tall:
+            self.set_tall(True)
 
     def _units(self) -> dict[str, str]:
         units: dict[str, str] = {}

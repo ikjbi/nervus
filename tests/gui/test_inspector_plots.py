@@ -203,6 +203,15 @@ def test_tall_layout_order_and_normalise(insp) -> None:  # type: ignore[no-untyp
     insp.plot_height_box.setValue(200)
     assert insp.tall and insp.tools["tall"].isChecked() and insp.area.minimumHeight() >= 600
     insp.set_tall(False)
+    from PySide6.QtWidgets import QMenu
+
+    menu = QMenu()
+    insp._fill_height_menu(menu)  # Arrange ▾ ▸ Height of each plot: plain items (a spin box there fails on macOS)
+    next(a for a in menu.actions() if a.text() == "300 px").trigger()
+    assert insp.tall and insp.plot_height == 300 and insp.area.minimumHeight() >= 900
+    insp._fill_height_menu(menu)
+    assert next(a for a in menu.actions() if a.text() == "300 px").isChecked()
+    insp.set_tall(False)
     insp.set_active(2)
     insp.tools["up"].trigger()
     assert [p.signals for p in insp.project.plots] == [["Motor RPM"], ["Kylvätsketemperatur"], ["Fordonshastighet"]]
@@ -1028,3 +1037,13 @@ def test_bookmarks_and_the_notes_table(window, tmp_path) -> None:  # type: ignor
     panel.marks.selectRow(0)
     panel.remove_selected()
     assert insp.project.bookmarks == [] and panel.marks.rowCount() == 0
+
+
+def test_many_plots_scroll_by_themselves(insp) -> None:  # type: ignore[no-untyped-def]
+    insp.resize(1000, 600)
+    insp.set_tall(False)
+    insp.plot_signals([[n] for n in ["Motor RPM", "Fordonshastighet", "Kylvätsketemperatur"]])
+    names = [insp.signals.item(i).text() for i in range(insp.signals.count())]
+    insp.project.plots = [__import__("nervus.inspector_project", fromlist=["Plot"]).Plot([n]) for n in names * 10]
+    insp._relayout(lambda: None)  # as Arrange ▾ ▸ One plot per signal does, with 30 plots
+    assert insp.tall and insp.plot_height >= 160 and "scroll" in insp.summary.text()

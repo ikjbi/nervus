@@ -54,7 +54,7 @@ The tools above the plots are in groups, each named under its buttons; a button 
 | Group | Tools |
 |---|---|
 | **History** | *Undo*, *Redo* |
-| **Plots** | *+ Plot*, *− Plot*, ▲ ▼ (move the active plot), *Arrange ▾*: all in one plot, one plot per signal, one plot per unit, against the distance, and *Scroll* with the height of each plot |
+| **Plots** | *+ Plot*, *− Plot*, ▲ ▼ (move the active plot), *Arrange ▾*: all in one plot, one plot per signal, one plot per unit, against the distance, *Scroll*, and *Height of each plot* |
 | **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Bookmarks*, *Show ▾* (*Time of day*, *Samples*, *Wheel zoom*), *Units ▾* |
 | **Plot type** | *X–Y…*, *Histogram*, *Spectrum*, *Normalise*, *Settings…* of the active plot |
 | **Annotate** | *Line ▾* (horizontal or vertical), *Zone…*, *Note…* |
@@ -98,7 +98,9 @@ and the choice is kept for the next time. Units chosen on purpose (m/s, K) stay 
 signals are computed from the file's own units, so `{Vehicle speed} / 3.6` is still m/s.
 
 **Scroll** (under *Arrange*): with many plots, each one gets very low; *Scroll* gives every plot its own height
-(220 px; change it in the same menu) and you scroll down the page to the others.
+and you scroll down the page to the others. **Height of each plot** in the same menu sets it (120 to 600 px, or
+*Other…*) and turns scrolling on. Arranging more plots than fit readably (*One plot per signal* on a log of 40
+values) turns scrolling on by itself, 160 px each.
 
 A series keeps its colour when you hide others. Beyond eight series in one view, colours repeat with dashed
 lines.
