@@ -323,6 +323,15 @@ class Elm327:
         """Whether the car answers several PIDs in one request (None: not tried yet)."""
         self._header = ""
         """The CAN identifier requests go to, if set for a manufacturer PID ("": the adapter's usual one)."""
+        self.adapter = ""
+        """What the adapter says it is (``ATI``: ``ELM327 v1.5``)."""
+        self.stn = ""
+        """The STN chip of an OBDLink adapter (``STI``: ``STN2120 v5.6.19``); "" for other adapters."""
+        self.response_count = False
+        """Whether requests end with the number of answers to wait for (``010C1``): the adapter then returns as
+        soon as the one ECU has answered, instead of waiting for others that never come. Set by
+        :meth:`initialize` for STN adapters on a car with one answering ECU; true ELM327s (v1.3 and later)
+        understand it too, but many clones do not, so it is not set for them."""
 
     def command(self, cmd: str, expect: str | None = None, patience: int = 0) -> str:
         """Send one command and return its reply. *expect* is the start of the right reply (``410C`` for
@@ -348,13 +357,22 @@ class Elm327:
         return raw.decode("ascii", errors="replace").replace(">", "").strip()
 
     def initialize(self) -> set[int]:
-        for cmd in ("ATZ", "ATE0", "ATL0", "ATS1", "ATH0", "ATSP0"):  # reset, no echo, auto protocol
+        # reset, no echo, adaptive timing (the adapter learns how fast the car answers), auto protocol
+        for cmd in ("ATZ", "ATE0", "ATL0", "ATS1", "ATH0", "ATAT2", "ATSP0"):
             self.command(cmd)
+        self.adapter = self.command("ATI")
+        sti = self.command("STI")  # only OBDLink (STN) adapters know ST commands; others answer "?"
+        self.stn = sti if "STN" in sti.upper() else ""
         self.supported = set()
+        self.response_count = False
         base = 0
         while True:
             # the first request makes the adapter search the car's protocol (SEARCHING...), which can take 10 s
-            data = parse_response(self.command(f"01{base:02X}", f"41{base:02X}", 3 if base == 0 else 0), 1, base)
+            text = self.command(f"01{base:02X}", f"41{base:02X}", 3 if base == 0 else 0)
+            if base == 0:
+                answers = len(_responses(text))
+                self.response_count = bool(self.stn) and answers == 1
+            data = parse_response(text, 1, base)
             if data is None or len(data) < 4:
                 break
             found = supported_from_bitmask(base, data)
@@ -389,7 +407,8 @@ class Elm327:
 
     def read(self, pid: Pid) -> float | None:
         self._set_header("")
-        data = parse_response(self.command(pid.request, f"41{pid.pid:02X}"), 1, pid.pid)
+        data = parse_response(self.command(pid.request + ("1" if self.response_count else ""), f"41{pid.pid:02X}"),
+                              1, pid.pid)  # fmt: skip
         if data is None or len(data) < pid.n_bytes:
             return None
         return float(pid.decode(data[: pid.n_bytes]))
@@ -408,7 +427,11 @@ class Elm327:
             return {p.name: self.read(p) for p in pids}
         for k in range(0, len(pids), self.MULTI):
             group = list(pids[k : k + self.MULTI])
-            found = _multi_values(self.command("01" + "".join(f"{p.pid:02X}" for p in group), "41"), group)
+            request = "01" + "".join(f"{p.pid:02X}" for p in group)
+            if self.response_count:  # the CAN frames of the one answer: 1, or a first frame and its followers
+                size = 1 + sum(1 + p.n_bytes for p in group)
+                request += str(1 if size <= 7 else 1 + -(-(size - 6) // 7))
+            found = _multi_values(self.command(request, "41"), group)
             if self._multi is None:  # the first time: does the car answer every PID in one reply?
                 self._multi = len(found) == len(group) or (len(found) > 1)
                 if not self._multi:

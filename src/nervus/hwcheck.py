@@ -68,6 +68,7 @@ def check_obd(elm: Any, custom: Sequence[Any] = (), samples: int = 10,
         return steps
     if callable(command):
         _step(steps, "Protocol", lambda: command("ATDP") or "not reported", say)
+        _step(steps, "STN chip (OBDLink)", lambda: getattr(elm, "stn", "") or "none: an ELM327 or a clone", say)
         _step(steps, "Battery voltage (at the adapter)", lambda: command("ATRV") or "not reported", say)
     chosen = [p for p in PIDS.values() if p.pid in found["supported"]][:12]
 

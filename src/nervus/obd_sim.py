@@ -77,6 +77,10 @@ class SimulatedEcu:
         """Mode 06 results: monitor id -> [(test id, unit and scaling id, value, minimum, maximum)] (raw)."""
         self.log: list[tuple[bytes, bytes | None]] = []
         """Requests and replies, for tests and debugging (the last 200)."""
+        self.stn = ""
+        """Answer ST commands as an OBDLink adapter's STN chip does (``STI`` gives this text); "": an ELM327."""
+        self.counted = 0
+        """How many requests ended with the number of answers to wait for (``010C1``)."""
         self._echo, self._spaces, self._headers = True, True, False
         self._pending = b""
 
@@ -218,6 +222,13 @@ class SimulatedEcu:
             elif at == "RV":
                 return echo + "14.2V"
             return echo + "OK"
+        if cmd.startswith("ST"):
+            if not self.stn:
+                return echo + "?"
+            return echo + (self.stn if cmd == "STI" else "OK")
+        if len(cmd) % 2 == 1 and cmd[-1].isdigit():  # the number of answers to wait for (ELM327 v1.3, STN)
+            cmd = cmd[:-1]
+            self.counted += 1
         try:
             req = bytes.fromhex(cmd)
         except ValueError:

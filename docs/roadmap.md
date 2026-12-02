@@ -171,7 +171,7 @@ So yes: Nervus can connect to an OBD-II adapter over Bluetooth, show the values 
   goes, so a crash or dropout loses nothing. (P1) *Done.*
 - **The speed of reading.** Ask for up to six PIDs in one request (allowed on CAN cars), use the adapter's
   adaptive timing (`AT AT2`), and use STN commands on OBDLink adapters. Read fast values (engine speed, throttle)
-  more often than slow ones (temperatures), and show the samples per second of each PID (Torque, OBDLink). (P1) *Done: slow values less often and the rates shown; STN commands open.*
+  more often than slow ones (temperatures), and show the samples per second of each PID (Torque, OBDLink). (P1) *Done.*
 - **A clearer read-only stance.** Every OBD app can clear trouble codes (mode 04). Decide whether Nervus should,
   with a warning that it also resets the readiness monitors; today it refuses. (P2) *Done: Clear codes… after a warning.*
 

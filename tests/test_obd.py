@@ -261,3 +261,26 @@ def test_oxygen_sensor_tests_of_older_cars() -> None:
     assert "bank 1 sensor 1" in str(tests[0])
     d = diagnose(elm)
     assert len(d.o2_tests) == 3
+
+
+def test_obdlink_adapters_are_asked_for_one_answer() -> None:
+    from nervus.obd import PIDS, Elm327
+    from nervus.obd_sim import SimulatedEcu
+
+    car = SimulatedEcu({"rpm": 2000.0, "speed": 50.0, "coolant_temp": 85.0})
+    elm = Elm327(car)
+    elm.initialize()
+    assert elm.adapter.startswith("ELM327") and elm.stn == "" and not elm.response_count  # a clone may not know it
+    assert elm.read(PIDS["rpm"]) == 2000.0 and car.counted == 0
+    car.stn = "STN2120 v5.6.19"
+    elm = Elm327(car)
+    elm.initialize()
+    assert elm.stn == "STN2120 v5.6.19" and elm.response_count  # one ECU answered 0100
+    assert elm.read(PIDS["rpm"]) == 2000.0 and car.counted == 1
+    values = elm.read_many([PIDS["rpm"], PIDS["speed"], PIDS["coolant_temp"]])
+    assert values == {"rpm": 2000.0, "speed": 50.0, "coolant_temp": 85.0} and car.counted == 2
+    car.others.append(SimulatedEcu({"speed": 50.0}))  # a gearbox answers too: wait for every answer
+    car.others[0].response_id = 0x7E9
+    elm = Elm327(car)
+    elm.initialize()
+    assert elm.stn and not elm.response_count

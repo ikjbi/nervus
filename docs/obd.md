@@ -110,6 +110,11 @@ the battery voltage and the time since start only every tenth sweep, so engine s
 several times as often. When the recording ends, the status says how often each value was read. In the Data
 Inspector, *Samples* shows where each was really read.
 
+**OBDLink adapters.** Nervus asks the adapter what it is. An OBDLink (its STN chip answers `STI`) is told how many
+answers to wait for when only one ECU answers (`010C1`): it returns as soon as the engine ECU has answered,
+instead of waiting for others that never come, which makes each request quicker. Every adapter is set to adaptive
+timing (`AT AT2`). As a CAN listener, an OBDLink uses its own monitor (`STMA`), which keeps up with a busier bus.
+
 **By itself.** *Record when connected* starts the recording as soon as the car answers (with the ticked PIDs and
 the trigger), and *Then open in the Data Inspector* adds it there when it stops; both are kept for the next time.
 

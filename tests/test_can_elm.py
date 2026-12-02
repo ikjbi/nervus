@@ -16,10 +16,11 @@ class _Monitor:
         self.written: list[bytes] = []
         self.monitoring = False
         self.lock = threading.Lock()
+        self.sti = b"?"
 
     def write(self, data: bytes) -> int:
         self.written.append(bytes(data))
-        if data == b"ATMA\r":
+        if data in (b"ATMA\r", b"STMA\r"):
             self.monitoring = True
         elif self.monitoring and data == b"\r":
             self.monitoring = False
@@ -27,7 +28,7 @@ class _Monitor:
 
     def read_until(self, expected: bytes) -> bytes:
         if expected == b">":
-            return b"OK\r\r>"
+            return (self.sti if self.written[-1] == b"STI\r" else b"OK") + b"\r\r>"
         with self.lock:
             if self.monitoring and self.lines:
                 return (self.lines.pop(0) + "\r").encode()
@@ -56,3 +57,13 @@ def test_an_elm327_as_a_listener() -> None:
     finally:
         bus.shutdown()
     assert not adapter.monitoring
+
+
+def test_an_obdlink_uses_its_own_monitor() -> None:
+    adapter = _Monitor(["7E8 03 41 0D 32 00 00 00 00"])
+    adapter.sti = b"STN1110 v4.0.1"
+    bus = ElmBus(adapter, 500_000)
+    try:
+        assert bus.stn and bus.recv(1.0).arbitration_id == 0x7E8 and b"STMA\r" in adapter.written
+    finally:
+        bus.shutdown()

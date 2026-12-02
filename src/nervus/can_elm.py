@@ -62,7 +62,10 @@ class ElmBus(can.BusABC):
             self._command(f"ATCF{filter_id:03X}" if not extended else f"ATCF{filter_id:08X}")
             self._command(f"ATCM{(mask if mask is not None else 0x7FF):03X}" if not extended
                           else f"ATCM{(mask if mask is not None else 0x1FFFFFFF):08X}")  # fmt: skip
-        self.transport.write(b"ATMA\r")
+        self.stn = "STN" in self._command("STI").upper()
+        """An OBDLink adapter: its STN chip's own monitor (``STMA``), with a larger buffer, is used."""
+        self._monitor = b"STMA\r" if self.stn else b"ATMA\r"
+        self.transport.write(self._monitor)
         self._thread = threading.Thread(target=self._read, name="elm-monitor", daemon=True)
         self._thread.start()
         super().__init__(channel="elm327", **kwargs)
@@ -90,7 +93,7 @@ class ElmBus(can.BusABC):
                 if "BUFFER FULL" in text.upper():
                     self.overflows += 1
                     if not self._stop.is_set():  # monitoring stops on an overflow: start it again
-                        self.transport.write(b"ATMA\r")
+                        self.transport.write(self._monitor)
                     continue
                 found = parse_line(text)
                 if found is not None:

@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- OBD: **OBDLink adapters** are recognised (`STI`): requests wait for just the one answering ECU, and the CAN
+  listener uses the STN monitor (`STMA`); every adapter gets adaptive timing (`AT AT2`). `hwcheck` reports the chip.
 - OBD: the **oxygen sensor tests** (mode 05) of cars before CAN, in the codes and readiness report.
 - Computed signals: the **unit is worked out** from the signals' units, and adding or comparing different units
   is pointed out.
