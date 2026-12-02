@@ -203,6 +203,37 @@ cal.value("ECU_B.error")  # the latest value of a ticked measurement
 a `.lab` file, the label list INCA and CANape read; *Open label list…* measures a list's variables (those the A2L
 file has) and shows its first characteristic, so a set of labels moves between the tools.
 
+## Remote control
+
+Test automation (a test bench, a HIL rig, a CI job) can drive the window from outside, as it drives INCA or CANape
+through ASAP3 or MCD-3. **Experiment ▾ ▸ Remote control…** starts a small HTTP interface that speaks JSON, and
+shows its address and a token. Any language can use it; with `curl`:
+
+```bash
+TOKEN=...  # shown in the window (Copy the token)
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8765/api/characteristics/ECU_P.Kp
+# {"name": "ECU_P.Kp", "value": 1.5}
+curl -X PUT -H "Authorization: Bearer $TOKEN" -d '{"value": 2.0}' http://127.0.0.1:8765/api/characteristics/ECU_P.Kp
+```
+
+| Request | What it does |
+|---|---|
+| `GET /api/status` | connected or not, the target, the A2L file, whether writes are allowed, recording or not |
+| `GET /api/characteristics` | the names of the characteristics |
+| `GET /api/characteristics/<name>` | its value: a number, a list (curve) or rows (map) |
+| `PUT /api/characteristics/<name>` | `{"value": 2.0}`, `{"value": 30, "row": 3, "column": 1}` or `{"values": [...]}` |
+| `GET /api/measurements` | the names of the measurements, and which are measured |
+| `PUT /api/measurements` | `{"names": ["ECU_B.error"]}`: measure these |
+| `GET /api/measurements/<name>` | its latest value |
+| `POST /api/recording` | `{"on": true}` starts; `{"on": false, "path": "run.mf4"}` stops and saves |
+
+An error comes back as `{"error": "..."}` with status 400 (a wrong request), 403 (refused), 404 (no such name) or
+401 (no token). Only this computer can connect, and only with the token, so a web page or another user cannot.
+Writes follow the window's rules: **Allow writes** must be ticked in the window (the remote side cannot tick it),
+the A2L limits hold, and a step of more than a quarter of the range is refused rather than asked about. The
+interface stops when the window closes. From Python, `nervus.remote.RemoteServer` puts the same interface around
+your own object.
+
 ## Offline: a memory image
 
 Choose the target **Offline: a memory image (HEX, S19)**, the A2L file, and **Connect**: Nervus asks for the image

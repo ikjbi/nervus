@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Calibration: **remote control** over HTTP and JSON (*Experiment ▾ ▸ Remote control…*), so test automation
+  reads and writes characteristics, chooses measurements and records; local only, with a token, under the
+  window's write rules.
 - **Large MDF files** (100 MB and more) open lazily: a channel is read when it is first plotted
   (`open_mdf`); a busy bar shows while a large file opens.
 - Data Inspector: **bookmarks**, saved views (the time range and the plots) to come back to, and every note of

@@ -110,6 +110,10 @@ class CalibrationWindow(QWidget):
         self.watched: list[str] = []
         self.data: dict[str, tuple[list[float], list[float]]] = {}
         self.recording: dict[str, tuple[list[float], list[float]]] | None = None
+        self.record_to: str | None = None
+        """Where the next recording is saved when it stops, without asking ("": not saved); None: ask."""
+        self.remote: Any = None
+        """The remote-control server, while it runs (*Experiment ▾ ▸ Remote control…*)."""
         self.current: Characteristic | None = None
         self._raw = b""
         self._loading = False
@@ -211,6 +215,8 @@ class CalibrationWindow(QWidget):
         exp_menu.addSeparator()
         exp_menu.addAction("Open label list…").triggered.connect(self._open_lab)
         exp_menu.addAction("Save label list…").triggered.connect(self._save_lab)
+        exp_menu.addSeparator()
+        exp_menu.addAction("Remote control…").triggered.connect(self.show_remote)
         exp_btn.setMenu(exp_menu)
         row2.addWidget(exp_btn)
         form.addRow("", row2)
@@ -662,6 +668,7 @@ class CalibrationWindow(QWidget):
         self.status.setText("Not connected")
 
     def closeEvent(self, event: Any) -> None:
+        self.stop_remote()
         self.disconnect_ecu()
         super().closeEvent(event)
 
@@ -899,8 +906,11 @@ class CalibrationWindow(QWidget):
         sim = getattr(self.main, "sim_model", None)
         if sim is not None:
             sim.add_run(result, f"ECU recording {time.strftime('%H:%M:%S')}")
-        path, _ = QFileDialog.getSaveFileName(self, "Save the recording", "recording.mf4",
-                                              "MDF4 (*.mf4);;Nervus results (*.nervres)")  # fmt: skip
+        if self.record_to is not None:
+            path = self.record_to
+        else:
+            path, _ = QFileDialog.getSaveFileName(self, "Save the recording", "recording.mf4",
+                                                  "MDF4 (*.mf4);;Nervus results (*.nervres)")  # fmt: skip
         if path:
             if path.endswith(".nervres"):
                 result.save(path)
@@ -1017,6 +1027,29 @@ class CalibrationWindow(QWidget):
         path, _ = QFileDialog.getSaveFileName(self, "Save label list", "labels.lab", "Label lists (*.lab)")
         if path:
             self.save_lab(path)
+
+    def start_remote(self, port: int = 0, host: str = "127.0.0.1") -> Any:
+        """Start the remote-control interface (see :mod:`nervus.remote`); returns the server."""
+        from nervus.gui.views.remote_control import CalibrationRemote
+        from nervus.remote import RemoteServer
+
+        if self.remote is None:
+            self.remote = RemoteServer(CalibrationRemote(self), host, port)
+            self.status.setText(f"Remote control at {self.remote.url}")
+        return self.remote
+
+    def stop_remote(self) -> None:
+        if self.remote is not None:
+            self.remote.close()
+            self.remote = None
+            self.status.setText("Remote control stopped")
+
+    def show_remote(self) -> Any:
+        from nervus.gui.views.remote_control import RemoteDialog
+
+        dlg = RemoteDialog(self)
+        dlg.show()
+        return dlg
 
     def _save_experiment(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "Save the experiment", "experiment.nervexp",

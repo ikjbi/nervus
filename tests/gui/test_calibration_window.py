@@ -404,3 +404,55 @@ def test_variants_and_virtual_measurements(window, tmp_path) -> None:  # type: i
     assert cal.a2l.characteristics["idle"].address == 0x4200
     assert cal._read_measurement("power") == pytest.approx(3000 * 200 / 9549)
     cal.disconnect_ecu()
+
+
+def test_remote_control(window, qtbot, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import json
+    import threading
+    import urllib.error
+    import urllib.request
+
+    from nervus import load
+
+    window.diagram_model.set_diagram(load(Path(__file__).parents[2] / "examples" / "throttle_ecu.nervus"))
+    cal = window.show_calibration()
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    server = cal.start_remote()
+    answers: dict[str, object] = {}
+
+    def call(key: str, method: str, path: str, body: object = None) -> None:  # from the test bench's thread
+        req = urllib.request.Request(server.url + path, method=method,
+                                     data=json.dumps(body).encode() if body is not None else None,
+                                     headers={"Authorization": f"Bearer {server.token}"})  # fmt: skip
+        try:
+            with urllib.request.urlopen(req, timeout=10) as answer:
+                answers[key] = json.load(answer)
+        except urllib.error.HTTPError as exc:
+            answers[key] = (exc.code, json.load(exc))
+
+    def ask(key: str, method: str, path: str, body: object = None) -> object:
+        threading.Thread(target=call, args=(key, method, path, body), daemon=True).start()
+        qtbot.waitUntil(lambda: key in answers, timeout=5000)  # the window answers on its own thread
+        return answers[key]
+
+    try:
+        assert ask("status", "GET", "/api/status")["connected"]
+        assert "ECU_P.Kp" in ask("names", "GET", "/api/characteristics")
+        assert ask("kp", "GET", "/api/characteristics/ECU_P.Kp")["value"] == 1.5
+        cal.allow_writes.setChecked(False)
+        assert ask("off", "PUT", "/api/characteristics/ECU_P.Kp", {"value": 2.0})[0] == 403
+        cal.allow_writes.setChecked(True)
+        assert ask("write", "PUT", "/api/characteristics/ECU_P.Kp", {"value": 2.0})["value"] == 2.0
+        assert ask("big", "PUT", "/api/characteristics/ECU_P.Kp", {"value": 1e13})[0] == 403  # outside the limits
+        assert ask("watch", "PUT", "/api/measurements", {"names": ["ECU_B.error"]})["measured"] == ["ECU_B.error"]
+        assert ask("rec", "POST", "/api/recording", {"on": True})["recording"]
+        qtbot.waitUntil(lambda: len(cal.data.get("ECU_B.error", ([], []))[0]) > 5, timeout=3000)
+        assert isinstance(ask("err", "GET", "/api/measurements/ECU_B.error")["value"], float)
+        out = str(tmp_path / "bench.mf4")
+        assert ask("stop", "POST", "/api/recording", {"on": False, "path": out})["saved"] == out
+        assert Path(out).is_file()
+    finally:
+        cal.stop_remote()
+        cal.disconnect_ecu()
