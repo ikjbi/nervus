@@ -326,6 +326,38 @@ read_log("door.csv", dbc="examples/data/body.ldf")  # the same, as a SimResult (
 Nervus does not yet talk to a LIN bus itself: python-can has no LIN interfaces. Logs from a LIN interface, a
 Macchina M2 or a logic analyzer are read as above.
 
+## SOME/IP: services on the car's Ethernet
+
+Newer cars also talk over **automotive Ethernet**. Besides diagnostics ([DoIP](uds.md#over-ethernet-doip)), ECUs
+there exchange data as **SOME/IP** services: an ECU *offers* a service; others call its *methods* (a request
+and a response) and *subscribe* to its *events* (sent by themselves, often periodically). **Service discovery**
+(SOME/IP-SD) announces which ECU offers which service, and at which address.
+
+Nervus reads SOME/IP from a network capture: a `.pcap` or `.pcapng` file from Wireshark or tcpdump (on a Mac:
+a USB-C Ethernet adapter and an automotive Ethernet media converter, or a capture someone else made).
+
+```bash
+uv run python -m nervus.someip car.pcapng              # services, methods and events, and the discovery
+uv run python -m nervus.someip car.pcapng --messages   # every message too
+```
+
+The summary lists every service and method or event with how many messages, how many a second, their size and
+who sent them, and the methods' errors (*unknown method*, *not ready* …); the discovery shows the offers, finds and
+subscriptions in time order.
+
+The payloads are not self-describing (their layout is in the car maker's ARXML or FIBEX files), so values are
+read by a small layout of your own: for a service and event, each value's byte offset, type, scale and unit.
+
+```python
+from nervus.someip import decode, read_capture, sd_entries
+
+messages = read_capture("car.pcapng")
+speed = decode(messages, {"0x1234.0x8001": [("Speed", 0, "u16", 0.01, "km/h")]})  # name -> (times, values, unit)
+```
+
+FlexRay, the other fast bus of newer cars, needs interfaces that cost more than the rest of a bench together, and
+is not read by Nervus.
+
 ## XCP: live measurement and calibration
 
 **XCP** (ASAM MCD-1) is how calibration tools such as INCA and CANape read and change an ECU's memory while it

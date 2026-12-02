@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **SOME/IP** in network captures (`.pcap`, `.pcapng`): every message over UDP and TCP, a summary of the
+  services, methods and events, the service discovery, and values by a layout of your own (`nervus.someip`,
+  `python -m nervus.someip`).
 - Diagnostics: **flash containers** (ODX-F `.odx-f`, PDX `.pdx`): choose a session, see its blocks, the
   identifiers it expects and its CRC-32 checks, and flash it; a warning (on the command line: a refusal) when the
   ECU is not the one the session expects; compressed or encrypted blocks are listed, not flashed (`nervus.odx_flash`).
