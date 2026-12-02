@@ -6323,8 +6323,22 @@ your own object.</p>
 (a HEX or S-record file read from the ECU, or the one from the supplier) and opens it in the place of the ECU. The
 editors, the 3-D view, <em>Edit ▾</em>, <em>Undo</em> and the data sets work on the image as on an ECU (there is nothing to
 measure). <strong>Experiment ▾ ▸ Save the image…</strong> writes it back, as Intel HEX or S-records by the file's suffix, to
-flash with the Diagnostics window. Many ECUs check a checksum over their calibration: correct it with the
-ECU maker's tool before flashing, or the ECU may refuse the new calibration.</p>
+flash with the Diagnostics window.</p>
+<p><strong>Checksums.</strong> Many ECUs keep a checksum over their calibration (or their whole flash) and refuse a changed image,
+or set a fault, when it does not match. Describe the checksums once in a small JSON file (<code>.nervsum</code>): for each
+block the range, where the checksum is kept, and how it is computed. The methods are <code>sum8</code>, <code>sum16</code> and <code>sum32</code>
+(the bytes added), <code>sum16w</code> and <code>sum32w</code> (16- or 32-bit words added, big- or little-endian), <code>xor8</code>, <code>crc16</code>
+(CCITT) and <code>crc32</code>. The result is kept as it is (<code>plain</code>), with its bits inverted (<code>complement</code>), or negated
+(<code>negate</code>, so the range and the checksum add up to zero).</p>
+<div class="highlight"><pre><span></span><code><span class="p">[{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Calibration"</span><span class="p">,</span><span class="w"> </span><span class="nt">"start"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0x100"</span><span class="p">,</span><span class="w"> </span><span class="nt">"end"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0x5FF"</span><span class="p">,</span><span class="w"> </span><span class="nt">"store"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0xFFE"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"algorithm"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sum16"</span><span class="p">,</span><span class="w"> </span><span class="nt">"byte_order"</span><span class="p">:</span><span class="w"> </span><span class="s2">"big"</span><span class="p">,</span><span class="w"> </span><span class="nt">"form"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plain"</span><span class="p">}]</span>
+</code></pre></div>
+<p>Choose it with <strong>Experiment ▾ ▸ Checksums of the image…</strong>, or keep it next to the image with the same name
+(<code>car.bin</code> and <code>car.nervsum</code>) and it is used by itself. The status says whether each checksum matches the image;
+<strong>Save the image…</strong> corrects them, and the log says which changed. From the command line:
+<code>python -m nervus.image_checksums check car.bin car.nervsum</code> (or <code>correct</code>). <code>examples/data/demo_ecu.nervsum</code>
+describes the made-up <code>demo_ecu.bin</code>. A real ECU's scheme is often the maker's secret: descriptions come from the
+community around each ECU, or from comparing images whose changes you know.</p>
 <p>A raw image (<code>.bin</code>, <code>.ori</code>, <code>.rom</code>: a read-out of the whole flash, as tuning tools save it) opens from address 0
 and is saved the same way, at the same size.</p>
 <h3 id="without-an-a2l-file-tunerpro-and-romraider-definitions">Without an A2L file: TunerPro and RomRaider definitions<a class="headerlink" href="#without-an-a2l-file-tunerpro-and-romraider-definitions" title="Permanent link">&para;</a></h3>

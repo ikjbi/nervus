@@ -6112,6 +6112,18 @@ the data identifiers with their names and how to read their values, and the trou
 90 °C, Fan = fast</code>), trouble codes get the maker's texts, and <strong>Read all described</strong> reads every identifier the
 file has. <code>examples/data/engine_ecu.odx</code> is a small made-up one to try with the simulated ECU. An ODX file is
 XML and is read as data; nothing in it runs. In Python: <code>nervus.odx.load_odx("ecu.pdx")</code>.</p>
+<p><strong>Services…</strong> lists every service of the description and sends one with its parameters given by name: a routine
+with its options (<em>Radiator fan test</em>: fan speed <em>fast</em>, duration 5 s), a value to write (<em>Idle speed target</em>:
+850 rpm), a read. Each parameter is a choice when the description gives texts, else a number in its unit; the
+request's bytes are shown as you fill it in, and the answer is decoded by name (<em>Result: passed</em>). Services that
+change the ECU (writes, routines, resets, clearing codes, outputs; marked ⚠) are asked about before they are sent,
+and the ECU's own rules still hold: most want the extended session, and some security access first.</p>
+<p><img alt="A routine of the description, sent with its parameters by name; the answer decoded" src="../images/uds-services.png" /></p>
+<div class="highlight"><pre><span></span><code><span class="n">db</span> <span class="o">=</span> <span class="n">load_odx</span><span class="p">(</span><span class="s2">"examples/data/engine_ecu.odx"</span><span class="p">)</span>
+<span class="n">fan</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">services</span><span class="p">[</span><span class="s2">"Fan_Test"</span><span class="p">]</span>
+<span class="n">answer</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="n">fan</span><span class="o">.</span><span class="n">request_bytes</span><span class="p">({</span><span class="s2">"Fan speed"</span><span class="p">:</span> <span class="s2">"fast"</span><span class="p">,</span> <span class="s2">"Duration"</span><span class="p">:</span> <span class="mi">5</span><span class="p">}))</span>  <span class="c1"># 31 01 02 04 02 05</span>
+<span class="n">fan</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">answer</span><span class="p">)</span>  <span class="c1"># [('Result', 'passed', '')]</span>
+</code></pre></div>
 <h2 id="over-ethernet-doip">Over Ethernet (DoIP)<a class="headerlink" href="#over-ethernet-doip" title="Permanent link">&para;</a></h2>
 <p>Newer cars (most from about 2016 on, and every electric car) speak UDS over Ethernet: <strong>DoIP</strong> (ISO 13400), through
 an Ethernet cable from the OBD connector (an "ENET" cable: OBD pins 3, 11, 12 and 13 with pin 8 to switch it on).
