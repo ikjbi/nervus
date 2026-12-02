@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Swedish and German** messages (the common message boxes, and Qt's own buttons and file dialogs) and help
+  pages: Getting started, OBD-II and Keyboard shortcuts, each with a link to its English original.
 - Docs: **what hardware to buy** for a Mac in three budgets (under 1000, 1000–3000 and 3000–5000 kr): OBD
   adapters, CAN interfaces, a bench ECU, power for flashing, and how fast each path is (*Hardware*).
 - Calibration: **RomRaider definitions** (`ecu_defs.xml`) in the place of an A2L file: the ROM is found by
@@ -76,6 +78,8 @@ All notable changes to this project are documented here. The format follows
   `nervus.ccp` with a simulated CCP ECU).
 
 ### Fixed
+- The OBD help page said that Nervus never clears trouble codes and recommended `uv sync --extra obd` (which
+  removes the window's packages); it now describes *Clear codes…* and `uv sync --all-extras`.
 - Data Inspector: the **height of the plots** can be chosen on macOS (*Arrange ▾ ▸ Height of each plot*: the
   box inside the menu closed the menu instead of taking the click); arranging more plots than fit readably turns
   scrolling on by itself.

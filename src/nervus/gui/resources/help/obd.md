@@ -13,8 +13,8 @@ Use it to:
   controller);
 - check that your plant model behaves like your car.
 
-**Read-only:**
-Nervus only sends standard *read* requests (modes 01, 02, 03, 07, 09 and 0A). It never clears codes, writes to, or reprograms the car's ECUs.
+**Reading:**
+Recording sends only standard *read* requests (modes 01, 02, 03, 07, 09 and 0A). Codes are cleared only with *Clear codes…*, after a warning (see [Codes and readiness](#codes-and-readiness)). Nervus never writes to or reprograms the car's ECUs from here.
 
 ## Connecting the adapter
 
@@ -47,7 +47,7 @@ uv run python -m nervus.obd record --wifi 192.168.0.10:35000 --pids rpm,speed --
 ```
 
 The standalone Nervus applications include everything needed. From a source checkout, install it with
-`uv sync --extra obd` (pyserial for serial ports, bleak for Bluetooth LE).
+`uv sync --all-extras` (pyserial for serial ports, bleak for Bluetooth LE, and the rest).
 
 ## Checking an adapter
 
@@ -67,7 +67,7 @@ with a bug report as it is. Only read requests are sent.
 ## Reading from the command line
 
 ```bash
-uv sync --extra obd          # installs pyserial and bleak
+uv sync --all-extras         # installs pyserial and bleak, and keeps the window's packages
 uv run python -m nervus.obd pids                                 # PIDs Nervus can decode
 uv run python -m nervus.obd supported --port /dev/tty.usbserial-1110
 uv run python -m nervus.obd record --port /dev/tty.usbserial-1110 \
@@ -260,8 +260,8 @@ first digit 0/2 = generic SAE code (1/3 = manufacturer specific), then the subsy
 3 = ignition/misfire, 4 = emissions, ...) and the fault number. Nervus knows the descriptions of common generic
 codes; look up others in the SAE J2012 list or your car's service information.
 
-Nervus does **not clear** trouble codes (mode 04): clearing also resets the readiness monitors that an
-emissions inspection checks. Use your car's diagnostic tool for that, once the cause is fixed.
+Clearing the codes (mode 04: *Clear codes…* in the recorder, or `elm.clear_codes()`) also resets the readiness
+monitors that an emissions inspection checks, so clear them once the cause is fixed, not before an inspection.
 
 In Python: `elm.trouble_codes("stored")`, `elm.freeze_frame(PIDS["rpm"])`, `elm.vin()`.
 
@@ -393,5 +393,5 @@ drive.save("drive.nervres")
 rpm_input = Signal(drive.t, drive["rpm"], "linear")  # use as a test-case input
 ```
 
-Over an ELM327 each PID takes roughly 30–100 ms, so polling 4 PIDs gives a few samples per second. Planned
-next (see the plan, Phase 22): OBD directly over a CAN interface, and a live recording window in the editor.
+Over an ELM327 each PID takes roughly 30–100 ms, so polling 4 PIDs gives a few samples per second; an OBDLink,
+several PIDs per request, or a CAN interface ([above](#obd-over-can-without-an-elm327)) is faster.

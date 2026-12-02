@@ -103,8 +103,31 @@ BLOCK_REFERENCE = "block_reference"
 """The page key of the block reference overview (help pages link to it as ``block_reference.md``)."""
 
 
-def help_page(name: str) -> str:
-    return resources.files("nervus.gui.resources.help").joinpath(f"{name}.md").read_text(encoding="utf-8")
+def help_page(name: str, language: str | None = None) -> str:
+    """A help page, in the interface's language (*language*, or the one chosen in the preferences) where it has
+    been translated (``resources/help/<language>/<name>.md``), else in English."""
+    from nervus.gui.i18n import current_language
+
+    folder = resources.files("nervus.gui.resources.help")
+    language = language or current_language()
+    if translated(name, language):
+        return folder.joinpath(language, f"{name}.md").read_text(encoding="utf-8")
+    return folder.joinpath(f"{name}.md").read_text(encoding="utf-8")
+
+
+def translated(name: str, language: str | None = None) -> bool:
+    """Whether a help page has a translation in *language* (default: the interface's language)."""
+    from nervus.gui.i18n import current_language
+
+    language = language or current_language()
+    folder = resources.files("nervus.gui.resources.help")
+    return language != "en" and folder.joinpath(language, f"{name}.md").is_file()
+
+
+def _title(markdown: str, default: str) -> str:
+    """A translated page's own title (its first heading), else *default*."""
+    first = markdown.lstrip().splitlines()[0] if markdown.strip() else ""
+    return first[2:].strip() if first.startswith("# ") else default
 
 
 def _slug(text: str) -> str:
@@ -173,7 +196,8 @@ class HelpBrowser(QDialog):
         for key, title in HELP_PAGES:
             if key.startswith("tutorial_"):
                 continue
-            item = self._add(None, f"page:{key}", title, help_page(key))
+            page = help_page(key)
+            item = self._add(None, f"page:{key}", _title(page, title) if translated(key) else title, page)
             if key == _TUTORIALS_PAGE[0]:
                 tutorials = item
         assert tutorials is not None
@@ -312,8 +336,11 @@ class HelpBrowser(QDialog):
 
     def open_link(self, url: QUrl) -> None:
         """A link in a page: another help page (``editor.md#anchor``), a block (``block:<type>``), a heading on
-        this page (``#anchor``), or a web page (opened in the browser)."""
+        this page (``#anchor``), a page in English (``english:obd``), or a web page (opened in the browser)."""
         link = url.toString()
+        if link.startswith("english:"):  # a translated page's link to its English original
+            self.text.show_markdown(help_page(link.removeprefix("english:"), "en"))
+            return
         if link.startswith("block:"):
             self.show_block(link.removeprefix("block:"))
             return

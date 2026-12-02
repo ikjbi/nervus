@@ -12,8 +12,10 @@ Crash Log** opens the folder of the crash log, for a bug report; **Help ▸ Chec
 newest version (only when you choose it).
 **View ▸ Preferences…** (⌘, / Ctrl+,) sets the theme, the units, the time axis and the CSV number format.
 
-**Svenska, Deutsch.** *Preferences… ▸ Language* shows the menus, buttons, tabs and window titles in Swedish or
-German, from the next start. Help pages, messages and file contents stay in English for now.
+**Svenska, Deutsch.** *Preferences… ▸ Language* shows the menus, buttons, tabs, window titles and the common
+messages in Swedish or German, from the next start, and the help pages that have been translated (this one, OBD-II
+and the keyboard shortcuts; each links to its English original). The other help pages, block names and file
+contents stay in English.
 
 ![The Data Inspector with Swedish menus and buttons](figures/language-swedish.png)
 

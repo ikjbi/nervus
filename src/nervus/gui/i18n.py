@@ -2,8 +2,10 @@
 
 Nervus is written in English. A :class:`Translator` watches the application: when a window, menu or panel
 appears, the texts of its menus, buttons, tabs, labels and titles that are in the language's table are shown
-translated. A text not in the table stays English, so a missing translation never hides anything. Help pages, file
-contents, signal names and messages are not translated.
+translated. A text not in the table stays English, so a missing translation never hides anything. Message boxes
+are translated from templates (:mod:`nervus.gui.i18n_messages`), Qt's own buttons and dialogs from Qt's
+translations, and help pages that have a translation (``resources/help/<language>/``) are shown in it. File
+contents, signal names, block names and the other help pages stay English.
 
 The tables are keyed by the English text without its ``&`` shortcut marker; an ending ``…`` or `` ▾``, and a
 leading symbol (``● Record``, ``+ Plot``), are kept around the translation.
@@ -14,7 +16,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from PySide6.QtCore import QEvent, QObject, QSettings
+from PySide6.QtCore import QEvent, QLibraryInfo, QObject, QSettings, QTranslator
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
@@ -22,9 +24,13 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QLabel,
     QMenu,
+    QMessageBox,
     QTabWidget,
     QWidget,
 )
+
+from nervus.gui.i18n_messages import TABLES as MESSAGES
+from nervus.gui.i18n_messages import translate_message
 
 LANGUAGES = {"en": "English", "sv": "Svenska", "de": "Deutsch"}
 LANGUAGE_KEY = "language"
@@ -120,6 +126,8 @@ SV: dict[str, str] = {
     "Reports": "Rapporter", "Trend": "Trend", "Language": "Språk", "CSV numbers": "Tal i CSV",
     "Time axis": "Tidsaxel", "No requirements yet": "Inga krav ännu", "Run all": "Kör alla",
     "Run selected": "Kör markerade", "Coverage report": "Täckningsrapport", "Import CSV": "Importera CSV",
+    # message boxes and the welcome window
+    'Unsaved changes': 'Osparade ändringar', 'Open example': 'Öppna exempel', 'Open project': 'Öppna projekt', 'Load result': 'Läs in resultat', 'Export view': 'Exportera vyn', 'Clear trouble codes': 'Radera felkoder', 'Send on the CAN bus': 'Skicka på CAN-bussen', 'Seed and key': 'Seed och key', 'Page': 'Sida', 'Open an experiment': 'Öppna ett experiment', 'Open a dashboard': 'Öppna en instrumentpanel', 'Simulink import': 'Simulink-import', 'Check for updates': 'Sök efter uppdateringar', 'Your car and ECU': 'Din bil och styrenhet', 'RomRaider definition': 'RomRaider-definition',
 }  # fmt: skip
 
 DE: dict[str, str] = {
@@ -212,6 +220,8 @@ DE: dict[str, str] = {
     "Reports": "Berichte", "Trend": "Trend", "Language": "Sprache", "CSV numbers": "Zahlen in CSV",
     "Time axis": "Zeitachse", "No requirements yet": "Noch keine Anforderungen", "Run all": "Alle ausführen",
     "Run selected": "Auswahl ausführen", "Coverage report": "Abdeckungsbericht", "Import CSV": "CSV importieren",
+    # message boxes and the welcome window
+    'Unsaved changes': 'Ungespeicherte Änderungen', 'Open example': 'Beispiel öffnen', 'Open project': 'Projekt öffnen', 'Load result': 'Ergebnis laden', 'Export view': 'Ansicht exportieren', 'Clear trouble codes': 'Fehlercodes löschen', 'Send on the CAN bus': 'Auf dem CAN-Bus senden', 'Seed and key': 'Seed and Key', 'Page': 'Seite', 'Open an experiment': 'Ein Experiment öffnen', 'Open a dashboard': 'Ein Armaturenbrett öffnen', 'Simulink import': 'Simulink-Import', 'Check for updates': 'Nach Updates suchen', 'Your car and ECU': 'Ihr Auto und Steuergerät', 'RomRaider definition': 'RomRaider-Definition',
 }  # fmt: skip
 
 TABLES = {"sv": SV, "de": DE}
@@ -241,11 +251,16 @@ class Translator(QObject):
         super().__init__()
         self.language = language
         self.table = TABLES.get(language, {})
+        self.messages = MESSAGES.get(language, {})
 
     def translated(self, text: str) -> str:
         return translate(text, self.table)
 
     def widget(self, w: QWidget) -> None:
+        if isinstance(w, QMessageBox):
+            w.setText(translate_message(w.text(), self.messages))
+            if w.informativeText():
+                w.setInformativeText(translate_message(w.informativeText(), self.messages))
         if isinstance(w, QMenu):
             w.setTitle(self.translated(w.title()))
             for a in w.actions():
@@ -291,6 +306,7 @@ class Translator(QObject):
 
 
 _installed: list[Translator] = []
+_qt: list[QTranslator] = []
 
 
 def install(settings: QSettings | Any) -> Translator | None:
@@ -302,4 +318,26 @@ def install(settings: QSettings | Any) -> Translator | None:
     translator = Translator(language)
     app.installEventFilter(translator)
     _installed.append(translator)
+    qt = QTranslator(app)  # Qt's own texts: the Yes, No and Cancel buttons, the file dialogs
+    if qt.load(f"qtbase_{language}", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+        app.installTranslator(qt)
+        _qt.append(qt)
     return translator
+
+
+def current_language() -> str:
+    """The language the interface is shown in (``en`` when nothing is translated)."""
+    return _installed[-1].language if _installed else "en"
+
+
+def uninstall() -> None:
+    """Back to English (for tests): the translators stop translating what appears next."""
+    app = QApplication.instance()
+    while _installed:
+        translator = _installed.pop()
+        if app is not None:
+            app.removeEventFilter(translator)
+    while _qt:
+        qt = _qt.pop()
+        if app is not None:
+            app.removeTranslator(qt)

@@ -355,8 +355,8 @@ images; and a simulated ECU.
 - **Updates:** a "new version" notice, and a crash log to attach to a bug report. (P2) *Done: asked for; and the crash log.*
 - **Signed applications** on macOS and Windows, so they open without the right-click ▸ Open step (postponed
   over the cost). (P2)
-- **Translations,** Swedish and German first, because the users are there. (P3) *Done for the menus, buttons, tabs
-  and titles; help pages and messages open.*
+- **Translations,** Swedish and German first, because the users are there. (P3) *Done: the menus, buttons, tabs,
+  titles and common messages, and the Getting started, OBD-II and shortcut pages; the other help pages stay English.*
 - **A phone companion** that logs on the phone (which has GPS and is always in the car) and sends the trip to
   Nervus. The current answer is to read logs from phone apps, which already works. (P3)
 

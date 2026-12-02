@@ -23,7 +23,7 @@ build the lamp model by hand.
 
 Nervus's OBD-II side is tested against a simulated car; a real adapter in a real car is what it needs most. About
 half an hour, with the car parked for the first steps and a short drive for the last. Update first
-(`git pull`, then `uv sync --extra obd`), and close the adapter's phone app: an adapter talks to one device at a
+(`git pull`, then `uv sync --all-extras`), and close the adapter's phone app: an adapter talks to one device at a
 time.
 
 **1. The hardware check (car parked, ignition on or engine running).**

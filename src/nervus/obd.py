@@ -290,7 +290,7 @@ class Transport(Protocol):
 
 
 class SerialTransport:
-    """A serial port (USB or Bluetooth SPP) to an ELM327; needs ``pyserial`` (``uv sync --extra obd``)."""
+    """A serial port (USB or Bluetooth SPP) to an ELM327; needs ``pyserial`` (``uv sync --all-extras``)."""
 
     def __init__(self, port: str, baudrate: int = 38400, timeout: float = 5.0) -> None:
         try:
