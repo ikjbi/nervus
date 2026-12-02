@@ -6753,6 +6753,18 @@ fold back to lower ones), so for vibration use a fast logger or an accelerometer
 speed of that time: ½ (a four-stroke's camshaft), 1st (the crankshaft), 2nd (a four-cylinder's firing) and
 4th (an eight-cylinder's). A peak on one of them comes from the engine; one between them from the wheels, the
 road or the driveline. Take a stretch at a steady engine speed for sharp peaks.</p>
+<p><strong>Order analysis over a run-up.</strong> <em>Analyse ▸ Find ▸ Order analysis…</em> follows the orders while the engine speed
+changes, as a vibration engineer does on a run-up (full throttle in one gear, or a slow sweep). The signal is cut
+into short pieces; in each, the amplitude at every order (½, 1, 1½ … up to the order you choose) is read at that
+piece's engine speed, and the pieces are averaged in bands of engine speed. The map shows engine speed across and
+the order up, the colour the amplitude: a horizontal stripe is an order the engine makes all the way; a bright
+spot on it is a <strong>resonance</strong> (a mount, an exhaust hanger, a panel) that the order runs through at that engine
+speed. Under it, the orders you follow (1, 2 and 4 to begin with) are drawn against the engine speed. With a
+selection in the plots only that stretch is analysed.</p>
+<p>It needs a fast signal: an accelerometer or a microphone logged at several hundred samples a second or more.
+An OBD-II log, a few samples a second, cannot show orders; the message says above which order the samples are too
+slow.</p>
+<p><img alt="" src="../../images/data-inspector-orders.png" /></p>
 <h2 id="performance">Performance<a class="headerlink" href="#performance" title="Permanent link">&para;</a></h2>
 <p><strong>Find ▾ ▸ Performance…</strong> finds the best runs in each drive from its vehicle speed: 0–100 km/h, 80–120 km/h,
 the quarter mile from a standstill (and the speed at its end), 100–0 km/h braking (the distance and the time), and
@@ -6790,15 +6802,17 @@ is under <em>Details</em>, which opens by itself when the map has room (in a win
   (speed, engine speed, the estimated gear and the fuel consumption are ticked to begin with).</li>
 <li><strong>Hover</strong> the route, or the plots under it: a box shows when you were there (the time of day, the time into
   the run, the distance) and the ticked signals' values, and a line marks the point in the plots.</li>
-<li>
-<p><strong>Click</strong> the route: the Data Inspector's cursor goes there, and a window lists every signal's value at that
-  point. Filter it, and colour the route by a signal or show it along the route from there.</p>
-</li>
-<li>
-<p><strong>Mark where</strong> (under <em>Details</em>) marks the places where a condition becomes true, written as a computed signal:
+<li><strong>Click</strong> the route: the Data Inspector's cursor goes there, and a window lists every signal's value at that
+  point. Filter it, and colour the route by a signal or show it along the route from there.</li>
+<li><strong>Shift-click</strong> two points of the route: the stretch between them is selected in the plots, which zoom to it
+  (the statistics are then of that stretch: how fast, how much fuel, up that hill). A selection made in the plots
+  is drawn on the route, thick and edged in white.</li>
+</ul>
+<p><img alt="" src="../../images/data-inspector-map-stretch.png" /></p>
+<ul>
+<li><strong>Mark where</strong> (under <em>Details</em>) marks the places where a condition becomes true, written as a computed signal:
   <code>ddt({Vehicle speed}) &lt; -8</code> for hard braking (more than 8 km/h per second), <code>{Engine RPM} &gt; 5000</code>, a knock
-  counter rising. The status line says how many there are.</p>
-</li>
+  counter rising. The status line says how many there are.</li>
 <li><strong>Other runs</strong> draws the routes of the other ticked runs in grey under this one: the same commute on several
   days, or two laps.</li>
 <li><strong>Terrain</strong> (the box next to <em>Map background</em>) shows height lines and hills (OpenTopoMap) instead of the
@@ -6937,6 +6951,11 @@ statistics, differences, table and map follow; its clock time stays its own.</p>
 <p><strong>Trips.</strong> A whole day's log (a logger that runs all day, a phone app left on) holds several drives. Right-click
 the run ▸ <strong>Split into trips</strong>: it is cut at gaps of more than a minute (the ignition was off) and in the middle of
 standstills longer than five minutes, and each trip becomes a run of its own, with its own clock time.</p>
+<p><strong>Laps.</strong> On a track, or any route driven round several times: click the start and finish line on the
+<a href="#map">map</a> ▸ <strong>Laps from here</strong>. Every time the car passes within 25 m of that point a lap ends; each lap
+becomes a run of its own, and the lap times are listed with the best marked. Tick two laps and use <em>Arrange ▸
+Against the distance</em> to see where one was faster (the stretches before the first pass and after the last are
+left out).</p>
 <p><strong>Standard names.</strong> Every app and language names the values differently. <em>Rename… ▸ Standard names</em> shows them
 under one name: <em>Fordonshastighet</em>, <em>Speed (OBD)</em> and <em>Geschwindigkeit</em> become <em>Vehicle speed</em>, <em>Motor RPM</em> and
 <em>Engine RPM</em> <em>Engine speed</em>, and so on for the temperatures, load, throttle, air flow, fuel rate and voltage (only
