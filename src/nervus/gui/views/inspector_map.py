@@ -248,6 +248,10 @@ class PointPopup(QFrame):
         self.table.itemSelectionChanged.connect(self._selected)
         self.table.itemDoubleClicked.connect(lambda _i: self._colour())
         self.filter.textChanged.connect(self._filter)
+        self.laps_btn = QPushButton("Laps from here")
+        self.laps_btn.setToolTip("This point as the start and finish line: every lap becomes a run of its own, with "
+                                 "its lap time")  # fmt: skip
+        self.laps_btn.clicked.connect(self._laps)
         buttons = QHBoxLayout()
         buttons.addWidget(self.colour_btn)
         buttons.addWidget(self.along_btn)
@@ -256,6 +260,7 @@ class PointPopup(QFrame):
         layout.addWidget(self.filter)
         layout.addWidget(self.table, 1)
         layout.addLayout(buttons)
+        layout.addWidget(self.laps_btn)
         self.resize(440, 440)
         self._selected()
 
@@ -293,6 +298,10 @@ class PointPopup(QFrame):
             self.window_.set_along(name, name not in self.window_.along())
             self._selected()
 
+    def _laps(self) -> None:
+        self.close()
+        self.window_.laps_from(self.k)
+
 
 class MapWindow(QWidget):
     """The GPS route of a run on a map, coloured by a signal, with chosen signals along the route under it; it
@@ -323,6 +332,13 @@ class MapWindow(QWidget):
         """The distance driven to each point, in km."""
         self.hovered: int | None = None
         self.popup: PointPopup | None = None
+        self._select_from: int | None = None
+        """The first point of a stretch being selected with Shift-click (None: none started)."""
+        self.selection_line = pg.PlotDataItem([], [], pen=pg.mkPen(current_theme().accent, width=5))
+        self.selection_line.setZValue(45)
+        self.selection_halo = pg.PlotDataItem([], [], pen=pg.mkPen("#ffffff", width=11))
+        """A white edge under the selected stretch, so it stands out from a route coloured by a signal."""
+        self.selection_halo.setZValue(44)
         self.run = QComboBox()
         self.lat = QComboBox()
         self.lon = QComboBox()
@@ -429,7 +445,8 @@ class MapWindow(QWidget):
         sv.addWidget(QLabel("<b>Trip</b>"))
         sv.addWidget(self.summary, 1)
         hint = QLabel("<small>Hover the route to see when you were there; click it for every value at that point "
-                      "(and to put the Data Inspector's cursor there).</small>")  # fmt: skip
+                      "(and to put the Data Inspector's cursor there). Shift-click two points to select the stretch "
+                      "between them in the plots; a selection in the plots is drawn on the route.</small>")  # fmt: skip
         hint.setWordWrap(True)
         gpx = QPushButton("Export the route…")
         gpx.setToolTip("The route as a GPX file (a sports app, a map service) or KML (Google Earth), with the marks")
@@ -699,6 +716,10 @@ class MapWindow(QWidget):
         if self.others.isChecked():
             self._draw_other_runs(run)
         self._draw_marks(run, lat, lon)
+        self.selection_line.setPen(pg.mkPen(t_.accent, width=5))
+        self.plot.addItem(self.selection_halo, ignoreBounds=True)
+        self.plot.addItem(self.selection_line, ignoreBounds=True)
+        self.show_selection()
         self.marker = pg.ScatterPlotItem(size=14, pen=pg.mkPen("#ffffff", width=2), brush=pg.mkBrush(t_.accent))
         self.marker.setZValue(50)
         self.plot.addItem(self.marker)
@@ -855,7 +876,58 @@ class MapWindow(QWidget):
         k = self.nearest(p.x(), p.y())
         if k is not None:
             event.accept()
-            self.click_point(k, event.screenPos().toPoint())
+            if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                self.shift_click(k)
+            else:
+                self.click_point(k, event.screenPos().toPoint())
+
+    # ------------------------------------------------------------------ a stretch, shared with the plots
+
+    def shift_click(self, k: int) -> None:
+        """The first Shift-click starts a stretch at point *k*, the second selects it (see :meth:`select_between`)."""
+        if self._select_from is None:
+            self._select_from = k
+            for line in (self.selection_halo, self.selection_line):
+                line.setData([self.route_x[k]], [self.route_y[k]])
+            self.status.setText("Shift-click where the stretch ends.")
+            return
+        first, self._select_from = self._select_from, None
+        self.select_between(first, k)
+
+    def select_between(self, k1: int, k2: int) -> tuple[float, float] | None:
+        """Select the stretch of the route between points *k1* and *k2* in the Data Inspector's plots (its time
+        range, which the plots zoom to) and draw it on the route; returns the times."""
+        if not len(self.route_t):
+            return None
+        a, b = sorted((int(k1), int(k2)))
+        a, b = max(a, 0), min(b, len(self.route_t) - 1)
+        t0, t1 = float(self.route_t[a]), float(self.route_t[b])
+        if t1 <= t0:
+            self.status.setText("Shift-click two different points of the route.")
+            return None
+        self.inspector.set_selection(t0, t1)
+        self.inspector.zoom_to_selection()
+        km = float(self.route_km[b] - self.route_km[a])
+        self.status.setText(f"Selected {km:.2f} km, {_clock(t1 - t0)}: the plots show the stretch.")
+        return t0, t1
+
+    def laps_from(self, k: int, radius: float = 25.0) -> list[str]:
+        """Split the run into laps at point *k* of the route (a start and finish line; see
+        :meth:`DataInspector.split_laps`); returns the laps' labels."""
+        run = self._run()
+        if run is None or not 0 <= k < len(self.route_lat):
+            return []
+        labels = self.inspector.split_laps(run.label, self.lat.currentText(), self.lon.currentText(),
+                                           float(self.route_lat[k]), float(self.route_lon[k]), radius)  # fmt: skip
+        self.status.setText(self.inspector.summary.text())
+        return labels
+
+    def show_selection(self) -> None:
+        """Draw the Data Inspector's selection (a time range) on the route."""
+        sel = getattr(self.inspector, "selection", None)
+        inside = (self.route_t >= sel[0]) & (self.route_t <= sel[1]) if sel is not None else np.zeros(0, bool)
+        for line in (self.selection_halo, self.selection_line):
+            line.setData(self.route_x[inside] if len(inside) else [], self.route_y[inside] if len(inside) else [])
 
     def click_point(self, k: int, screen_pos: Any = None) -> PointPopup:
         """Put the Data Inspector's cursor at point *k* and show every value there."""

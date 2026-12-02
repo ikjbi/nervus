@@ -93,7 +93,7 @@ The marks are a starting point for planning, not decisions.
   (dots when zoomed in), don't bridge gaps longer than a limit, and give each signal a "sample rate and gaps"
   summary. (P1) *Done:* the *Samples* tool and the sampling in each signal's tooltip.
 - **The map opens in its own window.** It should also dock beside the plots, with the selection shared: select
-  a stretch on the map, see it in the plots, and the other way round. (P1) *Done:* docked beside the plots (selecting on the map is still open).
+  a stretch on the map, see it in the plots, and the other way round. (P1) *Done:* docked beside the plots, and a stretch selected on the map or in the plots shows in both.
 - **The toolbar is crowded:** about 30 buttons in two rows. Group the rarer tools in menus and add a command
   palette (⌘K) that finds any action by name. (P2) *Done: grouped menus and Find a Command (⌘K).*
 - **Comparing runs assumes they start together.** Add a time shift per run (drag it, or align on an event such
@@ -119,9 +119,9 @@ The marks are a starting point for planning, not decisions.
 - **Event lists:** a table of every time a condition held (coolant > 105 °C, hard braking, a gear change), with
   its duration, to jump between them. *Find* finds them one at a time today. (P2) *Done:* *Find…* lists them.
 - **Splitting a long log** into trips (at standstills or ignition off), and laps or segments from a GPS line or
-  a point you click on the map (MoTeC, AiM, RaceChrono). (P2) *Done: at gaps and standstills; laps open.*
+  a point you click on the map (MoTeC, AiM, RaceChrono). (P2) *Done: at gaps and standstills, and laps at a point clicked on the map.*
 - **Spectrum and order analysis:** FFT, spectrogram, and order tracking against engine speed, for vibration and
-  noise (vSignalyzer, MDA, HEAD acoustics). (P2) *Done: the spectrum with the engine orders marked; an order spectrum over a run-up open.*
+  noise (vSignalyzer, MDA, HEAD acoustics). (P2) *Done: the spectrum with the engine orders marked, and the order analysis of a run-up.*
 - **More signal maths:** percentiles and time in a range in the statistics; resampling; a median filter; a
   counter of events; a look-up table from a CSV; unit-aware arithmetic. (P2) *Done.*
 - **Performance numbers:** 0–100 km/h, 80–120 km/h, ¼ mile, braking distance, and power from acceleration and the

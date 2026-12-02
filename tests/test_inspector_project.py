@@ -299,3 +299,35 @@ def test_units_of_expressions() -> None:
     assert unit("{Vehicle speed} + {Engine RPM}") == ("", ["adds km/h and rpm"])
     assert unit("{Vehicle speed} > {Engine RPM}")[1] == ["compares km/h and rpm"]
     assert unit("x / x") == ("", []) and unit("wheel_power({Vehicle speed}, 1500)") == ("kW", [])
+
+
+def test_lap_passes_on_a_circuit() -> None:
+    from nervus.inspector_project import lap_passes
+
+    t = np.arange(0, 300, 0.5)  # three laps of a 60 s circle of about 200 m radius, starting 10 s before the line
+    angle = 2 * np.pi * (t - 10) / 60
+    lat = 59.33 + 0.0018 * np.sin(angle)
+    lon = 18.06 + 0.0035 * (1 - np.cos(angle))
+    lat = lat + np.random.default_rng(1).normal(0, 0.00002, len(t))  # a couple of metres of GPS noise
+    passes = lap_passes(t, lat, lon, 59.33, 18.06)
+    assert [round(float(t[k])) for k in passes] == [10, 70, 130, 190, 250]
+    assert lap_passes(t, lat, lon, 50.0, 10.0) == []  # never near the point
+
+
+def test_order_map_of_a_run_up() -> None:
+    from nervus.inspector_project import order_map
+
+    fs = 2000.0
+    t = np.arange(0, 20, 1 / fs)
+    rpm = 1000 + 250 * t  # 1000 to 6000 rpm in 20 s
+    revs = np.cumsum(rpm / 60) / fs  # crankshaft revolutions
+    y = 1.0 * np.sin(2 * np.pi * 2 * revs) + 0.3 * np.sin(2 * np.pi * 4 * revs)  # a four-cylinder's 2nd and 4th
+    y += np.random.default_rng(0).normal(0, 0.05, len(t))
+    speeds, orders, amp = order_map(t, y, rpm, max_order=6, window=0.25, rpm_step=500)
+    assert speeds[0] == pytest.approx(1250) and speeds[-1] == pytest.approx(5750) and len(orders) == 12
+    second, fourth, first = (int(np.flatnonzero(orders == k)[0]) for k in (2.0, 4.0, 1.0))
+    assert np.nanmean(amp[:, second]) == pytest.approx(1.0, rel=0.1)
+    assert np.nanmean(amp[:, fourth]) == pytest.approx(0.3, rel=0.15)
+    assert np.nanmax(amp[:, first]) < 0.1
+    slow = order_map(t[::40], y[::40], rpm[::40], max_order=6)[2]  # 50 Hz: the high orders are above 25 Hz
+    assert np.isnan(slow[-1, -1])

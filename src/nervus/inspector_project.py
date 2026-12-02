@@ -34,6 +34,7 @@ import json
 import math
 import os
 import re
+import warnings
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
@@ -1032,6 +1033,63 @@ def amplitude_spectrum(t: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.nda
     return np.fft.rfftfreq(len(v), dt), amp
 
 
+def order_map(t: np.ndarray, y: np.ndarray, rpm: np.ndarray, max_order: float = 12.0, order_step: float = 0.5,
+              window: float = 0.5, rpm_step: float = 100.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:  # fmt: skip
+    """Order analysis of a run-up: how strongly a signal (a vibration, a sound) shakes at each engine order, at each
+    engine speed. The signal is cut into pieces of *window* seconds (half overlapping); in each, the amplitude at
+    order k is the spectrum's peak at k × the piece's mean engine speed / 60 Hz. The pieces are averaged in engine
+    speed bands of *rpm_step*. Returns (the bands' engine speeds, the orders, amplitudes[band, order]; NaN where
+    no piece fell)."""
+    t, y, rpm = (np.asarray(a, dtype=float) for a in (t, y, rpm))
+    ok = np.isfinite(t) & np.isfinite(y) & np.isfinite(rpm)
+    t, y, rpm = t[ok], y[ok], rpm[ok]
+    orders = np.arange(order_step, max_order + order_step / 2, order_step)
+    if len(t) < 16:
+        return np.zeros(0), orders, np.zeros((0, len(orders)))
+    dt = float(np.median(np.diff(t)))
+    even = np.arange(t[0], t[-1], dt)
+    v, n_rpm = np.interp(even, t, y), np.interp(even, t, rpm)
+    n = max(16, round(window / dt))
+    if n > len(v):
+        n = len(v)
+    hann = np.hanning(n)
+    pad = 4 * n  # zero padding: the peak's height is read without the scalloping of a coarse grid
+    freqs = np.fft.rfftfreq(pad, dt)
+    half_bin = 1.0 / (n * dt)  # the window's own resolution: search the peak within it
+    pieces: list[tuple[float, np.ndarray]] = []
+    for start in range(0, len(v) - n + 1, max(1, n // 2)):
+        seg = v[start : start + n]
+        spec = 2 * np.abs(np.fft.rfft((seg - seg.mean()) * hann, pad)) / hann.sum()
+        speed = float(np.mean(n_rpm[start : start + n]))
+        amps = np.full(len(orders), np.nan)
+        for i, k in enumerate(orders):
+            f = k * speed / 60.0
+            if f + half_bin >= freqs[-1] or speed <= 0:
+                continue  # above half the sample rate: not in the signal
+            near = (freqs >= f - half_bin) & (freqs <= f + half_bin)
+            amps[i] = float(spec[near].max()) if near.any() else np.nan
+        pieces.append((speed, amps))
+    if not pieces:
+        return np.zeros(0), orders, np.zeros((0, len(orders)))
+    speeds = np.array([p[0] for p in pieces])
+    lo = np.floor(speeds.min() / rpm_step) * rpm_step
+    edges = np.arange(lo, speeds.max() + rpm_step, rpm_step)
+    if len(edges) < 2:
+        edges = np.array([lo, lo + rpm_step])
+    centres = (edges[:-1] + edges[1:]) / 2
+    table = np.full((len(centres), len(orders)), np.nan)
+    band = np.clip(np.digitize(speeds, edges) - 1, 0, len(centres) - 1)
+    all_amps = np.array([p[1] for p in pieces])
+    for b in range(len(centres)):
+        rows = all_amps[band == b]
+        if len(rows):
+            with warnings.catch_warnings():  # an order above half the sample rate: NaN in every piece, NaN here
+                warnings.simplefilter("ignore", RuntimeWarning)
+                table[b] = np.nanmean(rows, axis=0)
+    keep = np.isfinite(table).any(axis=1)
+    return centres[keep], orders, table[keep]
+
+
 @dataclass
 class Performance:
     """A timed run from a drive: what, from when to when, and the result."""
@@ -1131,6 +1189,36 @@ def wheel_power(t: np.ndarray, speed_kmh: np.ndarray, mass: float = 1400.0, cda:
     a = np.gradient(v, t)
     force = mass * a + mass * 9.81 * rolling * (v > 0.1) + 0.5 * AIR_DENSITY * cda * v**2
     return force * v / 1000.0
+
+
+def lap_passes(t: np.ndarray, lat: np.ndarray, lon: np.ndarray, lat0: float, lon0: float, radius: float = 25.0,
+               min_lap: float = 20.0) -> list[int]:  # fmt: skip
+    """The samples where the car passes a point (a start and finish line): in each visit within *radius* metres of
+    (*lat0*, *lon0*), the sample nearest to it. Visits closer in time than *min_lap* seconds to the last pass count
+    as the same pass (waiting at the line, GPS noise)."""
+    t = np.asarray(t, dtype=float)
+    la, lo = np.radians(np.asarray(lat, dtype=float)), np.radians(np.asarray(lon, dtype=float))
+    a = np.sin((la - np.radians(lat0)) / 2) ** 2 + np.cos(la) * np.cos(np.radians(lat0)) * np.sin(
+        (lo - np.radians(lon0)) / 2) ** 2  # fmt: skip
+    dist = 2 * 6371008.8 * np.arcsin(np.sqrt(np.clip(np.nan_to_num(a, nan=1.0), 0, 1)))
+    near = dist <= radius
+    passes: list[int] = []
+    k = 0
+    while k < len(near):
+        if not near[k]:
+            k += 1
+            continue
+        j = k
+        while j + 1 < len(near) and near[j + 1]:
+            j += 1
+        best = k + int(np.argmin(dist[k : j + 1]))
+        if passes and t[best] - t[passes[-1]] < min_lap:
+            if dist[best] < dist[passes[-1]]:
+                passes[-1] = best
+        else:
+            passes.append(best)
+        k = j + 1
+    return passes
 
 
 def split_trips(t: np.ndarray, speed: np.ndarray | None = None, gap: float = 60.0,

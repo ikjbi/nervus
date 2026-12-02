@@ -1047,3 +1047,59 @@ def test_many_plots_scroll_by_themselves(insp) -> None:  # type: ignore[no-untyp
     insp.project.plots = [__import__("nervus.inspector_project", fromlist=["Plot"]).Plot([n]) for n in names * 10]
     insp._relayout(lambda: None)  # as Arrange ▾ ▸ One plot per signal does, with 30 plots
     assert insp.tall and insp.plot_height >= 160 and "scroll" in insp.summary.text()
+
+
+def test_a_stretch_selected_on_the_map_and_in_the_plots(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    insp.plot_signals([["Engine RPM"]])
+    m = insp.map_window()
+    m.fetch = lambda z, x, y: None  # no network in tests
+    m.reload()
+    a, b = len(m.route_t) // 4, len(m.route_t) // 2
+    m.shift_click(b)  # the end first: the stretch is the same
+    assert "where the stretch ends" in m.status.text()
+    m.shift_click(a)
+    t0, t1 = float(m.route_t[a]), float(m.route_t[b])
+    assert insp.selection == pytest.approx((t0, t1)) and "Selected" in m.status.text()
+    x0, x1 = insp.visible_range()  # type: ignore[misc]
+    assert x0 <= t0 and x1 >= t1 and x1 - x0 < 1.2 * (t1 - t0)  # the plots show the stretch
+    assert len(m.selection_line.xData) == b - a + 1
+    insp.set_selection(float(m.route_t[0]), float(m.route_t[9]))  # selected in the plots: drawn on the route
+    assert len(m.selection_line.xData) == 10
+    insp.clear_selection()
+    assert m.selection_line.xData is None or len(m.selection_line.xData) == 0
+    assert m.select_between(a, a) is None
+    insp.close()
+
+
+def test_laps_from_a_point_on_the_map(window) -> None:  # type: ignore[no-untyped-def]
+    from nervus.sim import SimResult
+
+    t = np.arange(0, 200, 0.5)  # three laps of a 60 s circuit, starting 10 s before the line
+    angle = 2 * np.pi * (t - 10) / 60
+    lat = 59.33 + 0.0018 * np.sin(angle)
+    lon = 18.06 + 0.0035 * (1 - np.cos(angle))
+    speed = 60 + 5 * np.sin(angle)
+    result = SimResult.from_channels({"Latitude": (t, lat), "Longitude": (t, lon), "Speed": (t, speed)})
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    window.sim_model.add_run(result, "circuit")
+    m = insp.map_window()
+    m.fetch = lambda z, x, y: None
+    m.reload()
+    k = int(np.argmin(np.hypot(m.route_lat - 59.33, m.route_lon - 18.06) + (m.route_t > 30)))  # the line, lap 1
+    pop = m.click_point(k)
+    assert pop.laps_btn.isEnabled()
+    pop._laps()
+    labels = [r.label for r in window.sim_model.runs]
+    assert labels == ["circuit", "circuit lap 1", "circuit lap 2", "circuit lap 3"]
+    assert "3 laps" in m.status.text() and "1:00.0" in m.status.text() and "(best)" in m.status.text()
+    lap = window.sim_model.runs[1].result
+    assert lap.t[-1] - lap.t[0] == pytest.approx(60.0, abs=1.0)
+    assert insp.split_laps("circuit", "Latitude", "Longitude", 50.0, 10.0) == []
+    assert "no whole lap" in insp.summary.text()
+    insp.close()

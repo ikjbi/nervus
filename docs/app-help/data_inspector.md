@@ -258,6 +258,21 @@ speed of that time: ½ (a four-stroke's camshaft), 1st (the crankshaft), 2nd (a 
 4th (an eight-cylinder's). A peak on one of them comes from the engine; one between them from the wheels, the
 road or the driveline. Take a stretch at a steady engine speed for sharp peaks.
 
+**Order analysis over a run-up.** *Analyse ▸ Find ▸ Order analysis…* follows the orders while the engine speed
+changes, as a vibration engineer does on a run-up (full throttle in one gear, or a slow sweep). The signal is cut
+into short pieces; in each, the amplitude at every order (½, 1, 1½ … up to the order you choose) is read at that
+piece's engine speed, and the pieces are averaged in bands of engine speed. The map shows engine speed across and
+the order up, the colour the amplitude: a horizontal stripe is an order the engine makes all the way; a bright
+spot on it is a **resonance** (a mount, an exhaust hanger, a panel) that the order runs through at that engine
+speed. Under it, the orders you follow (1, 2 and 4 to begin with) are drawn against the engine speed. With a
+selection in the plots only that stretch is analysed.
+
+It needs a fast signal: an accelerometer or a microphone logged at several hundred samples a second or more.
+An OBD-II log, a few samples a second, cannot show orders; the message says above which order the samples are too
+slow.
+
+![](../images/data-inspector-orders.png)
+
 ## Performance
 
 **Find ▾ ▸ Performance…** finds the best runs in each drive from its vehicle speed: 0–100 km/h, 80–120 km/h,
@@ -305,6 +320,11 @@ is under *Details*, which opens by itself when the map has room (in a window of 
   the run, the distance) and the ticked signals' values, and a line marks the point in the plots.
 - **Click** the route: the Data Inspector's cursor goes there, and a window lists every signal's value at that
   point. Filter it, and colour the route by a signal or show it along the route from there.
+- **Shift-click** two points of the route: the stretch between them is selected in the plots, which zoom to it
+  (the statistics are then of that stretch: how fast, how much fuel, up that hill). A selection made in the plots
+  is drawn on the route, thick and edged in white.
+
+![](../images/data-inspector-map-stretch.png)
 
 - **Mark where** (under *Details*) marks the places where a condition becomes true, written as a computed signal:
   `ddt({Vehicle speed}) < -8` for hard braking (more than 8 km/h per second), `{Engine RPM} > 5000`, a knock
@@ -486,6 +506,12 @@ statistics, differences, table and map follow; its clock time stays its own.
 **Trips.** A whole day's log (a logger that runs all day, a phone app left on) holds several drives. Right-click
 the run ▸ **Split into trips**: it is cut at gaps of more than a minute (the ignition was off) and in the middle of
 standstills longer than five minutes, and each trip becomes a run of its own, with its own clock time.
+
+**Laps.** On a track, or any route driven round several times: click the start and finish line on the
+[map](#map) ▸ **Laps from here**. Every time the car passes within 25 m of that point a lap ends; each lap
+becomes a run of its own, and the lap times are listed with the best marked. Tick two laps and use *Arrange ▸
+Against the distance* to see where one was faster (the stretches before the first pass and after the last are
+left out).
 
 **Standard names.** Every app and language names the values differently. *Rename… ▸ Standard names* shows them
 under one name: *Fordonshastighet*, *Speed (OBD)* and *Geschwindigkeit* become *Vehicle speed*, *Motor RPM* and

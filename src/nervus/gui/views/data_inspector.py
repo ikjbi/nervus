@@ -9,6 +9,7 @@ zooms the time axis (Shift: the value axis). A sideways swipe moves along the ti
 from __future__ import annotations
 
 import contextlib
+import itertools
 import json
 import math
 from collections.abc import Mapping
@@ -528,6 +529,8 @@ class DataInspector(QWidget):
                                        "replay the drive", False),
             ("opmap", "Operating map…", "A table over two signals (engine speed × load): in each cell the mean of a "
                                         "third, or the time spent there; into a calibration map", False),
+            ("orders", "Order analysis…", "How strongly a vibration or sound shakes at each engine order over a "
+                                          "run-up: a map of engine speed × order", False),
             ("table", "Table", "The plotted signals sample by sample, following the cursor (copy them to a "
                                "spreadsheet); ← → step the cursor sample by sample", False),
             ("video", "Video", "A video of the drive (a dashcam, a phone) beside the plots, in step with the cursor",
@@ -697,6 +700,7 @@ class DataInspector(QWidget):
         a["video"].triggered.connect(lambda: self.video_panel())
         a["bookmarks"].triggered.connect(lambda: self.bookmark_panel())
         a["opmap"].triggered.connect(lambda: self.operating_map())
+        a["orders"].triggered.connect(lambda: self.order_analysis())
         a["open"].triggered.connect(self._open_project)
         a["saveproj"].triggered.connect(self._save_project)
         esc = QAction(self)
@@ -785,8 +789,8 @@ class DataInspector(QWidget):
             ("Annotate", [menu_button("Line", "A horizontal line (a value) or a vertical line (a time)",
                                       ["hline", "vline"]), button("zone"), button("note")]),
             ("Analyse", [button("cursor"), button("cursor2"), button("stats"),
-                         menu_button("Find", "Where a condition holds, the performance runs, the operating map",
-                                     ["find", "performance", "opmap"]),
+                         menu_button("Find", "Where a condition holds, the performance runs, the operating map, "
+                                     "the engine orders", ["find", "performance", "opmap", "orders"]),
                          button("map"), button("dashboard"), button("table"), button("video")]),
             ("Project", [button("open"), button("saveproj"),
                          menu_button("Export", "The plots as a picture, or the data as CSV",
@@ -872,6 +876,8 @@ class DataInspector(QWidget):
                 "histograms use it; Esc clears it.")  # fmt: skip
 
     def _draw_selection(self) -> None:
+        if getattr(self, "_map", None) is not None:  # the selected stretch on the map's route too
+            self._map.show_selection()
         for region, item in self._selection_items:
             item.removeItem(region)
         self._selection_items = []
@@ -974,6 +980,36 @@ class DataInspector(QWidget):
             labels.append(f"{label} trip {k}")
             self.sim.add_run(part, labels[-1])
         self.summary.setText(f"{label}: {len(trips)} trips, each a run of its own.")
+        return labels
+
+    def split_laps(self, label: str, lat_name: str, lon_name: str, lat0: float, lon0: float,
+                   radius: float = 25.0) -> list[str]:  # fmt: skip
+        """Split a run into laps where it passes a point (*lat0*, *lon0*: a start and finish line, within *radius*
+        metres): each lap becomes a run of its own, and the lap times are listed (the best marked). The stretches
+        before the first and after the last pass are left out. Returns the laps' labels."""
+        from nervus.inspector_project import lap_passes
+
+        run = self._run(label)
+        lat, lon = (self.values(run, lat_name, raw=True), self.values(run, lon_name, raw=True)) if run else (None, None)
+        if run is None or lat is None or lon is None:
+            return []
+        t = np.asarray(run.result.t, dtype=float)
+        passes = lap_passes(t, lat, lon, lat0, lon0, radius)
+        if len(passes) < 2:
+            self.summary.setText(f"{label}: the route passes that point {len(passes)} time(s): no whole lap.")
+            return []
+        times = [float(t[b] - t[a]) for a, b in itertools.pairwise(passes)]
+        best = int(np.argmin(times))
+        labels = []
+        for n, (a, b) in enumerate(itertools.pairwise(passes), 1):
+            labels.append(f"{label} lap {n}")
+            self.sim.add_run(run.result.part(a, b + 1), labels[-1])
+
+        def clock(s: float) -> str:
+            return f"{int(s // 60)}:{s % 60:04.1f}"
+
+        shown = ", ".join(f"lap {n} {clock(x)}{' (best)' if n - 1 == best else ''}" for n, x in enumerate(times, 1))
+        self.summary.setText(f"{label}: {len(times)} laps, each a run of its own: {shown}.")
         return labels
 
     def _ask_shift(self, label: str) -> None:
@@ -2506,6 +2542,12 @@ class DataInspector(QWidget):
     def operating_map(self) -> Any:
         """The operating map dialog (Analyse ▸ Operating map…)."""
         from nervus.gui.views.inspector_opmap import show
+
+        return show(self)
+
+    def order_analysis(self) -> Any:
+        """The order analysis dialog (Analyse ▸ Find ▸ Order analysis…)."""
+        from nervus.gui.views.inspector_orders import show
 
         return show(self)
 

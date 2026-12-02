@@ -430,6 +430,34 @@ def swedish_shots(win) -> None:  # type: ignore[no-untyped-def]
         app.removeEventFilter(translator)
 
 
+def orders_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The order analysis of a made-up run-up: a four-cylinder engine's 2nd order, a weaker 4th, and a resonance
+    of the mount near 3500 rpm that the 2nd order runs through."""
+    from nervus.sim import SimResult
+
+    fs = 1000.0
+    t = np.arange(0, 20, 1 / fs)
+    rpm = 1000 + 250 * t
+    revs = np.cumsum(rpm / 60) / fs
+    resonance = 1 + 2.5 * np.exp(-(((rpm - 3500) / 300) ** 2))  # the 2nd order at 3500 rpm is the mount's 117 Hz
+    vib = 0.8 * resonance * np.sin(2 * np.pi * 2 * revs) + 0.3 * np.sin(2 * np.pi * 4 * revs)
+    vib += 0.1 * np.sin(2 * np.pi * 1 * revs) + np.random.default_rng(3).normal(0, 0.08, len(t))
+    result = SimResult.from_channels({"Engine speed": (t, rpm), "Accelerometer": (t, vib)})
+    result.units["Engine speed:0"] = "rpm"
+    result.units["Accelerometer:0"] = "m/s²"
+    insp = win.show_inspector()
+    win.sim_model.clear_runs()
+    win.sim_model.add_run(result, "run-up")
+    dlg = insp.order_analysis()
+    dlg.resize(1000, 720)
+    dlg.max_order.setValue(8.0)
+    dlg.compute()
+    QApplication.processEvents()
+    grab(dlg, "data-inspector-orders.png")
+    dlg.close()
+    insp.close()
+
+
 def autocal_shots(win) -> None:  # type: ignore[no-untyped-def]
     """Automatic calibration of a made-up engine on a bench (torque over spark advance, best near 25 degrees):
     the virtual ECUs of the examples run without their plant, so nothing there answers a sweep."""
@@ -918,6 +946,12 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     inspector._cursors[0].setValue(70)
     QApplication.processEvents()
     grab(inspector, "data-inspector-docked.png")
+    n = len(m.route_t)
+    m.select_between(n // 3, n // 2)  # a stretch selected on the map: the plots zoom to it
+    QApplication.processEvents()
+    grab(inspector, "data-inspector-map-stretch.png")
+    inspector.clear_selection()
+    inspector.fit()  # the whole drive again, for the shots after this one
     inspector.dashboard_panel()
     inspector._cursors[0].setValue(70)
     QApplication.processEvents()
@@ -1112,6 +1146,7 @@ def main() -> None:
         ["xdf"],
         ["autocal"],
         ["swedish"],
+        ["orders"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -1126,7 +1161,8 @@ def main() -> None:
                  "board": board_shots, "stateflow": stateflow_shots,
                  "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots,
                  "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots,
-                 "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots, "autocal": autocal_shots, "swedish": swedish_shots}  # fmt: skip
+                 "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots, "autocal": autocal_shots, "swedish": swedish_shots,
+                 "orders": orders_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

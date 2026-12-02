@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Data Inspector: **order analysis of a run-up** (*Analyse ▸ Find ▸ Order analysis…*): a map of engine speed ×
+  order and the chosen orders against the engine speed, to find resonances (`order_map()` in Python).
+- Data Inspector: **laps**: click the start and finish line on the map ▸ *Laps from here*; each lap becomes a
+  run of its own, with the lap times and the best marked.
+- Data Inspector: **Shift-click two points of the route** on the map to select that stretch in the plots, which
+  zoom to it; a selection in the plots is drawn on the route.
 - OBD: the **power at the wheels** (`wheel_power_est`, kW) is added to every recording with the speed, from
   the car's mass and its new drag area and rolling resistance in *Car…*.
 - **SOME/IP** in network captures (`.pcap`, `.pcapng`): every message over UDP and TCP, a summary of the
