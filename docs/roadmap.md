@@ -295,7 +295,7 @@ What exists:
 
 - **CCP** for older ECUs (planned). (P2) *Done: reading, calibrating, seed and key; CCP's DAQ lists open.*
 - **Offline calibration:** open a HEX or binary image with its A2L file, edit it without an ECU, and save it with
-  its checksums corrected (INCA, CANape, WinOLS, TunerPro). (P2) *Done, except correcting checksums.*
+  its checksums corrected (INCA, CANape, WinOLS, TunerPro). (P2) *Done, with checksums corrected from a description of them.*
 - **XCP features:**
   - checksums of memory (`BUILD_CHECKSUM`) and the EPK check that the A2L file fits the software;
   - flashing over XCP (PGM);
@@ -336,7 +336,7 @@ images; and a simulated ECU.
 
 - **KWP2000 and freeze frames (snapshot records)** (planned). (P1) *Done (KWP2000 on CAN; the K-line through an adapter is open).*
 - **ODX and PDX descriptions:** the services, data identifiers and trouble codes of an ECU, read from its ODX
-  file, so values and codes are shown by name (ODIS, Monaco, CANape, DTS). (P2) *Done for reading data and codes; services with parameters (routines, writing) open.*
+  file, so values and codes are shown by name (ODIS, Monaco, CANape, DTS). (P2) *Done: data, codes, and services with parameters (routines, writing) sent by name.*
 - **DoIP:** UDS over Ethernet, as newer cars need (ODIS, ISTA, CANape). (P2) *Done; TLS (ISO 13400-2:2019) open.*
 - **Input and output control** (service 2F), the security levels, a tester present kept by itself, and a
   library of routines per ECU. (P2) *Done.*

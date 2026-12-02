@@ -146,6 +146,22 @@ the data identifiers with their names and how to read their values, and the trou
 file has. `examples/data/engine_ecu.odx` is a small made-up one to try with the simulated ECU. An ODX file is
 XML and is read as data; nothing in it runs. In Python: `nervus.odx.load_odx("ecu.pdx")`.
 
+**Services…** lists every service of the description and sends one with its parameters given by name: a routine
+with its options (*Radiator fan test*: fan speed *fast*, duration 5 s), a value to write (*Idle speed target*:
+850 rpm), a read. Each parameter is a choice when the description gives texts, else a number in its unit; the
+request's bytes are shown as you fill it in, and the answer is decoded by name (*Result: passed*). Services that
+change the ECU (writes, routines, resets, clearing codes, outputs; marked ⚠) are asked about before they are sent,
+and the ECU's own rules still hold: most want the extended session, and some security access first.
+
+![](figures/uds-services.png)
+
+```python
+db = load_odx("examples/data/engine_ecu.odx")
+fan = db.services["Fan_Test"]
+answer = client.request(fan.request_bytes({"Fan speed": "fast", "Duration": 5}))  # 31 01 02 04 02 05
+fan.decode(answer)  # [('Result', 'passed', '')]
+```
+
 ## Over Ethernet (DoIP)
 
 Newer cars (most from about 2016 on, and every electric car) speak UDS over Ethernet: **DoIP** (ISO 13400), through

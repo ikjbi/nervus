@@ -264,8 +264,26 @@ Choose the target **Offline: a memory image (HEX, S19)**, the A2L file, and **Co
 (a HEX or S-record file read from the ECU, or the one from the supplier) and opens it in the place of the ECU. The
 editors, the 3-D view, *Edit ▾*, *Undo* and the data sets work on the image as on an ECU (there is nothing to
 measure). **Experiment ▾ ▸ Save the image…** writes it back, as Intel HEX or S-records by the file's suffix, to
-flash with the Diagnostics window. Many ECUs check a checksum over their calibration: correct it with the
-ECU maker's tool before flashing, or the ECU may refuse the new calibration.
+flash with the Diagnostics window.
+
+**Checksums.** Many ECUs keep a checksum over their calibration (or their whole flash) and refuse a changed image,
+or set a fault, when it does not match. Describe the checksums once in a small JSON file (`.nervsum`): for each
+block the range, where the checksum is kept, and how it is computed. The methods are `sum8`, `sum16` and `sum32`
+(the bytes added), `sum16w` and `sum32w` (16- or 32-bit words added, big- or little-endian), `xor8`, `crc16`
+(CCITT) and `crc32`. The result is kept as it is (`plain`), with its bits inverted (`complement`), or negated
+(`negate`, so the range and the checksum add up to zero).
+
+```json
+[{"name": "Calibration", "start": "0x100", "end": "0x5FF", "store": "0xFFE",
+  "algorithm": "sum16", "byte_order": "big", "form": "plain"}]
+```
+
+Choose it with **Experiment ▾ ▸ Checksums of the image…**, or keep it next to the image with the same name
+(`car.bin` and `car.nervsum`) and it is used by itself. The status says whether each checksum matches the image;
+**Save the image…** corrects them, and the log says which changed. From the command line:
+`python -m nervus.image_checksums check car.bin car.nervsum` (or `correct`). `examples/data/demo_ecu.nervsum`
+describes the made-up `demo_ecu.bin`. A real ECU's scheme is often the maker's secret: descriptions come from the
+community around each ECU, or from comparing images whose changes you know.
 
 A raw image (`.bin`, `.ori`, `.rom`: a read-out of the whole flash, as tuning tools save it) opens from address 0
 and is saved the same way, at the same size.

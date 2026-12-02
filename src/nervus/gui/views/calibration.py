@@ -113,6 +113,8 @@ class CalibrationWindow(QWidget):
         self.recording: dict[str, tuple[list[float], list[float]]] | None = None
         self.record_to: str | None = None
         """Where the next recording is saved when it stops, without asking ("": not saved); None: ask."""
+        self.checksums: list[Any] = []
+        """The checksum blocks of the offline image (corrected when it is saved; see :meth:`load_checksums`)."""
         self.remote: Any = None
         """The remote-control server, while it runs (*Experiment ▾ ▸ Remote control…*)."""
         self.current: Characteristic | None = None
@@ -213,6 +215,7 @@ class CalibrationWindow(QWidget):
         exp_menu.addAction("Save experiment…").triggered.connect(self._save_experiment)
         exp_menu.addSeparator()
         exp_menu.addAction("Save the image… (offline)").triggered.connect(self._save_image)
+        exp_menu.addAction("Checksums of the image… (offline)").triggered.connect(self._choose_checksums)
         exp_menu.addSeparator()
         exp_menu.addAction("Open label list…").triggered.connect(self._open_lab)
         exp_menu.addAction("Save label list…").triggered.connect(self._save_lab)
@@ -622,8 +625,13 @@ class CalibrationWindow(QWidget):
         self.record_btn.setEnabled(not offline)
         self.page.setEnabled(not offline)
         if offline:
+            beside = Path(self.master.path).with_suffix(".nervsum")
+            if not self.checksums and beside.is_file():  # a description next to the image: used by itself
+                self.load_checksums(beside)
+            sums = self.checksum_text()
             self.status.setText(f"Offline: {Path(self.master.path).name}. Changes go into the image; Experiment ▾ "
-                                "▸ Save the image… writes it (correct the ECU's checksums with its own tool).")  # fmt: skip
+                                "▸ Save the image… writes it" + (f", with its checksums corrected ({sums})" if sums
+                                else " (describe its checksums in Experiment ▾ ▸ Checksums of the image…)") + ".")  # fmt: skip
         else:
             self.status.setText(f"Connected: MAX_CTO {info['max_cto']}, MAX_DTO {info['max_dto']}"
                                 + (f"; virtual ECU, base period {self.vecu.period * 1000:g} ms" if self.vecu else "")
@@ -1013,9 +1021,47 @@ class CalibrationWindow(QWidget):
         """Offline: the changed memory image, as Intel HEX, S-records or raw bytes (by the file's suffix)."""
         if not isinstance(self.master, ImageMaster):
             raise ValueError("only offline: open a memory image (the target) first")
+        if self.checksums:
+            from nervus.image_checksums import correct
+
+            changed = correct(self.master.image, self.checksums)
+            self._log(f"checksums corrected: {', '.join(changed)}" if changed else "checksums: all match")
         out = self.master.image.save(path)
         self._log(f"image saved: {out}")
         return str(out)
+
+    def load_checksums(self, path: str | Path) -> bool:
+        """The checksums of the image, from a ``.nervsum`` description (see :mod:`nervus.image_checksums`): checked
+        now if an image is open, corrected when it is saved."""
+        from nervus.image_checksums import load_blocks
+
+        try:
+            self.checksums = load_blocks(path)
+        except (OSError, NervusError) as exc:
+            QMessageBox.warning(self, "Checksums", f"Could not read {path}:\n{exc}")
+            return False
+        self._log(f"checksums from {Path(path).name}: {self.checksum_text()}")
+        self.status.setText(f"Checksums: {self.checksum_text()}; they are corrected when the image is saved.")
+        return True
+
+    def checksum_text(self) -> str:
+        """Whether each checksum block matches the open image (or just their names, without an image)."""
+        if not self.checksums:
+            return ""
+        if not isinstance(self.master, ImageMaster):
+            return ", ".join(b.name for b in self.checksums)
+        from nervus.image_checksums import check
+
+        try:
+            return ", ".join(f"{n} {'matches' if ok else 'wrong'}" for n, ok, _s, _c in check(self.master.image,
+                                                                                              self.checksums))  # fmt: skip
+        except NervusError as exc:
+            return f"cannot be checked ({exc})"
+
+    def _choose_checksums(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "Checksums of the image", "", "Checksum descriptions (*.nervsum)")
+        if path:
+            self.load_checksums(path)
 
     def _save_image(self) -> None:
         if not isinstance(self.master, ImageMaster):

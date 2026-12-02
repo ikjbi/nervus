@@ -870,6 +870,19 @@ def uds_shots(win) -> None:  # type: ignore[no-untyped-def]
     QApplication.processEvents()
     short_status()
     grab(w, "uds-flash-container.png")
+    from nervus.uds import EXTENDED
+
+    w.server.routines[0x0204] = lambda data: b"\x00"  # the made-up fan test of examples/data/engine_ecu.odx
+    w.load_odx(str(ROOT / "examples" / "data" / "engine_ecu.odx"))
+    w.change_session(EXTENDED)
+    services = w.show_services()
+    services.choose("Fan_Test")
+    services.set_value("Fan speed", "fast")
+    services.set_value("Duration", 5)
+    services.send(confirm=False)
+    QApplication.processEvents()
+    grab(services, "uds-services.png")
+    services.close()
     w.close()
 
 

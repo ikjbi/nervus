@@ -225,6 +225,10 @@ class UdsWindow(QWidget):
         read_all = QPushButton("Read all described")
         read_all.setToolTip("Read every data identifier the description has")
         read_all.clicked.connect(lambda: self.read_described())
+        services = QPushButton("Services…")
+        services.setToolTip("Every service of the ECU's description, sent with its parameters by name, the answer "
+                            "decoded (routines with options, writing values)")  # fmt: skip
+        services.clicked.connect(lambda: self.show_services())
         control = QPushButton("Control…")
         control.setToolTip("Input/output control (0x2F) of the identifier: set an actuator (a fan, a lamp, a valve) "
                            "to a value, hold it, or give it back to the ECU. Only with the car standing.")  # fmt: skip
@@ -239,8 +243,8 @@ class UdsWindow(QWidget):
         report = QPushButton("Report (PDF)…")
         report.setToolTip("The ECU's identification and its trouble codes, as a PDF")
         report.clicked.connect(self._save_report)
-        left: list[QWidget] = [read_id, report, every, describe, read_all, QLabel("Identifier"), self.did, read_did, write_did,
-                               control]  # fmt: skip
+        left: list[QWidget] = [read_id, report, every, describe, read_all, services, QLabel("Identifier"), self.did,
+                               read_did, write_did, control]  # fmt: skip
         right: list[QWidget] = [self.session, set_session, self.unlock_level, unlock]
         for item in left:
             row.addWidget(item)
@@ -684,6 +688,12 @@ class UdsWindow(QWidget):
         if value is not None:
             self._show_data(did, value)
         return value
+
+    def show_services(self) -> Any:
+        """The services of the ECU's description, with their parameters (see :mod:`uds_services`)."""
+        from nervus.gui.views.uds_services import show
+
+        return show(self)
 
     def write_data(self, did: int, data: bytes) -> bool:
         return bool(self._call(f"write {did:04X} = {data.hex(' ')}", lambda c: c.write_did(did, data) or True))

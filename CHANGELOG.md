@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Diagnostics: **services of the ODX description with parameters** (*Services…*): routines with options and
+  values to write, given by name, the request shown, the answer decoded; services that change the ECU ask first.
+- Calibration: **checksums of an image** corrected when it is saved offline, from a `.nervsum` description
+  (sums, XOR, CRC-16, CRC-32; plain, inverted or negated), checked when it opens (`nervus.image_checksums`,
+  `python -m nervus.image_checksums`); the made-up `demo_ecu.bin` has one.
 - Data Inspector: **order analysis of a run-up** (*Analyse ▸ Find ▸ Order analysis…*): a map of engine speed ×
   order and the chosen orders against the engine speed, to find resonances (`order_map()` in Python).
 - Data Inspector: **laps**: click the start and finish line on the map ▸ *Laps from here*; each lap becomes a

@@ -183,14 +183,14 @@ def test_routine_library(window, tmp_path) -> None:  # type: ignore[no-untyped-d
     dlg = window.show_uds()
     dlg.source.setCurrentText(SIMULATED)
     assert dlg.connect_ecu() and dlg.load_odx(str(examples_dir() / "data" / "engine_ecu.odx"))
-    assert dlg.routines_from_odx() == 1 and dlg.routines()[0].name == "Throttle body learn"
+    assert dlg.routines_from_odx() == 2 and dlg.routines()[0].name == "Throttle body learn"
     assert dlg.run_routine(0x01, row=0) is None  # the default session: refused
     assert dlg.change_session(EXTENDED)
     assert dlg.run_routine(0x01, row=0) == b"\x00" and "Throttle body learn" in dlg.routine_result.text()
     out = save_routines(dlg.routines(), tmp_path / "engine")
     dlg.set_routines([])
     dlg.set_routines(load_routines(out))
-    assert [(r.name, r.rid) for r in dlg.routines()] == [("Throttle body learn", 0x0203)]
+    assert [(r.name, r.rid) for r in dlg.routines()] == [("Throttle body learn", 0x0203), ("Radiator fan test", 0x0204)]
     dlg.disconnect_ecu()
     dlg.close()
 
@@ -230,4 +230,47 @@ def test_flashing_a_session_of_a_flash_container(window, tmp_path, qtbot, monkey
     assert w.flash(confirm=True, wait=True)
     assert "! The container expects Part number OTHER-ECU, which the ECU does not report" in asked[1]
     qtbot.waitUntil(lambda: w.flash_button.isEnabled(), timeout=5000)
+    w.close()
+
+
+def test_services_of_the_description_with_parameters(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtWidgets import QMessageBox
+
+    from nervus import load, simulate
+    from nervus.gui.views.uds_dialog import SIMULATED
+    from nervus.uds import EXTENDED
+
+    simulate(load(EXAMPLES / "obd_ecu.nervus"))
+    w = window.show_uds()
+    w.source.setCurrentText(SIMULATED)
+    w.seed_key = key
+    assert w.show_services() is None and "Description" in w.status.text()  # no description yet
+    assert w.connect_ecu()
+    asked: list[str] = []
+    w.server.writable.add(0x1010)
+    w.server.dids[0x1010] = b"\x03\x20"
+    w.server.routines[0x0204] = lambda data: bytes([0 if data[:1] == b"\x02" else 1])  # passes at full speed
+    assert w.load_odx(str(EXAMPLES / "data" / "engine_ecu.odx"))
+    dlg = w.show_services()
+    dlg.choose("Read_RPM")
+    assert dlg.fields == {} and dlg.send() is not None and "Engine speed" in dlg.answer.text()
+    dlg.choose("Fan_Test")
+    assert list(dlg.fields) == ["Fan speed", "Duration"]
+    dlg.set_value("Fan speed", "fast")
+    dlg.set_value("Duration", 5)
+    assert dlg.request.text() == "Request: 31 01 02 04 02 05"
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: asked.append(a[2]) or QMessageBox.StandardButton.No)
+    assert dlg.send() is None and "changes the ECU" in asked[0]  # asked, and not sent
+    assert w.change_session(EXTENDED) and w.unlock(0x01)
+    assert dlg.send(confirm=False) == [("Result", "passed", "")]
+    dlg.set_value("Fan speed", "slow")
+    assert dlg.send(confirm=False) == [("Result", "failed", "")]
+    dlg.choose("Write_Idle_Target")
+    dlg.set_value("Idle speed", 850)
+    assert dlg.send(confirm=False) == [] and w.server.dids[0x1010] == b"\x03\x52"
+    from nervus.uds import DEFAULT
+
+    assert w.change_session(DEFAULT)
+    assert dlg.send(confirm=False) is None and "Refused" in dlg.answer.text()  # writing: not in the default session
+    dlg.close()
     w.close()
