@@ -61,6 +61,14 @@ PyPI whether a newer Nervus is out (only when you choose it; Nervus does not che
 **View ▸ Preferences…** (⌘, / Ctrl+,; on macOS under *Nervus*) sets the theme, the units (metric, US, UK), the
 time axis (m:ss for long runs, or always seconds) and the number format of CSV files (`1.5` or `1,5`).
 
+**One window or several.** The Data Inspector, Diagnostics, Calibration and the CAN Monitor open as windows of
+their own. Tick **View ▸ Tools in This Window** to have them as tabs in the main window instead: drag a tab to
+another side, beside another tab, or out of the window to float it; closing a tab closes the tool. **View ▸
+Layouts ▸ Save Layout…** keeps the open tools, docked or not, and where everything is, under a name ("Logs",
+"Calibration"); choose the name in **View ▸ Layouts** to go back to it.
+
+![The Data Inspector and Diagnostics as tabs in the main window](images/docked-tools.png)
+
 To learn the editor, follow the tutorial [Your first model](tutorials/first-model.md), which builds a cruise
 control step by step; the [editor guide](editor.md) lists everything it can do. The rest of this page builds a
 model in Python, and [Scripting and testing models from Python](tutorials/python-scripting.md) goes further.

@@ -346,7 +346,8 @@ images; and a simulated ECU.
 ### The application as a whole
 
 - **One window with docks and tabs** for the editor, Data Inspector, map, dashboards, calibration and
-  diagnostics, with saved layouts. The windows open separately today. (P1)
+  diagnostics, with saved layouts. (P1) *Done:* View ▸ Tools in This Window and View ▸ Layouts (the map and
+  dashboards stay inside the Data Inspector).
 - **Start pages:** "Record a drive" (adapter, record, map), "Open a log" and "Connect to an ECU" as guided
   first steps on the welcome page. (P1) *Done* (on the welcome window).
 - **Preferences** for units, decimal comma, the time format and the theme in one place. (P1) *Done.*

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -107,6 +108,9 @@ class MainWindow(QMainWindow):
         self._help: HelpBrowser | None = None
         self._welcome: WelcomeDialog | None = None
         self._tour: EditorTour | None = None
+        from nervus.gui.views.tool_docks import ToolDocking
+
+        self.tool_docking = ToolDocking(self, self.qsettings)
 
         self.breadcrumb = QWidget()
         self.breadcrumb_layout = QHBoxLayout(self.breadcrumb)
@@ -414,6 +418,15 @@ class MainWindow(QMainWindow):
         ):
             m.addAction(dock.toggleViewAction())
         m.addSeparator()
+        self.act_dock_tools = m.addAction("Tools in This &Window")
+        self.act_dock_tools.setCheckable(True)
+        self.act_dock_tools.setChecked(self.tool_docking.docked)
+        self.act_dock_tools.setStatusTip("The Data Inspector, Diagnostics, Calibration and CAN Monitor as tabs in this "
+                                         "window instead of windows of their own")  # fmt: skip
+        self.act_dock_tools.toggled.connect(self.tool_docking.set_docked)
+        self.layouts_menu = m.addMenu("&Layouts")
+        self.layouts_menu.aboutToShow.connect(self._fill_layouts_menu)
+        m.addSeparator()
         m.addAction(self.act_preferences)
         theme_menu = m.addMenu("&Theme")
         for mode, label in ((ThemeMode.SYSTEM, "Follow System"), (ThemeMode.LIGHT, "Light"), (ThemeMode.DARK, "Dark")):
@@ -551,8 +564,7 @@ class MainWindow(QMainWindow):
     def show_inspector(self) -> DataInspector:
         if self._inspector is None:
             self._inspector = DataInspector(self.sim_model, self)
-        self._inspector.show()
-        self._inspector.raise_()
+        self.tool_docking.present("inspector", self._inspector)
         return self._inspector
 
     def show_advisor(self) -> AdvisorDialog:
@@ -585,8 +597,7 @@ class MainWindow(QMainWindow):
 
         if getattr(self, "_uds", None) is None:
             self._uds = UdsWindow(self)
-        self._uds.show()
-        self._uds.raise_()
+        self.tool_docking.present("uds", self._uds)
         return self._uds
 
     def show_board_project(self) -> Any:
@@ -601,8 +612,7 @@ class MainWindow(QMainWindow):
 
         if getattr(self, "_calibration", None) is None:
             self._calibration = CalibrationWindow(self, self)
-        self._calibration.show()
-        self._calibration.raise_()
+        self.tool_docking.present("calibration", self._calibration)
         return self._calibration
 
     def report_of_drive(self, path: str, pdf: str) -> bool:
@@ -628,6 +638,56 @@ class MainWindow(QMainWindow):
                 item = insp.runs.item(i)
                 item.setCheckState(Qt.CheckState.Checked if item.text() in ticked else Qt.CheckState.Unchecked)
 
+    def _fill_layouts_menu(self) -> None:
+        m = self.layouts_menu
+        m.clear()
+        m.addAction("&Save Layout…", self._ask_save_layout)
+        names = self.tool_docking.layout_names()
+        if names:
+            m.addSeparator()
+            for name in names:
+                m.addAction(name).triggered.connect(partial(self.apply_layout, name))
+            remove = m.addMenu("&Delete")
+            for name in names:
+                remove.addAction(name).triggered.connect(partial(self.tool_docking.delete_layout, name))
+
+    def _ask_save_layout(self) -> None:
+        from PySide6.QtWidgets import QInputDialog
+
+        name, ok = QInputDialog.getText(self, "Save Layout", "A name for this layout (the open tools, docked or not, "
+                                        "and where everything is):", text="Analysis")  # fmt: skip
+        if ok and name.strip():
+            self.save_layout(name.strip())
+
+    def save_layout(self, name: str) -> None:
+        """Remember the open tools and where everything is under *name* (View → Layouts)."""
+        self.tool_docking.save_layout(name)
+        self.statusBar().showMessage(f"Layout {name!r} saved", 4000)
+
+    def apply_layout(self, name: str) -> bool:
+        """Back to a saved layout: its tools opened (docked or not, as they were) and everything where it was."""
+        from PySide6.QtCore import QByteArray
+
+        found = self.tool_docking.layout(name)
+        if found is None:
+            return False
+        self.act_dock_tools.setChecked(bool(found.get("docked")))
+        shown = {"inspector": self.show_inspector, "uds": self.show_uds, "calibration": self.show_calibration,
+                 "can_monitor": self.show_can_monitor}  # fmt: skip
+        for tool in found.get("tools", []):
+            if tool in shown:
+                shown[tool]()
+        for tool, widget in self.tool_docking.tools.items():
+            if tool not in found.get("tools", []) and self.tool_docking.is_open(tool):
+                dock = self.tool_docking.docks.get(tool)
+                (dock or widget).close()
+        if found.get("geometry"):
+            self.restoreGeometry(QByteArray(found["geometry"]))
+        if found.get("state"):
+            self.restoreState(QByteArray(found["state"]))
+        self.statusBar().showMessage(f"Layout {name!r}", 4000)
+        return True
+
     def show_drive_library(self) -> Any:
         from nervus.gui.views.drive_library import DriveLibrary
 
@@ -642,8 +702,7 @@ class MainWindow(QMainWindow):
 
         if getattr(self, "_can_monitor", None) is None:
             self._can_monitor = CanMonitorWindow(self)
-        self._can_monitor.show()
-        self._can_monitor.raise_()
+        self.tool_docking.present("can_monitor", self._can_monitor)
         return self._can_monitor
 
     def show_can_trace(self) -> CanTraceDialog:

@@ -410,6 +410,26 @@ def help_search_shots(win) -> None:  # type: ignore[no-untyped-def]
     browser.close()
 
 
+def docked_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The Data Inspector and the Diagnostics window as tabs in the main window, beside the model."""
+    win.resize(1600, 900)
+    win.files.open(ROOT / "examples" / "obd_ecu.nervus")
+    win.act_dock_tools.setChecked(True)
+    win.show_uds()
+    inspector = win.show_inspector()
+    inspector.load_file(str(ROOT / "examples" / "data" / "obd_scanner_log.csv"))
+    inspector.plot_signals([["Engine RPM"], ["Speed (OBD)"]])
+    for dock in (win.library_dock, win.properties_dock):
+        dock.hide()
+    QApplication.processEvents()
+    win.resizeDocks([win.tool_docking.docks["inspector"]], [1000], Qt.Orientation.Horizontal)
+    win.resizeDocks([win.diagnostics_dock], [120], Qt.Orientation.Vertical)
+    QApplication.processEvents()
+    win.view.fit()
+    grab(win, "docked-tools.png")
+    win.act_dock_tools.setChecked(False)
+
+
 def drive_library_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The drive library over a folder of made-up drives (synthetic speeds and fuel rates, no real routes)."""
     import os
@@ -972,6 +992,7 @@ def main() -> None:
         ["canmonitor"],
         ["drives"],
         ["helpsearch"],
+        ["docked"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -986,7 +1007,7 @@ def main() -> None:
                  "board": board_shots, "stateflow": stateflow_shots,
                  "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots,
                  "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots,
-                 "helpsearch": help_search_shots}  # fmt: skip
+                 "helpsearch": help_search_shots, "docked": docked_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

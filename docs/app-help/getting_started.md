@@ -12,6 +12,14 @@ Crash Log** opens the folder of the crash log, for a bug report; **Help ▸ Chec
 newest version (only when you choose it).
 **View ▸ Preferences…** (⌘, / Ctrl+,) sets the theme, the units, the time axis and the CSV number format.
 
+**One window or several.** The Data Inspector, Diagnostics, Calibration and the CAN Monitor open as windows of
+their own. Tick **View ▸ Tools in This Window** to have them as tabs in the main window instead: drag a tab to
+another side, beside another tab, or out of the window to float it; closing a tab closes the tool. **View ▸
+Layouts ▸ Save Layout…** keeps the open tools, docked or not, and where everything is, under a name ("Logs",
+"Calibration"); choose the name in **View ▸ Layouts** to go back to it.
+
+![The Data Inspector and Diagnostics as tabs in the main window](../images/docked-tools.png)
+
 ## Build your first model in 5 steps
 
 1. **Add blocks.** Drag a block from the **Library** (left) onto the canvas, or double-click it in the
