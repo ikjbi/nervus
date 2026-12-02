@@ -67,3 +67,22 @@ def test_channel_names_in_several_groups(tmp_path: Path) -> None:
     assert read_mdf(p, list(mdf_channels(p))).names() == back.names()
     with pytest.raises(NervusError, match="CRC@0, CRC@1"):
         read_mdf(p, ["CRC"])
+
+
+def test_opened_lazily(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    asammdf = pytest.importorskip("asammdf")
+    from nervus.mdf import open_mdf, read_mdf
+
+    t1, t2 = np.arange(0, 10, 0.01), np.arange(0, 10, 0.1)
+    mdf = asammdf.MDF(version="4.10")
+    mdf.append([asammdf.Signal(np.sin(t1), t1, name="fast", unit="V")])
+    mdf.append([asammdf.Signal(t2 * 2, t2, name="slow", unit="km/h"), asammdf.Signal(t2, t2, name="CRC")])
+    mdf.append([asammdf.Signal(t2, t2, name="CRC")])
+    mdf.save(tmp_path / "a.mf4")
+    mdf.close()
+    lazy = open_mdf(tmp_path / "a.mf4")
+    assert lazy.names() == ["fast", "slow", "CRC@1", "CRC@2"] and lazy.signals.read == 0 and len(lazy.t) == 1000
+    assert lazy.unit("slow") == "km/h" and lazy.signals.read == 0  # the units come with the channel list
+    full = read_mdf(tmp_path / "a.mf4")
+    assert np.allclose(lazy["slow"], full["slow"]) and lazy.signals.read == 1
+    assert np.allclose(lazy.measured_times("slow"), t2) and np.allclose(lazy["fast"], full["fast"])

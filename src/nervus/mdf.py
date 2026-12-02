@@ -9,13 +9,17 @@ Uses ``asammdf`` (``uv sync --extra mdf``). An MDF file stores channels in **gro
 base (a CAN logger writes every message at its own rate). :func:`read_mdf` puts every channel on one time base:
 the times of the group with the most samples, or a fixed *raster*; others are linearly interpolated (and held
 before their first and after their last sample).
+
+A file of several GB is opened **lazily** (:func:`open_mdf`, and :func:`read_mdf` for files over
+:data:`LAZY_BYTES`): only the channel list and the time base are read at first, and each channel is read the
+first time it is used (plotted), so opening is quick and memory holds only what is looked at.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Iterator, MutableMapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -84,10 +88,105 @@ def mdf_channels(path: str | Path) -> dict[str, str]:
         return {name: unit for name, (_g, _i, unit) in _channel_index(mdf).items()}
 
 
+LAZY_BYTES = 100 * 1024 * 1024
+"""Files at least this large are opened lazily by :func:`read_mdf` (see the module docs)."""
+
+
+class LazyChannels(MutableMapping[str, Any]):
+    """A mapping of names to arrays that reads an array the first time it is looked up. Listing the names, and
+    ``in``, read nothing."""
+
+    def __init__(self, names: Iterable[str], load: Callable[[str], Any]) -> None:
+        self._names = dict.fromkeys(names)
+        self._load = load
+        self._data: dict[str, Any] = {}
+
+    def __getitem__(self, key: str) -> Any:
+        if key in self._data:
+            return self._data[key]
+        if key not in self._names:
+            raise KeyError(key)
+        value = self._load(key)
+        self._data[key] = value
+        return value
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self._names.setdefault(key)
+        self._data[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self._names[key]
+        self._data.pop(key, None)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._names)
+
+    def __len__(self) -> int:
+        return len(self._names)
+
+    def __contains__(self, key: object) -> bool:
+        return key in self._names
+
+    def get(self, key: str, default: Any = None) -> Any:
+        return self[key] if key in self._names else default
+
+    @property
+    def read(self) -> int:
+        """How many of the arrays were read so far."""
+        return len(self._data)
+
+
+def open_mdf(path: str | Path) -> SimResult:
+    """A file as a :class:`SimResult` whose channels are read when first used (see the module docs). The time
+    base is that of the group with the most samples; the file stays open while the result is used."""
+    asammdf = _asammdf()
+    mdf = asammdf.MDF(str(path))
+    index = _channel_index(mdf)
+    if not index:
+        mdf.close()
+        raise NervusError(f"{Path(path).name}: no channels to read")
+
+    def cycles(g: int) -> int:
+        return int(getattr(mdf.groups[g].channel_group, "cycles_nr", 0) or 0)
+
+    used = sorted({g for g, _i, _u in index.values()})
+    base = max(used, key=cycles)
+    masters: dict[int, Any] = {}
+
+    def master(g: int) -> Any:
+        if g not in masters:
+            masters[g] = np.asarray(mdf.get_master(g), dtype=float)
+        return masters[g]
+
+    t = master(base)
+
+    def channel(key: str) -> Any:
+        g, i, _unit = index[key[:-2]]
+        sig = mdf.get(group=g, index=i)
+        values = np.asarray(sig.samples)
+        ts = np.asarray(sig.timestamps, dtype=float)
+        if values.dtype.kind not in "biuf" or values.ndim != 1 or not len(ts):
+            return np.full((len(t), 1), np.nan)  # text, byte arrays, structures: nothing to draw
+        if g == base and len(ts) == len(t):
+            return values.astype(float).reshape(-1, 1)
+        return np.interp(t, ts, values.astype(float)).reshape(-1, 1)
+
+    names = [f"{n}:0" for n in index]
+    signals = LazyChannels(names, channel)
+    sample_times = LazyChannels(names, lambda key: master(index[key[:-2]][0]))
+    units = {f"{n}:0": u for n, (_g, _i, u) in index.items() if u}
+    result = SimResult(t=t, signals=cast(dict[str, Any], signals), units=units,
+                       sample_times=cast(dict[str, Any], sample_times))  # fmt: skip
+    result.mdf = mdf  # type: ignore[attr-defined]  # kept open for the channels still to be read
+    return result
+
+
 def read_mdf(path: str | Path, channels: Iterable[str] | None = None, raster: float | None = None) -> SimResult:
     """Read channels (all numeric ones if ``None``) into a :class:`SimResult` on one time base (see the module
     docs). Each channel is a signal named like the channel in :func:`mdf_channels` (``CRC@1`` for a name that
-    occurs in several groups)."""
+    occurs in several groups). A whole file of :data:`LAZY_BYTES` or more is opened lazily (:func:`open_mdf`)."""
+    if channels is None and raster is None and Path(path).stat().st_size >= LAZY_BYTES:
+        return open_mdf(path)
     asammdf = _asammdf()
     with asammdf.MDF(str(path)) as mdf:
         index = _channel_index(mdf)

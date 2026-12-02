@@ -21,6 +21,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSettings, QSize, Qt,
 from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QKeySequence, QNativeGestureEvent, QPixmap, QWheelEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
     QFileDialog,
     QFrame,
@@ -368,6 +369,10 @@ def value_at(t: np.ndarray, y: np.ndarray, at: float) -> float:
 
 STAT_KEYS = ("A", "B", "delta", "min", "max", "mean", "std", "median", "p5", "p95")
 STAT_TITLES = ("A", "B", "B − A", "Min", "Max", "Mean", "Std", "Median", "P5", "P95")
+
+
+BIG_FILE = 50 * 1024 * 1024
+"""Files at least this large show a busy bar while they are opened."""
 
 
 class DataInspector(QWidget):
@@ -2833,6 +2838,20 @@ class DataInspector(QWidget):
         ``drive.csv (2)``."""
         from nervus import logs
 
+        busy = None
+        try:
+            size = Path(path).stat().st_size
+        except OSError:
+            size = 0
+        if size >= BIG_FILE:  # a busy bar while a large file is opened
+            from PySide6.QtWidgets import QProgressDialog
+
+            busy = QProgressDialog(f"Opening {Path(path).name} ({size / 1e6:.0f} MB)…", "", 0, 0, self)
+            busy.setCancelButton(None)
+            busy.setWindowTitle("Data Inspector")
+            busy.setMinimumDuration(0)
+            busy.show()
+            QApplication.processEvents()
         try:
             lower = path.lower()
             if lower.endswith((".mf4", ".mdf", ".dat")):
@@ -2848,8 +2867,12 @@ class DataInspector(QWidget):
                     )
                 result = logs.read_log(path, dbc=dbc or None, gaps=True)  # not logged: not drawn
         except Exception as exc:  # unreadable or foreign files: show why
+            if busy is not None:
+                busy.close()
             QMessageBox.warning(self, "Load result", f"Could not read {path}:\n{exc}")
             return False
+        if busy is not None:
+            busy.close()
         run = self.sim.add_run(result, self._unique_label(label or Path(path).name))
         run.path, run.dbc = str(Path(path).resolve()), dbc or None
         return True

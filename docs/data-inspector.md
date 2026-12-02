@@ -465,6 +465,10 @@ A long drive with many values stays quick: every curve is drawn with at most a f
 are kept, so no spike disappears), only the part you see is drawn, and long curves are drawn without
 antialiasing. An hour of 80 values logged 16 times a second (4.8 million values) loads in about 2 s.
 
+An MDF file of 100 MB or more (several GB from a logger or a test bench) is opened **lazily**: only its list of
+channels and its time base are read, and a channel is read the first time it is plotted, so it opens in seconds
+and memory holds only what you look at. A file of 50 MB or more shows a busy bar while it opens.
+
 ## Comparing runs
 
 With two runs ticked, Nervus shows the largest difference of every plotted signal under the plots.

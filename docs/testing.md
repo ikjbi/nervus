@@ -163,10 +163,11 @@ are put on the time base of the group with the most samples, the others linearly
 byte-array channels are skipped.
 
 ```python
-from nervus.mdf import mdf_channels, read_mdf, write_mdf
+from nervus.mdf import mdf_channels, open_mdf, read_mdf, write_mdf
 
 mdf_channels("drive.mf4")  # {'n_engine': 'rpm', 'T_coolant': 'degC', ...}
 rec = read_mdf("drive.mf4", ["n_engine", "T_coolant"], raster=0.01)
+big = open_mdf("bench.mf4")  # several GB: each channel is read when first used
 write_mdf(res, "simulation.mf4", units={"rpm": "rpm"})
 ```
 
