@@ -6071,7 +6071,7 @@ maps) over <strong>XCP</strong>. What the ECU contains, and where, comes from it
 </tr>
 <tr>
 <td><strong>CCP on CAN</strong></td>
-<td>older ECUs (CCP 2.1, before XCP): reading, calibrating and seed and key; values are measured by polling</td>
+<td>older ECUs (CCP 2.1, before XCP): reading, calibrating and seed and key; values are measured with CCP's DAQ lists (each value up to 7 bytes; a double is polled, and the status says so)</td>
 <td><code>interface:channel:bitrate:CRO id:DTO id:station address</code>, e.g. <code>pcan:PCAN_USBBUS1:500000:0x7F0:0x7F1:0x0000</code></td>
 </tr>
 </tbody>
