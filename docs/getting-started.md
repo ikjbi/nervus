@@ -61,6 +61,11 @@ PyPI whether a newer Nervus is out (only when you choose it; Nervus does not che
 **View ▸ Preferences…** (⌘, / Ctrl+,; on macOS under *Nervus*) sets the theme, the units (metric, US, UK), the
 time axis (m:ss for long runs, or always seconds) and the number format of CSV files (`1.5` or `1,5`).
 
+**Svenska, Deutsch.** *Preferences… ▸ Language* shows the menus, buttons, tabs and window titles in Swedish or
+German, from the next start. Help pages, messages and file contents stay in English for now.
+
+![The Data Inspector with Swedish menus and buttons](images/language-swedish.png)
+
 **One window or several.** The Data Inspector, Diagnostics, Calibration and the CAN Monitor open as windows of
 their own. Tick **View ▸ Tools in This Window** to have them as tabs in the main window instead: drag a tab to
 another side, beside another tab, or out of the window to float it; closing a tab closes the tool. **View ▸

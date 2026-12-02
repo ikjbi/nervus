@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Swedish and German** menus, buttons, tabs and window titles (*Preferences… ▸ Language*, from the next
+  start); help pages and messages stay English for now.
 - Calibration: **automatic calibration** (*Experiment ▾ ▸ Automatic calibration…*): sweep up to three values
   while measuring, fit a polynomial model, find and write the best setting; curves and maps from the model in
   Python (`nervus.autocal`).

@@ -38,6 +38,9 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError:
         mode = ThemeMode.SYSTEM
     ThemeManager.instance().set_mode(mode)
+    from nervus.gui.i18n import install
+
+    install(settings)  # Swedish or German menus and buttons, if chosen in the preferences
 
     from nervus.gui.views.splash import Splash
 

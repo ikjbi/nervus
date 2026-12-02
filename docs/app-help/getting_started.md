@@ -12,6 +12,11 @@ Crash Log** opens the folder of the crash log, for a bug report; **Help ▸ Chec
 newest version (only when you choose it).
 **View ▸ Preferences…** (⌘, / Ctrl+,) sets the theme, the units, the time axis and the CSV number format.
 
+**Svenska, Deutsch.** *Preferences… ▸ Language* shows the menus, buttons, tabs and window titles in Swedish or
+German, from the next start. Help pages, messages and file contents stay in English for now.
+
+![The Data Inspector with Swedish menus and buttons](../images/language-swedish.png)
+
 **One window or several.** The Data Inspector, Diagnostics, Calibration and the CAN Monitor open as windows of
 their own. Tick **View ▸ Tools in This Window** to have them as tabs in the main window instead: drag a tab to
 another side, beside another tab, or out of the window to float it; closing a tab closes the tool. **View ▸

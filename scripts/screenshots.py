@@ -410,6 +410,26 @@ def help_search_shots(win) -> None:  # type: ignore[no-untyped-def]
     browser.close()
 
 
+def swedish_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The Data Inspector with Swedish menus and buttons."""
+    from nervus.gui.i18n import Translator
+
+    translator = Translator("sv")
+    app = QApplication.instance()
+    app.installEventFilter(translator)
+    try:
+        inspector = win.show_inspector()
+        inspector.resize(1300, 720)
+        inspector.load_file(str(ROOT / "examples" / "data" / "obd_scanner_log.csv"))
+        inspector.plot_signals([["Engine RPM"], ["Speed (OBD)"]])
+        inspector.hide()
+        inspector.show()
+        QApplication.processEvents()
+        grab(inspector, "language-swedish.png")
+    finally:
+        app.removeEventFilter(translator)
+
+
 def autocal_shots(win) -> None:  # type: ignore[no-untyped-def]
     """Automatic calibration of a made-up engine on a bench (torque over spark advance, best near 25 degrees):
     the virtual ECUs of the examples run without their plant, so nothing there answers a sweep."""
@@ -1073,6 +1093,7 @@ def main() -> None:
         ["docked"],
         ["xdf"],
         ["autocal"],
+        ["swedish"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -1087,7 +1108,7 @@ def main() -> None:
                  "board": board_shots, "stateflow": stateflow_shots,
                  "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots,
                  "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots,
-                 "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots, "autocal": autocal_shots}  # fmt: skip
+                 "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots, "autocal": autocal_shots, "swedish": swedish_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

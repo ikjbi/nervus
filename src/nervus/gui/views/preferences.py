@@ -56,7 +56,17 @@ class PreferencesDialog(QDialog):
         self.decimal.addItem("1.5, separated by commas", ".")
         self.decimal.addItem("1,5; separated by semicolons (for spreadsheets in many European languages)", ",")
         self.decimal.setCurrentIndex(max(0, self.decimal.findData(str(self.settings.value(CSV_DECIMAL, ".")))))
+        from nervus.gui.i18n import LANGUAGE_KEY, LANGUAGES
+
+        self.language = QComboBox()
+        for code, name in LANGUAGES.items():
+            self.language.addItem(name, code)
+        self.language.setCurrentIndex(max(0, self.language.findData(str(self.settings.value(LANGUAGE_KEY, "en")))))
+        self.language.setToolTip("The menus, buttons and window titles; used from the next start. Help pages and "
+                                 "messages stay in English.")  # fmt: skip
+        self._language_key = LANGUAGE_KEY
         form = QFormLayout()
+        form.addRow("Language", self.language)
         form.addRow("Theme", self.theme)
         form.addRow("Units", self.system)
         form.addRow("Time axis", self.time)
@@ -77,6 +87,9 @@ class PreferencesDialog(QDialog):
         """Keep the choices and use them now."""
         self.main.set_theme(ThemeMode(self.theme.currentData()))
         system = {"metric": METRIC, "us": US, "uk": UK}.get(str(self.system.currentData()))
+        if self.language.currentData() != str(self.settings.value(self._language_key, "en")):
+            self.settings.setValue(self._language_key, self.language.currentData())
+            self.main.statusBar().showMessage("The language changes when Nervus starts again.", 8000)
         self.settings.setValue(TIME_FORMAT, self.time.currentData())
         self.settings.setValue(CSV_DECIMAL, self.decimal.currentData())
         insp = getattr(self.main, "_inspector", None)
