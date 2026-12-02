@@ -850,6 +850,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#two-interfaces-joined-a-gateway-for-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two interfaces joined: a gateway for tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#checking-an-interface" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6110,6 +6121,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#two-interfaces-joined-a-gateway-for-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two interfaces joined: a gateway for tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#checking-an-interface" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6440,6 +6462,41 @@ bench or with the vehicle standing still, never while driving.</p>
 </ol>
 <p><img alt="The Reverse tab: the brake switch found (byte 2, bit 4 of 3E9) and engine speed fitted to the OBD answers (0C9, bytes 1-2, 0.25 rpm per bit)" src="../images/can-reverse.png" /></p>
 <p>In Python: <code>nervus.can_reverse</code> (<code>bit_activity</code>, <code>find_action</code>, <code>fit_signal</code>, <code>obd_references</code>, <code>write_dbc</code>).</p>
+<h3 id="two-interfaces-joined-a-gateway-for-tests">Two interfaces joined: a gateway for tests<a class="headerlink" href="#two-interfaces-joined-a-gateway-for-tests" title="Permanent link">&para;</a></h3>
+<p>With two interfaces, Nervus can sit between an ECU and the rest of the car (or a bench) and pass every frame on,
+except where a rule blocks or changes it. That shows what an ECU does when a message is missing or says
+something else:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>nervus.can_gateway<span class="w"> </span>pcan:PCAN_USBBUS1<span class="w"> </span>pcan:PCAN_USBBUS2<span class="w"> </span>--bitrate<span class="w"> </span><span class="m">500000</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--rule<span class="w"> </span><span class="s2">"block 0x3E9 a&gt;b"</span><span class="w"> </span>--rule<span class="w"> </span><span class="s2">"change 0x100 XX XX 10"</span><span class="w"> </span>--log<span class="w"> </span>both_sides.asc
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>block 0x3E9</code></td>
+<td>the frame is not sent on</td>
+</tr>
+<tr>
+<td><code>change 0x100 XX XX 10</code></td>
+<td>bytes replaced on the way (<code>XX</code> keeps a byte)</td>
+</tr>
+<tr>
+<td><code>id 0x7E0 0x7E1</code></td>
+<td>sent on with another identifier</td>
+</tr>
+</tbody>
+</table>
+<p>Identifiers are written as in the CAN Monitor's filter (<code>0x700-0x7FF</code>, <code>7E*</code>, <code>all</code>). A rule may end with <code>a&gt;b</code>
+or <code>b&gt;a</code> to apply in one direction only, and the first rule that matches decides. <code>--rules file.txt</code> reads them
+from a file, one per line. When it stops, <code>--log</code> writes both sides into one log on one clock: channel 1 is what
+came from side A, channel 2 what came from side B, so the two buses can be compared frame by frame. From Python,
+<code>nervus.can_gateway.Gateway</code> does the same, and its rules can change while it runs.</p>
+<p>Use it on a bench or a car standing still: a blocked or changed message can make an ECU do something unexpected.</p>
 <h3 id="checking-an-interface">Checking an interface<a class="headerlink" href="#checking-an-interface" title="Permanent link">&para;</a></h3>
 <p><code>uv run python -m nervus.hwcheck can --interface pcan --channel PCAN_USBBUS1 --bitrate 500000</code> (or
 <code>--interface elm327 --channel ble:vLinker</code> with an OBD adapter) listens for
