@@ -272,6 +272,9 @@ def test_fuel_estimated_from_the_air_flow(window, qtbot) -> None:  # type: ignor
     rec = dlg.recording
     assert rec.unit("fuel_rate_est") == "L/h" and float(rec["fuel_rate_est"][0]) == pytest.approx(3.29, abs=0.05)
     assert "estimated from the air flow" in dlg.status.text()
+    assert rec.unit("wheel_power_est") == "kW" and "power at the wheels" in dlg.status.text()
+    # at a steady 50 km/h only rolling and air: 1400 kg · 9.81 · 0.012 + ½ · 1.2 · 0.65 · 13.9² ≈ 240 N ≈ 3.3 kW
+    assert float(rec["wheel_power_est"][-1]) == pytest.approx(3.3, abs=0.4)
     dlg.close()
 
 

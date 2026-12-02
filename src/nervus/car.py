@@ -1,10 +1,11 @@
 """A car's profile (fuel, engine size, mass, tank, fuel price) and what it lets Nervus work out from OBD-II values:
 the fuel used when the car reports no fuel rate, from the air flow (MAF) or from the manifold pressure, engine
-speed and intake temperature (*speed-density*), as Torque does::
+speed and intake temperature (*speed-density*), as Torque does, and the power at the wheels from the speed::
 
     car = CarProfile("Golf", "petrol", displacement=1.4)
     fuel_from_maf(np.array([10.0]))                                  # ≈ 3.3 L/h at 10 g/s of air
     maf_from_map(np.array([40.0]), np.array([2000.0]), np.array([30.0]), 1.4)   # ≈ 10 g/s
+    estimate_power(t, speed_kmh, car)                                # kW at the wheels
 
 A petrol engine burns about 14.7 g of air per g of fuel (lambda 1) almost all the time, so the air flow gives the
 fuel well. A diesel runs lean by a varying amount, so its fuel cannot be found from the air: it needs the car's
@@ -42,6 +43,10 @@ class CarProfile:
     """Litres."""
     price: float = 0.0
     """Per litre, in your currency (0: no cost shown)."""
+    drag_area: float = 0.65
+    """Cd × frontal area, m² (0.6–0.7 for a car, 0.8–1.0 for an SUV or van), for the power at the wheels."""
+    rolling: float = 0.012
+    """The tyres' rolling resistance coefficient (0.010–0.015 on asphalt)."""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -93,3 +98,11 @@ def estimate_fuel(values: dict[str, np.ndarray], car: CarProfile) -> tuple[np.nd
             f"from the manifold pressure, engine speed and intake temperature ({car.displacement:g} L engine)"
         )
     return None, "needs the air flow (maf), or the manifold pressure, engine speed and intake temperature"
+
+
+def estimate_power(t: np.ndarray, speed_kmh: np.ndarray, car: CarProfile) -> np.ndarray:
+    """The power at the wheels (kW) from the speed, with the car's mass, drag area and rolling resistance (see
+    :func:`nervus.inspector_project.wheel_power`; on a level road, within some 10 %). Negative while braking."""
+    from nervus.inspector_project import wheel_power
+
+    return wheel_power(t, speed_kmh, car.mass, car.drag_area, car.rolling)

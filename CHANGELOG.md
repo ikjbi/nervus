@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- OBD: the **power at the wheels** (`wheel_power_est`, kW) is added to every recording with the speed, from
+  the car's mass and its new drag area and rolling resistance in *Car…*.
 - **SOME/IP** in network captures (`.pcap`, `.pcapng`): every message over UDP and TCP, a summary of the
   services, methods and events, the service discovery, and values by a layout of your own (`nervus.someip`,
   `python -m nervus.someip`).

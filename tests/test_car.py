@@ -31,3 +31,17 @@ def test_profile_files_and_computed_signals(tmp_path) -> None:  # type: ignore[n
     air = evaluate("maf_from_map({map}, {rpm}, {iat}, 1.4)", t, lambda n: {"map": np.full(3, 40.0),
                    "rpm": np.full(3, 2000.0), "iat": np.full(3, 30.0)}.get(n))  # fmt: skip
     assert air[0] == pytest.approx(9.1, abs=0.1)
+
+
+def test_power_from_the_profile() -> None:
+    import numpy as np
+
+    from nervus.car import CarProfile, estimate_power
+
+    t = np.linspace(0, 10, 101)
+    speed = 10.0 * t  # 0 to 100 km/h in 10 s
+    light, heavy = CarProfile(mass=1000.0), CarProfile(mass=2000.0)
+    p_light, p_heavy = estimate_power(t, speed, light), estimate_power(t, speed, heavy)
+    assert p_heavy[50] > 1.8 * p_light[50] > 0  # the acceleration dominates
+    old = CarProfile.from_dict({"name": "Old", "mass": 1200})  # a profile saved before drag_area existed
+    assert old.drag_area == 0.65 and old.rolling == 0.012

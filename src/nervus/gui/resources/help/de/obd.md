@@ -109,7 +109,10 @@ Kraftstoffpreis. Meldet das Auto keinen Kraftstoffverbrauch (PID 5E; viele Benzi
 einen geschätzten **fuel_rate_est** (L/h) aus der Luftmasse (MAF), oder ohne Luftmassenmesser aus Saugrohrdruck,
 Drehzahl und Ansauglufttemperatur mit dem Hubraum: Benzin verbrennt 14,7 g Luft je g Kraftstoff. Die Karte der
 Datenanalyse zeigt dann den verbrauchten Kraftstoff und, mit einem Preis, seine Kosten. Ein Diesel läuft
-unterschiedlich mager, dafür braucht es den Verbrauch vom Auto.
+unterschiedlich mager, dafür braucht es den Verbrauch vom Auto. Mit aufgezeichneter Geschwindigkeit bekommt die Aufzeichnung auch **wheel_power_est**
+(kW): die Leistung an den Rädern aus Beschleunigung, Masse, Luftwiderstandsfläche (Cd × Stirnfläche) und
+Rollwiderstand unter *Fahrzeug…*; auf ebener Straße auf etwa 10 % genau, gut zum Vergleich von Fahrten desselben
+Autos.
 
 ## Fehlercodes und Bereitschaft
 

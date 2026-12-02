@@ -102,7 +102,9 @@ rapporterar någon bränsleförbrukning (PID 5E; många bensinbilar gör inte de
 **fuel_rate_est** (L/h) från luftflödet (MAF), eller utan MAF-givare från insugstrycket, varvtalet och
 insugstemperaturen med motorvolymen: bensin bränner 14,7 g luft per g bränsle. Dataanalysens karta visar då
 bränslet som gått åt och, med ett pris, vad det kostat. En diesel går mager med varierande mängd, så för den
-behövs bränsleförbrukningen från bilen.
+behövs bränsleförbrukningen från bilen. Med hastigheten inspelad får inspelningen också **wheel_power_est** (kW): effekten vid
+hjulen ur accelerationen, vikten, luftmotståndsarean (Cd × frontarea) och rullmotståndet i *Bil…*; på plan väg
+stämmer den på ungefär 10 %, bra för att jämföra körningar med samma bil.
 
 ## Felkoder och beredskap
 

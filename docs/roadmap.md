@@ -189,7 +189,7 @@ So yes: Nervus can connect to an OBD-II adapter over Bluetooth, show the values 
 - **Mode 06**, the on-board test results such as misfire counts per cylinder and catalyst tests (OBD Auto
   Doctor, OBDLink), and **mode 05** for older cars. (P2) *Done.*
 - **Car profiles:** fuel type, engine size, volumetric efficiency, mass, tank size and fuel price. These are
-  needed for fuel without a MAF signal, for power, and for cost per trip (Torque). (P2) *Done: fuel and cost; power open.*
+  needed for fuel without a MAF signal, for power, and for cost per trip (Torque). (P2) *Done.*
 - **GPS while recording live:** a laptop has none. Read NMEA from a USB GPS or a phone over the network, so live
   recordings get a route on the map. (P2) *Done.*
 - **A live map** during the recording, and the dashboard **full screen** (a HUD mode), with sounds on alarms

@@ -123,7 +123,9 @@ a minute and records on, with a gap; the status says so.
 reports no fuel rate (PID 5E; many petrol cars do not), the recording gets an estimated **fuel_rate_est** (L/h)
 from the air flow (MAF), or, without a MAF sensor, from the manifold pressure, engine speed and intake
 temperature with the engine size: petrol burns 14.7 g of air per g of fuel. The Data Inspector's map then shows the
-fuel used and, with a price, its cost. A diesel runs lean by a varying amount, so its fuel needs the fuel rate. In
+fuel used and, with a price, its cost. A diesel runs lean by a varying amount, so its fuel needs the fuel rate. With the speed recorded, it also gets **wheel_power_est** (kW): the power at the wheels from the
+acceleration, the mass, the drag area (Cd × frontal area) and the rolling resistance in *Car…*; on a level road
+it is within some 10 %, good for comparing runs of the same car. In
 computed signals: `fuel_from_maf({MAF})` and `maf_from_map({MAP}, {RPM}, {Intake temperature}, 1.4)`.
 
 

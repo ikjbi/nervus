@@ -581,6 +581,18 @@ class ObdRecordDialog(QDialog):
         result.units["fuel_rate_est:0"] = "L/h"
         return f"; the fuel rate is estimated {how} (fuel_rate_est)"
 
+    def _add_power_estimate(self, result: SimResult) -> str:
+        """The power at the wheels estimated from the speed and the car's profile: a note for the status line."""
+        from nervus.car import estimate_power
+
+        if "speed" not in result.names() or len(result.t) < 3:
+            return ""
+        car = self.car()
+        power = estimate_power(np.asarray(result.t, dtype=float), np.asarray(result["speed"], dtype=float), car)
+        result.signals["wheel_power_est:0"] = np.asarray(power, dtype=float).reshape(-1, 1)
+        result.units["wheel_power_est:0"] = "kW"
+        return f"; the power at the wheels is estimated from the speed for {car.mass:g} kg (wheel_power_est)"
+
     def unit(self, name: str) -> str:
         if name in PIDS:
             return PIDS[name].unit
@@ -770,7 +782,7 @@ class ObdRecordDialog(QDialog):
                 times = result.measured_times(name)
                 n = len(times) if times is not None else len(result.t)
                 rates.append(f"{name} {n / duration:.2g}/s")
-        fuel_note = self._add_fuel_estimate(result)
+        fuel_note = self._add_fuel_estimate(result) + self._add_power_estimate(result)
         self.status.setText(f"Recorded {len(result.t)} samples in {duration:.1f} s{fuel_note}"
                             + (f" (read: {', '.join(rates)})" if rates else "")
                             + (f"; also written to {self.stream_path}" if getattr(self, "stream_path", "") else "")
