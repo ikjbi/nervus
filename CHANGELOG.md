@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **LIN**: LDF files (frames, signals, encodings, schedule tables), frames with their protected identifier
+  and checksum, a simulated master schedule, schedule checks, and logs of LIN frames decoded in the Data Inspector
+  (`nervus.lin`, `python -m nervus.lin`); a made-up door cluster in `examples/data/body.ldf`.
 - **Swedish and German** messages (the common message boxes, and Qt's own buttons and file dialogs) and help
   pages: Getting started, OBD-II and Keyboard shortcuts, each with a link to its English original.
 - Docs: **what hardware to buy** for a Mac in three budgets (under 1000, 1000–3000 and 3000–5000 kr): OBD

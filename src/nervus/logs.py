@@ -5,6 +5,7 @@
     rec = read_log("torque_log.csv")  # a SimResult: open it in the Data Inspector, or drive a model with it
     can = read_log("truck.asc", dbc="j1939.dbc")  # a CAN log, decoded with a DBC file
     obd = read_log("candump.log")                # a CAN log of OBD-II requests and answers
+    lin = read_log("door.csv", dbc="body.ldf")   # a log of LIN frames, decoded with an LDF file (nervus.lin)
 
 **CSV files.** Scanner apps write either one column per value (*wide*: Torque, OBD Fusion, OBDLink, FORScan,
 ScanMaster, Nervus's own export) or one row per sample (*long*: Car Scanner's ``SECONDS;PID;VALUE;UNITS``,
@@ -125,6 +126,10 @@ def _read(path: str | Path, dbc: str | Path | None) -> Channels:
         except (ValueError, OSError) as exc:
             raise NervusError(str(exc)) from exc
         return _found(gpx, start)
+    if dbc is not None and str(dbc).lower().endswith(".ldf"):  # a log of LIN frames
+        from nervus.lin import read_lin_log
+
+        return _found(read_lin_log(p, dbc), None)
     from nervus.log_formats import read_other
 
     other = read_other(p) if dbc is None else None

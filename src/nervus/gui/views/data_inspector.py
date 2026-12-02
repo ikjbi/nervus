@@ -2901,6 +2901,15 @@ class DataInspector(QWidget):
                     dbc, _ = QFileDialog.getOpenFileName(
                         self, "DBC file to decode the CAN log (Cancel: OBD-II answers only)", "", "DBC (*.dbc)"
                     )
+                elif dbc is None and lower.endswith(".csv"):
+                    from nervus.lin import is_frame_log
+
+                    if is_frame_log(path):  # a log of bus frames (time, id, data): LIN, with its LDF file
+                        dbc, _ = QFileDialog.getOpenFileName(self, "LDF file to decode the LIN log", "", "LDF (*.ldf)")
+                        if not dbc:
+                            if busy is not None:
+                                busy.close()
+                            return False
                 result = logs.read_log(path, dbc=dbc or None, gaps=True)  # not logged: not drawn
         except Exception as exc:  # unreadable or foreign files: show why
             if busy is not None:

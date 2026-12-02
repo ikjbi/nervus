@@ -1,0 +1,104 @@
+// Written for Nervus: a made-up LIN cluster of a car's driver door (not a real car's description).
+LIN_description_file;
+LIN_protocol_version = "2.1";
+LIN_language_version = "2.1";
+LIN_speed = 19.2 kbps;
+
+Nodes {
+  Master: BCM, 5 ms, 0.1 ms;
+  Slaves: DoorDriver, MirrorDriver;
+}
+
+Signals {
+  WindowCmd: 2, 0, BCM, DoorDriver;
+  MirrorCmd: 3, 0, BCM, MirrorDriver;
+  ChildLock: 1, 0, BCM, DoorDriver;
+  WindowPos: 8, 0, DoorDriver, BCM;
+  WindowFault: 1, 0, DoorDriver, BCM;
+  PinchDetected: 1, 0, DoorDriver, BCM;
+  MotorCurrent: 8, 0, DoorDriver, BCM;
+  MirrorHeat: 1, 0, MirrorDriver, BCM;
+  MirrorTemp: 8, 40, MirrorDriver, BCM;
+}
+
+Diagnostic_signals {
+  MasterReqB0: 8, 0; MasterReqB1: 8, 0; MasterReqB2: 8, 0; MasterReqB3: 8, 0;
+  MasterReqB4: 8, 0; MasterReqB5: 8, 0; MasterReqB6: 8, 0; MasterReqB7: 8, 0;
+}
+
+Frames {
+  BCM_Command: 0x10, BCM, 2 {
+    WindowCmd, 0;
+    ChildLock, 2;
+    MirrorCmd, 8;
+  }
+  DoorStatus: 0x20, DoorDriver, 3 {
+    WindowPos, 0;
+    WindowFault, 8;
+    PinchDetected, 9;
+    MotorCurrent, 16;
+  }
+  MirrorStatus: 0x21, MirrorDriver, 2 {
+    MirrorHeat, 0;
+    MirrorTemp, 8;
+  }
+}
+
+Diagnostic_frames {
+  MasterReq: 0x3C {
+    MasterReqB0, 0; MasterReqB1, 8; MasterReqB2, 16; MasterReqB3, 24;
+    MasterReqB4, 32; MasterReqB5, 40; MasterReqB6, 48; MasterReqB7, 56;
+  }
+}
+
+Node_attributes {
+  DoorDriver {
+    LIN_protocol = "2.1";
+    configured_NAD = 0x02;
+    product_id = 0x7FFF, 0x0001, 0;
+    response_error = WindowFault;
+    configurable_frames { DoorStatus; }
+  }
+}
+
+Schedule_tables {
+  Normal {
+    BCM_Command delay 10 ms;
+    DoorStatus delay 10 ms;
+    MirrorStatus delay 10 ms;
+  }
+  TooFast {
+    BCM_Command delay 5 ms;
+    DoorStatus delay 5 ms;
+  }
+}
+
+Signal_encoding_types {
+  WindowCommand {
+    logical_value, 0, "stop";
+    logical_value, 1, "up";
+    logical_value, 2, "down";
+  }
+  Percent {
+    physical_value, 0, 200, 0.5, 0, "%";
+    logical_value, 255, "invalid";
+  }
+  Current {
+    physical_value, 0, 254, 0.1, 0, "A";
+  }
+  Temperature {
+    physical_value, 0, 250, 1, -40, "°C";
+  }
+  OnOff {
+    logical_value, 0, "off";
+    logical_value, 1, "on";
+  }
+}
+
+Signal_representation {
+  WindowCommand: WindowCmd;
+  Percent: WindowPos;
+  Current: MotorCurrent;
+  Temperature: MirrorTemp;
+  OnOff: ChildLock, MirrorHeat, WindowFault, PinchDetected;
+}

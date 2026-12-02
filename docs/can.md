@@ -285,6 +285,50 @@ frame = pack(engine, {"EngineSpeed": 812.3, "CoolantTemp": 90})
 unpack(engine.signal("EngineSpeed"), frame)  # 812.25 (0.25 rpm resolution)
 ```
 
+## LIN: the body electronics' bus
+
+**LIN** is the slow, single-wire bus (up to 20 kbit/s) under a car's body electronics: window lifters, mirrors,
+seats, wipers, rain and light sensors. One **master** (often the body control module) asks for every frame in
+turn, by a **schedule table**; the node that *publishes* the frame answers with its data. A frame is the master's
+header (a break, the sync byte 0x55 and the *protected identifier*: the 6-bit identifier and two parity bits),
+then 1 to 8 data bytes and a checksum: *classic* over the data (LIN 1.x and the diagnostic frames 0x3C and 0x3D)
+or *enhanced* over the protected identifier and the data (LIN 2.x).
+
+What a LIN cluster sends is described in an **LDF file** (LIN Description File), as a DBC file describes a CAN
+bus: the nodes and the speed, the signals (size, initial value, publisher), the frames (identifier, publisher,
+length, and the bit offset of each signal, least significant bit first), the schedule tables, and how raw values
+read (`physical_value`: scale, offset and unit; `logical_value`: a text such as "up").
+`examples/data/body.ldf` is a made-up driver's door: a window lifter and a mirror.
+
+```bash
+uv run python -m nervus.lin show examples/data/body.ldf          # frames, signals, schedules, and their problems
+uv run python -m nervus.lin simulate examples/data/body.ldf --seconds 5 --set WindowCmd=up --out door.csv
+```
+
+`show` lists every frame with its protected identifier and how long it takes on the wire, and checks each
+schedule table: a slot shorter than its frame may take (40 % over the nominal time), or not a multiple of the
+master's time base, is reported. `simulate` runs the master's schedule and writes the frames as a CSV log.
+
+**Logs of LIN frames** are CSV files with the columns `time`, `id` and `data` (hex bytes, `01 2A`), and a
+`checksum` column when the logger writes one; most LIN interfaces and logic analyzer decoders can export that.
+**Load…** in the Data Inspector asks for the LDF file when it opens such a log, and every signal becomes a plot;
+frames with a wrong checksum are left out.
+
+```python
+from nervus.lin import decode, load_ldf, simulate
+from nervus.logs import read_log
+
+ldf = load_ldf("examples/data/body.ldf")
+ldf.frames["DoorStatus"].decode(bytes([80, 0, 25]))  # {'WindowPos': 40.0, ..., 'MotorCurrent': 2.5}
+ldf.frames["BCM_Command"].encode({"WindowCmd": "up"})  # b'\x01\x00'
+frames = simulate(ldf, 2.0, {"WindowPos": lambda t: 20 * t})
+channels = decode(ldf, frames)  # name -> (times, values, unit)
+read_log("door.csv", dbc="examples/data/body.ldf")  # the same, as a SimResult (nervus.logs)
+```
+
+Nervus does not yet talk to a LIN bus itself: python-can has no LIN interfaces. Logs from a LIN interface, a
+Macchina M2 or a logic analyzer are read as above.
+
 ## XCP: live measurement and calibration
 
 **XCP** (ASAM MCD-1) is how calibration tools such as INCA and CANape read and change an ECU's memory while it

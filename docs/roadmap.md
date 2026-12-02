@@ -262,7 +262,8 @@ What exists:
 - **Two real interfaces joined** as a gateway, with filters and changes on the way (a man-in-the-middle for
   tests), and several interfaces on one time base. (P3) *Done (python -m nervus.can_gateway).*
 - **Other buses:** LIN (LDF files), automotive Ethernet with DoIP (modern cars' diagnostics), SOME/IP, and
-  FlexRay. DoIP first, since newer cars need it for UDS. (P3)
+  FlexRay. DoIP first, since newer cars need it for UDS. (P3) *DoIP done; LIN done for LDF files, simulation and
+  logs (talking to a LIN interface waits for hardware); SOME/IP and FlexRay open.*
 
 ### ECU measurement and calibration
 
