@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Docs: **what hardware to buy** for a Mac in three budgets (under 1000, 1000–3000 and 3000–5000 kr): OBD
+  adapters, CAN interfaces, a bench ECU, power for flashing, and how fast each path is (*Hardware*).
 - Calibration: **RomRaider definitions** (`ecu_defs.xml`) in the place of an A2L file: the ROM is found by
   the ID in the image, with the tables it inherits from its base (`nervus.romraider`).
 - **Swedish and German** menus, buttons, tabs and window titles (*Preferences… ▸ Language*, from the next
