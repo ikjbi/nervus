@@ -2134,8 +2134,10 @@ fmi = [
     { name = "fmpy" },
 ]
 gui = [
+    { name = "bleak" },
     { name = "matplotlib" },
     { name = "pyqtgraph" },
+    { name = "pyserial" },
     { name = "pyside6" },
 ]
 mdf = [
@@ -2170,6 +2172,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "asammdf", marker = "extra == 'mdf'", specifier = ">=8" },
+    { name = "bleak", marker = "extra == 'gui'", specifier = ">=0.22" },
     { name = "bleak", marker = "extra == 'obd'", specifier = ">=0.22" },
     { name = "cantools", marker = "extra == 'can'", specifier = ">=39" },
     { name = "fmpy", marker = "extra == 'fmi'", specifier = ">=0.3" },
@@ -2178,6 +2181,7 @@ requires-dist = [
     { name = "msgpack", marker = "extra == 'can'", specifier = ">=1.0" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pyqtgraph", marker = "extra == 'gui'", specifier = ">=0.13" },
+    { name = "pyserial", marker = "extra == 'gui'", specifier = ">=3.5" },
     { name = "pyserial", marker = "extra == 'obd'", specifier = ">=3.5" },
     { name = "pyside6", marker = "extra == 'gui'", specifier = ">=6.7" },
     { name = "scipy", specifier = ">=1.11" },

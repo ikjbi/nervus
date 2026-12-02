@@ -39,5 +39,13 @@ class MissingDependencyError(ParameterError):
 
 
 def install_hint(extra: str) -> str:
-    """How to install an optional part of Nervus, for both a pip installation and a source checkout."""
-    return f'pip install "nervus[{extra}]" (in a source checkout: uv sync --extra {extra})'
+    """How to install an optional part of Nervus into the Python that runs it: ``uv sync --all-extras`` in a
+    source checkout (``uv sync --extra obd`` alone would take the other extras, such as the GUI, away again),
+    else pip of this very Python (a plain ``pip`` may belong to another one)."""
+    import sys
+    from pathlib import Path
+
+    package = Path(__file__).resolve().parents[1]
+    if package.parent.name == "src" and (package.parents[1] / "pyproject.toml").is_file():
+        return "in the Nervus folder, run: uv sync --all-extras  (then start Nervus again)"
+    return f'run: "{sys.executable}" -m pip install "nervus[{extra}]"  (then start Nervus again)'

@@ -926,7 +926,7 @@ def test_value_at_the_cursor_in_a_sparse_log() -> None:
     assert np.isnan(value_at(t, np.full(6, np.nan), 1.0))
 
 
-def test_video_in_step_with_the_log(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+def test_video_in_step_with_the_log(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     from nervus.examples import examples_dir
     from nervus.inspector_project import InspectorProject
 
@@ -938,7 +938,9 @@ def test_video_in_step_with_the_log(window, tmp_path) -> None:  # type: ignore[n
     if video.player is None:
         pytest.skip("no Qt Multimedia")
     clip = tmp_path / "dashcam.mp4"
-    clip.write_bytes(b"\0" * 64)  # not a real video: the player says so, the panel keeps working
+    clip.write_bytes(b"\0" * 64)
+    # not decoded: the media backend's thread, still busy with a broken file at teardown, once hung the test run
+    monkeypatch.setattr(video.player, "setSource", lambda *_a: None)
     assert video.open_video(str(clip))
     insp.move_cursor_to(42.0)
     assert video.sync_here() == pytest.approx(42.0 - video.position())

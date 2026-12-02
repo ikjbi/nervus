@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- CAN: **two interfaces joined as a gateway** (`python -m nervus.can_gateway`), with rules that block,
+  change or rename frames on the way, and both sides logged on one clock.
 - Calibration: **TunerPro definitions** (`.xdf`) in the place of an A2L file, and raw **`.bin` images**, to
   read and edit images of cars that have no A2L file (`nervus.xdf`); a made-up example in `examples/data`.
 - Calibration: **remote control** over HTTP and JSON (*Experiment ▾ ▸ Remote control…*), so test automation
@@ -63,6 +65,12 @@ All notable changes to this project are documented here. The format follows
   line, and error frames in the trace.
 - Calibration: **CCP on CAN** for older ECUs (reading, calibrating, seed and key; measured by polling;
   `nervus.ccp` with a simulated CCP ECU).
+
+### Fixed
+- The advice when an optional package is missing (Bluetooth LE needs bleak): `uv sync --all-extras` in a source
+  checkout (`uv sync --extra obd` alone took the GUI packages away), else pip of the very Python that runs Nervus.
+  `pip install "nervus[gui]"` now brings the OBD packages (pyserial, bleak) too, since the OBD recorder is in the
+  GUI.
 
 ## [0.3.7] - 2026-12-01
 

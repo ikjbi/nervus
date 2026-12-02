@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-gui = ["PySide6>=6.7", "pyqtgraph>=0.13", "matplotlib>=3.8"]
+gui = ["PySide6>=6.7", "pyqtgraph>=0.13", "matplotlib>=3.8", "pyserial>=3.5", "bleak>=0.22"]  # the OBD recorder is in the GUI
 plot = ["matplotlib>=3.8"]
 can = ["cantools>=39", "msgpack>=1.0"]
 obd = ["pyserial>=3.5", "bleak>=0.22"]
