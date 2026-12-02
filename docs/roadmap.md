@@ -343,7 +343,8 @@ images; and a simulated ECU.
 - **An ECU identification report:** part numbers, software and hardware versions, and the VIN, for every ECU,
   as a PDF (VCDS auto-scan, ODIS). (P2) *Done: one ECU (UDS and KWP2000), and every ECU at the OBD addresses on CAN.*
 - **Flash containers** (ODX-F, PDX), and blocks that are compressed, encrypted or signed (vendor-specific; with
-  the ECU maker's tools). (P3)
+  the ECU maker's tools). (P3) *Done for containers whose blocks are not compressed or encrypted; those need the
+  maker's tools.*
 
 ### The application as a whole
 

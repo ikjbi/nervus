@@ -808,8 +808,19 @@ def log_shots(win) -> None:  # type: ignore[no-untyped-def]
 def uds_shots(win) -> None:  # type: ignore[no-untyped-def]
     """Tools > Diagnostics (UDS) against the simulated ECU of examples/obd_ecu.nervus: the trouble codes, and
     the tuned calibration image of examples/data_sets.py flashed into it."""
+    import re
+    import tempfile
+
+    import nervus.gui.views.uds_dialog as uds_dialog
     from nervus import load, simulate
+    from nervus.flashing import FlashHistory
     from nervus.gui.views.uds_dialog import SIMULATED
+
+    history = Path(tempfile.mkdtemp())  # not the real Documents/Nervus/flash, and no home folder in the picture
+    uds_dialog.flash_history = lambda: FlashHistory(history)  # type: ignore[assignment]
+
+    def short_status() -> None:
+        w.status.setText(re.sub(r"kept in \S*?([^/\s]+\.hex)", r"kept in Documents/Nervus/flash/\1", w.status.text()))
 
     simulate(load(ROOT / "examples" / "obd_ecu.nervus"))
     w = win.show_uds()
@@ -822,8 +833,15 @@ def uds_shots(win) -> None:  # type: ignore[no-untyped-def]
     w.image_path.setText("examples/data/ecu_tuned.s19")  # relative: no home folder in the picture
     w.flash(confirm=False, wait=True)
     QApplication.processEvents()
+    short_status()
     w.tabs.setCurrentIndex(2)
     grab(w, "uds-flash.png")
+    w.flash_session = "Calibration"  # the session of the made-up flash container that can be flashed
+    w.image_path.setText("examples/data/ecu_tuned.odx-f")
+    w.flash(confirm=False, wait=True)
+    QApplication.processEvents()
+    short_status()
+    grab(w, "uds-flash-container.png")
     w.close()
 
 

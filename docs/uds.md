@@ -53,7 +53,8 @@ Flashing writes new software or a new calibration into the ECU's flash memory th
 follows the sequence most bootloaders use: the programming session, security access (level 0x11 by default),
 and for every segment of the image erase (routine FF00), RequestDownload, TransferData in blocks as large as the
 ECU allows, RequestTransferExit and a check of the memory (routine 0202, CRC-32); then the dependency check
-(routine FF01) and a reset. The image is an Intel HEX or S-record file ([Data sets](calibration.md#data-sets)).
+(routine FF01) and a reset. The image is an Intel HEX or S-record file ([Data sets](calibration.md#data-sets)), or a
+session of a [flash container](#flash-containers-odx-f-pdx).
 
 In the window: **Flash ▸ Image…**, the security level, **Flash…**. Before anything is written it shows what is
 in the ECU now (its part number, software number and version) and what will be (the segments and their CRC-32),
@@ -92,6 +93,32 @@ The simulated ECU has a bootloader too (flash memory at 0x8000–0x17FFF and 0x8
 from a tuned data set to the ECU can be tried without hardware: `examples/data_sets.py` writes the tuned
 calibration into `examples/data/ecu_tuned.s19`; flash it in the window. Every refusal of the ECU (a wrong key,
 memory that is not flash, a failed check) stops the programming with the ECU's reason.
+
+### Flash containers (ODX-F, PDX)
+
+ECU makers ship software for flashing as a **flash container**: an `.odx-f` file (ODX, ISO 22901), usually
+inside a `.pdx` package with the data files. Choose one in **Flash ▸ Image…** like a HEX file. A container
+holds **sessions** (what is flashed together, for example the application or only the calibration); Nervus
+asks which one, and shows its data blocks and their addresses, the identifiers the session expects in the ECU
+(its hardware or part number), what it brings (the new software numbers), and its **checksums** (CRC-32 is
+checked against the data; others are left to the ECU). Before flashing, Nervus compares what the session expects
+with what the ECU says it is and warns when they differ: it may be software for another ECU. On the command
+line a difference stops the flash.
+
+Much of the software in real containers is **compressed or encrypted** (an `ENCRYPT-COMPRESS-METHOD` other
+than 00), and signed. Only the ECU maker's tools can unpack such blocks, so Nervus lists those sessions as
+*cannot be flashed* and leaves them alone. A signature is sent as it is; the ECU checks it.
+`examples/data/ecu_tuned.odx-f` is a made-up container for the simulated ECU: its *Calibration* session
+flashes `ecu_tuned.s19`, its *Application* session is encrypted.
+
+![The Calibration session of a flash container, checked and flashed into the simulated ECU](images/uds-flash-container.png)
+
+```sh
+python -m nervus.uds --interface virtual --channel test flash examples/data/ecu_tuned.odx-f --session Calibration
+```
+
+In Python: `load_flash_container("software.pdx").session("Calibration").image()` gives the memory image
+(`nervus.odx_flash`).
 
 !!! warning "A wrong image can make an ECU unusable"
     Flash only images made for that ECU, on a bench, with a stable power supply. A real bootloader checks the

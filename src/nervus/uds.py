@@ -764,7 +764,8 @@ def _main(argv: Sequence[str] | None = None) -> int:
     rd = sub.add_parser("read", help="read data identifiers, e.g. F190 F195")
     rd.add_argument("dids", nargs="+")
     fl = sub.add_parser("flash", help="program a HEX or S-record image through the ECU's bootloader")
-    fl.add_argument("image", help="the memory image (.hex, .s19, ...)")
+    fl.add_argument("image", help="the memory image (.hex, .s19, ...) or a flash container (.pdx, .odx-f)")
+    fl.add_argument("--session", help="the session of a flash container to flash (default: the only one)")
     fl.add_argument("--key", help="a Python file defining key(seed) -> bytes, for security access")
     fl.add_argument("--level", type=lambda s: int(s, 0), default=0x11, help="security access level (default 0x11)")
     fl.add_argument("--history", default=str(Path.home() / "Documents" / "Nervus" / "flash"),
@@ -823,7 +824,24 @@ def _main(argv: Sequence[str] | None = None) -> int:
                 with open(args.key, encoding="utf-8") as fh:
                     exec(compile(fh.read(), args.key, "exec"), namespace)
                 key = namespace["key"]
-            image = MemoryImage.load(args.image)
+            if args.image.lower().endswith((".pdx", ".odx-f")):
+                from nervus.flashing import identification
+                from nervus.odx_flash import describe, load_flash_container, missing_idents
+
+                container = load_flash_container(args.image)
+                if args.session is None and len(container.sessions) > 1:
+                    print("the container has the sessions " + ", ".join(s.name for s in container.sessions) +
+                          ": choose one with --session")  # fmt: skip
+                    return 2
+                session = container.session(args.session) if args.session else container.sessions[0]
+                print(describe(session))
+                missing = missing_idents(session, identification(ecu))
+                if missing:
+                    print(f"the container expects {', '.join(missing)}, which the ECU does not report: not flashed")
+                    return 1
+                image = session.image()
+            else:
+                image = MemoryImage.load(args.image)
 
             def show(done: int, total: int) -> None:
                 print(f"\r{100 * done / total:5.1f} % of {total} bytes", end="", flush=True)
@@ -841,7 +859,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
             for text in args.dids:
                 did = _parse_did(text)
                 print(f"{did:04X} {DIDS.get(did, '')}: {_show(ecu.read_did(did))}")
-    except UdsError as exc:
+    except NervusError as exc:  # a refusal of the ECU (UdsError), or a container or image that cannot be read
         print(f"error: {exc}")
         return 1
     finally:

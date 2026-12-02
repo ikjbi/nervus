@@ -93,3 +93,37 @@ def test_flashing_from_the_command_line(tmp_path, capsys) -> None:  # type: igno
     out = capsys.readouterr().out
     assert "flashed (" in out and "the software from before" in out and flash.read(0, 4) == b"cli!"
     assert FlashHistory(tmp_path / "history").entries()[-1]["ecu"] == "SN7"
+
+
+def test_flashing_a_container_from_the_command_line(tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
+    can = pytest.importorskip("can")
+    from nervus.examples import examples_dir
+    from nervus.uds import _main, serve_can
+
+    container = str(examples_dir() / "data" / "ecu_tuned.odx-f")
+    flash = MemoryImage([(0x80000, b"\x00" * 1024)])
+    ecu_bus = can.Bus(interface="virtual", channel="flash_odx")
+    stop = serve_can(UdsServer(flash_memory=flash, dids={0xF187: b"NV-0001"}), ecu_bus)
+    base = ["--interface", "virtual", "--channel", "flash_odx", "flash", container, "--history", str(tmp_path)]
+    try:
+        assert _main(base) == 2 and "choose one with --session" in capsys.readouterr().out
+        assert _main([*base, "--session", "Application"]) == 1
+        assert "compressed or encrypted" in capsys.readouterr().out
+        assert _main([*base, "--session", "Calibration"]) == 0
+        assert "CRC-32 0x80000-0x803FF: matches" in capsys.readouterr().out
+    finally:
+        stop()
+        ecu_bus.shutdown()
+    tuned = MemoryImage.load(examples_dir() / "data" / "ecu_tuned.s19")
+    assert flash.read(0x80000, 1024) == tuned.read(0x80000, 1024)
+    other = MemoryImage([(0x80000, b"\x00" * 1024)])
+    ecu_bus = can.Bus(interface="virtual", channel="flash_odx2")
+    stop = serve_can(UdsServer(flash_memory=other, dids={0xF187: b"XX-9"}), ecu_bus)
+    try:
+        args = ["--interface", "virtual", "--channel", "flash_odx2", "flash", container, "--session", "Calibration",
+                "--history", str(tmp_path)]  # fmt: skip
+        assert _main(args) == 1 and "which the ECU does not report: not flashed" in capsys.readouterr().out
+    finally:
+        stop()
+        ecu_bus.shutdown()
+    assert other.read(0x80000, 4) == b"\x00" * 4

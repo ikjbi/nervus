@@ -252,7 +252,12 @@ class UdsWindow(QWidget):
 
         # ---- flash
         self.image_path = QLineEdit()
-        self.image_path.setPlaceholderText("a memory image: .hex, .s19, .s28, .s37")
+        self.image_path.setPlaceholderText(
+            "a memory image (.hex, .s19, .s28, .s37) or a flash container (.pdx, .odx-f)"
+        )
+        self.flash_session: str | None = None
+        """The session of a flash container to flash (None: asked when the container is chosen)."""
+        self.container_session: Any = None
         choose = QPushButton("Image…")
         choose.clicked.connect(self._choose_image)
         self.level = QSpinBox()
@@ -845,18 +850,53 @@ class UdsWindow(QWidget):
     # ------------------------------------------------------------------ flashing
 
     def _choose_image(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Memory image", "", "Memory images (*.hex *.ihex *.s19 *.s28 "
-                                              "*.s37 *.srec *.mot);;All files (*)")  # fmt: skip
+        path, _ = QFileDialog.getOpenFileName(self, "Memory image", "", "Memory images and flash containers (*.hex "
+                                              "*.ihex *.s19 *.s28 *.s37 *.srec *.mot *.pdx *.odx-f);;All files (*)")  # fmt: skip
         if path:
             self.image_path.setText(path)
+            self.flash_session = None
             self._describe_image(path)
+
+    def _container_session(self, path: str) -> Any:
+        """The session of a flash container (.pdx, .odx-f) to flash: :attr:`flash_session`, the only one, or the
+        one chosen from a list (remembered); None if cancelled."""
+        from nervus.odx_flash import load_flash_container
+
+        container = load_flash_container(path)
+        names = [s.name for s in container.sessions]
+        if self.flash_session not in names:
+            if len(names) == 1:
+                self.flash_session = names[0]
+            else:
+                labels = [f"{s.name}" + (" (cannot be flashed)" if s.problems else "") for s in container.sessions]
+                label, ok = QInputDialog.getItem(self, "Flash container", "Which session to flash?", labels, 0, False)
+                if not ok:
+                    return None
+                self.flash_session = names[labels.index(label)]
+        return container.session(self.flash_session)
 
     def _describe_image(self, path: str) -> Any:
         from nervus.datasets import DataSetError, MemoryImage
+        from nervus.odx_flash import describe
 
+        self.container_session = None
         try:
+            if path.lower().endswith((".pdx", ".odx-f")):
+                session = self._container_session(path)
+                if session is None:
+                    return None
+                self.container_session = session
+                info = describe(session).replace("\n", "<br>")
+                if session.problems:
+                    self.image_info.setText(f"<span style='color:{current_theme().error}'>{info}</span>")
+                    return None
+                image = session.image()
+                self.image_info.setText(
+                    info + "<br>" + ", ".join(f"0x{a:X}: {len(d)} bytes" for a, d in image.segments)
+                )
+                return image
             image = MemoryImage.load(path)
-        except (OSError, DataSetError) as exc:
+        except (OSError, DataSetError, NervusError) as exc:
             self.image_info.setText(f"<span style='color:{current_theme().error}'>{exc}</span>")
             return None
         self.image_info.setText(", ".join(f"0x{a:X}: {len(d)} bytes" for a, d in image.segments))
@@ -877,6 +917,14 @@ class UdsWindow(QWidget):
         if confirm:
             now = identification(self.client)
             ident = "\n".join(f"  {k}: {v}" for k, v in now.items()) or "  (the ECU does not say)"
+            session = getattr(self, "container_session", None)
+            if session is not None:
+                from nervus.odx_flash import missing_idents
+
+                missing = missing_idents(session, now)
+                if missing:
+                    ident += ("\n\n  ! The container expects " + ", ".join(missing) + ", which the ECU does not "
+                              "report: it may be software for another ECU.")  # fmt: skip
             segs = ", ".join(f"0x{a:X} ({len(d)} bytes)" for a, d in image.segments)
             text = (f"In the ECU now:\n{ident}\n\nTo be flashed: {Path(path).name}\n  {segs}\n  CRC-32 "
                     f"{image_crc(image)}\n\nThe memory is backed up first if the ECU allows it, and flashed back "

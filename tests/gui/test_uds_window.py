@@ -193,3 +193,41 @@ def test_routine_library(window, tmp_path) -> None:  # type: ignore[no-untyped-d
     assert [(r.name, r.rid) for r in dlg.routines()] == [("Throttle body learn", 0x0203)]
     dlg.disconnect_ecu()
     dlg.close()
+
+
+def test_flashing_a_session_of_a_flash_container(window, tmp_path, qtbot, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtWidgets import QInputDialog, QMessageBox
+
+    from nervus import load, simulate
+    from nervus.datasets import MemoryImage
+    from nervus.gui.views.uds_dialog import SIMULATED
+
+    simulate(load(EXAMPLES / "obd_ecu.nervus"))
+    w = window.show_uds()
+    w.source.setCurrentText(SIMULATED)
+    w.seed_key = key
+    assert w.connect_ecu()
+    container = str(EXAMPLES / "data" / "ecu_tuned.odx-f")
+    monkeypatch.setattr(QInputDialog, "getItem", lambda *_a: ("Application (cannot be flashed)", True))
+    w.image_path.setText(container)
+    assert w._describe_image(container) is None and "encrypted" in w.image_info.text()  # the maker's tools only
+    w.flash_session = "Calibration"
+    asked: list[str] = []
+
+    def answer(_parent, _title, text, *_args):  # type: ignore[no-untyped-def]
+        asked.append(text)
+        return QMessageBox.StandardButton.Yes
+
+    monkeypatch.setattr(QMessageBox, "question", answer)
+    assert w.flash(confirm=True, wait=True)
+    assert "CRC-32 0x80000-0x803FF: matches" in w.image_info.text()
+    assert "! The container expects" not in asked[0]  # the simulated ECU is NV-0001, as the session expects
+    qtbot.waitUntil(lambda: w.flash_button.isEnabled(), timeout=5000)
+    tuned = MemoryImage.load(EXAMPLES / "data" / "ecu_tuned.s19")
+    assert w.server.flash_memory.read(0x80000, 1024) == tuned.read(0x80000, 1024)
+    w.container_session.expected = {"Part number": "OTHER-ECU"}
+    w._describe_image = lambda _p: tuned  # type: ignore[method-assign]  # keep the changed expectation
+    assert w.flash(confirm=True, wait=True)
+    assert "! The container expects Part number OTHER-ECU, which the ECU does not report" in asked[1]
+    qtbot.waitUntil(lambda: w.flash_button.isEnabled(), timeout=5000)
+    w.close()

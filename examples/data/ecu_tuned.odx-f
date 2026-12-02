@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written for Nervus: a flash container (ODX-F) of the made-up example ECU (python -m nervus.uds simulate),
+     not of a real car. The session Calibration flashes ecu_tuned.s19 (written by examples/data_sets.py);
+     the session Application is encrypted, as real software often is: Nervus lists it and does not flash it. -->
+<ODX MODEL-VERSION="2.2.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <FLASH ID="FL_ExampleECU">
+    <SHORT-NAME>ExampleECU_Calibration</SHORT-NAME>
+    <ECU-MEMS>
+      <ECU-MEM ID="EM_Main">
+        <SHORT-NAME>MainFlash</SHORT-NAME>
+        <MEM>
+          <SESSIONS>
+            <SESSION ID="SE_Calibration">
+              <SHORT-NAME>Calibration</SHORT-NAME>
+              <EXPECTED-IDENTS>
+                <EXPECTED-IDENT ID="EI_Part">
+                  <SHORT-NAME>Part number</SHORT-NAME>
+                  <IDENT-VALUES><IDENT-VALUE TYPE="A_ASCIISTRING">NV-0001</IDENT-VALUE></IDENT-VALUES>
+                </EXPECTED-IDENT>
+              </EXPECTED-IDENTS>
+              <CHECKSUMS>
+                <CHECKSUM ID="CS_Cal">
+                  <SHORT-NAME>CalibrationCRC</SHORT-NAME>
+                  <SOURCE-START-ADDRESS>00080000</SOURCE-START-ADDRESS>
+                  <SOURCE-END-ADDRESS>000803FF</SOURCE-END-ADDRESS>
+                  <CHECKSUM-ALG>CRC32</CHECKSUM-ALG>
+                  <CHECKSUM-RESULT TYPE="A_BYTEFIELD">B528F726</CHECKSUM-RESULT>
+                </CHECKSUM>
+              </CHECKSUMS>
+              <DATABLOCK-REFS><DATABLOCK-REF ID-REF="DB_Cal"/></DATABLOCK-REFS>
+            </SESSION>
+            <SESSION ID="SE_Application">
+              <SHORT-NAME>Application</SHORT-NAME>
+              <SECURITYS>
+                <SECURITY><SECURITY-METHOD TYPE="A_ASCIISTRING">RSA-2048</SECURITY-METHOD>
+                  <FW-SIGNATURE TYPE="A_BYTEFIELD">00</FW-SIGNATURE></SECURITY>
+              </SECURITYS>
+              <DATABLOCK-REFS><DATABLOCK-REF ID-REF="DB_App"/></DATABLOCK-REFS>
+            </SESSION>
+          </SESSIONS>
+          <DATABLOCKS>
+            <DATABLOCK ID="DB_Cal" TYPE="DATA">
+              <SHORT-NAME>TunedCalibration</SHORT-NAME>
+              <FLASHDATA-REF ID-REF="FD_Cal"/>
+              <SEGMENTS>
+                <SEGMENT ID="SG_Cal"><SHORT-NAME>Cal</SHORT-NAME>
+                  <SOURCE-START-ADDRESS>00080000</SOURCE-START-ADDRESS>
+                  <SOURCE-END-ADDRESS>000803FF</SOURCE-END-ADDRESS></SEGMENT>
+              </SEGMENTS>
+              <OWN-IDENTS>
+                <OWN-IDENT ID="OI_Cal"><SHORT-NAME>Calibration</SHORT-NAME>
+                  <IDENT-VALUE TYPE="A_ASCIISTRING">CAL-TUNED-1</IDENT-VALUE></OWN-IDENT>
+              </OWN-IDENTS>
+            </DATABLOCK>
+            <DATABLOCK ID="DB_App" TYPE="CODE">
+              <SHORT-NAME>Application</SHORT-NAME>
+              <FLASHDATA-REF ID-REF="FD_App"/>
+              <SEGMENTS>
+                <SEGMENT ID="SG_App"><SHORT-NAME>App</SHORT-NAME>
+                  <SOURCE-START-ADDRESS>00008000</SOURCE-START-ADDRESS>
+                  <SOURCE-END-ADDRESS>0000800F</SOURCE-END-ADDRESS></SEGMENT>
+              </SEGMENTS>
+            </DATABLOCK>
+          </DATABLOCKS>
+          <FLASHDATAS>
+            <FLASHDATA xsi:type="EXTERN-FLASHDATA" ID="FD_Cal">
+              <SHORT-NAME>TunedCalibrationData</SHORT-NAME>
+              <DATAFORMAT SELECTION="MOTOROLA-S"/>
+              <ENCRYPT-COMPRESS-METHOD TYPE="A_BYTEFIELD">00</ENCRYPT-COMPRESS-METHOD>
+              <DATAFILE LATEBOUND-DATAFILE="false">ecu_tuned.s19</DATAFILE>
+            </FLASHDATA>
+            <FLASHDATA xsi:type="INTERN-FLASHDATA" ID="FD_App">
+              <SHORT-NAME>ApplicationData</SHORT-NAME>
+              <DATAFORMAT SELECTION="BINARY"/>
+              <ENCRYPT-COMPRESS-METHOD TYPE="A_BYTEFIELD">11</ENCRYPT-COMPRESS-METHOD>
+              <DATA>8F3A0C55D1E27B9904AA6E13C0FFEE42</DATA>
+            </FLASHDATA>
+          </FLASHDATAS>
+        </MEM>
+      </ECU-MEM>
+    </ECU-MEMS>
+  </FLASH>
+</ODX>

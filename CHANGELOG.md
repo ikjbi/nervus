@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Diagnostics: **flash containers** (ODX-F `.odx-f`, PDX `.pdx`): choose a session, see its blocks, the
+  identifiers it expects and its CRC-32 checks, and flash it; a warning (on the command line: a refusal) when the
+  ECU is not the one the session expects; compressed or encrypted blocks are listed, not flashed (`nervus.odx_flash`).
 - **LIN**: LDF files (frames, signals, encodings, schedule tables), frames with their protected identifier
   and checksum, a simulated master schedule, schedule checks, and logs of LIN frames decoded in the Data Inspector
   (`nervus.lin`, `python -m nervus.lin`); a made-up door cluster in `examples/data/body.ldf`.
