@@ -422,17 +422,47 @@ class CalibrationWindow(QWidget):
             self.address.setText("127.0.0.1:5555")
 
     def _choose_a2l(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "A2L file of the ECU", "", "A2L or TunerPro XDF (*.a2l *.xdf);;"
-                                              "All files (*)")  # fmt: skip
+        path, _ = QFileDialog.getOpenFileName(self, "A2L file of the ECU", "", "A2L, TunerPro XDF or RomRaider "
+                                              "definition (*.a2l *.xdf *.xml);;All files (*)")  # fmt: skip
         if path:
             self.load_a2l(path)
 
-    def load_a2l(self, path: str | Path) -> bool:
+    def _romraider(self, path: str | Path, rom: str | None) -> A2lFile | None:
+        """A RomRaider definition's ROM: *rom*, the one the offline image has the ID of, the only one, or the one
+        chosen from a list; None if the choice was cancelled."""
+        from nervus.datasets import MemoryImage
+        from nervus.romraider import find_rom, load_romraider, rom_list
+
+        roms = rom_list(Path(path).read_text(encoding="utf-8", errors="replace"))
+        image_path = Path(self.address.text().strip()) if self.target.currentText() == OFFLINE else None
+        if rom is None and image_path is not None and image_path.is_file():
+            found = find_rom(roms, MemoryImage.load(image_path))
+            rom = found.xmlid if found is not None else None
+        if rom is None and len(roms) > 1:
+            labels = [r.label() for r in roms]
+            label, ok = QInputDialog.getItem(self, "RomRaider definition", "The definition describes "
+                                             f"{len(roms)} ROMs; which is the image's? (Choose the image first, "
+                                             "and Nervus finds it by its ID.)", labels, 0, False)  # fmt: skip
+            if not ok:
+                return None
+            rom = roms[labels.index(label)].xmlid
+        return load_romraider(path, xmlid=rom)
+
+    def load_a2l(self, path: str | Path, rom: str | None = None) -> bool:
+        """Read the ECU's description: an A2L file, a TunerPro definition (.xdf) or a RomRaider definition (one
+        *rom* of it; see :meth:`_romraider`)."""
+        from nervus.romraider import is_romraider
+
         try:
             if str(path).lower().endswith(".xdf"):
                 from nervus.xdf import load_xdf
 
                 self.a2l = load_xdf(path)
+            elif str(path).lower().endswith(".xml") and is_romraider(path):
+                a2l = self._romraider(path, rom)
+                if a2l is None:
+                    return False
+                self.a2l = a2l
             else:
                 self.a2l = load_a2l(path)
         except (A2lError, OSError, NervusError) as exc:

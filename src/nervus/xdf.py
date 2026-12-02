@@ -17,6 +17,7 @@ This is for reading and editing images; it never undoes emission or safety funct
 
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -71,6 +72,21 @@ def _raw_range(dtype: str) -> tuple[float, float]:
             "ULONG": (0, 4294967295), "SLONG": (-2147483648, 2147483647)}.get(dtype, (-1e30, 1e30))  # fmt: skip
 
 
+def _formula_range(dtype: str, formula: str) -> tuple[float, float]:
+    """The physical range of a data type's raw values through *formula* (A2L FORM syntax), or the raw range."""
+    lo, hi = _raw_range(dtype)
+    if formula:
+        from nervus.a2l import _formula as evaluate
+
+        try:
+            ends = [evaluate(formula, float(lo), "range"), evaluate(formula, float(hi), "range")]
+            if all(math.isfinite(e) for e in ends):
+                return min(ends), max(ends)
+        except Exception:  # a formula that cannot be evaluated at the ends: the raw range
+            return lo, hi
+    return lo, hi
+
+
 def _formula(el: Any) -> str:
     """The element's MATH equation in A2L FORM syntax (X1 for the raw value), or "" for none / plain X."""
     math = el.find("MATH")
@@ -84,7 +100,7 @@ class _Builder:
     def __init__(self, base: int, lsb_default: bool) -> None:
         self.base, self.lsb_default = base, lsb_default
         self.lines: list[str] = []
-        self.compu: dict[tuple[str, str], str] = {}
+        self.compu: dict[tuple[str, str, str], str] = {}
         self.layouts: dict[str, str] = {}
         self.names: set[str] = set()
         self.skipped: list[str] = []
@@ -99,14 +115,15 @@ class _Builder:
         self.names.add(name)
         return name
 
-    def conversion(self, formula: str, unit: str) -> str:
+    def conversion(self, formula: str, unit: str, inverse: str = "") -> str:
         if not formula and not unit:
             return "NO_COMPU_METHOD"
-        key = (formula, unit)
+        key = (formula, unit, inverse)
         if key not in self.compu:
             name = f"CM_{len(self.compu) + 1}"
             self.compu[key] = name
-            body = f"/begin FORMULA {_quote(formula)} /end FORMULA" if formula else "1 0"
+            inv = f" FORMULA_INV {_quote(inverse)}" if inverse else ""
+            body = f"/begin FORMULA {_quote(formula)}{inv} /end FORMULA" if formula else "1 0"
             kind = "FORM" if formula else "LINEAR"
             coeffs = " COEFFS_LINEAR 1 0" if not formula else ""
             self.lines.append(f"/begin COMPU_METHOD {name} \"\" {kind} \"%.6g\" {_quote(unit)}"
@@ -120,6 +137,20 @@ class _Builder:
                     else f"FNC_VALUES 1 {dtype} {'COLUMN_DIR' if column else 'ROW_DIR'} DIRECT")  # fmt: skip
             self.layouts[name] = f"/begin RECORD_LAYOUT {name} {item} /end RECORD_LAYOUT"
         return name
+
+    def document(self, source: str, title: str, lsb: bool) -> str:
+        """The A2L text of what was built: *source* and what was left out in a comment at the top."""
+        note = "".join(f"\n   left out: {s}" for s in self.skipped)
+        module = re.sub(r"\W+", "_", title).strip("_") or "ECU"
+        if module[0].isdigit():
+            module = "_" + module
+        body = "\n".join([*self.layouts.values(), *self.lines])
+        return (
+            f"/* {f'From {source} by Nervus.{note}'.replace('*/', '* /')} */\nASAP2_VERSION 1 71\n"
+            f'/begin PROJECT {module} ""\n/begin MODULE {module} {_quote(title)}\n'
+            f'/begin MOD_COMMON "" BYTE_ORDER {"MSB_LAST" if lsb else "MSB_FIRST"} /end MOD_COMMON\n'
+            f"{body}\n/end MODULE\n/end PROJECT\n"
+        )
 
     def data(self, el: Any, what: str) -> tuple[int, str, int, str] | None:
         """(address, data type, flags, byte order) of an element's EMBEDDEDDATA, or None (skipped, with why)."""
@@ -142,16 +173,7 @@ class _Builder:
         low, high = _num(_text(el, "rangelow")), _num(_text(el, "rangehigh"))
         if low is not None and high is not None and low < high:
             return low, high
-        lo, hi = _raw_range(dtype)
-        if formula:
-            from nervus.a2l import _formula as evaluate
-
-            try:
-                ends = [evaluate(formula, float(lo), "range"), evaluate(formula, float(hi), "range")]
-                return min(ends), max(ends)
-            except Exception:  # a formula that cannot be evaluated at the ends: the raw range
-                return lo, hi
-        return lo, hi
+        return _formula_range(dtype, formula)
 
     def constant(self, el: Any) -> None:
         title = _text(el, "title") or "constant"
@@ -267,22 +289,18 @@ def xdf_to_a2l(text: str, name: str = "XDF") -> str:
     if not any(line.startswith("/begin CHARACTERISTIC") for line in b.lines):
         raise XdfError("the XDF file describes nothing Nervus can read" +
                        (f" ({'; '.join(b.skipped[:5])})" if b.skipped else ""))  # fmt: skip
-    note = "".join(f"\n   left out: {s}" for s in b.skipped)
-    module = re.sub(r"\W+", "_", title).strip("_") or "XDF"
-    body = "\n".join([*b.layouts.values(), *b.lines])
-    note = note.replace("*/", "* /")
-    return (
-        f"/* From the TunerPro definition {title.replace('*/', '* /')!r} by Nervus.{note} */\nASAP2_VERSION 1 71\n"
-        f'/begin PROJECT {module} ""\n/begin MODULE {module} {_quote(title)}\n'
-        f'/begin MOD_COMMON "" BYTE_ORDER {"MSB_LAST" if lsb else "MSB_FIRST"} /end MOD_COMMON\n'
-        f"{body}\n/end MODULE\n/end PROJECT\n"
-    )
+    return b.document(f"the TunerPro definition {title!r}", title, lsb)
 
 
 def load_xdf(path: str | Path) -> A2lFile:
     """An XDF file as an :class:`~nervus.a2l.A2lFile` (see the module docs); ``skipped`` lists what was left out."""
     p = Path(path)
     text = xdf_to_a2l(p.read_text(encoding="utf-8", errors="replace"), p.stem)
+    return parse_with_skipped(text)
+
+
+def parse_with_skipped(text: str) -> A2lFile:
+    """The A2L text built from a tuning tool's definition, parsed; ``skipped`` lists what was left out."""
     a2l = parse_a2l(text)
     a2l.skipped = [line.strip()[len("left out: "):] for line in text.split("*/", 1)[0].splitlines()  # type: ignore[attr-defined]
                    if line.strip().startswith("left out: ")]  # fmt: skip

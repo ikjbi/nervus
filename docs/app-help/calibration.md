@@ -270,7 +270,7 @@ ECU maker's tool before flashing, or the ECU may refuse the new calibration.
 A raw image (`.bin`, `.ori`, `.rom`: a read-out of the whole flash, as tuning tools save it) opens from address 0
 and is saved the same way, at the same size.
 
-### Without an A2L file: TunerPro definitions
+### Without an A2L file: TunerPro and RomRaider definitions
 
 Many cars have no A2L file, but a **TunerPro definition** (`.xdf`) that says where the values, curves and maps
 are in the image. Choose it with **A2L file…** like an A2L file: Nervus turns it into an A2L description, so
@@ -280,6 +280,14 @@ tables with gaps between their elements are left out (the A2L text, from `nervus
 `examples/data/demo_ecu.xdf` with `demo_ecu.bin` is a made-up ECU to try it on.
 
 ![](../images/calibration-xdf.png)
+
+A **RomRaider definition** (`ecu_defs.xml`, common for Subaru) opens the same way. One file describes many ROMs,
+each with an ID string at an address in the image: choose the image first (*Offline: a memory image*, in the
+address field), and Nervus picks the ROM whose ID the image has; otherwise it asks which ROM. Tables that a ROM
+inherits from its base (`base="..."`) get the ROM's addresses. 1D, 2D and 3D tables are read with their storage
+type, byte order, scaling (`expression` and its inverse `to_byte`), and axes from the image or a static axis's
+values; switches and flipped tables are left out (`nervus.romraider.romraider_to_a2l` lists them).
+`examples/data/demo_ecu_romraider.xml` describes the same made-up `demo_ecu.bin`.
 
 This is for reading and editing images. Nervus does not help to switch off emission or safety functions.
 

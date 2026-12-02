@@ -316,8 +316,8 @@ What exists:
 - **A remote-control interface** (ASAM MCD-3 MC or ASAP3, or a small REST interface), so test automation can
   drive Nervus as it drives INCA or CANape. (P3) *Done: a small REST interface (Experiment ▾ ▸ Remote control…).*
 - **Definitions from tuning tools:** TunerPro XDF and RomRaider definitions, to edit images of cars that have no
-  A2L file. Limited to reading and editing images, never to undoing emission or safety functions. (P3) *Done for
-  TunerPro XDF; RomRaider open.*
+  A2L file. Limited to reading and editing images, never to undoing emission or safety functions. (P3) *Done (TunerPro XDF
+  and RomRaider).*
 
 ### Flashing and diagnostics
 

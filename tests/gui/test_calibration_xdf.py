@@ -27,3 +27,23 @@ def test_an_xdf_definition_on_a_bin_image(window, tmp_path) -> None:  # type: ig
     rev = a2l.characteristics["Rev_limit"]
     assert rev.decode(MemoryImage.load(out).read(rev.address, rev.size(a2l)), a2l)["values"] == [6800.0]
     cal.disconnect_ecu()
+
+
+def test_a_romraider_definition_finds_the_images_rom(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import shutil
+
+    from nervus.examples import examples_dir
+    from nervus.gui.views.calibration import OFFLINE
+
+    data = examples_dir() / "data"
+    shutil.copy(data / "demo_ecu.bin", tmp_path / "car.bin")
+    cal = window.show_calibration()
+    cal.target.setCurrentText(OFFLINE)
+    cal.address.setText(str(tmp_path / "car.bin"))
+    assert cal.load_a2l(data / "demo_ecu_romraider.xml") and "4 characteristics" in cal.a2l_label.text()
+    assert cal.a2l.characteristics["Rev_limit"].address == 0x100  # NERVDEMO1, the image's ROM
+    assert cal.load_a2l(data / "demo_ecu_romraider.xml", rom="NERVDEMO2")
+    assert cal.a2l.characteristics["Rev_limit"].address == 0x200
+    assert cal.load_a2l(data / "demo_ecu_romraider.xml")
+    assert cal.connect_ecu() and cal.read("Rev_limit") == 6500.0
+    cal.disconnect_ecu()

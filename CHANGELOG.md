@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Calibration: **RomRaider definitions** (`ecu_defs.xml`) in the place of an A2L file: the ROM is found by
+  the ID in the image, with the tables it inherits from its base (`nervus.romraider`).
 - **Swedish and German** menus, buttons, tabs and window titles (*Preferences… ▸ Language*, from the next
   start); help pages and messages stay English for now.
 - Calibration: **automatic calibration** (*Experiment ▾ ▸ Automatic calibration…*): sweep up to three values

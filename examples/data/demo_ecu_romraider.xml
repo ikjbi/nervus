@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written for Nervus: a RomRaider definition of a made-up ECU (examples/data/demo_ecu.bin), not of a real car.
+     NERVUS_BASE says what the tables are; NERVDEMO1 (the image) and NERVDEMO2 (another software version, with
+     its tables elsewhere) say where. -->
+<roms>
+  <rom>
+    <romid>
+      <xmlid>NERVUS_BASE</xmlid>
+      <make>Nervus</make>
+      <model>Demo ECU</model>
+    </romid>
+    <table type="1D" name="Rev limit" category="Limits" storagetype="uint16" endian="big">
+      <scaling units="rpm" expression="x*0.25" to_byte="x*4" format="0" fineincrement="25" coarseincrement="250" />
+      <description>Fuel cut above this engine speed</description>
+    </table>
+    <table type="1D" name="Idle speed" category="Idle" storagetype="uint8" endian="big">
+      <scaling units="rpm" expression="x*10" to_byte="x/10" format="0" fineincrement="10" coarseincrement="50" />
+    </table>
+    <table type="3D" name="Ignition advance" category="Ignition" storagetype="int8" endian="big" sizex="8" sizey="6">
+      <scaling units="degrees" expression="x*0.5" to_byte="x*2" format="0.0" fineincrement="0.5" coarseincrement="2" />
+      <table type="X Axis" name="Engine speed" storagetype="uint8" endian="big">
+        <scaling units="rpm" expression="x*100" to_byte="x/100" format="0" fineincrement="100" coarseincrement="500" />
+      </table>
+      <table type="Static Y Axis" name="Throttle" sizey="6">
+        <scaling units="%" expression="x" to_byte="x" format="0" />
+        <data>0</data><data>20</data><data>40</data><data>60</data><data>80</data><data>100</data>
+      </table>
+    </table>
+    <table type="2D" name="Warm-up enrichment" category="Fueling" storagetype="uint8" endian="big" sizey="6">
+      <scaling units="factor" expression="x/100+0.5" to_byte="(x-0.5)*100" format="0.00" fineincrement="0.01" coarseincrement="0.1" />
+      <table type="Static Y Axis" name="Coolant temperature" sizey="6">
+        <scaling units="°C" expression="x" to_byte="x" format="0" />
+        <data>-20</data><data>0</data><data>20</data><data>40</data><data>60</data><data>80</data>
+      </table>
+    </table>
+    <table type="Switch" name="Lambda control" category="Fueling" sizey="1">
+      <state name="on" data="01" />
+      <state name="off" data="00" />
+    </table>
+  </rom>
+  <rom base="NERVUS_BASE">
+    <romid>
+      <xmlid>NERVDEMO1</xmlid>
+      <internalidaddress>0</internalidaddress>
+      <internalidstring>NERVDEMO1</internalidstring>
+      <make>Nervus</make>
+      <model>Demo ECU</model>
+      <year>2026</year>
+      <filesize>4kb</filesize>
+    </romid>
+    <table name="Rev limit" storageaddress="0x100" />
+    <table name="Idle speed" storageaddress="0x102" />
+    <table name="Ignition advance" storageaddress="0x400">
+      <table type="X Axis" storageaddress="0x300" />
+    </table>
+    <table name="Warm-up enrichment" storageaddress="0x500" />
+    <table name="Lambda control" storageaddress="0x103" />
+  </rom>
+  <rom base="NERVUS_BASE">
+    <romid>
+      <xmlid>NERVDEMO2</xmlid>
+      <internalidaddress>0</internalidaddress>
+      <internalidstring>NERVDEMO2</internalidstring>
+      <make>Nervus</make>
+      <model>Demo ECU</model>
+      <year>2027</year>
+      <filesize>4kb</filesize>
+    </romid>
+    <table name="Rev limit" storageaddress="0x200" />
+    <table name="Idle speed" storageaddress="0x202" />
+    <table name="Ignition advance" storageaddress="0x600">
+      <table type="X Axis" storageaddress="0x580" />
+    </table>
+    <table name="Warm-up enrichment" storageaddress="0x700" />
+  </rom>
+</roms>
