@@ -998,6 +998,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Lines, zones and notes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bookmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bookmarks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6109,6 +6126,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Lines, zones and notes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bookmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bookmarks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6470,7 +6504,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>View</strong></td>
-<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Show ▾</em> (<em>Time of day</em>, <em>Samples</em>, <em>Wheel zoom</em>), <em>Units ▾</em></td>
+<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Bookmarks</em>, <em>Show ▾</em> (<em>Time of day</em>, <em>Samples</em>, <em>Wheel zoom</em>), <em>Units ▾</em></td>
 </tr>
 <tr>
 <td><strong>Plot type</strong></td>
@@ -6482,7 +6516,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>Analyse</strong></td>
-<td><em>Cursor</em>, <em>Cursor B</em>, <em>Statistics</em>, <em>Find ▾</em> (<em>Find…</em>, <em>Performance…</em>, <em>Operating map…</em>), <em>Map</em>, <em>Dashboard</em>, <em>Table</em></td>
+<td><em>Cursor</em>, <em>Cursor B</em>, <em>Statistics</em>, <em>Find ▾</em> (<em>Find…</em>, <em>Performance…</em>, <em>Operating map…</em>), <em>Map</em>, <em>Dashboard</em>, <em>Table</em>, <em>Video</em></td>
 </tr>
 <tr>
 <td><strong>Project</strong></td>
@@ -6580,6 +6614,13 @@ selection as a zone</em>, <em>Selection as CSV…</em>, and <em>Clear the select
 change it. <strong>Settings…</strong> lists the lines, zones and notes of the active plot (and those of every plot) in a
 table, to edit their positions, texts and looks, or remove them.</p>
 <p><img alt="A zone: of time or of values, from–to, text, colour, opacity, which plots" src="../images/data-inspector-zone.png" /></p>
+<h3 id="bookmarks">Bookmarks<a class="headerlink" href="#bookmarks" title="Permanent link">&para;</a></h3>
+<p><strong>Bookmarks</strong> (in <em>View</em>, beside the plots like the map) keeps views to come back to. <em>Bookmark this view</em> saves
+the time shown now under a name, and with <em>with the plots</em> ticked also the signals of each plot ("pulling away",
+"the misfire at 2:40"). Double-click its time to go back there; double-click its name or note to change it. Below
+them, every note of the plots is listed in time order: double-click one to put it in the middle of the view.
+Bookmarks are kept in the project (<em>Save…</em>).</p>
+<p><img alt="Bookmarks beside the plots, and the notes of the plots in a table" src="../images/data-inspector-bookmarks.png" /></p>
 <h2 id="finding-where-something-happens">Finding where something happens<a class="headerlink" href="#finding-where-something-happens" title="Permanent link">&para;</a></h2>
 <p><strong>Find…</strong> lists the stretches of time in which a condition holds, in a run: <code>{Vehicle speed} &gt; 50</code>,
 <code>{Coolant} &lt; 70</code>, or both, <code>({Vehicle speed} &gt; 50) * ({Engine RPM} &lt; 2000)</code> (<code>*</code> is <em>and</em>, <code>+</code> is <em>or</em>), at
