@@ -84,6 +84,18 @@ class Note:
 
 
 @dataclass
+class Bookmark:
+    """A saved view to come back to: a time range and, if kept, the signals of each plot."""
+
+    name: str
+    start: float
+    end: float
+    plots: list[list[str]] | None = None
+    """The signals of each plot when it was saved (None: the plots are left as they are)."""
+    note: str = ""
+
+
+@dataclass
 class Style:
     """How a signal is drawn (every run of it). Empty colour: the next colour of the theme."""
 
@@ -173,6 +185,7 @@ class InspectorProject:
     """Run label -> seconds it is shown later (to line runs up; see the Data Inspector's *Shift in time*)."""
     video: dict[str, Any] = field(default_factory=dict)
     """The video shown with the plots: ``path``, and ``offset``, the log time of the video's start (seconds)."""
+    bookmarks: list[Bookmark] = field(default_factory=list)
 
     # ------------------------------------------------------------------ names
 
@@ -361,6 +374,11 @@ class InspectorProject:
         xr = data.get("xrange")
         project.xrange = (float(xr[0]), float(xr[1])) if xr and len(xr) == 2 else None
         project.offsets = {str(k): float(v) for k, v in dict(data.get("offsets", {})).items()}
+        for b in data.get("bookmarks", []):
+            mark = _make(Bookmark, b)
+            mark.start, mark.end = float(mark.start), float(mark.end)
+            mark.plots = [list(map(str, p)) for p in b["plots"]] if b.get("plots") else None
+            project.bookmarks.append(mark)
         video = dict(data.get("video") or {})
         if video.get("path"):
             project.video = {"path": absolute(str(video["path"])), "offset": float(video.get("offset", 0.0))}

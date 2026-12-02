@@ -55,10 +55,10 @@ The tools above the plots are in groups, each named under its buttons; a button 
 |---|---|
 | **History** | *Undo*, *Redo* |
 | **Plots** | *+ Plot*, *− Plot*, ▲ ▼ (move the active plot), *Arrange ▾*: all in one plot, one plot per signal, one plot per unit, against the distance, and *Scroll* with the height of each plot |
-| **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Show ▾* (*Time of day*, *Samples*, *Wheel zoom*), *Units ▾* |
+| **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Bookmarks*, *Show ▾* (*Time of day*, *Samples*, *Wheel zoom*), *Units ▾* |
 | **Plot type** | *X–Y…*, *Histogram*, *Spectrum*, *Normalise*, *Settings…* of the active plot |
 | **Annotate** | *Line ▾* (horizontal or vertical), *Zone…*, *Note…* |
-| **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find ▾* (*Find…*, *Performance…*, *Operating map…*), *Map*, *Dashboard*, *Table* |
+| **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find ▾* (*Find…*, *Performance…*, *Operating map…*), *Map*, *Dashboard*, *Table*, *Video* |
 | **Project** | *Open…*, *Save…*, *Export ▾* (a picture, a PDF report, the visible data or the selection as CSV) |
 
 In a narrow window the groups wrap onto a second line.
@@ -146,6 +146,16 @@ change it. **Settings…** lists the lines, zones and notes of the active plot (
 table, to edit their positions, texts and looks, or remove them.
 
 ![](../images/data-inspector-zone.png)
+
+### Bookmarks
+
+**Bookmarks** (in *View*, beside the plots like the map) keeps views to come back to. *Bookmark this view* saves
+the time shown now under a name, and with *with the plots* ticked also the signals of each plot ("pulling away",
+"the misfire at 2:40"). Double-click its time to go back there; double-click its name or note to change it. Below
+them, every note of the plots is listed in time order: double-click one to put it in the middle of the view.
+Bookmarks are kept in the project (*Save…*).
+
+![](../images/data-inspector-bookmarks.png)
 
 ## Finding where something happens
 

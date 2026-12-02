@@ -778,6 +778,19 @@ def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     inspector.show_stats(False)
     inspector.filter.setText("")
     inspector.project.zones, inspector.project.lines = [], []
+    marks = inspector.bookmark_panel()
+    inspector.show_time(20, 50)
+    marks.add("Pulling away", "second gear a little late")
+    inspector.show_time(60, 100)
+    marks.add("Steady at 70 km/h")
+    inspector.show_time(78, 118)
+    marks.add("Braking to a stop", "the coolant still at 80 °C")
+    inspector.add_note(37, 1700, "second gear", plot=0)
+    inspector.add_note(95, 60, "brake", plot=1)
+    marks.go_to(0)
+    grab(inspector, "data-inspector-bookmarks.png")
+    inspector.project.bookmarks = []
+    inspector.close_side("bookmarks")
     inspector.add_derived("Gear ratio", "where({Vehicle speed} > 3, {Engine RPM} / {Vehicle speed}, nan)",
                           "rpm/(km/h)", plot=False)  # fmt: skip
     inspector.plot_signals([["Engine RPM"], ["Gear ratio"], ["Engine RPM"]])

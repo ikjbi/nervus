@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Data Inspector: **bookmarks**, saved views (the time range and the plots) to come back to, and every note of
+  the plots in a table; kept in the project.
 - **One window with tabs:** *View ▸ Tools in This Window* docks the Data Inspector, Diagnostics, Calibration and
   the CAN Monitor as tabs in the main window; *View ▸ Layouts* saves and restores named layouts.
 - OBD: **OBDLink adapters** are recognised (`STI`): requests wait for just the one answering ECU, and the CAN

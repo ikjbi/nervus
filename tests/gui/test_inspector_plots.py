@@ -989,3 +989,40 @@ def test_the_unit_of_a_computed_signal_is_worked_out(window) -> None:  # type: i
     dlg.expression.setText("{Engine RPM} / {Speed (OBD)}")
     dlg.accept()
     assert insp.project.derived_named("ratio").unit == "rpm/(km/h)"
+
+
+def test_bookmarks_and_the_notes_table(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+    from nervus.inspector_project import InspectorProject
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    insp.plot_signals([["Speed (OBD)"], ["Engine RPM"]])
+    panel = insp.bookmark_panel()
+    assert insp.side_open("bookmarks")
+    insp.show_time(20, 50)
+    mark = panel.add("Pulling away")
+    assert mark is not None and (round(mark.start), round(mark.end)) == (20, 50)
+    assert mark.plots == [["Speed (OBD)"], ["Engine RPM"]] and panel.marks.item(0, 1).text() == "0:20.0"
+    panel.marks.item(0, 3).setText("second gear late")  # edited in the table
+    assert insp.project.bookmarks[0].note == "second gear late"
+    insp.plot_signals([["Engine Load"]])
+    insp.fit()
+    assert panel.go_to(0)
+    assert [p.signals for p in insp.project.plots] == [["Speed (OBD)"], ["Engine RPM"]]
+    assert [round(v) for v in insp.visible_range()] == [20, 50]
+    insp.add_note(80, 60, "braking", plot=0)
+    assert panel.note_rows() == [(80.0, 1, "braking")] and panel.notes.item(0, 2).text() == "braking"
+    assert panel.go_to_note(0) and abs(sum(insp.visible_range()) / 2 - 80) < 1e-6  # centred, the same width
+    insp.plot_signals([["Engine Load"], ["Engine RPM"], ["Speed (OBD)"]])
+    insp.add_note(80, 60, "braking", plot=0)
+    assert panel.go_to(0) and len(insp.project.plots) == 2  # the third plot had nothing of its own
+    assert [n.text for n in insp.project.plots[0].notes] == ["braking"]  # going back keeps the notes
+    path = insp.project.save(tmp_path / "with_bookmarks")
+    back = InspectorProject.load(path).bookmarks
+    assert [(b.name, b.note, b.plots) for b in back] == [("Pulling away", "second gear late",
+                                                          [["Speed (OBD)"], ["Engine RPM"]])]  # fmt: skip
+    panel.marks.selectRow(0)
+    panel.remove_selected()
+    assert insp.project.bookmarks == [] and panel.marks.rowCount() == 0

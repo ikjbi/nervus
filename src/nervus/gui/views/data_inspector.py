@@ -526,6 +526,8 @@ class DataInspector(QWidget):
                                "spreadsheet); ← → step the cursor sample by sample", False),
             ("video", "Video", "A video of the drive (a dashcam, a phone) beside the plots, in step with the cursor",
              False),
+            ("bookmarks", "Bookmarks", "Saved views (a time range and the plots) to come back to, and every note in a "
+                                       "table", False),
             ("map", "Map", "The GPS route on a map, coloured by a signal (speed, fuel consumption, gear), with a "
                             "trip summary", False),
             ("open", "Open…", f"Open a Data Inspector project ({SUFFIX}): its logs, names and plots", False),
@@ -687,6 +689,7 @@ class DataInspector(QWidget):
         a["dashboard"].triggered.connect(lambda: self.dashboard_panel())
         a["table"].triggered.connect(lambda: self.table_panel())
         a["video"].triggered.connect(lambda: self.video_panel())
+        a["bookmarks"].triggered.connect(lambda: self.bookmark_panel())
         a["opmap"].triggered.connect(lambda: self.operating_map())
         a["open"].triggered.connect(self._open_project)
         a["saveproj"].triggered.connect(self._save_project)
@@ -764,7 +767,7 @@ class DataInspector(QWidget):
             ("Plots", [button("add"), button("remove"), button("up"), button("down"),
                        menu_button("Arrange", "Put the signals into plots, and the plots' heights",
                                    ["one", "split", "unit", "distance", None, "tall", height])]),
-            ("View", [button("fit"), button("zoombox"), button("select", select_menu),
+            ("View", [button("fit"), button("zoombox"), button("select", select_menu), button("bookmarks"),
                       menu_button("Show", "The time of day above the plots, the measured samples, and whether the "
                                   "plain wheel zooms", ["clock", "samples", "wheel"]),
                       menu_button("Units", "Show speeds, temperatures, distances, consumption and pressures in "
@@ -2177,6 +2180,9 @@ class DataInspector(QWidget):
         table = getattr(self, "_table", None)
         if table is not None and self.side_open("table"):
             table.reload()
+        bookmarks = getattr(self, "_bookmarks", None)
+        if bookmarks is not None and self.side_open("bookmarks"):
+            bookmarks.reload()
         self.snapshot()
 
     # ------------------------------------------------------------------ undo
@@ -2304,7 +2310,7 @@ class DataInspector(QWidget):
     # ------------------------------------------------------------------ beside the plots: map and dashboard
 
     SIDE_TITLES: ClassVar[dict[str, str]] = {"map": "Map", "dashboard": "Dashboard", "table": "Table",
-                                             "video": "Video"}  # fmt: skip
+                                             "video": "Video", "bookmarks": "Bookmarks"}  # fmt: skip
 
     def side_page(self, key: str) -> QWidget:
         """The map or the dashboard (made when first needed)."""
@@ -2319,6 +2325,11 @@ class DataInspector(QWidget):
 
                 self._table = SampleTable(self)
                 self._side_pages[key] = self._table
+            elif key == "bookmarks":
+                from nervus.gui.views.inspector_bookmarks import BookmarkPanel
+
+                self._bookmarks = BookmarkPanel(self)
+                self._side_pages[key] = self._bookmarks
             elif key == "video":
                 from nervus.gui.views.inspector_video import VideoPanel
 
@@ -2472,6 +2483,18 @@ class DataInspector(QWidget):
         video = getattr(self, "_video", None)
         if video is not None and self.side_open("video"):
             video.follow(self.cursor_t)
+
+    def bookmark_panel(self) -> Any:
+        """Saved views and the notes of the plots, beside the plots."""
+        return self.show_side("bookmarks")
+
+    def visible_range(self) -> tuple[float, float] | None:
+        """The time shown in the time plots (None if no time plot shows a run)."""
+        plots = self._time_plots()
+        if not plots or not self.checked_run_labels():
+            return None
+        x0, x1 = plots[0].vb.viewRange()[0]
+        return float(x0), float(x1)
 
     def video_panel(self) -> Any:
         """A video of the drive beside the plots, in step with the cursor."""
