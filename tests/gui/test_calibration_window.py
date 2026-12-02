@@ -364,6 +364,8 @@ def test_calibration_over_ccp(window) -> None:  # type: ignore[no-untyped-def]
     image = MemoryImage([(c.address, cal.master.upload(c.address, c.size(cal.a2l)))])
     for ap in cal.a2l.axis_pts.values():
         image.write(ap.address, cal.master.upload(ap.address, ap.size(cal.a2l)), extend=True)
+    m = cal.a2l.measurements["ECU_B.rpm"]  # a double: 8 bytes
+    image.write(m.address, cal.master.upload(m.address, m.size()), extend=True)
     cal.disconnect_ecu()
     ecu_bus = can.Bus(interface="virtual", channel="ccp_window")
     slave = CcpSlave(ecu_bus, image)
@@ -377,6 +379,10 @@ def test_calibration_over_ccp(window) -> None:  # type: ignore[no-untyped-def]
         before = image.read(c.address, c.size(cal.a2l))
         assert cal.write_value("ECU_P.advance_map", 2, 1, 33.0, force=True)
         assert image.read(c.address, c.size(cal.a2l)) != before
+        cal.watch([m.name])  # 8 bytes do not fit in a CCP packet (7): polled instead, and the status says why
+        assert not cal.daq and "do not fit in a CCP packet" in cal.status.text()
+        cal._acquire()
+        assert len(cal.data[m.name][1]) == 1
         cal.disconnect_ecu()
     finally:
         slave.close()

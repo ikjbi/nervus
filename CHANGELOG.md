@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Calibration: **CCP's DAQ lists**: the ECU sends the measured values by itself (every cycle or every n-th), as
+  with XCP; values that do not fit a CCP packet are polled, and the status says why.
 - Diagnostics: **services of the ODX description with parameters** (*Services…*): routines with options and
   values to write, given by name, the request shown, the answer decoded; services that change the ECU ask first.
 - Calibration: **checksums of an image** corrected when it is saved offline, from a `.nervsum` description

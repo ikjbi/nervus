@@ -293,7 +293,7 @@ What exists:
 
 **Missing**
 
-- **CCP** for older ECUs (planned). (P2) *Done: reading, calibrating, seed and key; CCP's DAQ lists open.*
+- **CCP** for older ECUs (planned). (P2) *Done: reading, calibrating, seed and key, and DAQ lists.*
 - **Offline calibration:** open a HEX or binary image with its A2L file, edit it without an ECU, and save it with
   its checksums corrected (INCA, CANape, WinOLS, TunerPro). (P2) *Done, with checksums corrected from a description of them.*
 - **XCP features:**
