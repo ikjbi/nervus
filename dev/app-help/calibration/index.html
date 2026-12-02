@@ -1480,6 +1480,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Offline: a memory image">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#without-an-a2l-file-tunerpro-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Without an A2L file: TunerPro definitions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5924,6 +5941,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Offline: a memory image">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#without-an-a2l-file-tunerpro-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Without an A2L file: TunerPro definitions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6247,6 +6281,17 @@ editors, the 3-D view, <em>Edit ▾</em>, <em>Undo</em> and the data sets work o
 measure). <strong>Experiment ▾ ▸ Save the image…</strong> writes it back, as Intel HEX or S-records by the file's suffix, to
 flash with the Diagnostics window. Many ECUs check a checksum over their calibration: correct it with the
 ECU maker's tool before flashing, or the ECU may refuse the new calibration.</p>
+<p>A raw image (<code>.bin</code>, <code>.ori</code>, <code>.rom</code>: a read-out of the whole flash, as tuning tools save it) opens from address 0
+and is saved the same way, at the same size.</p>
+<h3 id="without-an-a2l-file-tunerpro-definitions">Without an A2L file: TunerPro definitions<a class="headerlink" href="#without-an-a2l-file-tunerpro-definitions" title="Permanent link">&para;</a></h3>
+<p>Many cars have no A2L file, but a <strong>TunerPro definition</strong> (<code>.xdf</code>) that says where the values, curves and maps
+are in the image. Choose it with <strong>A2L file…</strong> like an A2L file: Nervus turns it into an A2L description, so
+everything above works on it. The constants become values, the tables curves or maps, with their formulas
+(<code>X*0.75-40</code>), units, ranges, byte order and axes (read from the image, or the definition's labels). Flags and
+tables with gaps between their elements are left out (the A2L text, from <code>nervus.xdf.xdf_to_a2l</code>, lists them).
+<code>examples/data/demo_ecu.xdf</code> with <code>demo_ecu.bin</code> is a made-up ECU to try it on.</p>
+<p><img alt="" src="../../images/calibration-xdf.png" /></p>
+<p>This is for reading and editing images. Nervus does not help to switch off emission or safety functions.</p>
 <h2 id="a2l-files">A2L files<a class="headerlink" href="#a2l-files" title="Permanent link">&para;</a></h2>
 <p>Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),
 characteristics of type <code>VALUE</code>, <code>VAL_BLK</code>, <code>CURVE</code> and <code>MAP</code>, axis points stored in the record (<code>STD_AXIS</code>),
