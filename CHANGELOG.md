@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Calibration: **TunerPro definitions** (`.xdf`) in the place of an A2L file, and raw **`.bin` images**, to
+  read and edit images of cars that have no A2L file (`nervus.xdf`); a made-up example in `examples/data`.
 - Calibration: **remote control** over HTTP and JSON (*Experiment ▾ ▸ Remote control…*), so test automation
   reads and writes characteristics, chooses measurements and records; local only, with a token, under the
   window's write rules.

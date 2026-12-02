@@ -410,6 +410,29 @@ def help_search_shots(win) -> None:  # type: ignore[no-untyped-def]
     browser.close()
 
 
+def xdf_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The Calibration window offline: the made-up demo ECU's TunerPro definition on its .bin image."""
+    import shutil
+
+    from nervus.gui.views.calibration import OFFLINE
+
+    data = ROOT / "examples" / "data"
+    folder = Path(tempfile.mkdtemp())
+    shutil.copy(data / "demo_ecu.bin", folder / "demo_ecu.bin")
+    cal = win.show_calibration()
+    cal.resize(1300, 760)
+    cal.target.setCurrentText(OFFLINE)
+    cal.load_a2l(data / "demo_ecu.xdf")
+    cal.address.setText(str(folder / "demo_ecu.bin"))
+    cal.connect_ecu()
+    cal.show_characteristic("Ignition_advance")
+    cal.address.setText("demo_ecu.bin")
+    QApplication.processEvents()
+    grab(cal, "calibration-xdf.png")
+    cal.disconnect_ecu()
+    cal.close()
+
+
 def docked_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The Data Inspector and the Diagnostics window as tabs in the main window, beside the model."""
     win.resize(1600, 900)
@@ -1006,6 +1029,7 @@ def main() -> None:
         ["drives"],
         ["helpsearch"],
         ["docked"],
+        ["xdf"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -1020,7 +1044,7 @@ def main() -> None:
                  "board": board_shots, "stateflow": stateflow_shots,
                  "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots,
                  "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots,
-                 "helpsearch": help_search_shots, "docked": docked_shots}  # fmt: skip
+                 "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

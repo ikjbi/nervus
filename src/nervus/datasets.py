@@ -39,6 +39,8 @@ from nervus.core.errors import NervusError
 
 HEX_SUFFIXES = (".hex", ".ihex", ".ihx")
 SREC_SUFFIXES = (".s19", ".s28", ".s37", ".srec", ".mot", ".sx")
+BIN_SUFFIXES = (".bin", ".ori", ".rom")
+"""Raw images (a read-out of the whole flash, as tuning tools use): the file's bytes from address 0."""
 
 
 class DataSetError(NervusError):
@@ -148,8 +150,10 @@ class MemoryImage:
     @classmethod
     def load(cls, path: str | Path) -> MemoryImage:
         p = Path(path)
-        text = p.read_text(encoding="ascii", errors="replace")
         suffix = p.suffix.lower()
+        if suffix in BIN_SUFFIXES:
+            return cls([(0, p.read_bytes())])
+        text = p.read_text(encoding="ascii", errors="replace")
         if suffix in HEX_SUFFIXES or (suffix not in SREC_SUFFIXES and text.lstrip().startswith(":")):
             return cls.from_hex(text)
         if suffix in SREC_SUFFIXES or text.lstrip().startswith("S"):
@@ -158,9 +162,22 @@ class MemoryImage:
 
     def save(self, path: str | Path) -> Path:
         p = Path(path)
+        if p.suffix.lower() in BIN_SUFFIXES:
+            p.write_bytes(self.to_bin())
+            return p
         text = self.to_srec() if p.suffix.lower() in SREC_SUFFIXES else self.to_hex()
         p.write_text(text, encoding="ascii")
         return p
+
+    def to_bin(self, fill: int = 0xFF) -> bytes:
+        """The image as raw bytes from address 0 (gaps filled with *fill*, as erased flash)."""
+        if not self._segs:
+            return b""
+        end = max(a + len(d) for a, d in self._segs)
+        out = bytearray([fill]) * end
+        for a, d in self._segs:
+            out[a : a + len(d)] = d
+        return bytes(out)
 
     @classmethod
     def from_hex(cls, text: str) -> MemoryImage:

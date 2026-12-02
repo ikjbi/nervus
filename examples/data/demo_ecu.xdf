@@ -1,0 +1,68 @@
+<!-- Written for Nervus: a TunerPro definition of a made-up ECU (examples/data/demo_ecu.bin), not of a real car. -->
+<XDFFORMAT version="1.60">
+  <XDFHEADER>
+    <flags>0x1</flags>
+    <deftitle>Demo ECU</deftitle>
+    <description>A made-up engine ECU, to try TunerPro definitions in Nervus</description>
+    <BASEOFFSET offset="0" subtract="0" />
+    <DEFAULTS datasizeinbits="8" sigdigits="2" outputtype="1" signed="0" lsbfirst="0" float="0" />
+    <REGION type="0xFFFFFFFF" startaddress="0x0" size="0x1000" regionflags="0x0" name="Binary File" desc="The whole image" />
+  </XDFHEADER>
+  <XDFCONSTANT uniqueid="0x10">
+    <title>Rev limit</title>
+    <description>Fuel cut above this engine speed</description>
+    <EMBEDDEDDATA mmedaddress="0x100" mmedelementsizebits="16" mmedtypeflags="0x00" />
+    <units>rpm</units>
+    <rangelow>3000</rangelow>
+    <rangehigh>8000</rangehigh>
+    <MATH equation="X*0.25"><VAR id="X" /></MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x11">
+    <title>Idle speed</title>
+    <EMBEDDEDDATA mmedaddress="0x102" mmedelementsizebits="8" mmedtypeflags="0x00" />
+    <units>rpm</units>
+    <MATH equation="X*10"><VAR id="X" /></MATH>
+  </XDFCONSTANT>
+  <XDFTABLE uniqueid="0x20">
+    <title>Ignition advance</title>
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedaddress="0x300" mmedelementsizebits="8" mmedtypeflags="0x00" />
+      <indexcount>8</indexcount>
+      <units>rpm</units>
+      <MATH equation="X*100"><VAR id="X" /></MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <indexcount>6</indexcount>
+      <units>%</units>
+      <LABEL index="0" value="0" /><LABEL index="1" value="20" /><LABEL index="2" value="40" />
+      <LABEL index="3" value="60" /><LABEL index="4" value="80" /><LABEL index="5" value="100" />
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedaddress="0x400" mmedelementsizebits="8" mmedtypeflags="0x01" mmedrowcount="6" mmedcolcount="8" />
+      <units>°</units>
+      <rangelow>-10</rangelow>
+      <rangehigh>45</rangehigh>
+      <MATH equation="X*0.5"><VAR id="X" /></MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x21">
+    <title>Warm-up enrichment</title>
+    <XDFAXIS id="x" uniqueid="0x0">
+      <indexcount>6</indexcount>
+      <units>°C</units>
+      <LABEL index="0" value="-20" /><LABEL index="1" value="0" /><LABEL index="2" value="20" />
+      <LABEL index="3" value="40" /><LABEL index="4" value="60" /><LABEL index="5" value="80" />
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0"><indexcount>1</indexcount></XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedaddress="0x500" mmedelementsizebits="8" mmedtypeflags="0x00" mmedrowcount="1" mmedcolcount="6" />
+      <units>factor</units>
+      <MATH equation="X/100+0.5"><VAR id="X" /></MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFFLAG uniqueid="0x30">
+    <title>Lambda control on</title>
+    <EMBEDDEDDATA mmedaddress="0x103" mmedelementsizebits="8" />
+    <mask>0x01</mask>
+  </XDFFLAG>
+</XDFFORMAT>

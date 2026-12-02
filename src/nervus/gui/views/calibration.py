@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 )
 
 from nervus.a2l import A2lError, A2lFile, Characteristic, Measurement, load_a2l
+from nervus.core.errors import NervusError
 from nervus.experiment import Experiment
 from nervus.gui.theme import Theme, ThemeManager, current_theme
 from nervus.gui.views.dashboard import DashboardWidget
@@ -409,7 +410,7 @@ class CalibrationWindow(QWidget):
         self.subsystem.setVisible(vecu)
         self.address.setVisible(not vecu)
         if self.target.currentText() == OFFLINE:
-            self.address.setPlaceholderText("the image file (HEX, S19): Connect asks for it")
+            self.address.setPlaceholderText("the image file (HEX, S19, BIN): Connect asks for it")
         on_can = self.target.currentText() in ("XCP on CAN", CCP)
         if on_can and ":" not in self.address.text().split(".")[-1]:
             self.address.setText("virtual:nervus:500000:0x7F0:0x7F1")
@@ -420,14 +421,20 @@ class CalibrationWindow(QWidget):
             self.address.setText("127.0.0.1:5555")
 
     def _choose_a2l(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "A2L file of the ECU", "", "A2L (*.a2l);;All files (*)")
+        path, _ = QFileDialog.getOpenFileName(self, "A2L file of the ECU", "", "A2L or TunerPro XDF (*.a2l *.xdf);;"
+                                              "All files (*)")  # fmt: skip
         if path:
             self.load_a2l(path)
 
     def load_a2l(self, path: str | Path) -> bool:
         try:
-            self.a2l = load_a2l(path)
-        except (A2lError, OSError) as exc:
+            if str(path).lower().endswith(".xdf"):
+                from nervus.xdf import load_xdf
+
+                self.a2l = load_xdf(path)
+            else:
+                self.a2l = load_a2l(path)
+        except (A2lError, OSError, NervusError) as exc:
             QMessageBox.warning(self, "A2L file", f"Could not read {path}:\n{exc}")
             return False
         self.a2l_path = str(Path(path).resolve())
@@ -545,7 +552,7 @@ class CalibrationWindow(QWidget):
                 path = self.address.text().strip()
                 if not path or not Path(path).is_file():
                     path, _ = QFileDialog.getOpenFileName(self, "The memory image", "", "Memory images (*.hex *.ihex "
-                                                          "*.s19 *.s28 *.s37 *.srec *.mot)")  # fmt: skip
+                                                          "*.s19 *.s28 *.s37 *.srec *.mot *.bin *.ori *.rom)")  # fmt: skip
                     if not path:
                         return False
                     self.address.setText(path)
@@ -972,7 +979,7 @@ class CalibrationWindow(QWidget):
                 QMessageBox.warning(self, "Open an experiment", str(exc))
 
     def save_image(self, path: str) -> str:
-        """Offline: the changed memory image, as Intel HEX or S-records (by the file's suffix)."""
+        """Offline: the changed memory image, as Intel HEX, S-records or raw bytes (by the file's suffix)."""
         if not isinstance(self.master, ImageMaster):
             raise ValueError("only offline: open a memory image (the target) first")
         out = self.master.image.save(path)
@@ -984,7 +991,8 @@ class CalibrationWindow(QWidget):
             self.status.setText("Save the image: choose the offline target and open an image first.")
             return
         path, _ = QFileDialog.getSaveFileName(self, "Save the image", Path(self.master.path).name,
-                                              "Intel HEX (*.hex);;S-records (*.s19 *.s28 *.s37)")  # fmt: skip
+                                              "Intel HEX (*.hex);;S-records (*.s19 *.s28 *.s37);;"
+                                              "Raw binary (*.bin)")  # fmt: skip
         if path:
             self.save_image(path)
 

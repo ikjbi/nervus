@@ -243,6 +243,22 @@ measure). **Experiment ▾ ▸ Save the image…** writes it back, as Intel HEX 
 flash with the Diagnostics window. Many ECUs check a checksum over their calibration: correct it with the
 ECU maker's tool before flashing, or the ECU may refuse the new calibration.
 
+A raw image (`.bin`, `.ori`, `.rom`: a read-out of the whole flash, as tuning tools save it) opens from address 0
+and is saved the same way, at the same size.
+
+### Without an A2L file: TunerPro definitions
+
+Many cars have no A2L file, but a **TunerPro definition** (`.xdf`) that says where the values, curves and maps
+are in the image. Choose it with **A2L file…** like an A2L file: Nervus turns it into an A2L description, so
+everything above works on it. The constants become values, the tables curves or maps, with their formulas
+(`X*0.75-40`), units, ranges, byte order and axes (read from the image, or the definition's labels). Flags and
+tables with gaps between their elements are left out (the A2L text, from `nervus.xdf.xdf_to_a2l`, lists them).
+`examples/data/demo_ecu.xdf` with `demo_ecu.bin` is a made-up ECU to try it on.
+
+![A TunerPro definition on a raw image, offline](images/calibration-xdf.png)
+
+This is for reading and editing images. Nervus does not help to switch off emission or safety functions.
+
 ## A2L files
 
 Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),
