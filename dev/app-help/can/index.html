@@ -1538,6 +1538,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#someip-services-on-the-cars-ethernet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SOME/IP: services on the car's Ethernet
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xcp-live-measurement-and-calibration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6183,6 +6194,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#someip-services-on-the-cars-ethernet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SOME/IP: services on the car's Ethernet
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xcp-live-measurement-and-calibration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6567,6 +6589,28 @@ frames with a wrong checksum are left out.</p>
 </code></pre></div>
 <p>Nervus does not yet talk to a LIN bus itself: python-can has no LIN interfaces. Logs from a LIN interface, a
 Macchina M2 or a logic analyzer are read as above.</p>
+<h2 id="someip-services-on-the-cars-ethernet">SOME/IP: services on the car's Ethernet<a class="headerlink" href="#someip-services-on-the-cars-ethernet" title="Permanent link">&para;</a></h2>
+<p>Newer cars also talk over <strong>automotive Ethernet</strong>. Besides diagnostics (<a href="../uds/#over-ethernet-doip">DoIP</a>), ECUs
+there exchange data as <strong>SOME/IP</strong> services: an ECU <em>offers</em> a service; others call its <em>methods</em> (a request
+and a response) and <em>subscribe</em> to its <em>events</em> (sent by themselves, often periodically). <strong>Service discovery</strong>
+(SOME/IP-SD) announces which ECU offers which service, and at which address.</p>
+<p>Nervus reads SOME/IP from a network capture: a <code>.pcap</code> or <code>.pcapng</code> file from Wireshark or tcpdump (on a Mac:
+a USB-C Ethernet adapter and an automotive Ethernet media converter, or a capture someone else made).</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.someip<span class="w"> </span>car.pcapng<span class="w">              </span><span class="c1"># services, methods and events, and the discovery</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.someip<span class="w"> </span>car.pcapng<span class="w"> </span>--messages<span class="w">   </span><span class="c1"># every message too</span>
+</code></pre></div>
+<p>The summary lists every service and method or event with how many messages, how many a second, their size and
+who sent them, and the methods' errors (<em>unknown method</em>, <em>not ready</em> …); the discovery shows the offers, finds and
+subscriptions in time order.</p>
+<p>The payloads are not self-describing (their layout is in the car maker's ARXML or FIBEX files), so values are
+read by a small layout of your own: for a service and event, each value's byte offset, type, scale and unit.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.someip</span><span class="w"> </span><span class="kn">import</span> <span class="n">decode</span><span class="p">,</span> <span class="n">read_capture</span><span class="p">,</span> <span class="n">sd_entries</span>
+
+<span class="n">messages</span> <span class="o">=</span> <span class="n">read_capture</span><span class="p">(</span><span class="s2">"car.pcapng"</span><span class="p">)</span>
+<span class="n">speed</span> <span class="o">=</span> <span class="n">decode</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="p">{</span><span class="s2">"0x1234.0x8001"</span><span class="p">:</span> <span class="p">[(</span><span class="s2">"Speed"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"u16"</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="s2">"km/h"</span><span class="p">)]})</span>  <span class="c1"># name -&gt; (times, values, unit)</span>
+</code></pre></div>
+<p>FlexRay, the other fast bus of newer cars, needs interfaces that cost more than the rest of a bench together, and
+is not read by Nervus.</p>
 <h2 id="xcp-live-measurement-and-calibration">XCP: live measurement and calibration<a class="headerlink" href="#xcp-live-measurement-and-calibration" title="Permanent link">&para;</a></h2>
 <p><strong>XCP</strong> (ASAM MCD-1) is how calibration tools such as INCA and CANape read and change an ECU's memory while it
 runs. The tool (the <em>master</em>) sends a command in one CAN frame (<code>request_id</code>, e.g. 0x7F0) and the ECU (the
