@@ -822,6 +822,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#automatic-calibration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic calibration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#remote-control" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5920,6 +5931,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#automatic-calibration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic calibration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#remote-control" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6219,6 +6241,26 @@ experiment file, so keep the experiment next to its A2L file and the folder can 
 <p><strong>Label lists.</strong> <em>Experiment ▾ ▸ Save label list…</em> writes the measured variables and the shown characteristic as
 a <code>.lab</code> file, the label list INCA and CANape read; <em>Open label list…</em> measures a list's variables (those the A2L
 file has) and shows its first characteristic, so a set of labels moves between the tools.</p>
+<h2 id="automatic-calibration">Automatic calibration<a class="headerlink" href="#automatic-calibration" title="Permanent link">&para;</a></h2>
+<p><strong>Experiment ▾ ▸ Automatic calibration…</strong> finds a good setting by measuring, as ETAS ASCMO and AVL CAMEO do on a
+larger scale. Choose up to three values to sweep (each from–to, in steps), the measurement that tells how good a
+setting is (torque, a control error, fuel flow), and how long to wait at each point before measuring (<em>to
+settle</em>) and to average over. <strong>Run the sweep</strong> writes every point through the window (with its limits and its
+write log), measures, and gives the values their first settings back at the end.</p>
+<p><img alt="A sweep of spark advance on a made-up engine bench: the measured torque, the fitted model and the best" src="../images/calibration-autocal.png" /></p>
+<p>A polynomial model is fitted to the points (degree 1 to 4; R² near 1 means it describes them well, and <em>spread</em>
+shows points that were noisy or had not settled). <strong>Find the best</strong> gives the setting where the model is highest,
+lowest or nearest a target, and <strong>Write the best</strong> writes it. With three or more values, <em>Spread points (Latin
+hypercube)</em> covers the ranges with fewer points than every combination.</p>
+<p>From Python, <code>nervus.autocal</code> does the same steps (<code>grid</code>, <code>sweep</code>, <code>fit</code>, <code>optimum</code>), and fills a curve or a
+map from the model (<code>curve_values</code>, <code>map_values</code>), for example the best advance at every speed and load measured:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.autocal</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">map_values</span><span class="p">,</span> <span class="n">sweep</span>
+
+<span class="n">cal</span> <span class="o">=</span> <span class="n">calibration</span><span class="p">()</span>  <span class="c1"># in the console</span>
+<span class="n">points</span> <span class="o">=</span> <span class="n">sweep</span><span class="p">(</span><span class="n">grid</span><span class="p">({</span><span class="s2">"spark_advance"</span><span class="p">:</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">45</span><span class="p">)},</span> <span class="mi">9</span><span class="p">),</span> <span class="n">cal</span><span class="o">.</span><span class="n">write</span><span class="p">,</span> <span class="n">cal</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="p">[</span><span class="s2">"torque"</span><span class="p">],</span> <span class="n">settle</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">average</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">fit</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="s2">"torque"</span><span class="p">,</span> <span class="n">degree</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+</code></pre></div>
+<p>A sweep changes the ECU's calibration point by point: run it only where that is safe, on a bench or a test vehicle.</p>
 <h2 id="remote-control">Remote control<a class="headerlink" href="#remote-control" title="Permanent link">&para;</a></h2>
 <p>Test automation (a test bench, a HIL rig, a CI job) can drive the window from outside, as it drives INCA or CANape
 through ASAP3 or MCD-3. <strong>Experiment ▾ ▸ Remote control…</strong> starts a small HTTP interface that speaks JSON, and
