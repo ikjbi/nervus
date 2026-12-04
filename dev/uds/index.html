@@ -6131,6 +6131,12 @@ Choose <strong>Ethernet (DoIP)</strong> as the source, press <strong>Find</stron
 car usually has an address such as <code>169.254.x.x</code>: give the computer's Ethernet port an address in the same range
 (or let it pick one by itself). <em>ECU</em> is the logical address to send to (the gateway's, filled in by <em>Find</em>, or an
 ECU behind it); <em>Tester</em> is Nervus's own (0E00).</p>
+<p><strong>Over TLS.</strong> Cars made to ISO 13400-2:2019 accept diagnostics only over TLS, on TCP port 3496, and refuse a
+plain connection with "a secured connection (TLS) needed". Tick <strong>TLS</strong> and choose <strong>Certificates…</strong>: the maker's
+CA certificate (the car's certificate must be signed by it) and, if the car asks for one, the tester's own
+certificate and key. The log says which TLS version and cipher were agreed and whose certificate the car showed.
+The certificates come from the car maker's diagnostic PKI (through their service portal, or a dealer tool's
+installation); Nervus neither makes them nor goes around them.</p>
 <p>From Python:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.doip</span><span class="w"> </span><span class="kn">import</span> <span class="n">DoipTransport</span><span class="p">,</span> <span class="n">discover</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nervus.uds</span><span class="w"> </span><span class="kn">import</span> <span class="n">UdsClient</span>
@@ -6139,7 +6145,15 @@ ECU behind it); <em>Tester</em> is Nervus's own (0E00).</p>
 <span class="n">client</span> <span class="o">=</span> <span class="n">UdsClient</span><span class="p">(</span><span class="n">DoipTransport</span><span class="p">(</span><span class="n">car</span><span class="o">.</span><span class="n">ip</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">car</span><span class="o">.</span><span class="n">address</span><span class="p">))</span>
 <span class="n">client</span><span class="o">.</span><span class="n">read_did</span><span class="p">(</span><span class="mh">0xF190</span><span class="p">)</span>
 </code></pre></div>
-<p><code>DoipServer(UdsServer(...))</code> puts a simulated ECU on the network, to try a tester without a car.</p>
+<p>Over TLS:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.doip</span><span class="w"> </span><span class="kn">import</span> <span class="n">DoipTransport</span><span class="p">,</span> <span class="n">TlsOptions</span>
+
+<span class="n">tls</span> <span class="o">=</span> <span class="n">TlsOptions</span><span class="p">(</span><span class="n">ca</span><span class="o">=</span><span class="s2">"maker_ca.pem"</span><span class="p">,</span> <span class="n">cert</span><span class="o">=</span><span class="s2">"tester.pem"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"tester.key"</span><span class="p">)</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">UdsClient</span><span class="p">(</span><span class="n">DoipTransport</span><span class="p">(</span><span class="n">car</span><span class="o">.</span><span class="n">ip</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">car</span><span class="o">.</span><span class="n">address</span><span class="p">,</span> <span class="n">tls</span><span class="o">=</span><span class="n">tls</span><span class="p">))</span>  <span class="c1"># port 3496</span>
+</code></pre></div>
+<p><code>DoipServer(UdsServer(...))</code> puts a simulated ECU on the network, to try a tester without a car; with
+<code>tls_cert</code>, <code>tls_key</code> (and <code>tls_ca</code> to ask for the tester's certificate, <code>tls_only</code> to refuse plain connections)
+it behaves like a car that wants TLS.</p>
 <h2 id="from-the-command-line">From the command line<a class="headerlink" href="#from-the-command-line" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>nervus.uds<span class="w"> </span>--interface<span class="w"> </span>pcan<span class="w"> </span>--channel<span class="w"> </span>PCAN_USBBUS1<span class="w"> </span>info<span class="w">      </span><span class="c1"># VIN, part and software numbers</span>
 python<span class="w"> </span>-m<span class="w"> </span>nervus.uds<span class="w"> </span>--interface<span class="w"> </span>pcan<span class="w"> </span>--channel<span class="w"> </span>PCAN_USBBUS1<span class="w"> </span>dtc<span class="w">       </span><span class="c1"># the trouble codes with their status</span>
