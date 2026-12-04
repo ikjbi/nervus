@@ -822,6 +822,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#automatic-calibration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic calibration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remote-control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote control
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#offline-a-memory-image" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -829,6 +851,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Offline: a memory image">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#without-an-a2l-file-tunerpro-and-romraider-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Without an A2L file: TunerPro and RomRaider definitions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -5892,6 +5931,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#automatic-calibration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic calibration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remote-control" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote control
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#offline-a-memory-image" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5899,6 +5960,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Offline: a memory image">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#without-an-a2l-file-tunerpro-and-romraider-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Without an A2L file: TunerPro and RomRaider definitions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -5993,6 +6071,11 @@ what you change.</p>
 <td>ECUs on CAN, through a CAN adapter (<a href="../hardware/">Hardware</a>)</td>
 <td><code>interface:channel:bitrate:request id:response id</code>, e.g. <code>pcan:PCAN_USBBUS1:500000:0x7E0:0x7E8</code></td>
 </tr>
+<tr>
+<td><strong>CCP on CAN</strong></td>
+<td>older ECUs (CCP 2.1, before XCP): reading, calibrating and seed and key; values are measured with CCP's DAQ lists (each value up to 7 bytes; a double is polled, and the status says so)</td>
+<td><code>interface:channel:bitrate:CRO id:DTO id:station address</code>, e.g. <code>pcan:PCAN_USBBUS1:500000:0x7F0:0x7F1:0x0000</code></td>
+</tr>
 </tbody>
 </table>
 <p>For a real ECU, choose its <strong>A2L file</strong> first. If the A2L file describes the connection (the CAN identifiers and
@@ -6001,9 +6084,22 @@ baud rate, or the IP address and port in its <code>IF_DATA XCP</code>), the addr
 <p>ECUs that protect calibration ask for <strong>seed and key</strong>: the ECU sends a random <em>seed</em>, and the tool must answer
 with the <em>key</em> computed by the supplier's algorithm. Put that algorithm in a Python file with a function
 <code>key(seed: bytes) -&gt; bytes</code> and choose it with <strong>Seed &amp; key…</strong> before you connect.</p>
+<p>The supplier usually gives the algorithm as a <strong>library</strong> instead: a Windows DLL (or a <code>.so</code> / <code>.dylib</code>).
+<strong>Seed &amp; key…</strong> takes that too. Nervus knows Vector's KeyGen interface (<code>GenerateKeyEx</code>, <code>GenerateKeyExOpt</code>, as
+CANoe and CANape load) and ASAM's for XCP (<code>XCP_ComputeKeyFromSeed</code>) and CCP (<code>ASAP1A_CCP_ComputeKeyFromSeed</code>),
+and tells the library the security level (for XCP, the resource being unlocked). A library is a program: Nervus
+asks before it loads one, so load only the one the ECU's supplier gave you. A 32-bit DLL needs a 32-bit Python;
+the error says so when the two do not match. In Python: <code>nervus.seedkey.load_seed_key("SeedKey.dll", level=0x11)</code>.</p>
 <p>The <strong>virtual ECU</strong> needs a C compiler (as for <a href="../codegen/">software-in-the-loop tests</a>). Nervus generates the
 code, compiles it, takes the addresses of the variables from the compiled code and writes them into the A2L file,
 so it behaves like a real ECU: the same windows, the same protocol, the same file.</p>
+<p><strong>Virtual measurements and variants.</strong> A measurement the A2L file marks <code>VIRTUAL</code> is not in the ECU's memory but
+computed from others (<code>X1</code>, <code>X2</code>, … of its conversion's formula: the power from the engine speed and torque, say):
+Nervus reads those and computes it (such measurements are measured by polling). When the A2L file describes
+several <strong>variants</strong> of the software (<code>VARIANT_CODING</code>: a manual or an automatic gearbox, a market), <strong>Variant…</strong>
+chooses this ECU's: the characteristics that differ are then read and written at that variant's addresses. Where
+the A2L file names the measurement that tells the variant, the dialog reads it from the ECU and fills it in.
+<code>examples/data/variants.a2l</code> is a small example.</p>
 <p><strong>The right A2L file.</strong> When the A2L file names the software it describes (<code>EPK</code> and <code>ADDR_EPK</code> in <code>MOD_PAR</code>),
 Nervus reads that identifier from the ECU on connecting. If they differ, the ECU runs other software, its
 addresses may not fit, and <em>Allow writes</em> stays off until the right A2L file is loaded. In Python,
@@ -6145,18 +6241,137 @@ experiment file, so keep the experiment next to its A2L file and the folder can 
 <p><strong>Label lists.</strong> <em>Experiment ▾ ▸ Save label list…</em> writes the measured variables and the shown characteristic as
 a <code>.lab</code> file, the label list INCA and CANape read; <em>Open label list…</em> measures a list's variables (those the A2L
 file has) and shows its first characteristic, so a set of labels moves between the tools.</p>
+<h2 id="automatic-calibration">Automatic calibration<a class="headerlink" href="#automatic-calibration" title="Permanent link">&para;</a></h2>
+<p><strong>Experiment ▾ ▸ Automatic calibration…</strong> finds a good setting by measuring, as ETAS ASCMO and AVL CAMEO do on a
+larger scale. Choose up to three values to sweep (each from–to, in steps), the measurement that tells how good a
+setting is (torque, a control error, fuel flow), and how long to wait at each point before measuring (<em>to
+settle</em>) and to average over. <strong>Run the sweep</strong> writes every point through the window (with its limits and its
+write log), measures, and gives the values their first settings back at the end.</p>
+<p><img alt="A sweep of spark advance on a made-up engine bench: the measured torque, the fitted model and the best" src="../images/calibration-autocal.png" /></p>
+<p>A polynomial model is fitted to the points (degree 1 to 4; R² near 1 means it describes them well, and <em>spread</em>
+shows points that were noisy or had not settled). <strong>Find the best</strong> gives the setting where the model is highest,
+lowest or nearest a target, and <strong>Write the best</strong> writes it. With three or more values, <em>Spread points (Latin
+hypercube)</em> covers the ranges with fewer points than every combination.</p>
+<p>From Python, <code>nervus.autocal</code> does the same steps (<code>grid</code>, <code>sweep</code>, <code>fit</code>, <code>optimum</code>), and fills a curve or a
+map from the model (<code>curve_values</code>, <code>map_values</code>), for example the best advance at every speed and load measured:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.autocal</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">map_values</span><span class="p">,</span> <span class="n">sweep</span>
+
+<span class="n">cal</span> <span class="o">=</span> <span class="n">calibration</span><span class="p">()</span>  <span class="c1"># in the console</span>
+<span class="n">points</span> <span class="o">=</span> <span class="n">sweep</span><span class="p">(</span><span class="n">grid</span><span class="p">({</span><span class="s2">"spark_advance"</span><span class="p">:</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">45</span><span class="p">)},</span> <span class="mi">9</span><span class="p">),</span> <span class="n">cal</span><span class="o">.</span><span class="n">write</span><span class="p">,</span> <span class="n">cal</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="p">[</span><span class="s2">"torque"</span><span class="p">],</span> <span class="n">settle</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">average</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">fit</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="s2">"torque"</span><span class="p">,</span> <span class="n">degree</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+</code></pre></div>
+<p>A sweep changes the ECU's calibration point by point: run it only where that is safe, on a bench or a test vehicle.</p>
+<h2 id="remote-control">Remote control<a class="headerlink" href="#remote-control" title="Permanent link">&para;</a></h2>
+<p>Test automation (a test bench, a HIL rig, a CI job) can drive the window from outside, as it drives INCA or CANape
+through ASAP3 or MCD-3. <strong>Experiment ▾ ▸ Remote control…</strong> starts a small HTTP interface that speaks JSON, and
+shows its address and a token. Any language can use it; with <code>curl</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">TOKEN</span><span class="o">=</span>...<span class="w">  </span><span class="c1"># shown in the window (Copy the token)</span>
+curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span>http://127.0.0.1:8765/api/characteristics/ECU_P.Kp
+<span class="c1"># {"name": "ECU_P.Kp", "value": 1.5}</span>
+curl<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"value": 2.0}'</span><span class="w"> </span>http://127.0.0.1:8765/api/characteristics/ECU_P.Kp
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/status</code></td>
+<td>connected or not, the target, the A2L file, whether writes are allowed, recording or not</td>
+</tr>
+<tr>
+<td><code>GET /api/characteristics</code></td>
+<td>the names of the characteristics</td>
+</tr>
+<tr>
+<td><code>GET /api/characteristics/&lt;name&gt;</code></td>
+<td>its value: a number, a list (curve) or rows (map)</td>
+</tr>
+<tr>
+<td><code>PUT /api/characteristics/&lt;name&gt;</code></td>
+<td><code>{"value": 2.0}</code>, <code>{"value": 30, "row": 3, "column": 1}</code> or <code>{"values": [...]}</code></td>
+</tr>
+<tr>
+<td><code>GET /api/measurements</code></td>
+<td>the names of the measurements, and which are measured</td>
+</tr>
+<tr>
+<td><code>PUT /api/measurements</code></td>
+<td><code>{"names": ["ECU_B.error"]}</code>: measure these</td>
+</tr>
+<tr>
+<td><code>GET /api/measurements/&lt;name&gt;</code></td>
+<td>its latest value</td>
+</tr>
+<tr>
+<td><code>POST /api/recording</code></td>
+<td><code>{"on": true}</code> starts; <code>{"on": false, "path": "run.mf4"}</code> stops and saves</td>
+</tr>
+</tbody>
+</table>
+<p>An error comes back as <code>{"error": "..."}</code> with status 400 (a wrong request), 403 (refused), 404 (no such name) or
+401 (no token). Only this computer can connect, and only with the token, so a web page or another user cannot.
+Writes follow the window's rules: <strong>Allow writes</strong> must be ticked in the window (the remote side cannot tick it),
+the A2L limits hold, and a step of more than a quarter of the range is refused rather than asked about. The
+interface stops when the window closes. From Python, <code>nervus.remote.RemoteServer</code> puts the same interface around
+your own object.</p>
 <h2 id="offline-a-memory-image">Offline: a memory image<a class="headerlink" href="#offline-a-memory-image" title="Permanent link">&para;</a></h2>
 <p>Choose the target <strong>Offline: a memory image (HEX, S19)</strong>, the A2L file, and <strong>Connect</strong>: Nervus asks for the image
 (a HEX or S-record file read from the ECU, or the one from the supplier) and opens it in the place of the ECU. The
 editors, the 3-D view, <em>Edit ▾</em>, <em>Undo</em> and the data sets work on the image as on an ECU (there is nothing to
 measure). <strong>Experiment ▾ ▸ Save the image…</strong> writes it back, as Intel HEX or S-records by the file's suffix, to
-flash with the Diagnostics window. Many ECUs check a checksum over their calibration: correct it with the
-ECU maker's tool before flashing, or the ECU may refuse the new calibration.</p>
+flash with the Diagnostics window.</p>
+<p><strong>Checksums.</strong> Many ECUs keep a checksum over their calibration (or their whole flash) and refuse a changed image,
+or set a fault, when it does not match. Describe the checksums once in a small JSON file (<code>.nervsum</code>): for each
+block the range, where the checksum is kept, and how it is computed. The methods are <code>sum8</code>, <code>sum16</code> and <code>sum32</code>
+(the bytes added), <code>sum16w</code> and <code>sum32w</code> (16- or 32-bit words added, big- or little-endian), <code>xor8</code>, <code>crc16</code>
+(CCITT) and <code>crc32</code>. The result is kept as it is (<code>plain</code>), with its bits inverted (<code>complement</code>), or negated
+(<code>negate</code>, so the range and the checksum add up to zero).</p>
+<div class="highlight"><pre><span></span><code><span class="p">[{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Calibration"</span><span class="p">,</span><span class="w"> </span><span class="nt">"start"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0x100"</span><span class="p">,</span><span class="w"> </span><span class="nt">"end"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0x5FF"</span><span class="p">,</span><span class="w"> </span><span class="nt">"store"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0xFFE"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"algorithm"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sum16"</span><span class="p">,</span><span class="w"> </span><span class="nt">"byte_order"</span><span class="p">:</span><span class="w"> </span><span class="s2">"big"</span><span class="p">,</span><span class="w"> </span><span class="nt">"form"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plain"</span><span class="p">}]</span>
+</code></pre></div>
+<p>Choose it with <strong>Experiment ▾ ▸ Checksums of the image…</strong>, or keep it next to the image with the same name
+(<code>car.bin</code> and <code>car.nervsum</code>) and it is used by itself. The status says whether each checksum matches the image;
+<strong>Save the image…</strong> corrects them, and the log says which changed. From the command line:
+<code>python -m nervus.image_checksums check car.bin car.nervsum</code> (or <code>correct</code>). <code>examples/data/demo_ecu.nervsum</code>
+describes the made-up <code>demo_ecu.bin</code>. A real ECU's scheme is often the maker's secret: descriptions come from the
+community around each ECU, or from comparing images whose changes you know.</p>
+<p>A raw image (<code>.bin</code>, <code>.ori</code>, <code>.rom</code>: a read-out of the whole flash, as tuning tools save it) opens from address 0
+and is saved the same way, at the same size.</p>
+<p><strong>Programming the flash over XCP.</strong> Connected to an ECU over XCP, <strong>Experiment ▾ ▸ Program the ECU's flash…
+(XCP)</strong> writes a HEX or S-record image into its flash with XCP's programming commands (PGM): it starts the
+programming session, clears each segment of the image, programs it, checks its CRC-32 against the ECU's own
+(BUILD_CHECKSUM) and ends with PROGRAM_RESET, after which the ECU starts again and you connect anew. It asks
+first and lists the ranges; the seed and key, if the ECU asks for one, is the one chosen for calibration (asked
+for the programming resource). ECUs that are flashed over UDS (most production ECUs) use the <strong>Flash</strong> tab of the Diagnostics window
+instead; XCP programming is for development ECUs and boards that offer it. The virtual ECU has no flash to
+program.</p>
+<h3 id="without-an-a2l-file-tunerpro-and-romraider-definitions">Without an A2L file: TunerPro and RomRaider definitions<a class="headerlink" href="#without-an-a2l-file-tunerpro-and-romraider-definitions" title="Permanent link">&para;</a></h3>
+<p>Many cars have no A2L file, but a <strong>TunerPro definition</strong> (<code>.xdf</code>) that says where the values, curves and maps
+are in the image. Choose it with <strong>A2L file…</strong> like an A2L file: Nervus turns it into an A2L description, so
+everything above works on it. The constants become values, the tables curves or maps, with their formulas
+(<code>X*0.75-40</code>), units, ranges, byte order and axes (read from the image, or the definition's labels). Flags and
+tables with gaps between their elements are left out (the A2L text, from <code>nervus.xdf.xdf_to_a2l</code>, lists them).
+<code>examples/data/demo_ecu.xdf</code> with <code>demo_ecu.bin</code> is a made-up ECU to try it on.</p>
+<p><img alt="A TunerPro definition on a raw image, offline" src="../images/calibration-xdf.png" /></p>
+<p>A <strong>RomRaider definition</strong> (<code>ecu_defs.xml</code>, common for Subaru) opens the same way. One file describes many ROMs,
+each with an ID string at an address in the image: choose the image first (<em>Offline: a memory image</em>, in the
+address field), and Nervus picks the ROM whose ID the image has; otherwise it asks which ROM. Tables that a ROM
+inherits from its base (<code>base="..."</code>) get the ROM's addresses. 1D, 2D and 3D tables are read with their storage
+type, byte order, scaling (<code>expression</code> and its inverse <code>to_byte</code>), and axes from the image or a static axis's
+values; switches and flipped tables are left out (<code>nervus.romraider.romraider_to_a2l</code> lists them).
+<code>examples/data/demo_ecu_romraider.xml</code> describes the same made-up <code>demo_ecu.bin</code>.</p>
+<p>This is for reading and editing images. Nervus does not help to switch off emission or safety functions.</p>
 <h2 id="a2l-files">A2L files<a class="headerlink" href="#a2l-files" title="Permanent link">&para;</a></h2>
 <p>Nervus reads the A2L files of any ECU (ASAM MCD-2 MC): measurements (also arrays and bit masks),
 characteristics of type <code>VALUE</code>, <code>VAL_BLK</code>, <code>CURVE</code> and <code>MAP</code>, axis points stored in the record (<code>STD_AXIS</code>),
 computed (<code>FIX_AXIS</code>) or shared with other maps (<code>COM_AXIS</code> and <code>AXIS_PTS</code>), conversion methods (<code>IDENTICAL</code>,
-<code>LINEAR</code>, <code>RAT_FUNC</code>, tables with and without interpolation, verbal tables), record layouts with alignment and
+<code>LINEAR</code>, <code>RAT_FUNC</code>, tables with and without interpolation, verbal tables with single values or ranges and a
+default text, and <code>FORM</code> formulas, which are evaluated from their syntax and never executed; without a
+<code>FORMULA_INV</code>, a value to write is found by search), record layouts with alignment and
 static layouts (every item of a record layout is counted, also those Nervus does not use, such as <code>RESERVED</code>),
 byte order, memory segments (only <code>DATA</code> segments are written), and the XCP connection.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.a2l</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_a2l</span>
@@ -6182,6 +6397,20 @@ byte order, memory segments (only <code>DATA</code> segments are written), and t
 <span class="n">samples</span> <span class="o">=</span> <span class="n">master</span><span class="o">.</span><span class="n">read_daq</span><span class="p">()</span>  <span class="c1"># {"engine_speed": [(t, value), ...], ...}</span>
 <span class="n">master</span><span class="o">.</span><span class="n">set_page</span><span class="p">(</span><span class="n">REFERENCE_PAGE</span><span class="p">)</span>  <span class="c1"># the safe calibration</span>
 </code></pre></div>
+<p>Three more XCP services, from Python:</p>
+<ul>
+<li><strong>Programming</strong> (PGM): <code>master.program([(0x8000, data), ...], progress)</code> clears, programs and checks each
+  segment (CRC-32), then resets the ECU; <code>master.unlock(key, RESOURCE_PGM)</code> first if it is protected.</li>
+<li><strong>Stimulation</strong> (STIM, bypassing): a DAQ list the other way. <code>master.start_daq_lists([(["engine_speed"], 0, 1)],
+  stim=(["ignition_bypass"], 0))</code>, then <code>master.stim({"ignition_bypass": 12.5})</code>: the ECU writes the value at its
+  next cycle of event 0, so a function computed in Python (or on a laptop) can stand in for one of the ECU's.</li>
+<li><strong>Resume</strong>: <code>plan = master.store_resume(0x1234)</code> stores the running DAQ lists in the ECU. After it restarts
+  (the ignition on) it measures them by itself, before any tool connects, so the first seconds of a cold start
+  are not lost; <code>XcpMaster(transport, a2l).resume(plan)</code> connects later and reads them, and <code>clear_resume()</code>
+  forgets them. Keep <code>plan</code> (it is JSON) with the measurement.</li>
+</ul>
+<p>The simulated slave (<code>XcpServer</code>) has all three, with <code>flash_regions</code> for programming and <code>restart()</code> for a
+restart, so scripts can be tried without an ECU.</p>
 <p>A virtual ECU from the command line, for INCA, CANape or a script:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.vecu<span class="w"> </span>examples/throttle_ecu.nervus<span class="w"> </span>--subsystem<span class="w"> </span>ECU<span class="w"> </span>--udp<span class="w"> </span><span class="m">5555</span>
 </code></pre></div>

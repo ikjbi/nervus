@@ -998,6 +998,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Lines, zones and notes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bookmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bookmarks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1126,6 +1143,17 @@
     <span class="md-ellipsis">
       
         Beside the plots: map and dashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#video" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Video
       
     </span>
   </a>
@@ -6098,6 +6126,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Lines, zones and notes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bookmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bookmarks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6233,6 +6278,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#video" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Video
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sample-by-sample" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6358,8 +6414,56 @@ open a log with <strong>Tools → Open Vehicle Log…</strong>.</p>
 <p><img alt="A drive logged with a scanner app in four plots: a highlighted stretch of time, a band of normal coolant temperatures, a dotted speed limit, an event, two cursors and their statistics" src="../images/data-inspector-plots.png" /></p>
 <h2 id="runs-and-signals">Runs and signals<a class="headerlink" href="#runs-and-signals" title="Permanent link">&para;</a></h2>
 <p>The <strong>Runs</strong> list keeps the last 20 runs: every simulation, every test result and every file you load. Tick
-runs to show them. <em>Load…</em> reads a saved result (<code>.nervres</code>), an MDF4 measurement (<code>.mf4</code>) or a
-<a href="../obd/#logs-from-scanner-apps-and-can-loggers">vehicle log</a> (CSV, <code>.asc</code>, <code>.blf</code>, <code>.trc</code>, <code>.log</code>). Two files
+runs to show them. <em>Load…</em> reads a saved result (<code>.nervres</code>), an MDF measurement (MDF4 <code>.mf4</code>, MDF3 <code>.mdf</code> and
+<code>.dat</code>), a <a href="../obd/#logs-from-scanner-apps-and-can-loggers">vehicle log</a> (CSV, <code>.asc</code>, <code>.blf</code>, <code>.trc</code>, <code>.log</code>),
+and more:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>From</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.gpx</code></td>
+<td>a phone, a watch, a GPS logger</td>
+<td>latitude, longitude, elevation, the GPS speed</td>
+</tr>
+<tr>
+<td><code>.vbo</code></td>
+<td>Racelogic VBOX</td>
+<td>positions in degrees, the clock time from the file</td>
+</tr>
+<tr>
+<td><code>.csv</code></td>
+<td>RaceChrono (format 3 export)</td>
+<td>speeds in km/h; recognised by its first line</td>
+</tr>
+<tr>
+<td><code>.xlsx</code></td>
+<td>Excel</td>
+<td>the first sheet, read like a CSV file (a header, units in it); save old <code>.xls</code> as <code>.xlsx</code></td>
+</tr>
+<tr>
+<td><code>.mat</code></td>
+<td>MATLAB, Simulink</td>
+<td>vectors next to a time vector (<code>t</code>, <code>time</code>, <code>tout</code>) and Simulink's <em>structure with time</em>; not <code>timeseries</code> objects</td>
+</tr>
+<tr>
+<td><code>.parquet</code></td>
+<td>pandas, Python loggers</td>
+<td>with <code>pip install pyarrow</code></td>
+</tr>
+<tr>
+<td><code>.tdms</code></td>
+<td>NI LabVIEW, DAQ</td>
+<td>with <code>pip install npTDMS</code></td>
+</tr>
+</tbody>
+</table>
+<p>Two files
 with the same name get the labels <code>drive.csv</code> and <code>drive.csv (2)</code>. <em>Save run…</em> writes the last ticked run as
 <code>.nervres</code> (a baseline for test cases); <em>Export…</em> writes it as CSV, MATLAB <code>.mat</code> or MDF4. You can also drop
 logs, results and projects on the window.</p>
@@ -6396,11 +6500,11 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>Plots</strong></td>
-<td><em>+ Plot</em>, <em>− Plot</em>, ▲ ▼ (move the active plot), <em>Arrange ▾</em>: all in one plot, one plot per signal, one plot per unit, against the distance, and <em>Scroll</em> with the height of each plot</td>
+<td><em>+ Plot</em>, <em>− Plot</em>, ▲ ▼ (move the active plot), <em>Arrange ▾</em>: all in one plot, one plot per signal, one plot per unit, against the distance, <em>Scroll</em>, and <em>Height of each plot</em></td>
 </tr>
 <tr>
 <td><strong>View</strong></td>
-<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Show ▾</em> (<em>Time of day</em>, <em>Samples</em>, <em>Wheel zoom</em>), <em>Units ▾</em></td>
+<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Bookmarks</em>, <em>Show ▾</em> (<em>Time of day</em>, <em>Samples</em>, <em>Timeline</em>, <em>Wheel zoom</em>), <em>Units ▾</em></td>
 </tr>
 <tr>
 <td><strong>Plot type</strong></td>
@@ -6412,7 +6516,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>Analyse</strong></td>
-<td><em>Cursor</em>, <em>Cursor B</em>, <em>Statistics</em>, <em>Find ▾</em> (<em>Find…</em>, <em>Performance…</em>, <em>Operating map…</em>), <em>Map</em>, <em>Dashboard</em>, <em>Table</em></td>
+<td><em>Cursor</em>, <em>Cursor B</em>, <em>Statistics</em>, <em>Find ▾</em> (<em>Find…</em>, <em>Performance…</em>, <em>Operating map…</em>), <em>Map</em>, <em>Dashboard</em>, <em>Table</em>, <em>Video</em></td>
 </tr>
 <tr>
 <td><strong>Project</strong></td>
@@ -6434,6 +6538,16 @@ you are also when zoomed in.</p>
 right of its plot, with its own range: vehicle speed on the left in km/h, engine speed on the right in rpm.
 The legend marks it <em>(right)</em>. Use it for two signals whose timing you compare; to compare their values, a
 plot each (or <strong>Normalise</strong>) is clearer.</p>
+<p><strong>An axis for each signal</strong> (as in INCA's MDA): right-click a plot ▸ <em>Y axes</em> ▸ <em>One per signal</em> gives every
+signal of the plot a y axis of its own, side by side on the left and in the signal's colour, each with its own
+range. <em>One per unit</em> shares an axis between signals of the same unit (two temperatures on one °C axis).
+<em>One shared</em> is the usual single axis (and the right axis). Each axis fits the time you look at; drag an axis up or
+down to move its signal, ⌘/Ctrl + wheel over it (or a right-drag on it) to stretch it, and double-click it to fit
+it again. Plots with fewer axes get the same room on the left, so the times of all the plots line up.</p>
+<p><img alt="The example drive: engine speed, vehicle speed and coolant temperature in one plot, each with an axis of its own; a lower plot under it; the timeline with the time shown as a window" src="../images/data-inspector-axes.png" /></p>
+<p><strong>The height of a plot</strong>: right-click it ▸ <em>Taller</em> or <em>Lower</em> (or <em>Settings… ▸ Height</em>, from a quarter to six
+times the others). The plots share the window in those proportions; with <em>Scroll</em> on, each gets its share of
+<em>Height of each plot</em>.</p>
 <p><strong>The time axis</strong> shows the time into the run: in seconds for short runs (a simulation), and as m:ss or
 h:mm:ss for runs longer than a minute (a drive), with ticks on whole seconds, minutes or hours.
 <strong>Time of day</strong> (in <em>View ▸ Show</em>) adds the clock time the log was recorded (16:05:12) on an axis of its own above
@@ -6449,7 +6563,9 @@ pressures in the units you choose: <em>Metric</em>, <em>US</em> or <em>UK</em> a
 and the choice is kept for the next time. Units chosen on purpose (m/s, K) stay as they are, and computed
 signals are computed from the file's own units, so <code>{Vehicle speed} / 3.6</code> is still m/s.</p>
 <p><strong>Scroll</strong> (under <em>Arrange</em>): with many plots, each one gets very low; <em>Scroll</em> gives every plot its own height
-(220 px; change it in the same menu) and you scroll down the page to the others.</p>
+and you scroll down the page to the others. <strong>Height of each plot</strong> in the same menu sets it (120 to 600 px, or
+<em>Other…</em>) and turns scrolling on. Arranging more plots than fit readably (<em>One plot per signal</em> on a log of 40
+values) turns scrolling on by itself, 160 px each.</p>
 <p>A series keeps its colour when you hide others. Beyond eight series in one view, colours repeat with dashed
 lines.</p>
 <h2 id="zooming-and-moving-around">Zooming and moving around<a class="headerlink" href="#zooming-and-moving-around" title="Permanent link">&para;</a></h2>
@@ -6477,14 +6593,27 @@ scrolls the page), so you do not zoom by accident.</p>
 </tr>
 <tr>
 <td>zoom into a rectangle</td>
-<td><strong>Zoom box</strong>, then drag a rectangle</td>
+<td>drag it with the right button (a right-click without dragging opens the menu); on a trackpad ⌥/Alt + drag, a two-finger click-drag, or <strong>Zoom box</strong> and drag</td>
 </tr>
 <tr>
 <td>show everything again</td>
 <td><strong>Fit</strong>, or F with the mouse over the plots, or right-click ▸ <em>Fit</em></td>
 </tr>
+<tr>
+<td>show the whole time again</td>
+<td>double-click the time axis, or the timeline</td>
+</tr>
+<tr>
+<td>show all the values of a plot again</td>
+<td>double-click its y axis</td>
+</tr>
 </tbody>
 </table>
+<p>A rectangle zooms the time of every plot and the values of the plot it was drawn in.</p>
+<p><strong>The timeline</strong> (<em>View ▸ Show ▸ Timeline</em>, on unless you turn it off) is a strip under the plots with the whole
+time of the ticked runs and, faintly, the first plotted signal of each. The time the plots show is a shaded window
+in it: drag the window to move along the drive, drag its edges to zoom in or out, click beside it to move it there,
+and double-click the strip to show everything.</p>
 <p><strong>Wheel zoom</strong> makes the plain wheel zoom (as in most plotting tools). The values axis follows the time you look
 at: zoom into a stretch of time and each plot shows the range of its signals in it (unless you gave it a fixed
 range).</p>
@@ -6510,6 +6639,13 @@ selection as a zone</em>, <em>Selection as CSV…</em>, and <em>Clear the select
 change it. <strong>Settings…</strong> lists the lines, zones and notes of the active plot (and those of every plot) in a
 table, to edit their positions, texts and looks, or remove them.</p>
 <p><img alt="A zone: of time or of values, from–to, text, colour, opacity, which plots" src="../images/data-inspector-zone.png" /></p>
+<h3 id="bookmarks">Bookmarks<a class="headerlink" href="#bookmarks" title="Permanent link">&para;</a></h3>
+<p><strong>Bookmarks</strong> (in <em>View</em>, beside the plots like the map) keeps views to come back to. <em>Bookmark this view</em> saves
+the time shown now under a name, and with <em>with the plots</em> ticked also the signals of each plot ("pulling away",
+"the misfire at 2:40"). Double-click its time to go back there; double-click its name or note to change it. Below
+them, every note of the plots is listed in time order: double-click one to put it in the middle of the view.
+Bookmarks are kept in the project (<em>Save…</em>).</p>
+<p><img alt="Bookmarks beside the plots, and the notes of the plots in a table" src="../images/data-inspector-bookmarks.png" /></p>
 <h2 id="finding-where-something-happens">Finding where something happens<a class="headerlink" href="#finding-where-something-happens" title="Permanent link">&para;</a></h2>
 <p><strong>Find…</strong> lists the stretches of time in which a condition holds, in a run: <code>{Vehicle speed} &gt; 50</code>,
 <code>{Coolant} &lt; 70</code>, or both, <code>({Vehicle speed} &gt; 50) * ({Engine RPM} &lt; 2000)</code> (<code>*</code> is <em>and</em>, <code>+</code> is <em>or</em>), at
@@ -6524,7 +6660,8 @@ names, styles and computed signals (not zooming: use <strong>Fit</strong>).</p>
   signal at that time, with its unit.</li>
 <li><strong>Cursor B</strong> adds a second cursor: Δt between them, and the difference of every signal.</li>
 <li><strong>Statistics</strong> shows a table of every plotted signal: its value at A and at B, B − A, and its minimum,
-  maximum, mean and standard deviation between the cursors (or, without them, in the time you see). Right-click
+  maximum, mean, standard deviation, median and 5th and 95th percentiles (P5, P95: the value it was below 5 % and
+  95 % of the time) between the cursors (or, without them, in the time you see). Right-click
   it ▸ <em>Copy</em> (or ⌘C / Ctrl+C) to paste it into a spreadsheet.</li>
 </ul>
 <h2 id="histograms">Histograms<a class="headerlink" href="#histograms" title="Permanent link">&para;</a></h2>
@@ -6589,6 +6726,21 @@ project.</p>
 <td><code>{Vehicle speed} &gt; 50</code></td>
 <td>1 or 0</td>
 </tr>
+<tr>
+<td>time above 50 km/h</td>
+<td><code>seconds({Vehicle speed} &gt; 50)</code></td>
+<td>s</td>
+</tr>
+<tr>
+<td>a look-up table</td>
+<td><code>interp({Coolant temperature}, [-20, 20, 90], [3, 1.5, 1])</code></td>
+<td></td>
+</tr>
+<tr>
+<td>a table from a file</td>
+<td><code>lookup({Engine RPM}, "~/tables/torque.csv")</code></td>
+<td>Nm</td>
+</tr>
 </tbody>
 </table>
 <p>Arithmetic (<code>+ - * / **</code>), comparisons (1 or 0), <code>t</code> (the time), <code>pi</code>, <code>nan</code> and the functions <code>abs</code>, <code>sqrt</code>,
@@ -6596,7 +6748,11 @@ project.</p>
 <code>clip(x, lo, hi)</code> and <code>where(condition, a, b)</code> are allowed. Along the time: <code>smooth(x, seconds)</code> (a moving
 average), <code>median(x, seconds)</code> (a moving median: removes single misread spikes), <code>lowpass(x, tau)</code> (a first-order
 filter), <code>ddt(x)</code> (the change per second), <code>integral(x)</code> and <code>count(condition)</code> (how many times it became true
-so far: gear changes, knock events). For the fuel: <code>fuel_from_maf(maf)</code> (L/h from the air flow in g/s, petrol)
+so far: gear changes, knock events), <code>seconds(condition)</code> (how long it has held so far: time above a limit,
+idling), <code>sample(x, period)</code> (resampled every <em>period</em> seconds and held in between), <code>delay(x, seconds)</code> (the
+value that long ago) and <code>percentile(x, p)</code> (the value it was below p % of the time, over the run). Look-up
+tables: <code>interp(x, [breakpoints], [values])</code>, or <code>lookup(x, "file.csv")</code> with the breakpoints in the first column
+of a CSV file and the values in the second (a header line is skipped; <code>;</code> with decimal commas works too). For the fuel: <code>fuel_from_maf(maf)</code> (L/h from the air flow in g/s, petrol)
 and <code>maf_from_map(map, rpm, intake_temp, litres)</code> (the air flow without a MAF sensor).</p>
 <p><code>gear(rpm, speed)</code> estimates the gear from engine speed and vehicle speed alone, for a car that does not log
 it: in a gear their ratio is constant, so the ratios the car drives at most are its gears, numbered from the
@@ -6605,15 +6761,39 @@ it is empty. It finds the gears the drive used: a gear that was hardly driven in
 it are numbered one lower, so check it against what you know of the car. The
 dialog says for which runs the signal can be computed, or why not. A computed signal is listed in the accent
 colour; right-click it to edit or delete it. Nothing is executed: the expression is evaluated from its syntax.</p>
+<p><strong>Units.</strong> Leave the unit empty and Nervus works it out from the signals' units: <code>{Engine RPM} / {Vehicle
+speed}</code> is <code>rpm/(km/h)</code>, <code>ddt({Vehicle speed})</code> is <code>km/h/s</code>, <code>integral(...)</code> multiplies by seconds, a comparison
+has none. The unit box shows it before you add the signal. When an expression adds, subtracts or compares
+values of different units (<code>{Vehicle speed} + {Engine RPM}</code>), the dialog says so: usually a mistake.</p>
 <h2 id="spectrum">Spectrum<a class="headerlink" href="#spectrum" title="Permanent link">&para;</a></h2>
 <p><strong>Spectrum</strong> (in <em>Plot type</em>) draws the active plot's signals as the amplitude of each frequency (an FFT, of the
 selection, between the cursors, or the whole run): a vibration, an oscillating controller, a misfire's
 frequency. A log read a few times a second shows only slow frequencies (up to half its sample rate; faster ones
 fold back to lower ones), so for vibration use a fast logger or an accelerometer.</p>
+<p><strong>Engine orders.</strong> When the run has an engine speed (in rpm), dashed lines mark its orders at the mean engine
+speed of that time: ½ (a four-stroke's camshaft), 1st (the crankshaft), 2nd (a four-cylinder's firing) and
+4th (an eight-cylinder's). A peak on one of them comes from the engine; one between them from the wheels, the
+road or the driveline. Take a stretch at a steady engine speed for sharp peaks.</p>
+<p><strong>Order analysis over a run-up.</strong> <em>Analyse ▸ Find ▸ Order analysis…</em> follows the orders while the engine speed
+changes, as a vibration engineer does on a run-up (full throttle in one gear, or a slow sweep). The signal is cut
+into short pieces; in each, the amplitude at every order (½, 1, 1½ … up to the order you choose) is read at that
+piece's engine speed, and the pieces are averaged in bands of engine speed. The map shows engine speed across and
+the order up, the colour the amplitude: a horizontal stripe is an order the engine makes all the way; a bright
+spot on it is a <strong>resonance</strong> (a mount, an exhaust hanger, a panel) that the order runs through at that engine
+speed. Under it, the orders you follow (1, 2 and 4 to begin with) are drawn against the engine speed. With a
+selection in the plots only that stretch is analysed.</p>
+<p>It needs a fast signal: an accelerometer or a microphone logged at several hundred samples a second or more.
+An OBD-II log, a few samples a second, cannot show orders; the message says above which order the samples are too
+slow.</p>
+<p><img alt="The order map of a made-up run-up: the 2nd order runs through a mount's resonance near 3500 rpm" src="../images/data-inspector-orders.png" /></p>
 <h2 id="performance">Performance<a class="headerlink" href="#performance" title="Permanent link">&para;</a></h2>
 <p><strong>Find ▾ ▸ Performance…</strong> finds the best runs in each drive from its vehicle speed: 0–100 km/h, 80–120 km/h,
 the quarter mile from a standstill (and the speed at its end), 100–0 km/h braking (the distance and the time), and
-the strongest acceleration and braking in g. Double-click one to see it in the plots.</p>
+the strongest acceleration and braking in g, and the <strong>highest power at the wheels</strong>: an estimate from the speed
+alone, with the car's mass from the OBD recorder's <em>Car…</em> profile (1400 kg if none), and the usual rolling and
+air resistance. On a level road without wind it is within some 10 %: compare runs of the same car, not the
+brochure (which gives the engine's power, before the gearbox). Double-click one to see it in the plots. As a
+computed signal: <code>wheel_power({Vehicle speed}, 1500)</code> (kW, for a mass of 1500 kg).</p>
 <p><img alt="A made-up track day: the spectrum of a seat vibration (4.2 Hz) under the speed" src="../images/data-inspector-spectrum.png" /></p>
 <p><img alt="Its performance runs" src="../images/data-inspector-performance.png" /></p>
 <h2 id="x-y-plots">X-y plots<a class="headerlink" href="#x-y-plots" title="Permanent link">&para;</a></h2>
@@ -6645,16 +6825,30 @@ is under <em>Details</em>, which opens by itself when the map has room (in a win
   the run, the distance) and the ticked signals' values, and a line marks the point in the plots.</li>
 <li><strong>Click</strong> the route: the Data Inspector's cursor goes there, and a window lists every signal's value at that
   point. Filter it, and colour the route by a signal or show it along the route from there.</li>
+<li><strong>Shift-click</strong> two points of the route: the stretch between them is selected in the plots, which zoom to it
+  (the statistics are then of that stretch: how fast, how much fuel, up that hill). A selection made in the plots
+  is drawn on the route, thick and edged in white.</li>
 </ul>
-<p><strong>GPX.</strong> <em>Details ▸ Export the route (GPX)…</em> writes the route, with its clock times, for a map service or a sports
-app; a GPX file from a phone, a watch or a GPS logger opens as a run (<em>Load…</em>): latitude, longitude, elevation and
-the speed from the GPS.</p>
+<p><img alt="A stretch Shift-clicked on the map: the plots zoom to it" src="../images/data-inspector-map-stretch.png" /></p>
+<ul>
+<li><strong>Mark where</strong> (under <em>Details</em>) marks the places where a condition becomes true, written as a computed signal:
+  <code>ddt({Vehicle speed}) &lt; -8</code> for hard braking (more than 8 km/h per second), <code>{Engine RPM} &gt; 5000</code>, a knock
+  counter rising. The status line says how many there are.</li>
+<li><strong>Other runs</strong> draws the routes of the other ticked runs in grey under this one: the same commute on several
+  days, or two laps.</li>
+<li><strong>Terrain</strong> (the box next to <em>Map background</em>) shows height lines and hills (OpenTopoMap) instead of the
+  streets. A run with an elevation (from a GPS or a GPX file) can show it <em>along the route</em>, against the
+  distance.</li>
+</ul>
+<p><strong>GPX and KML.</strong> <em>Details ▸ Export the route…</em> writes the route as GPX, with its clock times, for a map service or
+a sports app, or as KML for Google Earth, with the marks as placemarks. A GPX file from a phone, a watch or a GPS
+logger opens as a run (<em>Load…</em>): latitude, longitude, elevation and the speed from the GPS.</p>
 <p>A dot shows where the car is at the Data Inspector's cursor. Next to the map, the <strong>trip</strong>: duration, distance
 (from the GPS), average and top speed, time standing still, and with a fuel rate in L/h the fuel used and the
 average consumption (over the time the fuel rate was logged).</p>
 <p><img alt="A drive on the map, coloured by speed, with the signals along the route and the values where the mouse is" src="../images/data-inspector-map.png" /></p>
-<p>The map tiles are downloaded from openstreetmap.org as they are needed and kept in a cache (map data ©
-OpenStreetMap contributors). Turn <em>Map background</em> off to draw the route without them, for example without a
+<p>The map tiles are downloaded from openstreetmap.org (or opentopomap.org for <em>Terrain</em>) as they are needed and
+kept in a cache (map data © OpenStreetMap contributors). Turn <em>Map background</em> off to draw the route without them, for example without a
 network, or if the route should not leave your computer: the tile requests show the area you look at.</p>
 <h2 id="beside-the-plots-map-and-dashboard">Beside the plots: map and dashboard<a class="headerlink" href="#beside-the-plots-map-and-dashboard" title="Permanent link">&para;</a></h2>
 <p><strong>Map</strong> and <strong>Dashboard</strong> (in <em>Analyse</em>) open as tabs beside the plots, so the route, the instruments and the
@@ -6667,6 +6861,22 @@ beside the plots. Close a tab with its ×. What is open, and how wide, is kept f
 the drive. It starts with an instrument for each plotted signal; <em>+ Instrument</em>, <em>Suggest</em> (the plotted
 signals again), the columns, and <em>Open…</em>/<em>Save…</em> (<code>.nervdash</code> files) work as there. It shows the first ticked run.</p>
 <p><img alt="The dashboard at the cursor, 1:10 into the drive" src="../images/data-inspector-dashboard.png" /></p>
+<h2 id="video">Video<a class="headerlink" href="#video" title="Permanent link">&para;</a></h2>
+<p><strong>Video</strong> (beside the plots, like the map) plays a video of the drive, a dashcam's or a phone's on the
+dashboard, in step with the log: playing it moves the cursor through the plots, the map and the table, and
+moving the cursor shows the frame of that moment. Put them in step once: find a moment you can see in both
+(pulling away, a brake light, a gear change), put the video there (the slider, or play and pause) and the cursor
+there, and press <strong>In step here</strong>. The offset (<em>log time at the start</em>) can also be typed, and is saved with the
+project. The sound is off to begin with. MP4 and MOV play everywhere; other formats as the computer's own
+player can.</p>
+<p><strong>Values on the video</strong> (on to begin with) draws the plotted signals' values of the moment on the frame, each
+name in its signal's colour, and the log time in the corner, as RaceRender and the track-day apps do. At most
+eight values are drawn; a value that was not logged at that moment shows as –.</p>
+<p><strong>Export…</strong> writes the video of the time the plots show (or of the selection, if there is one) as a new MP4 with
+the values on it, to share or to put in a report: up to 30 frames a second and 1280 pixels wide, with H.264 where
+the computer has it. A minute of video takes a minute or two; <em>Stop</em> ends it early and keeps what was written. The
+original video is not changed, and no other program is needed.</p>
+<p><img alt="A made-up dashcam clip beside the example drive, with the vehicle speed and engine speed of the moment drawn on the frame" src="../images/data-inspector-video-values.png" /></p>
 <h2 id="sample-by-sample">Sample by sample<a class="headerlink" href="#sample-by-sample" title="Permanent link">&para;</a></h2>
 <p><strong>Table</strong> (in <em>Analyse</em>) lists the plotted signals of a run sample by sample, beside the plots. The row at the
 cursor is selected and follows it; selecting a row (or moving with the arrow keys in the table) puts the cursor
@@ -6709,7 +6919,8 @@ names you want; <strong>the files are never changed</strong>: the new names are 
 <p><img alt="Search and replace in signal names, with a preview" src="../images/data-inspector-rename.png" /></p>
 <h2 id="pictures-and-data">Pictures and data<a class="headerlink" href="#pictures-and-data" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Image…</strong> saves the plots as a PNG picture, or SVG for documents and reports.</li>
+<li><strong>Picture…</strong> saves the plots as a PNG picture, or SVG or PDF for documents and reports (they stay sharp);
+  right-click a plot ▸ <em>Save this plot as a picture…</em> for that plot alone.</li>
 <li><strong>Export view…</strong> saves the plotted signals in the time you see as CSV (every run on the time stamps of the
   first), for a spreadsheet or a report.</li>
 </ul>
@@ -6737,12 +6948,31 @@ consumption, and the mean and highest value of any signals named under <strong>A
 from different apps line up). Click a column to sort by it, double-click a drive to open it here, and <strong>Save CSV…</strong>
 for a spreadsheet. Files that are not logs are listed in grey, with the reason as a tooltip.</p>
 <p><img alt="The drive library" src="../images/drive-library.png" /></p>
-<p>In Python, <code>nervus.drives.scan(folder, extra=[...])</code> gives the same rows, to run one analysis over many logs.</p>
+<ul>
+<li><strong>Search</strong> filters the drives by file name or date (<code>2026-09</code> for September).</li>
+<li><strong>Computed signals</strong> works out the Data Inspector's <a href="#computed-signals">computed signals</a> for every drive, so
+  their mean and highest value can be columns too (name them under <strong>Also</strong>): the time over a limit, the fuel
+  cost, a knock count.</li>
+<li><strong>Trend…</strong> draws a column against the date: a dot for every drive and a line through each month's mean (the
+  consumption and the speeds weighted by the distance): is the car using more fuel this winter?</li>
+<li><strong>Reports…</strong> writes the Data Inspector's <a href="#a-report-of-the-drive">report</a> of every drive shown, as it is set up
+  now (its plots, computed signals and statistics, and the map), as PDF files in a folder: one analysis over many
+  logs.</li>
+</ul>
+<p>In Python, <code>nervus.drives.scan(folder, extra=[...], computed=[(name, expression, unit)])</code> gives the same rows, and
+<code>nervus.drives.monthly(drives, column)</code> the means per month.</p>
 <h2 id="large-logs">Large logs<a class="headerlink" href="#large-logs" title="Permanent link">&para;</a></h2>
 <p>A long drive with many values stays quick: every curve is drawn with at most a few points per pixel (the peaks
 are kept, so no spike disappears), only the part you see is drawn, and long curves are drawn without
 antialiasing. An hour of 80 values logged 16 times a second (4.8 million values) loads in about 2 s.</p>
+<p>An MDF file of 100 MB or more (several GB from a logger or a test bench) is opened <strong>lazily</strong>: only its list of
+channels and its time base are read, and a channel is read the first time it is plotted, so it opens in seconds
+and memory holds only what you look at. A file of 50 MB or more shows a busy bar while it opens.</p>
 <h2 id="comparing-runs">Comparing runs<a class="headerlink" href="#comparing-runs" title="Permanent link">&para;</a></h2>
+<p>Load two measurements (two <code>.mf4</code> files from INCA or CANape, a log before and after a change) and tick both:
+every plotted signal is drawn once for each run, the legend names the run, and the cursor, statistics and table
+show both. Signals of the same name line up in the same plot; <em>Rename… ▸ Standard names</em> or a rename brings
+different names together.</p>
 <p>With two runs ticked, Nervus shows the largest difference of every plotted signal under the plots.
 <em>Difference to first run</em> plots every run minus the first ticked run. This is how a test result is checked
 against a baseline, or a model against a measurement.</p>
@@ -6754,6 +6984,11 @@ statistics, differences, table and map follow; its clock time stays its own.</p>
 <p><strong>Trips.</strong> A whole day's log (a logger that runs all day, a phone app left on) holds several drives. Right-click
 the run ▸ <strong>Split into trips</strong>: it is cut at gaps of more than a minute (the ignition was off) and in the middle of
 standstills longer than five minutes, and each trip becomes a run of its own, with its own clock time.</p>
+<p><strong>Laps.</strong> On a track, or any route driven round several times: click the start and finish line on the
+<a href="#map">map</a> ▸ <strong>Laps from here</strong>. Every time the car passes within 25 m of that point a lap ends; each lap
+becomes a run of its own, and the lap times are listed with the best marked. Tick two laps and use <em>Arrange ▸
+Against the distance</em> to see where one was faster (the stretches before the first pass and after the last are
+left out).</p>
 <p><strong>Standard names.</strong> Every app and language names the values differently. <em>Rename… ▸ Standard names</em> shows them
 under one name: <em>Fordonshastighet</em>, <em>Speed (OBD)</em> and <em>Geschwindigkeit</em> become <em>Vehicle speed</em>, <em>Motor RPM</em> and
 <em>Engine RPM</em> <em>Engine speed</em>, and so on for the temperatures, load, throttle, air flow, fuel rate and voltage (only

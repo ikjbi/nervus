@@ -6058,8 +6058,8 @@ speed, temperatures, air flow, throttle position, fuel trims and more.</p>
   controller);</li>
 <li>check that your plant model behaves like your car.</li>
 </ul>
-<p><strong>Read-only:</strong>
-Nervus only sends standard <em>read</em> requests (modes 01, 02, 03, 07, 09 and 0A). It never clears codes, writes to, or reprograms the car's ECUs.</p>
+<p><strong>Reading:</strong>
+Recording sends only standard <em>read</em> requests (modes 01, 02, 03, 07, 09 and 0A). Codes are cleared only with <em>Clear codes…</em>, after a warning (see <a href="#codes-and-readiness">Codes and readiness</a>). Nervus never writes to or reprograms the car's ECUs from here.</p>
 <h2 id="connecting-the-adapter">Connecting the adapter<a class="headerlink" href="#connecting-the-adapter" title="Permanent link">&para;</a></h2>
 <p>ELM327 adapters reach the computer in one of four ways. The adapter's box or app store page says which:</p>
 <table>
@@ -6108,7 +6108,7 @@ uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </sp
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>record<span class="w"> </span>--wifi<span class="w"> </span><span class="m">192</span>.168.0.10:35000<span class="w"> </span>--pids<span class="w"> </span>rpm,speed<span class="w"> </span>--duration<span class="w"> </span><span class="m">60</span>
 </code></pre></div>
 <p>The standalone Nervus applications include everything needed. From a source checkout, install it with
-<code>uv sync --extra obd</code> (pyserial for serial ports, bleak for Bluetooth LE).</p>
+<code>uv sync --all-extras</code> (pyserial for serial ports, bleak for Bluetooth LE, and the rest).</p>
 <h2 id="checking-an-adapter">Checking an adapter<a class="headerlink" href="#checking-an-adapter" title="Permanent link">&para;</a></h2>
 <p>Before a drive, check the adapter with the car (ignition on):</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.hwcheck<span class="w"> </span>obd<span class="w"> </span>--ble<span class="w"> </span>vLinker<span class="w">          </span><span class="c1"># or --port /dev/cu.OBDII, or --wifi</span>
@@ -6120,7 +6120,7 @@ reads the VIN, and tries your manufacturer PIDs. Every step says whether it work
 (<code>hwcheck-&lt;date&gt;.md</code>) is written next to you. It leaves out the VIN and the codes themselves, so it can be sent
 with a bug report as it is. Only read requests are sent.</p>
 <h2 id="reading-from-the-command-line">Reading from the command line<a class="headerlink" href="#reading-from-the-command-line" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>obd<span class="w">          </span><span class="c1"># installs pyserial and bleak</span>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--all-extras<span class="w">         </span><span class="c1"># installs pyserial and bleak, and keeps the window's packages</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>pids<span class="w">                                 </span><span class="c1"># PIDs Nervus can decode</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>supported<span class="w"> </span>--port<span class="w"> </span>/dev/tty.usbserial-1110
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>record<span class="w"> </span>--port<span class="w"> </span>/dev/tty.usbserial-1110<span class="w"> </span><span class="se">\</span>
@@ -6145,13 +6145,18 @@ before. See <a href="../dashboard/">Dashboards and recording triggers</a>.</p>
 the battery voltage and the time since start only every tenth sweep, so engine speed, speed and throttle are read
 several times as often. When the recording ends, the status says how often each value was read. In the Data
 Inspector, <em>Samples</em> shows where each was really read.</p>
+<p><strong>OBDLink adapters.</strong> Nervus asks the adapter what it is. An OBDLink (its STN chip answers <code>STI</code>) is told how many
+answers to wait for when only one ECU answers (<code>010C1</code>): it returns as soon as the engine ECU has answered,
+instead of waiting for others that never come, which makes each request quicker. Every adapter is set to adaptive
+timing (<code>AT AT2</code>). As a CAN listener, an OBDLink uses its own monitor (<code>STMA</code>), which keeps up with a busier bus.</p>
 <p><strong>By itself.</strong> <em>Record when connected</em> starts the recording as soon as the car answers (with the ticked PIDs and
 the trigger), and <em>Then open in the Data Inspector</em> adds it there when it stops; both are kept for the next time.</p>
 <p><strong>A route for live recordings.</strong> A laptop has no GPS. Give the recorder one under <strong>GPS</strong>: a USB GPS receiver (its
 serial port, such as <code>/dev/cu.usbmodem1101</code> or <code>COM4</code>), or a phone app that sends NMEA over the network (for
 example <em>GPS2IP</em> on an iPhone or <em>Share GPS</em> on Android: put the phone and the laptop on the same network, start
 the app's TCP server and write <code>tcp:&lt;the phone's address&gt;:&lt;port&gt;</code>). The recording then gets <em>Latitude</em>,
-<em>Longitude</em> and <em>Speed (GPS)</em>, and the Data Inspector's map shows the drive.</p>
+<em>Longitude</em> and <em>Speed (GPS)</em>, the <strong>Map</strong> tab shows the route as you drive (following the car; untick
+<em>Follow the car</em> to look around), and the Data Inspector's map shows the drive afterwards.</p>
 <p><strong>Nothing is lost.</strong> Every recording is also written, sample by sample, to a CSV file in
 <code>Documents/Nervus/recordings</code> (the status names it), so a crash or a flat battery in the adapter keeps the drive.
 If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
@@ -6160,7 +6165,9 @@ a minute and records on, with a gap; the status says so.</p>
 reports no fuel rate (PID 5E; many petrol cars do not), the recording gets an estimated <strong>fuel_rate_est</strong> (L/h)
 from the air flow (MAF), or, without a MAF sensor, from the manifold pressure, engine speed and intake
 temperature with the engine size: petrol burns 14.7 g of air per g of fuel. The Data Inspector's map then shows the
-fuel used and, with a price, its cost. A diesel runs lean by a varying amount, so its fuel needs the fuel rate. In
+fuel used and, with a price, its cost. A diesel runs lean by a varying amount, so its fuel needs the fuel rate. With the speed recorded, it also gets <strong>wheel_power_est</strong> (kW): the power at the wheels from the
+acceleration, the mass, the drag area (Cd × frontal area) and the rolling resistance in <em>Car…</em>; on a level road
+it is within some 10 %, good for comparing runs of the same car. In
 computed signals: <code>fuel_from_maf({MAF})</code> and <code>maf_from_map({MAP}, {RPM}, {Intake temperature}, 1.4)</code>.</p>
 <h2 id="codes-and-readiness">Codes and readiness<a class="headerlink" href="#codes-and-readiness" title="Permanent link">&para;</a></h2>
 <p>The <strong>Codes &amp; readiness</strong> tab of the recorder reads, with one press:</p>
@@ -6178,7 +6185,9 @@ computed signals: <code>fuel_from_maf({MAF})</code> and <code>maf_from_map({MAP}
 <p>With headers shown by the adapter, Nervus also asks <strong>which ECUs answer</strong> (the engine at 7E8, the gearbox at 7E9,
 a hybrid system …) and lists each one's codes. The car's <strong>on-board test results</strong> (mode 06, CAN cars) come
 last: every test the engine ran, its value and limits and whether it passed, failed ones first, with the
-<strong>misfire counts per cylinder</strong> (the last drive, and the average of the last ten).</p>
+<strong>misfire counts per cylinder</strong> (the last drive, and the average of the last ten). Cars from before CAN (about
+1996-2007) give their <strong>oxygen sensor tests</strong> instead (mode 05): the threshold voltages and switch times of
+each sensor; one that switches quickly (well under a tenth of a second) is healthy.</p>
 <p><strong>Report (PDF)…</strong> saves it all, for example before buying a used car or going to the inspection. <strong>Clear
 codes…</strong> (mode 04) clears the stored and pending codes and the freeze frame, after a warning: it also resets the
 readiness monitors, so the car is <em>not ready</em> for an inspection until it has been driven enough again (often
@@ -6347,8 +6356,8 @@ freeze frame: rpm=1726, speed=50, coolant_temp=83, engine_load=40.4
 first digit 0/2 = generic SAE code (1/3 = manufacturer specific), then the subsystem (1 = air/fuel metering,
 3 = ignition/misfire, 4 = emissions, ...) and the fault number. Nervus knows the descriptions of common generic
 codes; look up others in the SAE J2012 list or your car's service information.</p>
-<p>Nervus does <strong>not clear</strong> trouble codes (mode 04): clearing also resets the readiness monitors that an
-emissions inspection checks. Use your car's diagnostic tool for that, once the cause is fixed.</p>
+<p>Clearing the codes (mode 04: <em>Clear codes…</em> in the recorder, or <code>elm.clear_codes()</code>) also resets the readiness
+monitors that an emissions inspection checks, so clear them once the cause is fixed, not before an inspection.</p>
 <p>In Python: <code>elm.trouble_codes("stored")</code>, <code>elm.freeze_frame(PIDS["rpm"])</code>, <code>elm.vin()</code>.</p>
 <h2 id="trouble-codes-in-your-own-models">Trouble codes in your own models<a class="headerlink" href="#trouble-codes-in-your-own-models" title="Permanent link">&para;</a></h2>
 <p>The <strong>Diagnostic Monitor</strong> block (Library → Diagnostics) is the ECU side of a trouble code: it turns the raw
@@ -6562,8 +6571,8 @@ uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </sp
 
 <span class="n">rpm_input</span> <span class="o">=</span> <span class="n">Signal</span><span class="p">(</span><span class="n">drive</span><span class="o">.</span><span class="n">t</span><span class="p">,</span> <span class="n">drive</span><span class="p">[</span><span class="s2">"rpm"</span><span class="p">],</span> <span class="s2">"linear"</span><span class="p">)</span>  <span class="c1"># use as a test-case input</span>
 </code></pre></div>
-<p>Over an ELM327 each PID takes roughly 30–100 ms, so polling 4 PIDs gives a few samples per second. Planned
-next (see the plan, Phase 22): OBD directly over a CAN interface, and a live recording window in the editor.</p>
+<p>Over an ELM327 each PID takes roughly 30–100 ms, so polling 4 PIDs gives a few samples per second; an OBDLink,
+several PIDs per request, or a CAN interface (<a href="#obd-over-can-without-an-elm327">above</a>) is faster.</p>
 
 
 

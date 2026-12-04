@@ -1397,6 +1397,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Flashing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#flash-containers-odx-f-pdx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flash containers (ODX-F, PDX)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1415,6 +1432,28 @@
     <span class="md-ellipsis">
       
         KWP2000
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-ecus-description-odx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The ECU's description (ODX)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#over-ethernet-doip" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Over Ethernet (DoIP)
       
     </span>
   </a>
@@ -5836,6 +5875,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Flashing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#flash-containers-odx-f-pdx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flash containers (ODX-F, PDX)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5854,6 +5910,28 @@
     <span class="md-ellipsis">
       
         KWP2000
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-ecus-description-odx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The ECU's description (ODX)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#over-ethernet-doip" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Over Ethernet (DoIP)
       
     </span>
   </a>
@@ -5934,21 +6012,34 @@ Kvaser, Vector, SocketCAN, CANable; see <a href="https://ikjbi.github.io/nervus/
   clears them in the extended session.</li>
 <li><strong>Data and sessions</strong>: <em>Read identification</em> reads the VIN and the part, software and hardware numbers; any
   identifier is read by its hex number (<code>F40C</code>: engine speed). <em>Write…</em> writes bytes to one. Change the
-  diagnostic session, and <em>Unlock</em> with the seed-and-key file (<strong>Seed &amp; key…</strong>, a Python file with
-  <code>key(seed) -&gt; bytes</code>).</li>
+  diagnostic session, and <em>Unlock</em> a security level with the seed-and-key file (<strong>Seed &amp; key…</strong>: a Python file
+  with <code>key(seed) -&gt; bytes</code>, or the supplier's DLL; see <a href="../calibration/#connect">Calibration</a>). <strong>Control…</strong> takes over an actuator or input by its identifier (input/output
+  control, service 0x2F): set it to a value (switch a fan on, open a valve to 30 %), hold its present value,
+  reset it to its default, or give it back to the ECU. ECUs allow it only in the extended session, usually
+  after unlocking, and leaving the session gives everything back. Do it only with the car standing. The
+  simulated ECU has two outputs to try: <code>D001</code> (a fan, one byte) and <code>D002</code> (a valve, two bytes).</li>
 <li><strong>Flash</strong>: program a memory image into the ECU (below).</li>
+<li><strong>Routines</strong>: a library of the ECU's routines (service 0x31: bleed the brakes, learn the throttle, reset
+  adaptations), with their identifiers, start data and a note on when to run them. <em>Start</em>, <em>Stop</em> and <em>Result</em>
+  run the selected one (in the extended session, usually after <em>Unlock</em>); <em>From the description</em> fills it from
+  the ODX file; <em>Save…</em> keeps it as a JSON file for the next time (<code>nervus.routines</code>).</li>
 <li><strong>Log</strong>: every service and its result, with the time.</li>
 </ul>
 <p>Outside the default session, the window sends a <strong>tester present</strong> every 2 seconds, so the ECU keeps the
 extended or programming session (it falls back to the default one after a few seconds of silence).
 <strong>Report (PDF)…</strong> on the data tab writes the ECU's identification (the VIN, part, software and hardware numbers)
 and its trouble codes, for a workshop file or before and after a repair.</p>
+<p><strong>All ECUs…</strong> (connected with a CAN interface) asks every ECU on the bus, at the eight OBD addresses (7E0 to 7E7):
+the ones that answer are listed with their part and software numbers, and the report (PDF) gives each one's
+identification and trouble codes, with the VIN: the whole car on one page, before and after a repair or when
+buying a used car. In Python: <code>nervus.flashing.scan_ecus(bus)</code>.</p>
 <h2 id="flashing">Flashing<a class="headerlink" href="#flashing" title="Permanent link">&para;</a></h2>
 <p>Flashing writes new software or a new calibration into the ECU's flash memory through its <strong>bootloader</strong>. Nervus
 follows the sequence most bootloaders use: the programming session, security access (level 0x11 by default),
 and for every segment of the image erase (routine FF00), RequestDownload, TransferData in blocks as large as the
 ECU allows, RequestTransferExit and a check of the memory (routine 0202, CRC-32); then the dependency check
-(routine FF01) and a reset. The image is an Intel HEX or S-record file (<a href="../calibration/#data-sets">Data sets</a>).</p>
+(routine FF01) and a reset. The image is an Intel HEX or S-record file (<a href="../calibration/#data-sets">Data sets</a>), or a
+session of a <a href="#flash-containers-odx-f-pdx">flash container</a>.</p>
 <p>In the window: <strong>Flash ▸ Image…</strong>, the security level, <strong>Flash…</strong>. Before anything is written it shows what is
 in the ECU now (its part number, software number and version) and what will be (the segments and their CRC-32),
 and asks.</p>
@@ -5977,6 +6068,25 @@ way back and the log.</p>
 from a tuned data set to the ECU can be tried without hardware: <code>examples/data_sets.py</code> writes the tuned
 calibration into <code>examples/data/ecu_tuned.s19</code>; flash it in the window. Every refusal of the ECU (a wrong key,
 memory that is not flash, a failed check) stops the programming with the ECU's reason.</p>
+<h3 id="flash-containers-odx-f-pdx">Flash containers (ODX-F, PDX)<a class="headerlink" href="#flash-containers-odx-f-pdx" title="Permanent link">&para;</a></h3>
+<p>ECU makers ship software for flashing as a <strong>flash container</strong>: an <code>.odx-f</code> file (ODX, ISO 22901), usually
+inside a <code>.pdx</code> package with the data files. Choose one in <strong>Flash ▸ Image…</strong> like a HEX file. A container
+holds <strong>sessions</strong> (what is flashed together, for example the application or only the calibration); Nervus
+asks which one, and shows its data blocks and their addresses, the identifiers the session expects in the ECU
+(its hardware or part number), what it brings (the new software numbers), and its <strong>checksums</strong> (CRC-32 is
+checked against the data; others are left to the ECU). Before flashing, Nervus compares what the session expects
+with what the ECU says it is and warns when they differ: it may be software for another ECU. On the command
+line a difference stops the flash.</p>
+<p>Much of the software in real containers is <strong>compressed or encrypted</strong> (an <code>ENCRYPT-COMPRESS-METHOD</code> other
+than 00), and signed. Only the ECU maker's tools can unpack such blocks, so Nervus lists those sessions as
+<em>cannot be flashed</em> and leaves them alone. A signature is sent as it is; the ECU checks it.
+<code>examples/data/ecu_tuned.odx-f</code> is a made-up container for the simulated ECU: its <em>Calibration</em> session
+flashes <code>ecu_tuned.s19</code>, its <em>Application</em> session is encrypted.</p>
+<p><img alt="" src="../../images/uds-flash-container.png" /></p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>nervus.uds<span class="w"> </span>--interface<span class="w"> </span>virtual<span class="w"> </span>--channel<span class="w"> </span><span class="nb">test</span><span class="w"> </span>flash<span class="w"> </span>examples/data/ecu_tuned.odx-f<span class="w"> </span>--session<span class="w"> </span>Calibration
+</code></pre></div>
+<p>In Python: <code>load_flash_container("software.pdx").session("Calibration").image()</code> gives the memory image
+(<code>nervus.odx_flash</code>).</p>
 <blockquote>
 <p><strong>A wrong image can make an ECU unusable:</strong> Flash only images made for that ECU, on a bench, with a stable power supply. A real bootloader checks the software before it starts it, but recovering a failed flash may need the supplier's tools.</p>
 </blockquote>
@@ -5993,6 +6103,70 @@ lengths are in the ECU's ODX description. In Python: <code>ecu.snapshot(dtc)</co
 (<code>01</code> … <code>FF</code>, ReadDataByLocalIdentifier <code>21</code>) work as with UDS. The sessions differ between makers (<code>81</code> default,
 <code>85</code> programming, <code>92</code> extended in many). Flashing over KWP2000 is maker-specific and not offered. In Python:
 <code>nervus.kwp.KwpClient</code>, with the same methods as the UDS client.</p>
+<p><strong>The K-line.</strong> Cars from before CAN (roughly 1996 to 2008) have one diagnostic wire, the K-line (OBD pin 7).
+Choose <strong>K-line (KKL cable)</strong> as the source (KWP2000 is chosen with it), the cable's serial port, the ECU's
+address and the <strong>init</strong>: <em>fast</em> (most KWP2000 ECUs) or <em>slow</em> (5 baud: older ECUs, and ones that refuse the fast
+init). The address is the maker's choice (<code>01</code> or <code>10</code> for the engine on many cars, <code>33</code> answers OBD on some);
+the log says when the ECU woke up and its key bytes. The cable is a <strong>KKL</strong> or <strong>VAG-COM</strong> USB cable (an FTDI
+chip that switches the K-line; 100–250 kr), not an ELM327: an ELM327 does the init itself and is used through
+the OBD window. Nervus sends <em>tester present</em> while connected, since the ECU ends the session after 5 quiet
+seconds. In Python:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.kline</span><span class="w"> </span><span class="kn">import</span> <span class="n">KLineTransport</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nervus.kwp</span><span class="w"> </span><span class="kn">import</span> <span class="n">KwpClient</span>
+
+<span class="n">ecu</span> <span class="o">=</span> <span class="n">KwpClient</span><span class="p">(</span><span class="n">KLineTransport</span><span class="p">(</span><span class="s2">"/dev/cu.usbserial-A10KZ1"</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="mh">0x01</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="s2">"fast"</span><span class="p">))</span>
+<span class="n">ecu</span><span class="o">.</span><span class="n">read_did</span><span class="p">(</span><span class="mh">0xF190</span><span class="p">)</span>
+</code></pre></div>
+<p><code>SimulatedKLine(KwpServer(...))</code> in place of the port name is a cable with a simulated ECU on it.</p>
+<h2 id="the-ecus-description-odx">The ECU's description (ODX)<a class="headerlink" href="#the-ecus-description-odx" title="Permanent link">&para;</a></h2>
+<p>An ECU's maker describes its diagnostics in an <strong>ODX</strong> file (<code>.odx</code>, <code>.odx-d</code>) or a <strong>PDX</strong> package (a zip of them):
+the data identifiers with their names and how to read their values, and the trouble codes with their texts. With
+<strong>Description…</strong> (on the data tab) the window uses it: data is shown by name and decoded (<code>Coolant temperature =
+90 °C, Fan = fast</code>), trouble codes get the maker's texts, and <strong>Read all described</strong> reads every identifier the
+file has. <code>examples/data/engine_ecu.odx</code> is a small made-up one to try with the simulated ECU. An ODX file is
+XML and is read as data; nothing in it runs. In Python: <code>nervus.odx.load_odx("ecu.pdx")</code>.</p>
+<p><strong>Services…</strong> lists every service of the description and sends one with its parameters given by name: a routine
+with its options (<em>Radiator fan test</em>: fan speed <em>fast</em>, duration 5 s), a value to write (<em>Idle speed target</em>:
+850 rpm), a read. Each parameter is a choice when the description gives texts, else a number in its unit; the
+request's bytes are shown as you fill it in, and the answer is decoded by name (<em>Result: passed</em>). Services that
+change the ECU (writes, routines, resets, clearing codes, outputs; marked ⚠) are asked about before they are sent,
+and the ECU's own rules still hold: most want the extended session, and some security access first.</p>
+<p><img alt="" src="../../images/uds-services.png" /></p>
+<div class="highlight"><pre><span></span><code><span class="n">db</span> <span class="o">=</span> <span class="n">load_odx</span><span class="p">(</span><span class="s2">"examples/data/engine_ecu.odx"</span><span class="p">)</span>
+<span class="n">fan</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">services</span><span class="p">[</span><span class="s2">"Fan_Test"</span><span class="p">]</span>
+<span class="n">answer</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="n">fan</span><span class="o">.</span><span class="n">request_bytes</span><span class="p">({</span><span class="s2">"Fan speed"</span><span class="p">:</span> <span class="s2">"fast"</span><span class="p">,</span> <span class="s2">"Duration"</span><span class="p">:</span> <span class="mi">5</span><span class="p">}))</span>  <span class="c1"># 31 01 02 04 02 05</span>
+<span class="n">fan</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">answer</span><span class="p">)</span>  <span class="c1"># [('Result', 'passed', '')]</span>
+</code></pre></div>
+<h2 id="over-ethernet-doip">Over Ethernet (DoIP)<a class="headerlink" href="#over-ethernet-doip" title="Permanent link">&para;</a></h2>
+<p>Newer cars (most from about 2016 on, and every electric car) speak UDS over Ethernet: <strong>DoIP</strong> (ISO 13400), through
+an Ethernet cable from the OBD connector (an "ENET" cable: OBD pins 3, 11, 12 and 13 with pin 8 to switch it on).
+Choose <strong>Ethernet (DoIP)</strong> as the source, press <strong>Find</strong> to ask the network which cars answer, and <strong>Connect</strong>. The
+car usually has an address such as <code>169.254.x.x</code>: give the computer's Ethernet port an address in the same range
+(or let it pick one by itself). <em>ECU</em> is the logical address to send to (the gateway's, filled in by <em>Find</em>, or an
+ECU behind it); <em>Tester</em> is Nervus's own (0E00).</p>
+<p><strong>Over TLS.</strong> Cars made to ISO 13400-2:2019 accept diagnostics only over TLS, on TCP port 3496, and refuse a
+plain connection with "a secured connection (TLS) needed". Tick <strong>TLS</strong> and choose <strong>Certificates…</strong>: the maker's
+CA certificate (the car's certificate must be signed by it) and, if the car asks for one, the tester's own
+certificate and key. The log says which TLS version and cipher were agreed and whose certificate the car showed.
+The certificates come from the car maker's diagnostic PKI (through their service portal, or a dealer tool's
+installation); Nervus neither makes them nor goes around them.</p>
+<p>From Python:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.doip</span><span class="w"> </span><span class="kn">import</span> <span class="n">DoipTransport</span><span class="p">,</span> <span class="n">discover</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nervus.uds</span><span class="w"> </span><span class="kn">import</span> <span class="n">UdsClient</span>
+
+<span class="n">car</span> <span class="o">=</span> <span class="n">discover</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>  <span class="c1"># VIN, address and logical address</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">UdsClient</span><span class="p">(</span><span class="n">DoipTransport</span><span class="p">(</span><span class="n">car</span><span class="o">.</span><span class="n">ip</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">car</span><span class="o">.</span><span class="n">address</span><span class="p">))</span>
+<span class="n">client</span><span class="o">.</span><span class="n">read_did</span><span class="p">(</span><span class="mh">0xF190</span><span class="p">)</span>
+</code></pre></div>
+<p>Over TLS:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.doip</span><span class="w"> </span><span class="kn">import</span> <span class="n">DoipTransport</span><span class="p">,</span> <span class="n">TlsOptions</span>
+
+<span class="n">tls</span> <span class="o">=</span> <span class="n">TlsOptions</span><span class="p">(</span><span class="n">ca</span><span class="o">=</span><span class="s2">"maker_ca.pem"</span><span class="p">,</span> <span class="n">cert</span><span class="o">=</span><span class="s2">"tester.pem"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"tester.key"</span><span class="p">)</span>
+<span class="n">client</span> <span class="o">=</span> <span class="n">UdsClient</span><span class="p">(</span><span class="n">DoipTransport</span><span class="p">(</span><span class="n">car</span><span class="o">.</span><span class="n">ip</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">car</span><span class="o">.</span><span class="n">address</span><span class="p">,</span> <span class="n">tls</span><span class="o">=</span><span class="n">tls</span><span class="p">))</span>  <span class="c1"># port 3496</span>
+</code></pre></div>
+<p><code>DoipServer(UdsServer(...))</code> puts a simulated ECU on the network, to try a tester without a car; with
+<code>tls_cert</code>, <code>tls_key</code> (and <code>tls_ca</code> to ask for the tester's certificate, <code>tls_only</code> to refuse plain connections)
+it behaves like a car that wants TLS.</p>
 <h2 id="from-the-command-line">From the command line<a class="headerlink" href="#from-the-command-line" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>nervus.uds<span class="w"> </span>--interface<span class="w"> </span>pcan<span class="w"> </span>--channel<span class="w"> </span>PCAN_USBBUS1<span class="w"> </span>info<span class="w">      </span><span class="c1"># VIN, part and software numbers</span>
 python<span class="w"> </span>-m<span class="w"> </span>nervus.uds<span class="w"> </span>--interface<span class="w"> </span>pcan<span class="w"> </span>--channel<span class="w"> </span>PCAN_USBBUS1<span class="w"> </span>dtc<span class="w">       </span><span class="c1"># the trouble codes with their status</span>
@@ -6022,6 +6196,7 @@ means failing right now.</p>
 <span class="n">ecu</span><span class="o">.</span><span class="n">unlock</span><span class="p">(</span><span class="k">lambda</span> <span class="n">seed</span><span class="p">:</span> <span class="n">my_key</span><span class="p">(</span><span class="n">seed</span><span class="p">))</span>  <span class="c1"># security access: the key function comes from the ECU's supplier</span>
 <span class="n">ecu</span><span class="o">.</span><span class="n">write_did</span><span class="p">(</span><span class="mh">0x0100</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x00\x20</span><span class="s2">"</span><span class="p">)</span>
 <span class="n">ecu</span><span class="o">.</span><span class="n">routine</span><span class="p">(</span><span class="mh">0x0203</span><span class="p">)</span>  <span class="c1"># start a routine</span>
+<span class="n">ecu</span><span class="o">.</span><span class="n">io_control</span><span class="p">(</span><span class="mh">0xD001</span><span class="p">,</span> <span class="n">ADJUST</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x01</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># take over an output (from nervus.uds import ADJUST)</span>
 <span class="n">ecu</span><span class="o">.</span><span class="n">clear_dtcs</span><span class="p">()</span>
 <span class="n">ecu</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
 </code></pre></div>

@@ -1322,6 +1322,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#which-can-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which CAN window?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conversion" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1478,6 +1489,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#two-interfaces-joined-a-gateway-for-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two interfaces joined: a gateway for tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#checking-an-interface" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1498,6 +1520,28 @@
     <span class="md-ellipsis">
       
         Pack and unpack in Python
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lin-the-body-electronics-bus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LIN: the body electronics' bus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#someip-services-on-the-cars-ethernet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SOME/IP: services on the car's Ethernet
       
     </span>
   </a>
@@ -5934,6 +5978,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#which-can-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which CAN window?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conversion" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6090,6 +6145,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#two-interfaces-joined-a-gateway-for-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two interfaces joined: a gateway for tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#checking-an-interface" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6110,6 +6176,28 @@
     <span class="md-ellipsis">
       
         Pack and unpack in Python
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lin-the-body-electronics-bus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LIN: the body electronics' bus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#someip-services-on-the-cars-ethernet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SOME/IP: services on the car's Ethernet
       
     </span>
   </a>
@@ -6176,6 +6264,33 @@ CAN buses (below):</p>
 <p>Set <em>dbc_file</em> (relative paths are relative to the model file), choose the <em>message</em> from the drop-down, and
 optionally list the <em>signals</em> to use (empty = all, in DBC order).</p>
 <p><img alt="The bit layout of the EngineData message in examples/data/vehicle.dbc" src="../../images/blocks/can_frame.png" /></p>
+<h2 id="which-can-window">Which CAN window?<a class="headerlink" href="#which-can-window" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Window</th>
+<th>What it shows</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tools ▸ CAN Monitor…</strong></td>
+<td>a <strong>real</strong> CAN bus, live, through a CAN adapter: every identifier, DBC signals, sending, recording, reverse engineering</td>
+<td>with a car, an ECU on the bench, or a logger</td>
+</tr>
+<tr>
+<td><strong>Tools ▸ CAN Bus Trace…</strong></td>
+<td>the frames of the <strong>simulated</strong> buses of the model's last run (the CAN blocks)</td>
+<td>after running a model with CAN blocks</td>
+</tr>
+<tr>
+<td><strong>Tools ▸ Open Vehicle Log…</strong></td>
+<td>a <strong>recorded</strong> log (BLF, ASC, candump, TRC, CSV) decoded with a DBC file, in the Data Inspector</td>
+<td>to analyse a drive afterwards</td>
+</tr>
+</tbody>
+</table>
 <h2 id="conversion">Conversion<a class="headerlink" href="#conversion" title="Permanent link">&para;</a></h2>
 <p>Each signal occupies <em>length</em> bits starting at <em>start bit</em>:</p>
 <div class="arithmatex">\[ \mathrm{physical} = \mathrm{raw} \cdot \mathrm{factor} + \mathrm{offset} \]</div>
@@ -6345,10 +6460,15 @@ the monitor</strong> at once. With the Reverse tab, that is how a car's own mess
 <code>mon.send(0x3F0, b"\x01")</code> sends one (with <em>Listen only</em> off), and <code>mon.values()</code> holds the latest DBC signals; so a
 script can answer a frame, count events or check a value, as CANoe's CAPL nodes do. A function that raises an error
 is dropped and the status line says so.</p>
+<p><strong>Trucks and machines (J1939).</strong> Tick <strong>J1939</strong> (and set 250 kbit/s, the usual J1939 rate): the trace names the
+29-bit frames by their parameter group (<em>EEC1 engine speed from 00</em>), joins the messages longer than 8 bytes
+(BAM broadcasts and RTS/CTS connections), and shows the active trouble codes of DM1 messages as SPN and FMI (what
+is wrong and how: <em>SPN 110 FMI 0</em> is the coolant temperature above its normal range). In Python, <code>nervus.j1939</code>
+splits identifiers, joins transport messages, reads DM1 and sends BAM messages and requests.</p>
 <p><strong>With an OBD adapter.</strong> No CAN interface? Choose the interface <strong>elm327</strong> and as the channel the adapter's
 serial port, <code>ble:vLinker</code> (part of a Bluetooth LE name) or <code>wifi:192.168.0.10:35000</code>: the adapter's <em>monitor
 all</em> mode (<code>AT MA</code>) shows every frame on the OBD port's CAN. It only listens, and a cheap adapter's buffer
-overflows on a busy bus (frames in between are lost; OBDLink adapters keep up far better). Many cars put only the
+overflows on a busy bus (frames in between are lost; OBDLink adapters, which Nervus puts in their own monitor mode <code>STMA</code>, keep up far better). Many cars put only the
 diagnostic answers on the OBD port; others show their own traffic there too.</p>
 <p>In the <strong>Trace</strong>, diagnostic frames (7DF and 7E0–7EF) are named: <code>OBD live data engine speed</code>, <code>answer: … = 2000
 rpm</code>, <code>read data F190 (VIN)</code>, a refusal with its reason; a message split over several frames is joined
@@ -6356,7 +6476,11 @@ rpm</code>, <code>read data F190 (VIN)</code>, a refusal with its reason; a mess
 <p>Under the tabs: <strong>Pause</strong>, a <strong>filter</strong> of identifiers (<code>7E8-7EF, 100, 18DA*</code>, and <code>!200</code> to hide one),
 <strong>Clear</strong>, and <strong>● Record…</strong>, which writes every frame to a BLF, ASC, candump, CSV or MF4 file; open it with
 <em>Tools → Open Vehicle Log</em> and the DBC file to look at the signals in the Data Inspector. The status line gives
-the frames per second, the bus load (an estimate without bit stuffing) and the error frames.</p>
+the frames per second, the bus load (an estimate without bit stuffing) and the error frames. When the interface
+reports it (SocketCAN error frames, PCAN and others), it also gives the controller's <strong>error state</strong>: <em>warning</em>
+(an error counter past 96), <em>passive</em> (past 127) or <em>bus off</em> (it stopped sending), with the transmit and receive
+error counters and what the last error frame said (<em>no acknowledge</em> usually means no other node is on the
+bus, or the bit rate is wrong). Error frames are listed in the Trace too.</p>
 <p><img alt="The CAN Monitor on a bus with the chassis.dbc messages and an OBD answer; the highlighted bytes changed in the last second" src="../../images/can-monitor.png" /></p>
 <p><strong>Listen only</strong> is on when the window opens: Nervus then never sends, and asks the interface not to acknowledge
 frames where it can (<code>PASSIVE</code>, e.g. PEAK). Untick it to send or replay; the first frame after connecting asks
@@ -6382,6 +6506,41 @@ bench or with the vehicle standing still, never while driving.</p>
 </ol>
 <p><img alt="The Reverse tab: the brake switch found (byte 2, bit 4 of 3E9) and engine speed fitted to the OBD answers (0C9, bytes 1-2, 0.25 rpm per bit)" src="../../images/can-reverse.png" /></p>
 <p>In Python: <code>nervus.can_reverse</code> (<code>bit_activity</code>, <code>find_action</code>, <code>fit_signal</code>, <code>obd_references</code>, <code>write_dbc</code>).</p>
+<h3 id="two-interfaces-joined-a-gateway-for-tests">Two interfaces joined: a gateway for tests<a class="headerlink" href="#two-interfaces-joined-a-gateway-for-tests" title="Permanent link">&para;</a></h3>
+<p>With two interfaces, Nervus can sit between an ECU and the rest of the car (or a bench) and pass every frame on,
+except where a rule blocks or changes it. That shows what an ECU does when a message is missing or says
+something else:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>nervus.can_gateway<span class="w"> </span>pcan:PCAN_USBBUS1<span class="w"> </span>pcan:PCAN_USBBUS2<span class="w"> </span>--bitrate<span class="w"> </span><span class="m">500000</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--rule<span class="w"> </span><span class="s2">"block 0x3E9 a&gt;b"</span><span class="w"> </span>--rule<span class="w"> </span><span class="s2">"change 0x100 XX XX 10"</span><span class="w"> </span>--log<span class="w"> </span>both_sides.asc
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>block 0x3E9</code></td>
+<td>the frame is not sent on</td>
+</tr>
+<tr>
+<td><code>change 0x100 XX XX 10</code></td>
+<td>bytes replaced on the way (<code>XX</code> keeps a byte)</td>
+</tr>
+<tr>
+<td><code>id 0x7E0 0x7E1</code></td>
+<td>sent on with another identifier</td>
+</tr>
+</tbody>
+</table>
+<p>Identifiers are written as in the CAN Monitor's filter (<code>0x700-0x7FF</code>, <code>7E*</code>, <code>all</code>). A rule may end with <code>a&gt;b</code>
+or <code>b&gt;a</code> to apply in one direction only, and the first rule that matches decides. <code>--rules file.txt</code> reads them
+from a file, one per line. When it stops, <code>--log</code> writes both sides into one log on one clock: channel 1 is what
+came from side A, channel 2 what came from side B, so the two buses can be compared frame by frame. From Python,
+<code>nervus.can_gateway.Gateway</code> does the same, and its rules can change while it runs.</p>
+<p>Use it on a bench or a car standing still: a blocked or changed message can make an ECU do something unexpected.</p>
 <h3 id="checking-an-interface">Checking an interface<a class="headerlink" href="#checking-an-interface" title="Permanent link">&para;</a></h3>
 <p><code>uv run python -m nervus.hwcheck can --interface pcan --channel PCAN_USBBUS1 --bitrate 500000</code> (or
 <code>--interface elm327 --channel ble:vLinker</code> with an OBD adapter) listens for
@@ -6396,6 +6555,62 @@ frames, with a report file to keep or to send. No frames usually means the wrong
 <span class="n">frame</span> <span class="o">=</span> <span class="n">pack</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="p">{</span><span class="s2">"EngineSpeed"</span><span class="p">:</span> <span class="mf">812.3</span><span class="p">,</span> <span class="s2">"CoolantTemp"</span><span class="p">:</span> <span class="mi">90</span><span class="p">})</span>
 <span class="n">unpack</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">signal</span><span class="p">(</span><span class="s2">"EngineSpeed"</span><span class="p">),</span> <span class="n">frame</span><span class="p">)</span>  <span class="c1"># 812.25 (0.25 rpm resolution)</span>
 </code></pre></div>
+<h2 id="lin-the-body-electronics-bus">LIN: the body electronics' bus<a class="headerlink" href="#lin-the-body-electronics-bus" title="Permanent link">&para;</a></h2>
+<p><strong>LIN</strong> is the slow, single-wire bus (up to 20 kbit/s) under a car's body electronics: window lifters, mirrors,
+seats, wipers, rain and light sensors. One <strong>master</strong> (often the body control module) asks for every frame in
+turn, by a <strong>schedule table</strong>; the node that <em>publishes</em> the frame answers with its data. A frame is the master's
+header (a break, the sync byte 0x55 and the <em>protected identifier</em>: the 6-bit identifier and two parity bits),
+then 1 to 8 data bytes and a checksum: <em>classic</em> over the data (LIN 1.x and the diagnostic frames 0x3C and 0x3D)
+or <em>enhanced</em> over the protected identifier and the data (LIN 2.x).</p>
+<p>What a LIN cluster sends is described in an <strong>LDF file</strong> (LIN Description File), as a DBC file describes a CAN
+bus: the nodes and the speed, the signals (size, initial value, publisher), the frames (identifier, publisher,
+length, and the bit offset of each signal, least significant bit first), the schedule tables, and how raw values
+read (<code>physical_value</code>: scale, offset and unit; <code>logical_value</code>: a text such as "up").
+<code>examples/data/body.ldf</code> is a made-up driver's door: a window lifter and a mirror.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.lin<span class="w"> </span>show<span class="w"> </span>examples/data/body.ldf<span class="w">          </span><span class="c1"># frames, signals, schedules, and their problems</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.lin<span class="w"> </span>simulate<span class="w"> </span>examples/data/body.ldf<span class="w"> </span>--seconds<span class="w"> </span><span class="m">5</span><span class="w"> </span>--set<span class="w"> </span><span class="nv">WindowCmd</span><span class="o">=</span>up<span class="w"> </span>--out<span class="w"> </span>door.csv
+</code></pre></div>
+<p><code>show</code> lists every frame with its protected identifier and how long it takes on the wire, and checks each
+schedule table: a slot shorter than its frame may take (40 % over the nominal time), or not a multiple of the
+master's time base, is reported. <code>simulate</code> runs the master's schedule and writes the frames as a CSV log.</p>
+<p><strong>Logs of LIN frames</strong> are CSV files with the columns <code>time</code>, <code>id</code> and <code>data</code> (hex bytes, <code>01 2A</code>), and a
+<code>checksum</code> column when the logger writes one; most LIN interfaces and logic analyzer decoders can export that.
+<strong>Load…</strong> in the Data Inspector asks for the LDF file when it opens such a log, and every signal becomes a plot;
+frames with a wrong checksum are left out.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.lin</span><span class="w"> </span><span class="kn">import</span> <span class="n">decode</span><span class="p">,</span> <span class="n">load_ldf</span><span class="p">,</span> <span class="n">simulate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nervus.logs</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_log</span>
+
+<span class="n">ldf</span> <span class="o">=</span> <span class="n">load_ldf</span><span class="p">(</span><span class="s2">"examples/data/body.ldf"</span><span class="p">)</span>
+<span class="n">ldf</span><span class="o">.</span><span class="n">frames</span><span class="p">[</span><span class="s2">"DoorStatus"</span><span class="p">]</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="nb">bytes</span><span class="p">([</span><span class="mi">80</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">25</span><span class="p">]))</span>  <span class="c1"># {'WindowPos': 40.0, ..., 'MotorCurrent': 2.5}</span>
+<span class="n">ldf</span><span class="o">.</span><span class="n">frames</span><span class="p">[</span><span class="s2">"BCM_Command"</span><span class="p">]</span><span class="o">.</span><span class="n">encode</span><span class="p">({</span><span class="s2">"WindowCmd"</span><span class="p">:</span> <span class="s2">"up"</span><span class="p">})</span>  <span class="c1"># b'\x01\x00'</span>
+<span class="n">frames</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span><span class="n">ldf</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="p">{</span><span class="s2">"WindowPos"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="mi">20</span> <span class="o">*</span> <span class="n">t</span><span class="p">})</span>
+<span class="n">channels</span> <span class="o">=</span> <span class="n">decode</span><span class="p">(</span><span class="n">ldf</span><span class="p">,</span> <span class="n">frames</span><span class="p">)</span>  <span class="c1"># name -&gt; (times, values, unit)</span>
+<span class="n">read_log</span><span class="p">(</span><span class="s2">"door.csv"</span><span class="p">,</span> <span class="n">dbc</span><span class="o">=</span><span class="s2">"examples/data/body.ldf"</span><span class="p">)</span>  <span class="c1"># the same, as a SimResult (nervus.logs)</span>
+</code></pre></div>
+<p>Nervus does not yet talk to a LIN bus itself: python-can has no LIN interfaces. Logs from a LIN interface, a
+Macchina M2 or a logic analyzer are read as above.</p>
+<h2 id="someip-services-on-the-cars-ethernet">SOME/IP: services on the car's Ethernet<a class="headerlink" href="#someip-services-on-the-cars-ethernet" title="Permanent link">&para;</a></h2>
+<p>Newer cars also talk over <strong>automotive Ethernet</strong>. Besides diagnostics (<a href="../uds/#over-ethernet-doip">DoIP</a>), ECUs
+there exchange data as <strong>SOME/IP</strong> services: an ECU <em>offers</em> a service; others call its <em>methods</em> (a request
+and a response) and <em>subscribe</em> to its <em>events</em> (sent by themselves, often periodically). <strong>Service discovery</strong>
+(SOME/IP-SD) announces which ECU offers which service, and at which address.</p>
+<p>Nervus reads SOME/IP from a network capture: a <code>.pcap</code> or <code>.pcapng</code> file from Wireshark or tcpdump (on a Mac:
+a USB-C Ethernet adapter and an automotive Ethernet media converter, or a capture someone else made).</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.someip<span class="w"> </span>car.pcapng<span class="w">              </span><span class="c1"># services, methods and events, and the discovery</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.someip<span class="w"> </span>car.pcapng<span class="w"> </span>--messages<span class="w">   </span><span class="c1"># every message too</span>
+</code></pre></div>
+<p>The summary lists every service and method or event with how many messages, how many a second, their size and
+who sent them, and the methods' errors (<em>unknown method</em>, <em>not ready</em> …); the discovery shows the offers, finds and
+subscriptions in time order.</p>
+<p>The payloads are not self-describing (their layout is in the car maker's ARXML or FIBEX files), so values are
+read by a small layout of your own: for a service and event, each value's byte offset, type, scale and unit.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.someip</span><span class="w"> </span><span class="kn">import</span> <span class="n">decode</span><span class="p">,</span> <span class="n">read_capture</span><span class="p">,</span> <span class="n">sd_entries</span>
+
+<span class="n">messages</span> <span class="o">=</span> <span class="n">read_capture</span><span class="p">(</span><span class="s2">"car.pcapng"</span><span class="p">)</span>
+<span class="n">speed</span> <span class="o">=</span> <span class="n">decode</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="p">{</span><span class="s2">"0x1234.0x8001"</span><span class="p">:</span> <span class="p">[(</span><span class="s2">"Speed"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"u16"</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="s2">"km/h"</span><span class="p">)]})</span>  <span class="c1"># name -&gt; (times, values, unit)</span>
+</code></pre></div>
+<p>FlexRay, the other fast bus of newer cars, needs interfaces that cost more than the rest of a bench together, and
+is not read by Nervus.</p>
 <h2 id="xcp-live-measurement-and-calibration">XCP: live measurement and calibration<a class="headerlink" href="#xcp-live-measurement-and-calibration" title="Permanent link">&para;</a></h2>
 <p><strong>XCP</strong> (ASAM MCD-1) is how calibration tools such as INCA and CANape read and change an ECU's memory while it
 runs. The tool (the <em>master</em>) sends a command in one CAN frame (<code>request_id</code>, e.g. 0x7F0) and the ECU (the

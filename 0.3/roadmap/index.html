@@ -6250,7 +6250,7 @@ have it. The priorities:</p>
   (dots when zoomed in), don't bridge gaps longer than a limit, and give each signal a "sample rate and gaps"
   summary. (P1) <em>Done:</em> the <em>Samples</em> tool and the sampling in each signal's tooltip.</li>
 <li><strong>The map opens in its own window.</strong> It should also dock beside the plots, with the selection shared: select
-  a stretch on the map, see it in the plots, and the other way round. (P1) <em>Done:</em> docked beside the plots (selecting on the map is still open).</li>
+  a stretch on the map, see it in the plots, and the other way round. (P1) <em>Done:</em> docked beside the plots, and a stretch selected on the map or in the plots shows in both.</li>
 <li><strong>The toolbar is crowded:</strong> about 30 buttons in two rows. Group the rarer tools in menus and add a command
   palette (⌘K) that finds any action by name. (P2) <em>Done: grouped menus and Find a Command (⌘K).</em></li>
 <li><strong>Comparing runs assumes they start together.</strong> Add a time shift per run (drag it, or align on an event such
@@ -6267,6 +6267,9 @@ have it. The priorities:</p>
   every OBD app has this. (P1) <em>Done:</em> <em>Units ▾</em>.</li>
 <li><strong>A raw data table:</strong> the samples of the plotted signals in a table that follows the cursor, with copy to a
   spreadsheet (asammdf, CANape, PlotJuggler). (P1) <em>Done.</em></li>
+<li><strong>The plots as in INCA's MDA:</strong> a y axis for each signal side by side, plots of different heights, zooming
+  into a rectangle with the right button, a double-click on an axis to reset it, and a timeline under the plots
+  with the shown time as a window (MDA, CANape). (P1) <em>Done.</em></li>
 <li><strong>Stepping sample by sample</strong> with the arrow keys, with the values at the cursor in a side panel (CANape, MDA).
   (P1) <em>Done.</em></li>
 <li><strong>Operating-point maps from a log:</strong> a 2-D table, say engine speed × load, with the time spent, the count or
@@ -6276,15 +6279,15 @@ have it. The priorities:</p>
 <li><strong>Event lists:</strong> a table of every time a condition held (coolant &gt; 105 °C, hard braking, a gear change), with
   its duration, to jump between them. <em>Find</em> finds them one at a time today. (P2) <em>Done:</em> <em>Find…</em> lists them.</li>
 <li><strong>Splitting a long log</strong> into trips (at standstills or ignition off), and laps or segments from a GPS line or
-  a point you click on the map (MoTeC, AiM, RaceChrono). (P2) <em>Done: at gaps and standstills; laps open.</em></li>
+  a point you click on the map (MoTeC, AiM, RaceChrono). (P2) <em>Done: at gaps and standstills, and laps at a point clicked on the map.</em></li>
 <li><strong>Spectrum and order analysis:</strong> FFT, spectrogram, and order tracking against engine speed, for vibration and
-  noise (vSignalyzer, MDA, HEAD acoustics). (P2) <em>Done: the spectrum; order tracking open.</em></li>
+  noise (vSignalyzer, MDA, HEAD acoustics). (P2) <em>Done: the spectrum with the engine orders marked, and the order analysis of a run-up.</em></li>
 <li><strong>More signal maths:</strong> percentiles and time in a range in the statistics; resampling; a median filter; a
-  counter of events; a look-up table from a CSV; unit-aware arithmetic. (P2) <em>Partly: median and count.</em></li>
+  counter of events; a look-up table from a CSV; unit-aware arithmetic. (P2) <em>Done.</em></li>
 <li><strong>Performance numbers:</strong> 0–100 km/h, 80–120 km/h, ¼ mile, braking distance, and power from acceleration and the
-  car's mass (Torque, Dragy, RaceChrono). (P2) <em>Done: the times and g; power open.</em></li>
+  car's mass (Torque, Dragy, RaceChrono). (P2) <em>Done.</em></li>
 <li><strong>Video synchronised with the log:</strong> a dashcam or phone video that plays with the cursor (MoTeC, AiM, CANape,
-  RaceRender). (P2)</li>
+  RaceRender). (P2) <em>Done, with the values on the video and an export of it.</em></li>
 <li><strong>The map:</strong></li>
 <li>several runs on one map;</li>
 <li>points where an event happened (where did I brake hardest?);</li>
@@ -6292,20 +6295,20 @@ have it. The priorities:</p>
 <li>the elevation along the route;</li>
 <li>export of the route to GPX or KML.</li>
 </ul>
-<p>(P2)
+<p>(P2) <em>Done; a satellite background open (no free source).</em>
 - <strong>A library of drives:</strong> a list of every log with its date, car, distance and fuel, searchable, with trends
   across drives (consumption per month, how often a fault came back). Today each file is opened on its own.
-  (P2) <em>Done: the table, CSV and <code>nervus.drives</code>; search and trend plots open.</em>
+  (P2) <em>Done.</em>
 - <strong>Batch analysis:</strong> run a project, its computed signals and a report over a folder of logs, and get one table
-  or report (MDA batch, asammdf, CANape scripts). (P2) <em>Partly: <code>nervus.drives.scan</code> sums up a folder; projects and reports over it open.</em>
+  or report (MDA batch, asammdf, CANape scripts). (P2) <em>Done: the drive library's computed signals and reports of every drive.</em>
 - <strong>More file formats:</strong>
   - in: MDF3, MATLAB <code>.mat</code>, Parquet, NI TDMS, Excel <code>.xlsx</code>, VBOX <code>.vbo</code>, GPX, RaceChrono and Torque trip
     exports (<em>GPX: done</em>);
   - out: MDF4 and <code>.mat</code> from the Data Inspector (<em>done</em>, with GPX), and SVG or PDF of single plots.</p>
-<p>(P2)
+<p>(P2) <em>Done.</em>
 - <strong>Very large files:</strong> MDF files of several GB opened lazily, a signal read only when it is plotted, with a
-  progress bar while loading (asammdf, CANape). (P3)
-- <strong>Bookmarks:</strong> saved views (the time range plus the plots) to come back to, and notes listed in a table. (P3)</p>
+  progress bar while loading (asammdf, CANape). (P3) <em>Done.</em>
+- <strong>Bookmarks:</strong> saved views (the time range plus the plots) to come back to, and notes listed in a table. (P3) <em>Done.</em></p>
 <h3 id="obd-ii-reading-cars-through-an-elm327">OBD-II: reading cars through an ELM327<a class="headerlink" href="#obd-ii-reading-cars-through-an-elm327" title="Permanent link">&para;</a></h3>
 <p>What exists:</p>
 <ul>
@@ -6324,7 +6327,7 @@ have it. The priorities:</p>
   goes, so a crash or dropout loses nothing. (P1) <em>Done.</em></li>
 <li><strong>The speed of reading.</strong> Ask for up to six PIDs in one request (allowed on CAN cars), use the adapter's
   adaptive timing (<code>AT AT2</code>), and use STN commands on OBDLink adapters. Read fast values (engine speed, throttle)
-  more often than slow ones (temperatures), and show the samples per second of each PID (Torque, OBDLink). (P1) <em>Done: slow values less often and the rates shown; STN commands open.</em></li>
+  more often than slow ones (temperatures), and show the samples per second of each PID (Torque, OBDLink). (P1) <em>Done.</em></li>
 <li><strong>A clearer read-only stance.</strong> Every OBD app can clear trouble codes (mode 04). Decide whether Nervus should,
   with a warning that it also resets the readiness monitors; today it refuses. (P2) <em>Done: Clear codes… after a warning.</em></li>
 </ul>
@@ -6340,13 +6343,13 @@ have it. The priorities:</p>
 <li><strong>Every ECU in the car:</strong> scan the addresses (7E0–7E7, and 29-bit), list the ECUs that answer with their
   names, and read the codes of each (Car Scanner's connection overview, VCDS auto-scan, FORScan). (P2) <em>Done.</em></li>
 <li><strong>Mode 06</strong>, the on-board test results such as misfire counts per cylinder and catalyst tests (OBD Auto
-  Doctor, OBDLink), and <strong>mode 05</strong> for older cars. (P2) <em>Done (mode 05 open).</em></li>
+  Doctor, OBDLink), and <strong>mode 05</strong> for older cars. (P2) <em>Done.</em></li>
 <li><strong>Car profiles:</strong> fuel type, engine size, volumetric efficiency, mass, tank size and fuel price. These are
-  needed for fuel without a MAF signal, for power, and for cost per trip (Torque). (P2) <em>Done: fuel and cost; power open.</em></li>
+  needed for fuel without a MAF signal, for power, and for cost per trip (Torque). (P2) <em>Done.</em></li>
 <li><strong>GPS while recording live:</strong> a laptop has none. Read NMEA from a USB GPS or a phone over the network, so live
   recordings get a route on the map. (P2) <em>Done.</em></li>
 <li><strong>A live map</strong> during the recording, and the dashboard <strong>full screen</strong> (a HUD mode), with sounds on alarms
-  (Torque, RaceChrono). (P2)</li>
+  (Torque, RaceChrono). (P2) <em>Done.</em></li>
 <li><strong>Start by itself:</strong> recording when the adapter connects or the engine starts, a new file per trip, and the
   last trip opened in the Data Inspector afterwards. (P2) <em>Done: when connected, and opened afterwards.</em></li>
 <li><strong>Service functions</strong> through UDS routines: oil service reset, battery registration, DPF regeneration and the
@@ -6386,7 +6389,7 @@ have it. The priorities:</p>
 - <strong>Recording a real bus</strong> to BLF, ASC or MDF4, with the triggers and pre-trigger time the recorder already has,
   and <strong>replaying</strong> a log onto a bus with its timing (SavvyCAN, CANalyzer, <code>canplayer</code>). (P1) <em>Done.</em>
 - <strong>Bus statistics:</strong> the load, frames per second, error frames, the error counters and bus-off, with an error
-  frame view (PCAN-View, CANalyzer). (P1) <em>Done, except the error counters and bus-off state.</em>
+  frame view (PCAN-View, CANalyzer). (P1) <em>Done.</em>
 - <strong>Reverse engineering, for cars without a DBC file:</strong>
   - a view of which bits change;
   - finding the signal that follows an action ("press the brake now");
@@ -6399,7 +6402,7 @@ have it. The priorities:</p>
 - <strong>Protocols decoded in the trace:</strong>
   - ISO-TP transfers joined, and UDS and OBD requests and answers shown by name (CANalyzer, Wireshark);
   - J1939 transport protocol (BAM and RTS/CTS) and the DM1 trouble codes.</p>
-<p>(P2) <em>Done for OBD-II, UDS and KWP2000 with ISO-TP; J1939 transport open.</em>
+<p>(P2) <em>Done: OBD-II, UDS and KWP2000 with ISO-TP, and J1939 (transport and DM1).</em>
 - <strong>Scripts on bus events:</strong> run Python on a message, a signal change or a timer, as a node that answers or
   checks (CANoe's CAPL, BUSMASTER nodes). (P2) <em>Done: from the console.</em>
 - <strong>More interfaces:</strong>
@@ -6408,9 +6411,10 @@ have it. The priorities:</p>
     to the bus.</p>
 <p>(P2) <em>Done: elm327 (the monitor mode); gs_usb through python-can.</em>
 - <strong>Two real interfaces joined</strong> as a gateway, with filters and changes on the way (a man-in-the-middle for
-  tests), and several interfaces on one time base. (P3)
+  tests), and several interfaces on one time base. (P3) <em>Done (python -m nervus.can_gateway).</em>
 - <strong>Other buses:</strong> LIN (LDF files), automotive Ethernet with DoIP (modern cars' diagnostics), SOME/IP, and
-  FlexRay. DoIP first, since newer cars need it for UDS. (P3)</p>
+  FlexRay. DoIP first, since newer cars need it for UDS. (P3) <em>DoIP done; LIN done for LDF files, simulation and
+  logs (talking to a LIN interface waits for hardware); SOME/IP done for captures (.pcap, .pcapng); FlexRay open.</em></p>
 <h3 id="ecu-measurement-and-calibration">ECU measurement and calibration<a class="headerlink" href="#ecu-measurement-and-calibration" title="Permanent link">&para;</a></h3>
 <p>What exists:</p>
 <ul>
@@ -6437,30 +6441,31 @@ have it. The priorities:</p>
 - <strong>Undo for calibration changes</strong>, with the change history and comments that are planned for data sets. (P1) <em>Done.</em></p>
 <p><strong>Missing</strong></p>
 <ul>
-<li><strong>CCP</strong> for older ECUs (planned). (P2)</li>
+<li><strong>CCP</strong> for older ECUs (planned). (P2) <em>Done: reading, calibrating, seed and key, and DAQ lists.</em></li>
 <li><strong>Offline calibration:</strong> open a HEX or binary image with its A2L file, edit it without an ECU, and save it with
-  its checksums corrected (INCA, CANape, WinOLS, TunerPro). (P2) <em>Done, except correcting checksums.</em></li>
+  its checksums corrected (INCA, CANape, WinOLS, TunerPro). (P2) <em>Done, with checksums corrected from a description of them.</em></li>
 <li><strong>XCP features:</strong></li>
 <li>checksums of memory (<code>BUILD_CHECKSUM</code>) and the EPK check that the A2L file fits the software;</li>
 <li>flashing over XCP (PGM);</li>
 <li>stimulation and bypassing (STIM);</li>
 <li>resume mode.</li>
 </ul>
-<p>(P2) <em>Done: checksums and the EPK check; PGM, STIM and resume open.</em>
+<p>(P2) <em>Done: checksums, the EPK check, programming (PGM), STIM and resume.</em>
 - <strong>Seed and key from the vendor's DLL</strong> (the usual form on Windows), loaded only after the user agrees, as the
-  Python seed and key files are now. (P2)
+  Python seed and key files are now. (P2) <em>Done.</em>
 - <strong>More of the A2L standard:</strong> VIRTUAL measurements, COMPU_VTAB_RANGE and TAB_INTP conversions, variant coding,
-  and several ECUs in one experiment. (P2)
+  and several ECUs in one experiment. (P2) <em>Done, except several ECUs in one experiment.</em>
 - <strong>Label lists:</strong> <code>.lab</code> files, to save and load a set of measurements or characteristics (INCA, CANape). (P2) <em>Done.</em>
 - <strong>Automatic calibration:</strong>
   - sweep a characteristic on the ECU while measuring;
   - fit a model to the results;
   - generate the map from the fit.</p>
-<p>ETAS ASCMO and AVL CAMEO do this, and Nervus's parameter sweeps already do it on the model. (P3)
+<p>ETAS ASCMO and AVL CAMEO do this, and Nervus's parameter sweeps already do it on the model. (P3) <em>Done.</em>
 - <strong>A remote-control interface</strong> (ASAM MCD-3 MC or ASAP3, or a small REST interface), so test automation can
-  drive Nervus as it drives INCA or CANape. (P3)
+  drive Nervus as it drives INCA or CANape. (P3) <em>Done: a small REST interface (Experiment ▾ ▸ Remote control…).</em>
 - <strong>Definitions from tuning tools:</strong> TunerPro XDF and RomRaider definitions, to edit images of cars that have no
-  A2L file. Limited to reading and editing images, never to undoing emission or safety functions. (P3)</p>
+  A2L file. Limited to reading and editing images, never to undoing emission or safety functions. (P3) <em>Done (TunerPro XDF
+  and RomRaider).</em></p>
 <h3 id="flashing-and-diagnostics">Flashing and diagnostics<a class="headerlink" href="#flashing-and-diagnostics" title="Permanent link">&para;</a></h3>
 <p>What exists: UDS on CAN, from Python, the command line and the Diagnostics window; flashing of HEX and S-record
 images; and a simulated ECU.</p>
@@ -6473,28 +6478,31 @@ images; and a simulated ECU.</p>
 </ul>
 <p><strong>Missing</strong></p>
 <ul>
-<li><strong>KWP2000 and freeze frames (snapshot records)</strong> (planned). (P1) <em>Done (KWP2000 on CAN; the K-line through an adapter is open).</em></li>
+<li><strong>KWP2000 and freeze frames (snapshot records)</strong> (planned). (P1) <em>Done: KWP2000 on CAN and on the K-line (a KKL cable); the K-line still to be tried on a car.</em></li>
 <li><strong>ODX and PDX descriptions:</strong> the services, data identifiers and trouble codes of an ECU, read from its ODX
-  file, so values and codes are shown by name (ODIS, Monaco, CANape, DTS). (P2)</li>
-<li><strong>DoIP:</strong> UDS over Ethernet, as newer cars need (ODIS, ISTA, CANape). (P2)</li>
+  file, so values and codes are shown by name (ODIS, Monaco, CANape, DTS). (P2) <em>Done: data, codes, and services with parameters (routines, writing) sent by name.</em></li>
+<li><strong>DoIP:</strong> UDS over Ethernet, as newer cars need (ODIS, ISTA, CANape). (P2) <em>Done, also over TLS (ISO 13400-2:2019).</em></li>
 <li><strong>Input and output control</strong> (service 2F), the security levels, a tester present kept by itself, and a
-  library of routines per ECU. (P2) <em>Partly: tester present kept by itself.</em></li>
+  library of routines per ECU. (P2) <em>Done.</em></li>
 <li><strong>An ECU identification report:</strong> part numbers, software and hardware versions, and the VIN, for every ECU,
-  as a PDF (VCDS auto-scan, ODIS). (P2) <em>Done for one ECU (UDS and KWP2000).</em></li>
+  as a PDF (VCDS auto-scan, ODIS). (P2) <em>Done: one ECU (UDS and KWP2000), and every ECU at the OBD addresses on CAN.</em></li>
 <li><strong>Flash containers</strong> (ODX-F, PDX), and blocks that are compressed, encrypted or signed (vendor-specific; with
-  the ECU maker's tools). (P3)</li>
+  the ECU maker's tools). (P3) <em>Done for containers whose blocks are not compressed or encrypted; those need the
+  maker's tools.</em></li>
 </ul>
 <h3 id="the-application-as-a-whole">The application as a whole<a class="headerlink" href="#the-application-as-a-whole" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>One window with docks and tabs</strong> for the editor, Data Inspector, map, dashboards, calibration and
-  diagnostics, with saved layouts. The windows open separately today. (P1)</li>
+  diagnostics, with saved layouts. (P1) <em>Done:</em> View ▸ Tools in This Window and View ▸ Layouts (the map and
+  dashboards stay inside the Data Inspector).</li>
 <li><strong>Start pages:</strong> "Record a drive" (adapter, record, map), "Open a log" and "Connect to an ECU" as guided
   first steps on the welcome page. (P1) <em>Done</em> (on the welcome window).</li>
 <li><strong>Preferences</strong> for units, decimal comma, the time format and the theme in one place. (P1) <em>Done.</em></li>
 <li><strong>Updates:</strong> a "new version" notice, and a crash log to attach to a bug report. (P2) <em>Done: asked for; and the crash log.</em></li>
 <li><strong>Signed applications</strong> on macOS and Windows, so they open without the right-click ▸ Open step (postponed
   over the cost). (P2)</li>
-<li><strong>Translations,</strong> Swedish and German first, because the users are there. (P3)</li>
+<li><strong>Translations,</strong> Swedish and German first, because the users are there. (P3) <em>Done: the menus, buttons, tabs,
+  titles and common messages, and the Getting started, OBD-II and shortcut pages; the other help pages stay English.</em></li>
 <li><strong>A phone companion</strong> that logs on the phone (which has GPS and is always in the car) and sends the trip to
   Nervus. The current answer is to read logs from phone apps, which already works. (P3)</li>
 </ul>
@@ -6512,7 +6520,7 @@ images; and a simulated ECU.</p>
 <li><em>Done in 0.3:</em> the <a href="../calibration/">Calibration window</a> with A2L import of any ECU, the XCP master on CAN,
   CAN FD, UDP and TCP with DAQ lists, seed and key, working and reference pages, value/curve/map editors,
   recording to MDF4, and a virtual ECU. <em>In 0.3.6:</em> <a href="../dashboard/">dashboards and recording triggers</a>, 3-D
-  map views, and lookup tables as curves and maps in generated A2L files. <em>Still open:</em> CCP.</li>
+  map views, and lookup tables as curves and maps in generated A2L files. <em>Since 0.3.7:</em> CCP.</li>
 </ul>
 <h2 id="07-and-08-data-sets-flashing-and-diagnostics">0.7 and 0.8: data sets, flashing and diagnostics<a class="headerlink" href="#07-and-08-data-sets-flashing-and-diagnostics" title="Permanent link">&para;</a></h2>
 <ul>

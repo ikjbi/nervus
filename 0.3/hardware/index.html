@@ -422,6 +422,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#three-budgets-for-a-mac" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three budgets, for a Mac
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Three budgets, for a Mac">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#under-1000-kr-read-the-car-a-bench-ecu-of-your-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Under 1000 kr: read the car, a bench ECU of your own
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#10003000-kr-faster-sturdier-and-flashing-safely" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1000–3000 kr: faster, sturdier, and flashing safely
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#30005000-kr-professional-can-can-fd-and-an-oscilloscope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3000–5000 kr: professional CAN, CAN FD and an oscilloscope
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tell-us-what-works" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5835,6 +5885,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#three-budgets-for-a-mac" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three budgets, for a Mac
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Three budgets, for a Mac">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#under-1000-kr-read-the-car-a-bench-ecu-of-your-own" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Under 1000 kr: read the car, a bench ECU of your own
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#10003000-kr-faster-sturdier-and-flashing-safely" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1000–3000 kr: faster, sturdier, and flashing safely
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#30005000-kr-professional-can-can-fd-and-an-oscilloscope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3000–5000 kr: professional CAN, CAN FD and an oscilloscope
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tell-us-what-works" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5977,8 +6077,197 @@ flashing tools are free.</p>
 <p>To read OBD-II from a car, an <strong>ELM327</strong> adapter is enough: USB, Bluetooth, Bluetooth LE (the iPhone kind) or
 WiFi all work (see <a href="../obd/#connecting-the-adapter">Connecting the adapter</a>). To log the raw CAN bus, a
 CAN adapter with an <strong>OBD-II to DB9 cable</strong> (cars) or a <strong>J1939 9-pin Deutsch cable</strong> (trucks) works; check which
-pins the adapter uses for CAN-H and CAN-L before you buy the cable. Nervus only <em>reads</em> from a vehicle (see
+pins the adapter uses for CAN-H and CAN-L before you buy the cable. In a vehicle Nervus reads; clearing codes,
+writing calibrations and flashing are for a bench or a test vehicle, behind warnings (see
 <a href="../roadmap/#safety-and-the-law">Safety and the law</a>).</p>
+<h2 id="three-budgets-for-a-mac">Three budgets, for a Mac<a class="headerlink" href="#three-budgets-for-a-mac" title="Permanent link">&para;</a></h2>
+<p>What to buy for a MacBook (Apple silicon or Intel), in three budgets. The prices are in Swedish kronor with VAT,
+roughly as in Swedish and European shops at the end of 2026: check the shop, they move. Each budget includes the
+one below it; buy the cheap tier first, it covers most of what Nervus does.</p>
+<p><strong>What works on a Mac.</strong> macOS has no drivers for Vector interfaces and no official ones for Kvaser, so leave them
+out. These work:</p>
+<ul>
+<li><strong>Bluetooth LE, USB and WiFi OBD adapters.</strong> Classic Bluetooth (SPP) adapters are unreliable on recent macOS:
+  prefer Bluetooth LE (made for iPhones) or USB.</li>
+<li><strong>candleLight and CANable adapters</strong>: python-can's <code>gs_usb</code> (install libusb with <code>brew install libusb</code>) or
+  <code>slcan</code> (a serial port, no driver at all).</li>
+<li><strong>PEAK PCAN adapters</strong>, through the free MacCAN <em>PCBUSB</em> library (free for non-commercial use): python-can's
+  <code>pcan</code> interface.</li>
+<li><strong>Ethernet (DoIP)</strong> through any USB-C Ethernet adapter.</li>
+</ul>
+<p><strong>Speed.</strong> How many values per second you get depends most on the path:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Requests per second (about)</th>
+<th>What it can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cheap ELM327 clone ("v1.5", "v2.1"), Bluetooth</td>
+<td>5–10</td>
+<td>OBD-II values, slowly; some answer wrongly</td>
+</tr>
+<tr>
+<td>Good ELM327-type adapter (vLinker, OBDLink), Bluetooth LE</td>
+<td>15–30</td>
+<td>OBD-II and manufacturer PIDs; several PIDs per request</td>
+</tr>
+<tr>
+<td>The same over USB</td>
+<td>25–50</td>
+<td>as above, with less delay than Bluetooth</td>
+</tr>
+<tr>
+<td>A CAN interface on the OBD port</td>
+<td>200 and more</td>
+<td>OBD-II and UDS directly, every frame on the bus (thousands per second), the CAN Monitor and gateway</td>
+</tr>
+<tr>
+<td>XCP on CAN or Ethernet to an ECU</td>
+<td>as fast as the ECU samples (1–10 ms per value)</td>
+<td>measurement (DAQ) and calibration</td>
+</tr>
+</tbody>
+</table>
+<p>Bluetooth LE adds 15–30 ms per request, WiFi about 5–15 ms, USB a few. On a CAN interface the bus is the limit:
+classic CAN at 500 kbit/s carries about 4000 frames a second, CAN FD several times that.</p>
+<h3 id="under-1000-kr-read-the-car-a-bench-ecu-of-your-own">Under 1000 kr: read the car, a bench ECU of your own<a class="headerlink" href="#under-1000-kr-read-the-car-a-bench-ecu-of-your-own" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>About</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>vLinker MC+</strong> (the Bluetooth LE version for iOS) or <strong>Veepeak OBDCheck BLE+</strong></td>
+<td>300–500 kr</td>
+<td>OBD-II in the car without cables, with the Mac or a phone</td>
+</tr>
+<tr>
+<td>or <strong>vLinker FS USB</strong></td>
+<td>300–400 kr</td>
+<td>the same over USB: faster, nothing to pair</td>
+</tr>
+<tr>
+<td><strong>CANable 2.0</strong> or <strong>Inno-maker USB2CAN</strong> (candleLight)</td>
+<td>350–500 kr</td>
+<td>the CAN Monitor, OBD and UDS over CAN, XCP on CAN, a bench</td>
+</tr>
+<tr>
+<td><strong>OBD-II to DB9 cable</strong> (check the pinout against the adapter)</td>
+<td>100–200 kr</td>
+<td>the CAN adapter on the car's OBD port</td>
+</tr>
+<tr>
+<td><strong>STM32 Nucleo-G474RE</strong> + <strong>SN65HVD230</strong> transceiver, jumper wires, 120 Ω resistors</td>
+<td>300–400 kr</td>
+<td>an ECU of your own: generated code, XCP and UDS on the bench</td>
+</tr>
+<tr>
+<td><strong>12 V mains adapter</strong> (2–5 A)</td>
+<td>150–250 kr</td>
+<td>to power a bench ECU</td>
+</tr>
+<tr>
+<td>for BMW (F and G series) and other DoIP cars: <strong>ENET cable</strong> + USB-C Ethernet adapter</td>
+<td>250–400 kr</td>
+<td>UDS over Ethernet (DoIP)</td>
+</tr>
+<tr>
+<td>for cars from before CAN (about 1996–2008): <strong>KKL / VAG-COM USB cable</strong> (FTDI chip)</td>
+<td>100–250 kr</td>
+<td>KWP2000 over the K-line in the Diagnostics window</td>
+</tr>
+</tbody>
+</table>
+<p>That is a working kit: about 900 kr with a vLinker, a CANable and the cable; the Nucleo kit about 650 kr on top
+if you want the bench too. Avoid the cheapest ELM327 clones (under 100 kr): they drop requests, answer slowly
+and some are not ELM327s inside at all.</p>
+<h3 id="10003000-kr-faster-sturdier-and-flashing-safely">1000–3000 kr: faster, sturdier, and flashing safely<a class="headerlink" href="#10003000-kr-faster-sturdier-and-flashing-safely" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>About</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>OBDLink CX</strong> (Bluetooth LE) or <strong>OBDLink EX</strong> (USB)</td>
+<td>700–1100 kr</td>
+<td>the quickest ELM327-type adapters (an STN chip: Nervus waits for just the one answering ECU, and listens to the bus with <code>STMA</code>)</td>
+</tr>
+<tr>
+<td><strong>A second CANable</strong></td>
+<td>350–500 kr</td>
+<td>the gateway (<code>python -m nervus.can_gateway</code>): Nervus between an ECU and the car</td>
+</tr>
+<tr>
+<td><strong>Macchina M2</strong></td>
+<td>1500–2000 kr</td>
+<td>two CAN channels, single-wire CAN and LIN on one board: for experiments with buses</td>
+</tr>
+<tr>
+<td><strong>Lab power supply</strong> 0–30 V, 5 A (Korad, Owon, RD6006)</td>
+<td>800–1500 kr</td>
+<td>a real ECU on the bench: set the current limit, watch what it draws</td>
+</tr>
+<tr>
+<td><strong>Battery support charger with a supply mode</strong> (CTEK MXS 10 or similar)</td>
+<td>1200–1600 kr</td>
+<td>keeps the car's voltage up while flashing or coding in the car: a voltage dip in the middle of flashing can leave an ECU dead</td>
+</tr>
+<tr>
+<td><strong>A used ECU</strong> from a breaker (the same part number as the car)</td>
+<td>300–1500 kr</td>
+<td>to practise reading, UDS and flashing on the bench, not on the car</td>
+</tr>
+<tr>
+<td><strong>USB logic analyzer</strong> (8 channels, 24 MHz)</td>
+<td>100–200 kr</td>
+<td>to see CAN and LIN at the pin, free software (PulseView)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="30005000-kr-professional-can-can-fd-and-an-oscilloscope">3000–5000 kr: professional CAN, CAN FD and an oscilloscope<a class="headerlink" href="#30005000-kr-professional-can-can-fd-and-an-oscilloscope" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>About</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PEAK PCAN-USB</strong> (classic CAN, isolated version also)</td>
+<td>2500–3500 kr</td>
+<td>the interface the industry uses, with exact time stamps; works on a Mac through PCBUSB</td>
+</tr>
+<tr>
+<td>or <strong>PEAK PCAN-USB FD</strong></td>
+<td>3500–4500 kr</td>
+<td><strong>CAN FD</strong> (newer cars from about 2020); the safe choice for FD on a Mac</td>
+</tr>
+<tr>
+<td><strong>An oscilloscope with CAN and LIN decoding</strong> (Rigol DHO804, Siglent SDS800X HD)</td>
+<td>4000–5000 kr</td>
+<td>the bus's signal itself: termination, noise, a node that disturbs</td>
+</tr>
+</tbody>
+</table>
+<p>A PCAN-USB and a CANable together make a gateway with one professional side. Two PCAN-USB FD (about 8000 kr) is
+the next step, beyond these budgets.</p>
+<p><strong>Not needed with Nervus.</strong> J2534 pass-through devices (Tactrix OpenPort, Mongoose) and the makers' own tools
+(VAS, ISTA, GDS) have drivers only for Windows. ECU flashing tools that open the ECU or use its boot mode (KESS,
+KTAG, bench flashers) are outside what Nervus does, and are the way that ECUs get broken.</p>
 <h2 id="tell-us-what-works">Tell us what works<a class="headerlink" href="#tell-us-what-works" title="Permanent link">&para;</a></h2>
 <p>Nervus is tested against simulated cars, ECUs and buses; real adapters, interfaces and boards differ. If you try
 one, run the hardware check and send the report it writes (an issue on GitHub is fine):</p>

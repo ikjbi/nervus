@@ -6242,10 +6242,11 @@ simulation, and <em>Export</em> writes a run as MDF4 to open it in the calibrati
 channel group at its own rate (a logger records each CAN message at its own period); on loading, all channels
 are put on the time base of the group with the most samples, the others linearly interpolated. Text and
 byte-array channels are skipped.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.mdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">mdf_channels</span><span class="p">,</span> <span class="n">read_mdf</span><span class="p">,</span> <span class="n">write_mdf</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.mdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">mdf_channels</span><span class="p">,</span> <span class="n">open_mdf</span><span class="p">,</span> <span class="n">read_mdf</span><span class="p">,</span> <span class="n">write_mdf</span>
 
 <span class="n">mdf_channels</span><span class="p">(</span><span class="s2">"drive.mf4"</span><span class="p">)</span>  <span class="c1"># {'n_engine': 'rpm', 'T_coolant': 'degC', ...}</span>
 <span class="n">rec</span> <span class="o">=</span> <span class="n">read_mdf</span><span class="p">(</span><span class="s2">"drive.mf4"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"n_engine"</span><span class="p">,</span> <span class="s2">"T_coolant"</span><span class="p">],</span> <span class="n">raster</span><span class="o">=</span><span class="mf">0.01</span><span class="p">)</span>
+<span class="n">big</span> <span class="o">=</span> <span class="n">open_mdf</span><span class="p">(</span><span class="s2">"bench.mf4"</span><span class="p">)</span>  <span class="c1"># several GB: each channel is read when first used</span>
 <span class="n">write_mdf</span><span class="p">(</span><span class="n">res</span><span class="p">,</span> <span class="s2">"simulation.mf4"</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="p">{</span><span class="s2">"rpm"</span><span class="p">:</span> <span class="s2">"rpm"</span><span class="p">})</span>
 </code></pre></div>
 <p>A recorded channel can drive a model: <code>FromWorkspace(time=rec.t, data=rec["n_engine"])</code>, or an In block in a
