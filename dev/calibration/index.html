@@ -6341,6 +6341,14 @@ describes the made-up <code>demo_ecu.bin</code>. A real ECU's scheme is often th
 community around each ECU, or from comparing images whose changes you know.</p>
 <p>A raw image (<code>.bin</code>, <code>.ori</code>, <code>.rom</code>: a read-out of the whole flash, as tuning tools save it) opens from address 0
 and is saved the same way, at the same size.</p>
+<p><strong>Programming the flash over XCP.</strong> Connected to an ECU over XCP, <strong>Experiment ▾ ▸ Program the ECU's flash…
+(XCP)</strong> writes a HEX or S-record image into its flash with XCP's programming commands (PGM): it starts the
+programming session, clears each segment of the image, programs it, checks its CRC-32 against the ECU's own
+(BUILD_CHECKSUM) and ends with PROGRAM_RESET, after which the ECU starts again and you connect anew. It asks
+first and lists the ranges; the seed and key, if the ECU asks for one, is the one chosen for calibration (asked
+for the programming resource). ECUs that are flashed over UDS (most production ECUs) use the <strong>Flash</strong> tab of the Diagnostics window
+instead; XCP programming is for development ECUs and boards that offer it. The virtual ECU has no flash to
+program.</p>
 <h3 id="without-an-a2l-file-tunerpro-and-romraider-definitions">Without an A2L file: TunerPro and RomRaider definitions<a class="headerlink" href="#without-an-a2l-file-tunerpro-and-romraider-definitions" title="Permanent link">&para;</a></h3>
 <p>Many cars have no A2L file, but a <strong>TunerPro definition</strong> (<code>.xdf</code>) that says where the values, curves and maps
 are in the image. Choose it with <strong>A2L file…</strong> like an A2L file: Nervus turns it into an A2L description, so
@@ -6389,6 +6397,20 @@ byte order, memory segments (only <code>DATA</code> segments are written), and t
 <span class="n">samples</span> <span class="o">=</span> <span class="n">master</span><span class="o">.</span><span class="n">read_daq</span><span class="p">()</span>  <span class="c1"># {"engine_speed": [(t, value), ...], ...}</span>
 <span class="n">master</span><span class="o">.</span><span class="n">set_page</span><span class="p">(</span><span class="n">REFERENCE_PAGE</span><span class="p">)</span>  <span class="c1"># the safe calibration</span>
 </code></pre></div>
+<p>Three more XCP services, from Python:</p>
+<ul>
+<li><strong>Programming</strong> (PGM): <code>master.program([(0x8000, data), ...], progress)</code> clears, programs and checks each
+  segment (CRC-32), then resets the ECU; <code>master.unlock(key, RESOURCE_PGM)</code> first if it is protected.</li>
+<li><strong>Stimulation</strong> (STIM, bypassing): a DAQ list the other way. <code>master.start_daq_lists([(["engine_speed"], 0, 1)],
+  stim=(["ignition_bypass"], 0))</code>, then <code>master.stim({"ignition_bypass": 12.5})</code>: the ECU writes the value at its
+  next cycle of event 0, so a function computed in Python (or on a laptop) can stand in for one of the ECU's.</li>
+<li><strong>Resume</strong>: <code>plan = master.store_resume(0x1234)</code> stores the running DAQ lists in the ECU. After it restarts
+  (the ignition on) it measures them by itself, before any tool connects, so the first seconds of a cold start
+  are not lost; <code>XcpMaster(transport, a2l).resume(plan)</code> connects later and reads them, and <code>clear_resume()</code>
+  forgets them. Keep <code>plan</code> (it is JSON) with the measurement.</li>
+</ul>
+<p>The simulated slave (<code>XcpServer</code>) has all three, with <code>flash_regions</code> for programming and <code>restart()</code> for a
+restart, so scripts can be tried without an ECU.</p>
 <p>A virtual ECU from the command line, for INCA, CANape or a script:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.vecu<span class="w"> </span>examples/throttle_ecu.nervus<span class="w"> </span>--subsystem<span class="w"> </span>ECU<span class="w"> </span>--udp<span class="w"> </span><span class="m">5555</span>
 </code></pre></div>
