@@ -40,7 +40,20 @@ from nervus.uds import DEFAULT, DIDS, EXTENDED, PROGRAMMING, SESSIONS, UdsClient
 
 CAN_SOURCE, SIMULATED = "CAN interface (python-can)", "Simulated ECU of a model (OBD Responder)"
 DOIP_SOURCE = "Ethernet (DoIP)"
+KLINE_SOURCE = "K-line (KKL cable)"
 UDS, KWP = "UDS", "KWP2000"
+
+
+def _serial_ports() -> list[str]:
+    """The serial ports there are (USB cables first), for the K-line."""
+    try:
+        from serial.tools import list_ports
+    except ImportError:
+        return []
+    ports = [p.device for p in list_ports.comports()]
+    return sorted(ports, key=lambda d: ("usb" not in d.lower(), d))
+
+
 MASKS = (("Every stored code", 0xFF), ("Confirmed", 0x08), ("Pending", 0x04), ("Failing now", 0x01))
 
 
@@ -84,6 +97,9 @@ class UdsWindow(QWidget):
         self.server: Any = None
         self._bus: Any = None
         self._doip: Any = None
+        self._kline: Any = None
+        self.kline_serial: Any = None
+        """A serial port object to use for the K-line instead of the port named (a simulated cable, say)."""
         self.odx: Any = None
         """The ECU's description (a nervus.odx.OdxDatabase), once loaded."""
         self._stop_server: Any = None
@@ -96,7 +112,7 @@ class UdsWindow(QWidget):
 
         # ---- connection
         self.source = QComboBox()
-        self.source.addItems([CAN_SOURCE, SIMULATED, DOIP_SOURCE])
+        self.source.addItems([CAN_SOURCE, SIMULATED, DOIP_SOURCE, KLINE_SOURCE])
         self.protocol = QComboBox()
         self.protocol.addItems([UDS, KWP])
         self.protocol.setToolTip("UDS (ISO 14229) for ECUs from about 2008; KWP2000 (ISO 14230) for older ones. "
@@ -160,10 +176,31 @@ class UdsWindow(QWidget):
             if label:
                 dl.addWidget(QLabel(label))
             dl.addWidget(widget)
+        self.kline_port = QComboBox()
+        self.kline_port.setEditable(True)
+        self.kline_port.setToolTip("The cable's serial port (/dev/cu.usbserial-… on a Mac, COM3 on Windows)")
+        self.kline_port.addItems(_serial_ports())
+        self.kline_address = QLineEdit("01")
+        self.kline_address.setMaximumWidth(50)
+        self.kline_address.setToolTip("The ECU's K-line address (hex): 01 or 10 for the engine on many cars; the "
+                                      "maker chose it")  # fmt: skip
+        self.kline_init = QComboBox()
+        self.kline_init.addItems(["fast", "slow (5 baud)"])
+        self.kline_init.setToolTip("How the ECU is woken: fast for most KWP2000 ECUs, slow (5 baud) for older ones")
+        kline_page = QWidget()
+        kl = QHBoxLayout(kline_page)
+        kl.setContentsMargins(0, 0, 0, 0)
+        for label, widget in (("Port", self.kline_port), ("ECU", self.kline_address), ("Init", self.kline_init)):
+            kl.addWidget(QLabel(label))
+            kl.addWidget(widget)
+        kl.addStretch(1)
         pages = QStackedWidget()
         pages.addWidget(can_page)
         pages.addWidget(sim_page)
         pages.addWidget(doip_page)
+        pages.addWidget(kline_page)
+        self.source.currentTextChanged.connect(
+            lambda text: self.protocol.setCurrentText(KWP) if text == KLINE_SOURCE else None)  # fmt: skip
         self.source.currentIndexChanged.connect(pages.setCurrentIndex)
         self.connect_button = QPushButton("Connect")
         self.connect_button.clicked.connect(self.toggle_connection)
@@ -352,6 +389,8 @@ class UdsWindow(QWidget):
             self.disconnect_ecu()
             return False
         self.connect_button.setText("Disconnect")
+        if self._kline is not None:  # the K-line ends the communication after 5 quiet seconds, in any session
+            self.keep_alive.start()
         self.status.setText("Connected. Reading is safe; clearing codes, writing data and flashing change the ECU.")
         self._log("connected")
         return True
@@ -391,6 +430,19 @@ class UdsWindow(QWidget):
             if kwp:
                 raise ValueError("KWP2000 does not run over Ethernet; choose UDS")
             return UdsClient(self._doip)
+        if self.source.currentText() == KLINE_SOURCE:
+            from nervus.kline import KLineTransport
+            from nervus.kwp import KwpClient
+
+            if not kwp:
+                raise ValueError("the K-line speaks KWP2000; choose it as the protocol")
+            cable: Any = self.kline_serial or self.kline_port.currentText().strip()
+            if not cable:
+                raise ValueError("choose the cable's serial port")
+            self._kline = KLineTransport(cable, int(self.kline_address.text(), 16),
+                                         init="slow" if self.kline_init.currentIndex() else "fast")  # fmt: skip
+            self._log(f"K-line: ECU 0x{self._kline.target:02X} woke up, key bytes {self._kline.key_bytes.hex(' ')}")
+            return KwpClient(self._kline)  # type: ignore[return-value]
         import can
 
         kwargs: dict[str, Any] = {"interface": self.interface.currentText().strip(), "channel": self.channel.text()}
@@ -447,6 +499,9 @@ class UdsWindow(QWidget):
         doip, self._doip = self._doip, None
         if doip is not None:
             doip.close()
+        kline, self._kline = self._kline, None
+        if kline is not None:
+            kline.close()
         if self._bus is not None:
             self._bus.shutdown()
             self._bus = None
@@ -779,7 +834,7 @@ class UdsWindow(QWidget):
         ok = self._call(f"{SESSIONS.get(kind, kind)} session", lambda c: c.session(kind)) is not None
         if ok:
             self.session_kind = kind
-            if kind == DEFAULT:
+            if kind == DEFAULT and self._kline is None:
                 self.keep_alive.stop()
             else:
                 self.keep_alive.start()

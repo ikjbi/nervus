@@ -110,6 +110,7 @@ classic CAN at 500 kbit/s carries about 4000 frames a second, CAN FD several tim
 | **STM32 Nucleo-G474RE** + **SN65HVD230** transceiver, jumper wires, 120 Ω resistors | 300–400 kr | an ECU of your own: generated code, XCP and UDS on the bench |
 | **12 V mains adapter** (2–5 A) | 150–250 kr | to power a bench ECU |
 | for BMW (F and G series) and other DoIP cars: **ENET cable** + USB-C Ethernet adapter | 250–400 kr | UDS over Ethernet (DoIP) |
+| for cars from before CAN (about 1996–2008): **KKL / VAG-COM USB cable** (FTDI chip) | 100–250 kr | KWP2000 over the K-line in the Diagnostics window |
 
 That is a working kit: about 900 kr with a vLinker, a CANable and the cable; the Nucleo kit about 650 kr on top
 if you want the bench too. Avoid the cheapest ELM327 clones (under 100 kr): they drop requests, answer slowly

@@ -297,3 +297,26 @@ def test_services_of_the_description_with_parameters(window, monkeypatch) -> Non
     assert dlg.send(confirm=False) is None and "Refused" in dlg.answer.text()  # writing: not in the default session
     dlg.close()
     w.close()
+
+
+def test_kwp2000_over_the_k_line(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from nervus.gui.views.uds_dialog import KLINE_SOURCE, KWP
+    from nervus.kline import SimulatedKLine
+    from nervus.kwp import KwpServer
+    from nervus.obd_sim import SimulatedEcu
+
+    monkeypatch.setattr("nervus.kline.time.sleep", lambda _s: None)
+    dlg = window.show_uds()
+    try:
+        dlg.source.setCurrentText(KLINE_SOURCE)
+        assert dlg.protocol.currentText() == KWP  # the K-line speaks KWP2000
+        dlg.kline_serial = SimulatedKLine(KwpServer(SimulatedEcu({}, vin="WVWZZZ1JZXW000001")), address=0x10)
+        dlg.kline_address.setText("10")
+        dlg.kline_init.setCurrentIndex(1)  # slow (5 baud)
+        assert dlg.connect_ecu()
+        assert dlg.client.read_did(0xF190) == b"WVWZZZ1JZXW000001"
+        assert dlg.kline_serial.init == "slow" and dlg.keep_alive.isActive()  # kept awake, also by default
+        assert any("woke up" in dlg.log.item(k).text() for k in range(dlg.log.count()))
+    finally:
+        dlg.disconnect_ecu()
+        dlg.close()

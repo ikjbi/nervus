@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Diagnostics: **KWP2000 over the K-line** through a KKL / VAG-COM USB cable (*K-line (KKL cable)* as the
+  source): the fast and the slow (5 baud) init, the echo checked, ISO 14230 messages (`nervus.kline`); a simulated
+  cable with an ECU on it for trying without a car.
 - Diagnostics: **DoIP over TLS** (ISO 13400-2:2019, port 3496): the car's certificate checked against the
   maker's CA, the tester's own certificate when the car asks (*TLS* and *Certificates…* on the DoIP page,
   `TlsOptions` in Python); the simulated DoIP gateway can require TLS.

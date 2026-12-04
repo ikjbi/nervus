@@ -141,6 +141,25 @@ ECUs from before UDS (roughly 1998 to 2010) speak **KWP2000** (ISO 14230), on CA
 `85` programming, `92` extended in many). Flashing over KWP2000 is maker-specific and not offered. In Python:
 `nervus.kwp.KwpClient`, with the same methods as the UDS client.
 
+**The K-line.** Cars from before CAN (roughly 1996 to 2008) have one diagnostic wire, the K-line (OBD pin 7).
+Choose **K-line (KKL cable)** as the source (KWP2000 is chosen with it), the cable's serial port, the ECU's
+address and the **init**: *fast* (most KWP2000 ECUs) or *slow* (5 baud: older ECUs, and ones that refuse the fast
+init). The address is the maker's choice (`01` or `10` for the engine on many cars, `33` answers OBD on some);
+the log says when the ECU woke up and its key bytes. The cable is a **KKL** or **VAG-COM** USB cable (an FTDI
+chip that switches the K-line; 100–250 kr), not an ELM327: an ELM327 does the init itself and is used through
+the OBD window. Nervus sends *tester present* while connected, since the ECU ends the session after 5 quiet
+seconds. In Python:
+
+```python
+from nervus.kline import KLineTransport
+from nervus.kwp import KwpClient
+
+ecu = KwpClient(KLineTransport("/dev/cu.usbserial-A10KZ1", target=0x01, init="fast"))
+ecu.read_did(0xF190)
+```
+
+`SimulatedKLine(KwpServer(...))` in place of the port name is a cable with a simulated ECU on it.
+
 ## The ECU's description (ODX)
 
 An ECU's maker describes its diagnostics in an **ODX** file (`.odx`, `.odx-d`) or a **PDX** package (a zip of them):
