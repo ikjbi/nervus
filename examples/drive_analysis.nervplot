@@ -44,7 +44,9 @@
       "xy_mode": "line",
       "color_by": "",
       "xy_bins": 20,
-      "right": []
+      "right": [],
+      "axes": "shared",
+      "size": 1.0
     },
     {
       "signals": [
@@ -66,7 +68,9 @@
       "xy_mode": "line",
       "color_by": "",
       "xy_bins": 20,
-      "right": []
+      "right": [],
+      "axes": "shared",
+      "size": 1.0
     },
     {
       "signals": [
@@ -96,7 +100,9 @@
       "xy_mode": "line",
       "color_by": "",
       "xy_bins": 20,
-      "right": []
+      "right": [],
+      "axes": "shared",
+      "size": 1.0
     },
     {
       "signals": [
@@ -117,7 +123,9 @@
       "xy_mode": "line",
       "color_by": "",
       "xy_bins": 20,
-      "right": []
+      "right": [],
+      "axes": "shared",
+      "size": 1.0
     }
   ],
   "xlabel": "",

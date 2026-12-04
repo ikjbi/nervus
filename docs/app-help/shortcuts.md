@@ -31,3 +31,15 @@ On macOS use ⌘ where *Ctrl* is listed.
 | Help for the selected block | F1 |
 | Help | Ctrl+? |
 | Search the help (in the Help window) | Ctrl+F (⌘F) |
+
+## In the Data Inspector
+
+| Action | Mouse or key |
+|---|---|
+| Zoom into a rectangle | drag with the right button; on a trackpad ⌥/Alt + drag |
+| Zoom the time | ⌘/Ctrl + wheel, or pinch |
+| Move along the time | drag, or swipe sideways |
+| Show the whole time again | double-click the time axis or the timeline |
+| Show all the values of a plot again | double-click its y axis |
+| Show everything | F |
+| Step the cursor sample by sample | ← → (with the table open) |

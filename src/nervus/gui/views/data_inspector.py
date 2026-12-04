@@ -4,7 +4,8 @@ computed signals, x-y plots and new names for signals. How it is shown is saved 
 (:mod:`nervus.inspector_project`); the logs themselves are never changed.
 
 The mouse wheel (or two fingers on a trackpad) scrolls the page; ⌘/Ctrl + wheel, a pinch, or *Wheel zoom*
-zooms the time axis (Shift: the value axis). A sideways swipe moves along the time."""
+zooms the time axis (Shift: the value axis). A sideways swipe moves along the time. A rectangle dragged with the
+right button (or ⌥/Alt + drag, for a trackpad) zooms into it; a double-click on an axis shows all of it again."""
 
 from __future__ import annotations
 
@@ -12,13 +13,13 @@ import contextlib
 import itertools
 import json
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, ClassVar
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSettings, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSettings, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QKeySequence, QNativeGestureEvent, QPixmap, QWheelEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -59,7 +60,10 @@ from nervus.gui.views.inspector_dialogs import (
     StyleDialog,
     ZoneDialog,
 )
+from nervus.gui.views.inspector_timeline import Timeline
 from nervus.inspector_project import (
+    MAX_SIZE,
+    MIN_SIZE,
     SUFFIX,
     InspectorProject,
     Note,
@@ -111,6 +115,7 @@ class _View(pg.ViewBox):  # type: ignore[misc]
         self.index = 0
         self.xy = False
         self.menu_pos: QPointF | None = None
+        self.axes_actions: dict[str, QAction] = {}
         menu = self.menu
         menu.addSeparator()
         for text, fn in (
@@ -122,12 +127,20 @@ class _View(pg.ViewBox):  # type: ignore[misc]
             ("Zoom to the selection", lambda: inspector.zoom_to_selection()),
             ("Highlight the selection as a zone", lambda: inspector.selection_as_zone()),
             ("Plot settings…", lambda: inspector.plot_settings(self.index)),
+            ("Taller", lambda: inspector.resize_plot(self.index, 1.5)),
+            ("Lower", lambda: inspector.resize_plot(self.index, 1 / 1.5)),
             ("Save this plot as a picture…", lambda: inspector._save_image(self.index)),
             ("Move plot up", lambda: inspector.move_plot(self.index, -1)),
             ("Move plot down", lambda: inspector.move_plot(self.index, 1)),
             ("Remove plot", lambda: inspector.remove_plot(self.index)),
         ):
             menu.addAction(text).triggered.connect(fn)
+        axes = menu.addMenu("Y axes")
+        for key, text in AXES_TEXT.items():
+            act = axes.addAction(text)
+            act.setCheckable(True)
+            act.triggered.connect(lambda _c=False, a=key: inspector.set_axes(a, self.index))
+            self.axes_actions[key] = act
 
     def _at(self, axis: int) -> float | None:
         if self.menu_pos is None:
@@ -137,6 +150,11 @@ class _View(pg.ViewBox):  # type: ignore[misc]
     def raiseContextMenu(self, ev: Any) -> None:
         self.menu_pos = self.mapSceneToView(ev.scenePos())
         self.inspector.set_active(self.index)
+        plots = self.inspector.project.plots
+        current = plots[self.index].axes if self.index < len(plots) else "shared"
+        for key, act in self.axes_actions.items():
+            act.setChecked(key == current)
+            act.setEnabled(not self.xy)
         super().raiseContextMenu(ev)
 
     def wheelEvent(self, ev: Any, axis: int | None = None) -> None:
@@ -150,7 +168,21 @@ class _View(pg.ViewBox):  # type: ignore[misc]
         super().wheelEvent(ev, axis)
 
     def mouseDragEvent(self, ev: Any, axis: int | None = None) -> None:
-        """With *Select* on, dragging marks a stretch of time (from where the drag started to where it is)."""
+        """A rectangle dragged with the right button (or with ⌥/Alt held, on a trackpad) zooms into it, as in
+        INCA's MDA; a right-click without dragging still opens the menu. With *Select* on, dragging marks a
+        stretch of time (from where the drag started to where it is)."""
+        button = ev.button()
+        alt = bool(ev.modifiers() & Qt.KeyboardModifier.AltModifier)
+        if axis is None and (button == Qt.MouseButton.RightButton or (button == Qt.MouseButton.LeftButton and alt)):
+            ev.accept()
+            start = ev.buttonDownPos(button)
+            if not ev.isFinish():
+                self.updateScaleBox(start, ev.pos())
+                return
+            self.rbScaleBox.hide()
+            if (ev.pos() - start).manhattanLength() > 4:  # a slip of the hand is not a zoom
+                self.inspector.zoom_rect(self, self.childGroup.mapRectFromParent(QRectF(start, ev.pos()).normalized()))
+            return
         if self.inspector.selecting() and not self.xy and ev.button() == Qt.MouseButton.LeftButton:
             ev.accept()
             x0 = float(self.mapSceneToView(ev.buttonDownScenePos()).x())
@@ -197,7 +229,32 @@ class _SideWindow(QWidget):
         super().closeEvent(event)
 
 
-class _TimeAxis(pg.AxisItem):  # type: ignore[misc]
+AXES_TEXT = {"shared": "One shared (and the right axis)", "unit": "One per unit", "signal": "One per signal"}
+"""A plot's y axes (:attr:`Plot.axes`), as the menus name them."""
+AXIS_WIDTH = 46
+"""The width of each y axis when a plot has several side by side, in pixels (its label comes on top)."""
+
+
+class _Axis(pg.AxisItem):  # type: ignore[misc]
+    """An axis that shows all of its range again when double-clicked (*on_double*, else its view fits)."""
+
+    def __init__(self, orientation: str) -> None:
+        super().__init__(orientation)
+        self.on_double: Callable[[], None] | None = None
+        self.enableAutoSIPrefix(False)
+
+    def mouseClickEvent(self, event: Any) -> None:
+        if event.double() and event.button() == Qt.MouseButton.LeftButton:
+            event.accept()
+            if self.on_double is not None:
+                self.on_double()
+            elif self.linkedView() is not None:
+                self.linkedView().enableAutoRange(y=True)
+            return
+        super().mouseClickEvent(event)
+
+
+class _TimeAxis(_Axis):
     """A time axis. ``mode``: ``"seconds"`` (plain numbers), ``"elapsed"`` (the time into the run as m:ss or
     h:mm:ss) or ``"clock"`` (the time of day, 17:04:52, with *start* the clock time of t = 0). In the last two the
     ticks fall on whole seconds, minutes or hours."""
@@ -206,7 +263,6 @@ class _TimeAxis(pg.AxisItem):  # type: ignore[misc]
         super().__init__(orientation)
         self.mode = "seconds"
         self.start: float = 0.0
-        self.enableAutoSIPrefix(False)
 
     def tickSpacing(self, min_val: float, max_val: float, size: float) -> list[tuple[float, float]]:
         if self.mode == "seconds":
@@ -410,6 +466,8 @@ class DataInspector(QWidget):
         self._renames_version = 0
         self.tall = False
         self._right_views: dict[int, Any] = {}
+        self._axis_boxes: dict[int, tuple[Any, list[tuple[pg.ViewBox, _Axis, Any]]]] = {}
+        """Plot item -> the box of its y axes side by side and its more axes (view, axis, follower)."""
         self.selection: tuple[float, float] | None = None
         """The selected stretch of time (Select tool), or None."""
         self.selection_plot = 0
@@ -501,6 +559,9 @@ class DataInspector(QWidget):
                                      "below keeps the time into the run", True),
             ("samples", "Samples", "Dots where a log's values were really measured; between them the line is "
                                    "filled in (a scanner reads one value after the other)", True),
+            ("timeline", "Timeline", "The whole time in a strip under the plots, with the time shown as a window: "
+                                     "drag it to move along, its edges to zoom; double-click to show everything",
+             True),
             ("wheel", "Wheel zoom", "The plain mouse wheel zooms the time axis. Off: the wheel scrolls the page, and "
                                     "⌘/Ctrl + wheel or a pinch zooms", True),
             ("xy", "X–Y…", "Draw the active plot against another signal (fuel consumption against speed): a line, "
@@ -593,8 +654,16 @@ class DataInspector(QWidget):
         self._redo: list[str] = []
         self._state = ""
         self._restoring = False
+        self.timeline = Timeline(self, _TimeAxis("bottom"))
+        self.timeline.getPlotItem().getAxis("bottom").on_double = self.fit_time
+        plots = QWidget()
+        pv = QVBoxLayout(plots)
+        pv.setContentsMargins(0, 0, 0, 0)
+        pv.setSpacing(0)
+        pv.addWidget(self.scroll_area, 1)
+        pv.addWidget(self.timeline)
         plots_and_stats = QSplitter(Qt.Orientation.Vertical)
-        plots_and_stats.addWidget(self.scroll_area)
+        plots_and_stats.addWidget(plots)
         plots_and_stats.addWidget(self.stats)
         plots_and_stats.setStretchFactor(0, 1)
         plots_and_stats.setSizes([600, 180])
@@ -669,6 +738,10 @@ class DataInspector(QWidget):
         a["wheel"].toggled.connect(self.set_wheel_zoom)
         a["clock"].toggled.connect(lambda _on: self.refresh())
         a["samples"].toggled.connect(lambda _on: self.refresh())
+        a["timeline"].toggled.connect(self.show_timeline)
+        timeline = self.qsettings is None or str(self.qsettings.value("inspector/timeline", "true")) == "true"
+        a["timeline"].setChecked(timeline)
+        self.timeline.setVisible(timeline)
         a["tall"].toggled.connect(self.set_tall)
         a["normalize"].toggled.connect(self.set_normalized)
         a["histogram"].toggled.connect(lambda on: self.set_histogram(30 if on else 0))
@@ -781,7 +854,7 @@ class DataInspector(QWidget):
                                    ["one", "split", "unit", "distance", None, "tall", height.menuAction()])]),
             ("View", [button("fit"), button("zoombox"), button("select", select_menu), button("bookmarks"),
                       menu_button("Show", "The time of day above the plots, the measured samples, and whether the "
-                                  "plain wheel zooms", ["clock", "samples", "wheel"]),
+                                  "plain wheel zooms", ["clock", "samples", "timeline", "wheel"]),
                       menu_button("Units", "Show speeds, temperatures, distances, consumption and pressures in "
                                   "other units (km/h or mph, °C or °F, L/100 km or mpg)", [self._units_menu()])]),
             ("Plot type", [button("xy"), button("histogram"), button("spectrum"), button("normalize"),
@@ -1623,8 +1696,63 @@ class DataInspector(QWidget):
         return max(1.0, self.scroll_area.viewport().height() - 40) / n
 
     def _apply_height(self) -> None:
-        n = max(1, len(self.project.plots))
-        self.area.setMinimumHeight(n * self.plot_height + 40 if self.tall else 0)
+        total = sum(p.size for p in self.project.plots) or 1.0
+        self.area.setMinimumHeight(round(total * self.plot_height) + 40 if self.tall else 0)
+
+    def resize_plot(self, index: int, factor: float) -> None:
+        """Make plot *index* taller (*factor* > 1) or lower than the others."""
+        if 0 <= index < len(self.project.plots):
+            plot = self.project.plots[index]
+            plot.size = min(MAX_SIZE, max(MIN_SIZE, round(plot.size * factor, 3)))
+            self.changed()
+
+    def set_axes(self, axes: str, index: int | None = None) -> None:
+        """The y axes of a plot (the active one): ``shared``, ``unit`` (one per unit) or ``signal`` (one per
+        signal), side by side on the left."""
+        k = self.active if index is None else index
+        if 0 <= k < len(self.project.plots):
+            self.project.plots[k].axes = axes
+            self.changed()
+
+    def fit_time(self) -> None:
+        """Show the whole time again (a double-click on a time axis or the timeline); the values follow, except
+        fixed ranges."""
+        self.project.xrange = None
+        plots = self._time_plots()
+        if plots:
+            plots[0].enableAutoRange(x=True)
+        for item, plot in zip(self.plot_items, self.project.plots, strict=False):
+            if plot.over_time and (plot.ymin is None or plot.ymax is None):
+                item.enableAutoRange(y=True)
+        self._stats_timer.start()
+
+    def fit_values(self, index: int) -> None:
+        """Show all the values of plot *index* again (a double-click on its y axis): its fixed range if it has
+        one."""
+        if not 0 <= index < len(self.project.plots) or index >= len(self.plot_items):
+            return
+        plot, item = self.project.plots[index], self.plot_items[index]
+        if plot.ymin is not None and plot.ymax is not None and plot.ymax > plot.ymin:
+            item.setYRange(plot.ymin, plot.ymax, padding=0)
+        else:
+            item.enableAutoRange(y=True)
+            if not plot.over_time:
+                item.enableAutoRange(x=True)
+
+    def zoom_rect(self, vb: pg.ViewBox, rect: QRectF) -> None:
+        """Zoom into *rect* (in the values of plot *vb*): its time in every plot, its values in this one; the
+        axes of signals of their own follow the time."""
+        vb.setRange(rect, padding=0)
+        if not getattr(vb, "xy", False):
+            self.project.xrange = (float(rect.left()), float(rect.right()))
+        self._stats_timer.start()
+
+    def show_timeline(self, on: bool) -> None:
+        self.timeline.setVisible(on)
+        if self.qsettings is not None:
+            self.qsettings.setValue("inspector/timeline", "true" if on else "false")
+        if on:
+            self.refresh()
 
     def set_normalized(self, on: bool, index: int | None = None) -> None:
         """Scale the signals of a plot (the active one) from 0 to 1."""
@@ -2011,6 +2139,8 @@ class DataInspector(QWidget):
         """Exactly *n* plot items, reused from the last drawing (creating plots is the slow part)."""
         while len(self.plot_items) > n:
             item = self.plot_items.pop()
+            self._extra_axes(item, 0)
+            self._axis_boxes.pop(id(item), None)
             right = self._right_views.pop(id(item), None)
             if right is not None and right.scene() is not None:
                 right.scene().removeItem(right)
@@ -2021,16 +2151,23 @@ class DataInspector(QWidget):
                 row=len(self.plot_items),
                 col=0,
                 viewBox=vb,
-                axisItems={"bottom": _TimeAxis("bottom"), "top": _TimeAxis("top")},
-            )
-            for side in ("left", "right"):  # no "(x0.001)" or "mkm": the values as they are, in their unit
-                item.getAxis(side).enableAutoSIPrefix(False)
+                axisItems={
+                    "bottom": _TimeAxis("bottom"),
+                    "top": _TimeAxis("top"),
+                    "left": _Axis("left"),
+                    "right": _Axis("right"),
+                },
+            )  # _Axis: no "(x0.001)" or "mkm", the values as they are, in their unit; a double-click fits
+            for side in ("bottom", "top"):
+                item.getAxis(side).on_double = self.fit_time
+            item.getAxis("left").on_double = lambda v=vb: self.fit_values(v.index)
             item.showGrid(x=True, y=True, alpha=0.4)
             item.setDownsampling(auto=True, mode="peak")
             item.setClipToView(True)
             item.addLegend(offset=(10, 10))
             vb.sigRangeChangedManually.connect(lambda _m, v=vb: self._range_changed_by_user(v))
             vb.sigXRangeChanged.connect(lambda *_a: self._stats_timer.start())
+            vb.sigXRangeChanged.connect(lambda *_a, v=vb: self._follow_timeline(v))
             if self.tools["zoombox"].isChecked():
                 vb.setMouseMode(pg.ViewBox.RectMode)
             self.plot_items.append(item)
@@ -2052,6 +2189,9 @@ class DataInspector(QWidget):
                 bar.scene().removeItem(bar)
         self._colorbars: list[tuple[Any, Any]] = []
         self._ensure_plots(len(project.plots))
+        grid = self.area.ci.layout
+        for k, plot in enumerate(project.plots):  # each plot's height compared to the others
+            grid.setRowStretchFactor(k, max(1, round(plot.size * 20)))
         self._cursors, self._drawn = [], {}
         self._markers = []
         series = self._series()
@@ -2094,10 +2234,21 @@ class DataInspector(QWidget):
             right = self._right_views.get(id(item))
             if right is not None:
                 right.clear()
+            # an axis per unit or per signal: the first on the plot's own axis, the others beside it
+            multi = plot.over_time and plot.axes != "shared" and not plot.normalized and not plot.log_y
+            groups: dict[str, list[tuple[str, str]]] = {}  # axis -> (signal, colour)
+            if multi:
+                for _k, run, shown, _x, _y in mine:
+                    groups.setdefault(self.unit(run, shown) if plot.axes == "unit" else shown, [])
+            group_names = list(groups)
+            extras = self._extra_axes(item, max(0, len(group_names) - 1))
+            for extra, _ax, _f in extras:
+                extra.clear()
             for _k, run, shown, xs, y in mine:
                 idx = keys.index((run.label, shown))
                 unit = self.unit(run, shown)
-                if shown not in plot.right or not plot.over_time:
+                group = (unit if plot.axes == "unit" else shown) if multi else ""
+                if (group_names.index(group) == 0) if multi else (shown not in plot.right or not plot.over_time):
                     units.add(unit)
                 style = project.styles.get(shown, Style())
                 if style.color:  # its own colour: runs differ by the dash
@@ -2128,16 +2279,26 @@ class DataInspector(QWidget):
                               pen=pg.mkPen(color, width=1.5), name=label)  # fmt: skip
                 elif plot.x_signal:
                     self._draw_xy(item, plot, run, xs, y, color, pen, style, label, kwargs)
-                elif shown in plot.right:  # against the second y axis
+                elif multi and group_names.index(group) > 0:  # against an axis of its own beside the plot's
+                    curve = pg.PlotDataItem(xs, y, **{k: v for k, v in kwargs.items() if k != "name"})
+                    extras[group_names.index(group) - 1][0].addItem(curve)
+                    legend.addItem(curve, label)
+                elif shown in plot.right and not multi:  # against the second y axis
                     curve = pg.PlotDataItem(xs, y, **{k: v for k, v in kwargs.items() if k != "name"})
                     self._right_view(item).addItem(curve)
                     legend.addItem(curve, label + " (right)")
                     right_units.add(unit)
                 else:
                     item.plot(xs, y, **kwargs)
+                if multi:
+                    groups[group].append((shown, color))
                 if self.tools["samples"].isChecked() and plot.over_time and not plot.histogram:
-                    self._draw_samples(item if shown not in plot.right else self._right_view(item), run, shown,
-                                       xs, y, color)  # fmt: skip
+                    if multi:
+                        k_axis = group_names.index(group)
+                        target = item if k_axis == 0 else extras[k_axis - 1][0]
+                    else:
+                        target = item if shown not in plot.right else self._right_view(item)
+                    self._draw_samples(target, run, shown, xs, y, color)
             legend.setVisible(bool(mine) and (len(mine) > 1 or n > 1))
             if plot.spectrum and mine:
                 self._draw_orders(item, mine[0][1], mine[0][3])
@@ -2151,8 +2312,11 @@ class DataInspector(QWidget):
                 ylabel = plot.ylabel or "normalised (0–1)"
             else:
                 ylabel = plot.ylabel or (next(iter(units)) if len(units) == 1 else "")
+            item.getAxis("left").labelStyle = {}  # its colour, after an axis of a signal of its own
             item.setLabel("left", ylabel)
-            if right_units:
+            if multi and group_names:
+                self._label_axes(item, plot, groups, [item.getAxis("left")] + [ax for _v, ax, _f in extras])
+            if right_units and not multi:
                 item.showAxis("right")
                 item.getAxis("right").setStyle(showValues=True)
                 item.setLabel("right", " / ".join(sorted(u for u in right_units if u)))
@@ -2160,7 +2324,7 @@ class DataInspector(QWidget):
                 item.getAxis("right").setTextPen(pg.mkPen(t.text_secondary))
                 item.getAxis("right").setWidth(64)  # room for its numbers and label (it does not grow by itself)
                 self._right_view(item).enableAutoRange(y=True)
-            elif plot.over_time and any(p.right for p in project.plots if p.over_time):
+            elif plot.over_time and any(p.right and p.axes == "shared" for p in project.plots if p.over_time):
                 item.showAxis("right")  # an empty margin as wide as another plot's right axis: times line up
                 item.setLabel("right", None)
                 item.getAxis("right").setStyle(showValues=False)
@@ -2236,6 +2400,7 @@ class DataInspector(QWidget):
                     self._cursors.append(cur)
             if plot.x_signal and not plot.histogram and self.cursor_t is not None:
                 self._add_markers(item, k)
+        self._align_axes()
         if first_time is not None:
             if project.xrange is not None:
                 first_time.setXRange(*project.xrange, padding=0)
@@ -2244,6 +2409,7 @@ class DataInspector(QWidget):
             else:
                 first_time.enableAutoRange(x=True)
         self._selection_items = []  # the plots were cleared
+        self._draw_timeline(series, keys, long_run)
         self._draw_selection()
         self._mark_active()
         self._sync_buttons()
@@ -2723,6 +2889,122 @@ class DataInspector(QWidget):
             if v is not None and len(t):
                 values[name] = float(on_times(at, t, v)[0])
         dash.set_values(values)
+
+    def _extra_axes(self, item: pg.PlotItem, n: int) -> list[tuple[pg.ViewBox, _Axis, Any]]:
+        """*n* more y axes on the left of a plot, beside its own, each with a view of its own over the same time
+        (made or taken away as needed): an axis per unit or per signal."""
+        box, extras = self._axis_boxes.get(id(item), (None, []))
+        left = item.getAxis("left")
+        while len(extras) > n:
+            vb, ax, follow = extras.pop()
+            item.vb.sigResized.disconnect(follow)
+            if box is not None:
+                box.layout.removeItem(ax)
+            for gone in (ax, vb):
+                if gone.scene() is not None:
+                    gone.scene().removeItem(gone)
+        while len(extras) < n and item.scene() is not None:
+            vb = pg.ViewBox()
+            vb.setZValue(-10)  # under the plot's own view, which keeps the mouse (drag, zoom, menu)
+            item.scene().addItem(vb)
+            vb.setXLink(item.vb)
+            ax = _Axis("left")
+            ax.linkToView(vb)
+            ax.setWidth(AXIS_WIDTH)
+
+            def follow(*_a: Any, main: pg.ViewBox = item.vb, other: pg.ViewBox = vb) -> None:
+                other.setGeometry(main.sceneBoundingRect())
+                other.linkedViewChanged(main, other.XAxis)
+
+            item.vb.sigResized.connect(follow)
+            extras.append((vb, ax, follow))
+        if extras and box is None:  # the plot's own axis moves into a box with the others
+            item.layout.removeItem(left)
+            box = pg.GraphicsLayout()
+            box.layout.setContentsMargins(0, 0, 0, 0)
+            box.layout.setHorizontalSpacing(0)
+            item.layout.addItem(box, 2, 0)
+            box.layout.addItem(left, 0, 0)
+        if box is not None:
+            for j, (_vb, ax, _f) in enumerate(extras, 1):
+                if ax.parentItem() is not box:
+                    box.layout.addItem(ax, 0, j)
+            if not extras:  # back where it was
+                box.layout.removeItem(left)
+                item.layout.removeItem(box)
+                left.setParentItem(item)
+                item.layout.addItem(left, 2, 0)
+                if box.scene() is not None:
+                    box.scene().removeItem(box)
+                box = None
+        for _vb, _ax, follow in extras:
+            follow()
+        self._axis_boxes[id(item)] = (box, extras)
+        return extras
+
+    def _label_axes(self, item: pg.PlotItem, plot: Plot, groups: dict[str, list[tuple[str, str]]],
+                    axes: list[pg.AxisItem]) -> None:  # fmt: skip
+        """The axes of a plot with an axis per unit or per signal: each named and, with one signal, in its
+        colour."""
+        t = current_theme()
+        for (name, members), ax in zip(groups.items(), axes, strict=False):
+            signals = list(dict.fromkeys(s for s, _c in members))
+            color = members[0][1] if len(signals) == 1 and members else t.text_secondary
+            if plot.axes == "signal":
+                run = self.checked_runs()[0] if self.checked_runs() else None
+                unit = self.unit(run, name) if run is not None else ""
+                text = name + (f" [{unit}]" if unit else "")
+            else:
+                text = name or "value"
+            ax.setPen(pg.mkPen(color))
+            ax.setTextPen(pg.mkPen(color))
+            ax.labelStyle = {}
+            ax.setLabel(text, color=color)
+            ax.setStyle(maxTickLevel=0 if self._plot_px() < 110 else 1)
+        for vb in (ax.linkedView() for ax in axes[1:]):
+            if vb is not None and plot.ymin is None:
+                vb.enableAutoRange(y=True)
+                vb.setAutoVisible(y=True)
+
+    def _align_axes(self) -> None:
+        """The same room on the left of every plot over time, so their times line up also when one has several
+        y axes side by side."""
+        counts = {}
+        for item, plot in zip(self.plot_items, self.project.plots, strict=False):
+            if plot.over_time:
+                counts[id(item)] = 1 + len(self._axis_boxes.get(id(item), (None, []))[1])
+        widest = max(counts.values(), default=1)
+        for item, plot in zip(self.plot_items, self.project.plots, strict=False):
+            if plot.over_time:
+                more = widest - counts[id(item)]
+                item.getAxis("left").setWidth(None if widest == 1 else AXIS_WIDTH * (1 + more))
+
+    def _draw_timeline(self, series: list[Series], keys: list[tuple[str, str]], long_run: bool) -> None:
+        """The timeline under the plots: every ticked run's first plotted signal, faintly, over the whole time."""
+        if not self.timeline.isVisible():
+            return
+        t = current_theme()
+        curves, seen = [], set()
+        for k, run, shown, xs, y in series:
+            if self.project.plots[k].over_time and run.label not in seen:
+                seen.add(run.label)
+                idx = keys.index((run.label, shown))
+                curves.append((xs, y, t.series[idx % len(t.series)]))
+        if not curves:  # nothing plotted: the runs' time still
+            curves = [(self.run_t(r), np.full(len(r.result.t), np.nan), t.text_secondary) for r in self.checked_runs()]
+        axis = self.timeline.getPlotItem().getAxis("bottom")
+        axis.mode = "elapsed" if long_run else "seconds"
+        self.timeline.apply_theme()
+        self.timeline.redraw(curves)
+        plots = self._time_plots()
+        if plots:
+            self._follow_timeline(plots[0].vb)
+
+    def _follow_timeline(self, vb: pg.ViewBox) -> None:
+        plots = self._time_plots()
+        if self.timeline.isVisible() and plots and vb is plots[0].vb:
+            x0, x1 = vb.viewRange()[0]
+            self.timeline.follow(float(x0), float(x1))
 
     def _right_view(self, item: pg.PlotItem) -> pg.ViewBox:
         """The second view of a plot, for its right y axis (shares the time axis), made when first needed."""

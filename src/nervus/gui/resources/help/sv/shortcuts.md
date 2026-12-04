@@ -33,3 +33,15 @@ På macOS används ⌘ där *Ctrl* står.
 | Hjälp för det markerade blocket | F1 |
 | Hjälp | Ctrl+? |
 | Sök i hjälpen (i hjälpfönstret) | Ctrl+F (⌘F) |
+
+## I dataanalysen
+
+| Åtgärd | Mus eller tangent |
+|---|---|
+| Zooma in en rektangel | dra med höger musknapp; på en styrplatta ⌥/Alt + dra |
+| Zooma tiden | ⌘/Ctrl + mushjulet, eller nyp |
+| Flytta längs tiden | dra, eller svep i sidled |
+| Visa hela tiden igen | dubbelklicka på tidsaxeln eller tidslinjen |
+| Visa alla värden i en graf igen | dubbelklicka på dess y-axel |
+| Visa allt | F |
+| Stega markören sampel för sampel | ← → (med tabellen öppen) |

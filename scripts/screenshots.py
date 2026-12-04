@@ -886,6 +886,23 @@ def uds_shots(win) -> None:  # type: ignore[no-untyped-def]
     w.close()
 
 
+def axes_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The example drive as in INCA's MDA: three signals in one plot, each with an axis of its own, a lower plot
+    under it, and the timeline with the time shown as a window."""
+    inspector = win.show_inspector()
+    win.sim_model.clear_runs()
+    inspector.resize(1300, 760)
+    inspector.load_file(str(ROOT / "examples" / "data" / "obd_scanner_log.csv"))
+    inspector.rename_signal("Speed (OBD)", "Vehicle speed")
+    inspector.rename_signal("Engine Coolant Temperature", "Coolant")
+    inspector.plot_signals([["Engine RPM", "Vehicle speed", "Coolant"], ["Engine Load"]])
+    inspector.set_axes("signal", 0)
+    inspector.resize_plot(1, 0.5)
+    inspector.show_time(20, 70)
+    grab(inspector, "data-inspector-axes.png")
+    inspector.close()
+
+
 def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The Data Inspector with several plots, a renamed signal, lines and the cursor; the rename dialog; the
     splash screen; the Bluetooth LE page of the OBD-II recorder."""
@@ -1160,6 +1177,7 @@ def main() -> None:
         ["autocal"],
         ["swedish"],
         ["orders"],
+        ["axes"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -1175,7 +1193,7 @@ def main() -> None:
                  "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots,
                  "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots,
                  "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots, "autocal": autocal_shots, "swedish": swedish_shots,
-                 "orders": orders_shots}  # fmt: skip
+                 "orders": orders_shots, "axes": axes_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

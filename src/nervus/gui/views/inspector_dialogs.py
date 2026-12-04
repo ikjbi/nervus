@@ -32,6 +32,8 @@ from PySide6.QtWidgets import (
 from nervus.inspector_project import (
     FUNCTIONS,
     LINE_STYLES,
+    MAX_SIZE,
+    MIN_SIZE,
     Derived,
     Note,
     Plot,
@@ -530,6 +532,20 @@ class PlotSettingsDialog(QDialog):
         self.normalized.setChecked(plot.normalized)
         self.log_y = QCheckBox("Logarithmic y axis")
         self.log_y.setChecked(plot.log_y)
+        self.axes = QComboBox()
+        for key, text in (("shared", "One shared (and the right axis)"), ("unit", "One per unit, side by side"),
+                          ("signal", "One per signal, side by side, in its colour")):  # fmt: skip
+            self.axes.addItem(text, key)
+        self.axes.setCurrentIndex(max(0, self.axes.findData(plot.axes)))
+        self.axes.setToolTip("As in INCA's MDA: each signal (or unit) its own y axis on the left, each with its "
+                             "own range; drag an axis to move it, ⌘/Ctrl + wheel over it to stretch it")  # fmt: skip
+        self.plot_size = QDoubleSpinBox()
+        self.plot_size.setRange(MIN_SIZE, MAX_SIZE)
+        self.plot_size.setSingleStep(0.25)
+        self.plot_size.setDecimals(2)
+        self.plot_size.setValue(plot.size)
+        self.plot_size.setSuffix(" × the others")
+        self.plot_size.setToolTip("The plot's height compared to the other plots (right-click a plot ▸ Taller, Lower)")
         self.histogram = QCheckBox("Histogram: how long each signal was at each value, in")
         self.histogram.setChecked(bool(plot.histogram))
         self.bins = QSpinBox()
@@ -591,6 +607,8 @@ class PlotSettingsDialog(QDialog):
         form.addRow("Y range", yrange)
         form.addRow("", self.normalized)
         form.addRow("", self.log_y)
+        form.addRow("Y axes", self.axes)
+        form.addRow("Height", self.plot_size)
         hist = QHBoxLayout()
         hist.addWidget(self.histogram)
         hist.addWidget(self.bins)
@@ -683,6 +701,7 @@ class PlotSettingsDialog(QDialog):
         else:
             plot.ymin, plot.ymax = self.ymin.value(), self.ymax.value()
         plot.normalized, plot.log_y = self.normalized.isChecked(), self.log_y.isChecked()
+        plot.axes, plot.size = str(self.axes.currentData() or "shared"), self.plot_size.value()
         plot.histogram = self.bins.value() if self.histogram.isChecked() else 0
         plot.x_signal = str(self.x_signal.currentData() or "")
         own: list[RefLine] = []

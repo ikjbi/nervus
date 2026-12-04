@@ -33,3 +33,15 @@ Auf macOS gilt ⌘, wo *Strg* steht.
 | Hilfe zum ausgewählten Block | F1 |
 | Hilfe | Strg+? |
 | Hilfe durchsuchen (im Hilfefenster) | Strg+F (⌘F) |
+
+## Im Data Inspector
+
+| Aktion | Maus oder Taste |
+|---|---|
+| In ein Rechteck zoomen | mit der rechten Maustaste ziehen; auf dem Trackpad ⌥/Alt + Ziehen |
+| Die Zeit zoomen | ⌘/Strg + Mausrad, oder Zwei-Finger-Zoom |
+| Entlang der Zeit verschieben | ziehen, oder seitlich wischen |
+| Wieder die ganze Zeit zeigen | Doppelklick auf die Zeitachse oder die Zeitleiste |
+| Wieder alle Werte eines Plots zeigen | Doppelklick auf seine y-Achse |
+| Alles zeigen | F |
+| Den Cursor Abtastwert für Abtastwert bewegen | ← → (bei offener Tabelle) |

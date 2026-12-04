@@ -55,7 +55,7 @@ The tools above the plots are in groups, each named under its buttons; a button 
 |---|---|
 | **History** | *Undo*, *Redo* |
 | **Plots** | *+ Plot*, *− Plot*, ▲ ▼ (move the active plot), *Arrange ▾*: all in one plot, one plot per signal, one plot per unit, against the distance, *Scroll*, and *Height of each plot* |
-| **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Bookmarks*, *Show ▾* (*Time of day*, *Samples*, *Wheel zoom*), *Units ▾* |
+| **View** | *Fit*, *Zoom box*, *Select* (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), *Bookmarks*, *Show ▾* (*Time of day*, *Samples*, *Timeline*, *Wheel zoom*), *Units ▾* |
 | **Plot type** | *X–Y…*, *Histogram*, *Spectrum*, *Normalise*, *Settings…* of the active plot |
 | **Annotate** | *Line ▾* (horizontal or vertical), *Zone…*, *Note…* |
 | **Analyse** | *Cursor*, *Cursor B*, *Statistics*, *Find ▾* (*Find…*, *Performance…*, *Operating map…*), *Map*, *Dashboard*, *Table*, *Video* |
@@ -79,6 +79,19 @@ you are also when zoomed in.
 right of its plot, with its own range: vehicle speed on the left in km/h, engine speed on the right in rpm.
 The legend marks it *(right)*. Use it for two signals whose timing you compare; to compare their values, a
 plot each (or **Normalise**) is clearer.
+
+**An axis for each signal** (as in INCA's MDA): right-click a plot ▸ *Y axes* ▸ *One per signal* gives every
+signal of the plot a y axis of its own, side by side on the left and in the signal's colour, each with its own
+range. *One per unit* shares an axis between signals of the same unit (two temperatures on one °C axis).
+*One shared* is the usual single axis (and the right axis). Each axis fits the time you look at; drag an axis up or
+down to move its signal, ⌘/Ctrl + wheel over it (or a right-drag on it) to stretch it, and double-click it to fit
+it again. Plots with fewer axes get the same room on the left, so the times of all the plots line up.
+
+![The example drive: engine speed, vehicle speed and coolant temperature in one plot, each with an axis of its own; a lower plot under it; the timeline with the time shown as a window](images/data-inspector-axes.png)
+
+**The height of a plot**: right-click it ▸ *Taller* or *Lower* (or *Settings… ▸ Height*, from a quarter to six
+times the others). The plots share the window in those proportions; with *Scroll* on, each gets its share of
+*Height of each plot*.
 
 **The time axis** shows the time into the run: in seconds for short runs (a simulation), and as m:ss or
 h:mm:ss for runs longer than a minute (a drive), with ticks on whole seconds, minutes or hours.
@@ -115,8 +128,17 @@ scrolls the page), so you do not zoom by accident.
 | scroll down the page | the mouse wheel, or two fingers on a trackpad |
 | zoom the time | ⌘ + wheel (Ctrl + wheel), or pinch on a trackpad |
 | move along the time | the second (horizontal) wheel of a mouse, also with ⌘/Ctrl held; a sideways swipe on a trackpad; or drag a plot |
-| zoom into a rectangle | **Zoom box**, then drag a rectangle |
+| zoom into a rectangle | drag it with the right button (a right-click without dragging opens the menu); on a trackpad ⌥/Alt + drag, a two-finger click-drag, or **Zoom box** and drag |
 | show everything again | **Fit**, or F with the mouse over the plots, or right-click ▸ *Fit* |
+| show the whole time again | double-click the time axis, or the timeline |
+| show all the values of a plot again | double-click its y axis |
+
+A rectangle zooms the time of every plot and the values of the plot it was drawn in.
+
+**The timeline** (*View ▸ Show ▸ Timeline*, on unless you turn it off) is a strip under the plots with the whole
+time of the ticked runs and, faintly, the first plotted signal of each. The time the plots show is a shaded window
+in it: drag the window to move along the drive, drag its edges to zoom in or out, click beside it to move it there,
+and double-click the strip to show everything.
 
 **Wheel zoom** makes the plain wheel zoom (as in most plotting tools). The values axis follows the time you look
 at: zoom into a stretch of time and each plot shows the range of its signals in it (unless you gave it a fixed
@@ -492,6 +514,11 @@ channels and its time base are read, and a channel is read the first time it is 
 and memory holds only what you look at. A file of 50 MB or more shows a busy bar while it opens.
 
 ## Comparing runs
+
+Load two measurements (two `.mf4` files from INCA or CANape, a log before and after a change) and tick both:
+every plotted signal is drawn once for each run, the legend names the run, and the cursor, statistics and table
+show both. Signals of the same name line up in the same plot; *Rename… ▸ Standard names* or a rename brings
+different names together.
 
 With two runs ticked, Nervus shows the largest difference of every plotted signal under the plots.
 *Difference to first run* plots every run minus the first ticked run. This is how a test result is checked

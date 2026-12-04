@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Data Inspector, **as in INCA's MDA**: a y axis for each signal (or each unit) side by side in one plot, each
+  in its signal's colour with its own range; plots of different heights (*Taller*, *Lower*); a rectangle dragged
+  with the right button (⌥/Alt + drag on a trackpad) zooms into it; a double-click on an axis shows all of it
+  again; and a **timeline** under the plots with the time shown as a window to drag.
 - Calibration: **CCP's DAQ lists**: the ECU sends the measured values by itself (every cycle or every n-th), as
   with XCP; values that do not fit a CCP packet are polled, and the status says why.
 - Diagnostics: **services of the ODX description with parameters** (*Services…*): routines with options and
@@ -102,6 +106,7 @@ All notable changes to this project are documented here. The format follows
   `nervus.ccp` with a simulated CCP ECU).
 
 ### Fixed
+- Data Inspector: a map closed before its tiles failed to load no longer raises an error afterwards.
 - The OBD help page said that Nervus never clears trouble codes and recommended `uv sync --extra obd` (which
   removes the window's packages); it now describes *Clear codes…* and `uv sync --all-extras`.
 - Data Inspector: the **height of the plots** can be chosen on macOS (*Arrange ▾ ▸ Height of each plot*: the

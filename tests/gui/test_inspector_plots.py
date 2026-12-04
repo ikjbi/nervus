@@ -1103,3 +1103,92 @@ def test_laps_from_a_point_on_the_map(window) -> None:  # type: ignore[no-untype
     assert insp.split_laps("circuit", "Latitude", "Longitude", 50.0, 10.0) == []
     assert "no whole lap" in insp.summary.text()
     insp.close()
+
+
+def test_mda_style_axes_heights_zoom_and_timeline(insp) -> None:  # type: ignore[no-untyped-def]
+    """An axis per signal or per unit beside each other, a plot taller than the others, a rectangle zoom, a
+    double-click on an axis to show all again, and the timeline under the plots."""
+    from PySide6.QtCore import QRectF
+
+    _check(insp, "Motor RPM")
+    _check(insp, "Fordonshastighet")
+    _check(insp, "Kylvätsketemperatur")
+    item = insp.plot_items[0]
+    assert len(item.vb.addedItems) >= 3 and insp._axis_boxes.get(id(item), (None, []))[1] == []
+    insp.set_axes("signal", 0)
+    extras = insp._axis_boxes[id(item)][1]
+    assert len(extras) == 2  # the first signal on the plot's own axis, the other two beside it
+    assert item.getAxis("left").labelText == "Motor RPM [rpm]"
+    assert [ax.labelText for _v, ax, _f in extras] == ["Fordonshastighet [km/h]", "Kylvätsketemperatur [°C]"]
+    assert all(len(v.addedItems) == 1 for v, _a, _f in extras)
+    insp.set_axes("unit", 0)
+    assert len(insp._axis_boxes[id(item)][1]) == 2  # rpm, km/h, °C: three units
+    insp.add_plot()
+    _check(insp, "Motor RPM x1000")  # a plot with one axis gets the same room on the left: the times line up
+    assert insp.plot_items[1].getAxis("left").fixedWidth > insp.plot_items[0].getAxis("left").fixedWidth
+    insp.set_axes("shared", 0)
+    assert insp._axis_boxes[id(item)][1] == [] and item.getAxis("left").parentItem() is item
+
+    insp.resize_plot(0, 2.0)
+    assert insp.project.plots[0].size == 2.0
+    assert insp.area.ci.layout.rowStretchFactor(0) == 2 * insp.area.ci.layout.rowStretchFactor(1)
+    for _ in range(10):
+        insp.resize_plot(1, 0.5)
+    assert insp.project.plots[1].size == 0.25  # not below a quarter
+    data = insp.project.to_dict()
+    assert data["plots"][0]["size"] == 2.0 and data["plots"][0]["axes"] == "shared"
+
+    insp.zoom_rect(item.vb, QRectF(0.5, 900, 0.5, 400))
+    assert insp.project.xrange == (0.5, 1.0)
+    x0, x1 = insp.timeline.region.getRegion()
+    assert (round(x0, 3), round(x1, 3)) == (0.5, 1.0)  # the timeline's window follows
+    insp.fit_values(0)
+    assert item.vb.autoRangeEnabled()[1]
+    insp.fit_time()
+    assert insp.project.xrange is None and item.vb.autoRangeEnabled()[0]
+    insp.timeline.region.setRegion((0.25, 0.75))  # dragging the window moves the plots
+    assert tuple(round(v, 3) for v in item.vb.viewRange()[0]) == (0.25, 0.75)
+    insp.tools["timeline"].setChecked(False)
+    assert insp.timeline.isHidden()
+    insp.tools["timeline"].setChecked(True)
+
+
+def test_a_right_drag_or_alt_drag_zooms_into_a_rectangle(insp) -> None:  # type: ignore[no-untyped-def]
+    from types import SimpleNamespace
+
+    from PySide6.QtCore import QPointF, Qt
+
+    _check(insp, "Motor RPM")
+    vb = insp.plot_items[0].vb
+
+    def drag(button, a, b, finish, mods=Qt.KeyboardModifier.NoModifier):  # type: ignore[no-untyped-def]
+        """A drag event as pyqtgraph gives it to a view."""
+        return SimpleNamespace(button=lambda: button, modifiers=lambda: mods, pos=lambda: b, accept=lambda: None,
+                               **{"buttonDownPos": lambda _b=None: a, "isFinish": lambda: finish})  # fmt: skip
+
+    r = vb.boundingRect()
+    a = QPointF(r.left() + r.width() * 0.25, r.top() + r.height() * 0.2)
+    b = QPointF(r.left() + r.width() * 0.75, r.top() + r.height() * 0.8)
+    before = vb.viewRange()[0]
+    vb.mouseDragEvent(drag(Qt.MouseButton.RightButton, a, b, False))  # the rectangle shows while dragging
+    assert vb.rbScaleBox.isVisible()
+    vb.mouseDragEvent(drag(Qt.MouseButton.RightButton, a, b, True))
+    assert not vb.rbScaleBox.isVisible()
+    x0, x1 = vb.viewRange()[0]
+    assert before[0] < x0 < x1 < before[1] and insp.project.xrange is not None
+    insp.fit_time()
+    vb.mouseDragEvent(drag(Qt.MouseButton.RightButton, a, a + QPointF(2, 1), True))  # a slip: no zoom
+    assert insp.project.xrange is None
+    vb.mouseDragEvent(drag(Qt.MouseButton.LeftButton, a, b, True, Qt.KeyboardModifier.AltModifier))  # a trackpad
+    assert insp.project.xrange is not None
+
+
+def test_axes_and_height_in_the_plot_settings(insp) -> None:  # type: ignore[no-untyped-def]
+    _check(insp, "Motor RPM")
+    _check(insp, "Fordonshastighet")
+    dlg = insp.plot_settings(0)
+    dlg.axes.setCurrentIndex(dlg.axes.findData("unit"))
+    dlg.plot_size.setValue(1.5)
+    dlg.accept()
+    assert insp.project.plots[0].axes == "unit" and insp.project.plots[0].size == 1.5
+    assert len(insp._axis_boxes[id(insp.plot_items[0])][1]) == 1

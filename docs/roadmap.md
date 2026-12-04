@@ -110,6 +110,9 @@ The marks are a starting point for planning, not decisions.
   every OBD app has this. (P1) *Done:* *Units ▾*.
 - **A raw data table:** the samples of the plotted signals in a table that follows the cursor, with copy to a
   spreadsheet (asammdf, CANape, PlotJuggler). (P1) *Done.*
+- **The plots as in INCA's MDA:** a y axis for each signal side by side, plots of different heights, zooming
+  into a rectangle with the right button, a double-click on an axis to reset it, and a timeline under the plots
+  with the shown time as a window (MDA, CANape). (P1) *Done.*
 - **Stepping sample by sample** with the arrow keys, with the values at the cursor in a side panel (CANape, MDA).
   (P1) *Done.*
 - **Operating-point maps from a log:** a 2-D table, say engine speed × load, with the time spent, the count or

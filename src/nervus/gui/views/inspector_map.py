@@ -473,8 +473,7 @@ class MapWindow(QWidget):
 
         self.loader = _Tiles()
         self.loader.ready.connect(self._place_tile)
-        self.loader.failed.connect(lambda: self.status.setText(
-            "The map tiles could not be loaded (no network?): the route is drawn without the map."))  # fmt: skip
+        self.loader.failed.connect(self._tiles_failed)  # a method: not called once the map is gone
         self._tile_timer.timeout.connect(self.load_tiles)
         self.run.currentIndexChanged.connect(lambda _k: self.reload())
         for box in (self.lat, self.lon, self.color_by):
@@ -1111,6 +1110,9 @@ class MapWindow(QWidget):
             self._zoom = -1
         else:
             self.load_tiles()
+
+    def _tiles_failed(self) -> None:
+        self.status.setText("The map tiles could not be loaded (no network?): the route is drawn without the map.")
 
     def load_tiles(self) -> None:
         """Load the tiles of the visible part of the map (from the cache, else in the background)."""

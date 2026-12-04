@@ -117,6 +117,12 @@ class Derived:
     unit: str = ""
 
 
+AXES = ("shared", "unit", "signal")
+"""How a plot's y axes are shared (see :attr:`Plot.axes`)."""
+MIN_SIZE, MAX_SIZE = 0.25, 6.0
+"""The smallest and largest height of a plot compared to the others."""
+
+
 @dataclass
 class Plot:
     """One plot: the signals it shows (by their shown names), its title, its y-axis label and range, and the
@@ -148,6 +154,11 @@ class Plot:
     right: list[str] = field(default_factory=list)
     """Signals drawn against a second y axis on the right (another unit in the same plot: speed and engine
     speed, say)."""
+    axes: str = "shared"
+    """The y axes of a plot over time: ``shared`` (one, and the right one), ``unit`` (an axis for each unit) or
+    ``signal`` (an axis for each signal, in its colour), side by side on the left as in INCA's MDA."""
+    size: float = 1.0
+    """The plot's height compared to the others (2: twice as tall)."""
 
     @property
     def over_time(self) -> bool:
@@ -361,6 +372,8 @@ class InspectorProject:
             plot = _make(Plot, p)
             plot.signals = list(p.get("signals", []))
             plot.right = [x for x in p.get("right", []) if x in plot.signals]
+            plot.axes = plot.axes if plot.axes in AXES else "shared"
+            plot.size = min(MAX_SIZE, max(MIN_SIZE, float(plot.size)))
             plot.lines = [_make(RefLine, x) for x in p.get("lines", [])]
             plot.zones = [_make(Zone, x) for x in p.get("zones", [])]
             plot.notes = [_make(Note, x) for x in p.get("notes", [])]
