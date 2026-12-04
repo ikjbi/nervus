@@ -5,7 +5,7 @@ manufacturers' workshop testers use **UDS** (Unified Diagnostic Services, ISO 14
 sessions, security access, reading and writing data by identifier (the VIN, part numbers, software versions),
 every trouble code with its status, clearing them, routines (a self-test, an actuator test) and resetting the
 ECU. Nervus speaks UDS from Python and the command line, through any CAN interface python-can supports (PEAK,
-Kvaser, Vector, SocketCAN, CANable; see [Hardware](https://ikjbi.github.io/nervus/latest/hardware/)).
+Kvaser, Vector, SocketCAN, CANable; see [Hardware](hardware.md)).
 
 > **Reading is safe; writing changes the ECU:** Reading data and trouble codes is always safe. Writing data, clearing codes, routines and resets change the ECU: do them on a bench or a test vehicle, never on a car in traffic.
 

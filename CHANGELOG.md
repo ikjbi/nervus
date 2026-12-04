@@ -7,11 +7,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.3.8] - 2026-12-04
 
-Plots as in INCA's MDA, the log's values on the video, more of XCP, DoIP over TLS and the K-line; RomRaider
+Plots as in INCA's MDA, the log's values on the video, more of XCP, DoIP over TLS and the K-line; six engine
+tutorials (boost, charge air cooler, exhaust brake, two-point lambda, catalyst, diesel smoke limiter); RomRaider
 definitions, LIN, flash containers, SOME/IP, image checksums, ODX services, CCP DAQ, laps, order analysis and the
 help in Swedish and German.
 
 ### Added
+- Tutorials, with their models in `examples/`: **boost pressure control with a wastegate**, **the charge air
+  cooler** (intake air temperature, heat soak, derating, a P026A-like monitor), **the exhaust brake valve**,
+  **two-point lambda control** with a switching sensor, **the catalyst's oxygen storage** and the second lambda
+  sensor, and **the diesel smoke limiter**; a new topic, *Air path and diesel*.
+- Help: the hardware guide (*Hardware: what to buy*) is in the app's help too, and a test makes sure every guide
+  is.
 - Diagnostics: **KWP2000 over the K-line** through a KKL / VAG-COM USB cable (*K-line (KKL cable)* as the
   source): the fast and the slow (5 baud) init, the echo checked, ISO 14230 messages (`nervus.kline`); a simulated
   cable with an ECU on it for trying without a car.

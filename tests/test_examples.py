@@ -605,3 +605,25 @@ def test_uds_example() -> None:
     assert out["vin"] == "NERVUS0SIMULATED0" and out["rpm"] == pytest.approx(2175.25)
     assert any(c.startswith("P0302-00 pending, confirmed") for c in out["codes"])  # type: ignore[attr-defined]
     assert out["idle"] == 850 and out["after_clear"] == []
+
+
+@pytest.mark.parametrize(
+    ("name", "task"),
+    [("boost_control", "boost"), ("charge_air_cooler", "derat"), ("exhaust_brake", "allowed"),
+     ("lambda_two_point", "jump"), ("catalyst_control", "outer"), ("diesel_smoke_limit", "smoke")],
+)  # fmt: skip
+def test_air_path_diesel_and_lambda_examples(name: str, task: str) -> None:
+    """The tutorials' models pass their test cases, the saved models are the built ones, and the ECU block is
+    ECU code."""
+    from nervus.codegen import generate_c
+    from nervus.testing import run_tests
+
+    mod = _import(name)
+    d = mod.build()
+    results = run_tests(d)
+    assert all(r.passed for r in results), [r.summary() for r in results]
+    stored = load(EXAMPLES / f"{name}.nervus")
+    assert [t.name for t in stored.tests] == [t.name for t in d.tests]
+    assert sorted(b.name for b in stored.blocks) == sorted(b.name for b in d.blocks), f"run examples/{name}.py"
+    code = generate_c(d.block("ECU"))
+    assert task in code.files["ECU.c"]

@@ -1,0 +1,803 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "catalyst_control",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 120.0,
+    "solver": "rk4",
+    "step": 0.005,
+    "max_step": null,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Ts",
+      "value": 0.01,
+      "description": "Fuel task period",
+      "unit": "s"
+    },
+    {
+      "name": "Kp_inner",
+      "value": 0.1,
+      "description": "Inner loop proportional gain",
+      "unit": "1/λ"
+    },
+    {
+      "name": "Ki_inner",
+      "value": 1.0,
+      "description": "Inner loop integral gain",
+      "unit": "1/(λ·s)"
+    },
+    {
+      "name": "Kp_outer",
+      "value": 0.08,
+      "description": "Outer loop proportional gain",
+      "unit": "λ/V"
+    },
+    {
+      "name": "Ki_outer",
+      "value": 0.01,
+      "description": "Outer loop integral gain",
+      "unit": "λ/(V·s)"
+    },
+    {
+      "name": "v_rear_target",
+      "value": 0.6,
+      "description": "Rear sensor target: the storage half full",
+      "unit": "V"
+    },
+    {
+      "name": "sensor_offset",
+      "value": 0.01,
+      "description": "From 20 s the front sensor reads this much lean",
+      "unit": "λ"
+    },
+    {
+      "name": "k_fill",
+      "value": 2.5,
+      "description": "How fast the storage fills: per second at lambda 2",
+      "unit": "1/s"
+    },
+    {
+      "name": "n_exh",
+      "value": 8.0,
+      "description": "Exhaust transport delay to the front sensor",
+      "unit": "samples of 10 ms"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "ECU",
+      "type": "ports.subsystem",
+      "params": {
+        "sample_time": "Ts",
+        "enable_port": false,
+        "when_enabled": "held",
+        "trigger": "none",
+        "function_name": ""
+      },
+      "meta": {
+        "position": [
+          0.0,
+          160.0
+        ]
+      },
+      "system": {
+        "blocks": [
+          {
+            "name": "lambda_front",
+            "type": "ports.inport",
+            "params": {
+              "port": 1,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                240.0
+              ]
+            }
+          },
+          {
+            "name": "rear_sensor_volts",
+            "type": "ports.inport",
+            "params": {
+              "port": 2,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "v_target",
+            "type": "sources.constant",
+            "params": {
+              "value": "v_rear_target",
+              "sample_time": "inf",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                100.0
+              ]
+            }
+          },
+          {
+            "name": "rear_error",
+            "type": "math.sum",
+            "params": {
+              "signs": "+-",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                200.0,
+                40.0
+              ]
+            }
+          },
+          {
+            "name": "outer_trim",
+            "type": "control.discrete_pid",
+            "params": {
+              "P": "Kp_outer",
+              "I": "Ki_outer",
+              "D": 0.0,
+              "N": 100.0,
+              "initial_integrator": 0.0,
+              "upper": 0.03,
+              "lower": -0.03,
+              "anti_windup": "clamping",
+              "Kb": 1.0,
+              "sample_time": -1.0
+            },
+            "meta": {
+              "position": [
+                360.0,
+                40.0
+              ]
+            }
+          },
+          {
+            "name": "lambda_target",
+            "type": "math.bias",
+            "params": {
+              "bias": 1.0,
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                520.0,
+                40.0
+              ]
+            }
+          },
+          {
+            "name": "front_error",
+            "type": "math.sum",
+            "params": {
+              "signs": "+-",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                680.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "inner_trim",
+            "type": "control.discrete_pid",
+            "params": {
+              "P": "Kp_inner",
+              "I": "Ki_inner",
+              "D": 0.0,
+              "N": 100.0,
+              "initial_integrator": 0.0,
+              "upper": 0.25,
+              "lower": -0.25,
+              "anti_windup": "clamping",
+              "Kb": 1.0,
+              "sample_time": -1.0
+            },
+            "meta": {
+              "position": [
+                840.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "fuel_factor",
+            "type": "math.bias",
+            "params": {
+              "bias": 1.0,
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                1000.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "fuel_factor_out",
+            "type": "ports.outport",
+            "params": {
+              "port": 1
+            },
+            "meta": {
+              "position": [
+                1160.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "outer_pct",
+            "type": "math.gain",
+            "params": {
+              "gain": 100.0,
+              "multiplication": "elementwise",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                520.0,
+                -80.0
+              ]
+            }
+          },
+          {
+            "name": "outer_out",
+            "type": "ports.outport",
+            "params": {
+              "port": 2
+            },
+            "meta": {
+              "position": [
+                680.0,
+                -80.0
+              ]
+            }
+          }
+        ],
+        "connections": [
+          {
+            "src": "rear_sensor_volts",
+            "src_port": 0,
+            "dst": "rear_error",
+            "dst_port": 0
+          },
+          {
+            "src": "v_target",
+            "src_port": 0,
+            "dst": "rear_error",
+            "dst_port": 1
+          },
+          {
+            "src": "rear_error",
+            "src_port": 0,
+            "dst": "outer_trim",
+            "dst_port": 0
+          },
+          {
+            "src": "outer_trim",
+            "src_port": 0,
+            "dst": "lambda_target",
+            "dst_port": 0
+          },
+          {
+            "src": "lambda_front",
+            "src_port": 0,
+            "dst": "front_error",
+            "dst_port": 0
+          },
+          {
+            "src": "lambda_target",
+            "src_port": 0,
+            "dst": "front_error",
+            "dst_port": 1
+          },
+          {
+            "src": "front_error",
+            "src_port": 0,
+            "dst": "inner_trim",
+            "dst_port": 0
+          },
+          {
+            "src": "inner_trim",
+            "src_port": 0,
+            "dst": "fuel_factor",
+            "dst_port": 0
+          },
+          {
+            "src": "fuel_factor",
+            "src_port": 0,
+            "dst": "fuel_factor_out",
+            "dst_port": 0
+          },
+          {
+            "src": "outer_trim",
+            "src_port": 0,
+            "dst": "outer_pct",
+            "dst_port": 0
+          },
+          {
+            "src": "outer_pct",
+            "src_port": 0,
+            "dst": "outer_out",
+            "dst_port": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "lambda_engine",
+      "type": "math.function",
+      "params": {
+        "function": "reciprocal"
+      },
+      "meta": {
+        "position": [
+          400.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "exhaust_sample",
+      "type": "discrete.zero_order_hold",
+      "params": {
+        "sample_time": 0.01
+      },
+      "meta": {
+        "position": [
+          560.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "exhaust_delay",
+      "type": "discrete.integer_delay",
+      "params": {
+        "delay": "n_exh",
+        "initial": 1.0,
+        "sample_time": 0.01
+      },
+      "meta": {
+        "position": [
+          720.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "deviation",
+      "type": "math.bias",
+      "params": {
+        "bias": -1.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          880.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "sensor_lag",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          0.1,
+          1.0
+        ]
+      },
+      "meta": {
+        "position": [
+          1040.0,
+          40.0
+        ]
+      }
+    },
+    {
+      "name": "lambda_before_cat",
+      "type": "math.bias",
+      "params": {
+        "bias": 1.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1200.0,
+          40.0
+        ]
+      }
+    },
+    {
+      "name": "sensor_ageing",
+      "type": "sources.step",
+      "params": {
+        "time": 20.0,
+        "initial": 0.0,
+        "final": "sensor_offset",
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          1200.0,
+          -80.0
+        ]
+      }
+    },
+    {
+      "name": "front_sensor",
+      "type": "math.sum",
+      "params": {
+        "signs": "++",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1360.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "fill_rate",
+      "type": "math.gain",
+      "params": {
+        "gain": "k_fill",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1040.0,
+          280.0
+        ]
+      }
+    },
+    {
+      "name": "oxygen_storage",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.5,
+        "upper": 1.0,
+        "lower": 0.0,
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          1200.0,
+          280.0
+        ]
+      }
+    },
+    {
+      "name": "breakthrough",
+      "type": "lookup.table_1d",
+      "params": {
+        "breakpoints": [
+          0.0,
+          0.05,
+          0.95,
+          1.0
+        ],
+        "table": [
+          1.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "interpolation": "linear",
+        "extrapolation": "clip",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          1360.0,
+          280.0
+        ]
+      }
+    },
+    {
+      "name": "deviation_passed",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1520.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "lambda_after_cat",
+      "type": "math.bias",
+      "params": {
+        "bias": 1.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1680.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "rear_sensor_volts",
+      "type": "lookup.table_1d",
+      "params": {
+        "breakpoints": [
+          0.0,
+          0.05,
+          0.5,
+          0.95,
+          1.0
+        ],
+        "table": [
+          0.85,
+          0.78,
+          0.6,
+          0.2,
+          0.1
+        ],
+        "interpolation": "linear",
+        "extrapolation": "clip",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          1360.0,
+          400.0
+        ]
+      }
+    },
+    {
+      "name": "lambda",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 2
+      },
+      "meta": {
+        "position": [
+          1840.0,
+          120.0
+        ]
+      }
+    },
+    {
+      "name": "storage",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          1520.0,
+          340.0
+        ]
+      }
+    },
+    {
+      "name": "outer_trim",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          400.0,
+          300.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "ECU",
+      "src_port": 0,
+      "dst": "lambda_engine",
+      "dst_port": 0
+    },
+    {
+      "src": "lambda_engine",
+      "src_port": 0,
+      "dst": "exhaust_sample",
+      "dst_port": 0
+    },
+    {
+      "src": "exhaust_sample",
+      "src_port": 0,
+      "dst": "exhaust_delay",
+      "dst_port": 0
+    },
+    {
+      "src": "exhaust_delay",
+      "src_port": 0,
+      "dst": "deviation",
+      "dst_port": 0
+    },
+    {
+      "src": "deviation",
+      "src_port": 0,
+      "dst": "sensor_lag",
+      "dst_port": 0
+    },
+    {
+      "src": "sensor_lag",
+      "src_port": 0,
+      "dst": "lambda_before_cat",
+      "dst_port": 0
+    },
+    {
+      "src": "lambda_before_cat",
+      "src_port": 0,
+      "dst": "front_sensor",
+      "dst_port": 0
+    },
+    {
+      "src": "sensor_ageing",
+      "src_port": 0,
+      "dst": "front_sensor",
+      "dst_port": 1
+    },
+    {
+      "src": "front_sensor",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 0
+    },
+    {
+      "src": "deviation",
+      "src_port": 0,
+      "dst": "fill_rate",
+      "dst_port": 0
+    },
+    {
+      "src": "fill_rate",
+      "src_port": 0,
+      "dst": "oxygen_storage",
+      "dst_port": 0
+    },
+    {
+      "src": "oxygen_storage",
+      "src_port": 0,
+      "dst": "breakthrough",
+      "dst_port": 0
+    },
+    {
+      "src": "deviation",
+      "src_port": 0,
+      "dst": "deviation_passed",
+      "dst_port": 0
+    },
+    {
+      "src": "breakthrough",
+      "src_port": 0,
+      "dst": "deviation_passed",
+      "dst_port": 1
+    },
+    {
+      "src": "deviation_passed",
+      "src_port": 0,
+      "dst": "lambda_after_cat",
+      "dst_port": 0
+    },
+    {
+      "src": "oxygen_storage",
+      "src_port": 0,
+      "dst": "rear_sensor_volts",
+      "dst_port": 0
+    },
+    {
+      "src": "rear_sensor_volts",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 1
+    },
+    {
+      "src": "lambda_before_cat",
+      "src_port": 0,
+      "dst": "lambda",
+      "dst_port": 0
+    },
+    {
+      "src": "lambda_after_cat",
+      "src_port": 0,
+      "dst": "lambda",
+      "dst_port": 1
+    },
+    {
+      "src": "oxygen_storage",
+      "src_port": 0,
+      "dst": "storage",
+      "dst_port": 0
+    },
+    {
+      "src": "ECU",
+      "src_port": 1,
+      "dst": "outer_trim",
+      "dst_port": 0
+    }
+  ],
+  "tests": [
+    {
+      "name": "the outer loop keeps the storage half full",
+      "description": "The front sensor reads 1 % lean from 20 s: the outer loop moves the target, the storage stays between 30 % and 70 % and nothing breaks through",
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "oxygen_storage",
+          "lower": 0.3,
+          "upper": 0.7
+        },
+        {
+          "kind": "bounds",
+          "signal": "lambda_after_cat",
+          "lower": 0.999,
+          "upper": 1.001
+        },
+        {
+          "kind": "final_value",
+          "signal": "ECU/outer_out",
+          "value": 1.0,
+          "tolerance": 0.2
+        }
+      ]
+    },
+    {
+      "name": "without the outer loop the catalyst empties",
+      "description": "The inner loop alone follows the wrong front sensor: the storage empties and CO and HC break through",
+      "parameters": {
+        "Kp_outer": 0.0,
+        "Ki_outer": 0.0
+      },
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "reaches",
+          "signal": "oxygen_storage",
+          "value": 0.05,
+          "direction": "below",
+          "before": 60.0
+        },
+        {
+          "kind": "min",
+          "signal": "lambda_after_cat",
+          "value": 0.98
+        }
+      ]
+    }
+  ]
+}

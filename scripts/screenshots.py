@@ -949,6 +949,26 @@ def video_shots(win) -> None:  # type: ignore[no-untyped-def]
     inspector.close()
 
 
+def engine_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The models of the air path, diesel and lambda tutorials, and the ECU block inside each."""
+    from PySide6.QtWidgets import QDockWidget
+
+    win.resize(2200, 1250)
+    for dock in win.findChildren(QDockWidget):  # the diagram alone: these models are wide
+        dock.hide()
+    QApplication.processEvents()
+    for model, name in (("boost_control", "boost"), ("charge_air_cooler", "cooler"),
+                        ("exhaust_brake", "exhaust-brake"), ("lambda_two_point", "lambda-two-point"),
+                        ("catalyst_control", "catalyst"), ("diesel_smoke_limit", "diesel-smoke")):  # fmt: skip
+        win.files.open(ROOT / "examples" / f"{model}.nervus")
+        win.view.fit()
+        grab(win.view, f"{name}-model.png")
+        win.diagram_model.enter(win.diagram_model.root.block("ECU"))
+        win.view.fit()
+        grab(win.view, f"{name}-ecu.png")
+        win.diagram_model.up()
+
+
 def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The Data Inspector with several plots, a renamed signal, lines and the cursor; the rename dialog; the
     splash screen; the Bluetooth LE page of the OBD-II recorder."""
@@ -1225,6 +1245,7 @@ def main() -> None:
         ["orders"],
         ["axes"],
         ["video"],
+        ["engines"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -1241,7 +1262,7 @@ def main() -> None:
                  "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots,
                  "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots, "autocal": autocal_shots, "swedish": swedish_shots,
                  "orders": orders_shots, "axes": axes_shots,
-                 "video": video_shots}  # fmt: skip
+                 "video": video_shots, "engines": engine_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

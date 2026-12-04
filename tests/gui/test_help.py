@@ -55,3 +55,23 @@ def test_searching_the_help(window) -> None:  # type: ignore[no-untyped-def]
     browser.search.clear()
     assert browser.left.currentIndex() == 0  # the contents again
     browser.close()
+
+
+def test_every_guide_is_in_the_help_and_found_by_the_search(qtbot) -> None:  # type: ignore[no-untyped-def]
+    """Each page of the docs has its page in the app (except the site's index and the roadmap), and the newest
+    features are found by the help's search."""
+    from pathlib import Path
+
+    from nervus.gui.views.help_browser import HELP_PAGES, HelpBrowser
+    from nervus.help import app_page_for_docs
+
+    docs = Path(__file__).parents[2] / "docs"
+    keys = {k for k, _t in HELP_PAGES}
+    missing = [p.name for p in sorted(docs.glob("*.md"))
+               if p.name not in ("index.md", "roadmap.md") and (app_page_for_docs(p.name) or "")[:-3] not in keys]  # fmt: skip
+    assert missing == []
+    browser = HelpBrowser()
+    qtbot.addWidget(browser)
+    for query in ("K-line", "TLS certificates", "timeline", "one per signal", "values on the video", "STIM",
+                  "program the flash", "KKL cable"):  # fmt: skip
+        assert browser.search_for(query), query

@@ -195,6 +195,18 @@ The [`examples/`](https://github.com/ikjbi/nervus/tree/main/examples) folder has
   [tutorial](tutorials/ignition-knock.md).
 - `fuel_film.py`: wall wetting (x-tau) and its compensation, a switching lambda sensor with jump and ramp, and
   long-term fuel trims learned per load cell (Adaptive Map). See the [tutorial](tutorials/fuel-film.md).
+- `lambda_two_point.py`: two-point lambda control with a switching sensor: the jump, the ramp and the limit
+  cycle. See the [tutorial](tutorials/lambda-two-point.md).
+- `catalyst_control.py`: the catalyst's oxygen storage and the sensor after it trimming the one before it. See
+  the [tutorial](tutorials/catalyst-oxygen-storage.md).
+- `boost_control.py`: boost pressure control with a wastegate, feed-forward map, PI and overboost protection.
+  See the [tutorial](tutorials/boost-control.md).
+- `charge_air_cooler.py`: the charge air cooler, intake air temperature, heat soak, derating and an efficiency
+  monitor. See the [tutorial](tutorials/charge-air-cooler.md).
+- `diesel_smoke_limit.py`: a diesel's smoke limiter and turbo lag. See the
+  [tutorial](tutorials/diesel-smoke-limiter.md).
+- `exhaust_brake.py`: a truck's exhaust brake valve: enable conditions, back pressure control, a valve-float
+  guard. See the [tutorial](tutorials/exhaust-brake.md).
 - `truck.py`: a 40 t truck with a heavy-duty diesel, a 12-speed AMT and an exhaust brake on a climb and a
   descent. See the [tutorial](tutorials/truck.md).
 - `can_network.py`: two CAN buses, a gateway, a rest-bus simulation, E2E protection and fault injection.

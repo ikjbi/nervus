@@ -36,9 +36,9 @@ CATEGORIES: list[tuple[str, str, list[tuple[str, str]]]] = [
     ("Control engineering", "The experiments of a control-engineering lab course, each with a plant you can "
      "touch in the lab and the controller design that goes with it.",
      [("Classic lab experiments", "")]),
-    ("Powertrain and engine control", "ECU functions of a petrol engine and its transmission, as they run in "
-     "production cars.",
-     [("Engine management", ""), ("Transmission and driveline", "")]),
+    ("Powertrain and engine control", "ECU functions of petrol and diesel engines and their transmissions, as "
+     "they run in production cars.",
+     [("Engine management", ""), ("Air path and diesel", ""), ("Transmission and driveline", "")]),
     ("Vehicle dynamics and energy", "How a vehicle moves, uses energy, and stays controllable.",
      [("Longitudinal dynamics and energy", ""), ("Chassis control", "")]),
     ("Electrics and electronics", "Circuits from the textbook to the car's wiring harness and the ECU's "
@@ -107,6 +107,29 @@ TUTORIALS: list[Tutorial] = [
     Tutorial("fuel-film", "Wall wetting and learned fuel trims", _ENGINE, "Engine management", "intermediate", 30,
              "fuel film dynamics (x-tau) and transient compensation, a switching lambda sensor, long-term trims "
              "learned per load cell (Adaptive Map)", ("fuel_film.nervus",), ("lambda-control",)),
+    Tutorial("lambda-two-point", "Two-point lambda control with a switching sensor", _ENGINE, "Engine management",
+             "intermediate", 30, "a switching (narrowband) oxygen sensor, the jump-and-ramp controller, the limit "
+             "cycle and what sets its frequency, switching delays that shift the mean lambda",
+             ("lambda_two_point.nervus",), ("lambda-control",)),
+    Tutorial("catalyst-oxygen-storage", "The catalyst's oxygen storage and the second lambda sensor", _ENGINE,
+             "Engine management", "intermediate", 30, "how a three-way catalyst stores oxygen, lean and rich "
+             "breakthrough, a slow outer loop with the sensor after the catalyst trimming the fast inner loop, an "
+             "ageing front sensor", ("catalyst_control.nervus",), ("lambda-control",)),
+    Tutorial("boost-control", "Boost pressure control with a wastegate", _ENGINE, "Air path and diesel",
+             "intermediate", 40, "a turbocharger and its lag, a wastegate, feed-forward map plus PI correction, "
+             "limiting a controller's authority against windup, overboost protection",
+             ("boost_control.nervus",), ("idle-speed-control",)),
+    Tutorial("charge-air-cooler", "The charge air cooler and the intake air temperature", _ENGINE,
+             "Air path and diesel", "intermediate", 35, "the compressor's outlet temperature, a heat exchanger's "
+             "effectiveness, heat soak, torque derating, an efficiency monitor like OBD's P026A",
+             ("charge_air_cooler.nervus",), ("boost-control",)),
+    Tutorial("diesel-smoke-limiter", "Lambda in a diesel: the smoke limiter", _ENGINE, "Air path and diesel",
+             "beginner", 25, "why a diesel runs lean, black smoke and lambda, the smoke limiter (fuel capped by "
+             "the measured air), turbo lag as a feedback loop", ("diesel_smoke_limit.nervus",), ("boost-control",)),
+    Tutorial("exhaust-brake", "The exhaust brake valve", _ENGINE, "Air path and diesel", "intermediate", 35,
+             "a truck's exhaust brake, back pressure and braking torque, enable conditions as logic, a pressure "
+             "controller with a ramped target, a valve-float guard", ("exhaust_brake.nervus",),
+             ("boost-control",)),
     Tutorial("gear-shift", "Gear-shift logic", _ENGINE, "Transmission and driveline", "intermediate", 60,
              "an automatic gearbox's shift schedule, hysteresis, a State Chart in its own ECU task, kickdown and "
              "hills, fuel consumption per gear", ("gear_shift.nervus",), ("first-model", "drive-cycle"),

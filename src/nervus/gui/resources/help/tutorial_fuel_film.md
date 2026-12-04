@@ -58,4 +58,4 @@ To try one: change the value in the **Model Workspace** tab (double-click it), o
 
 ## Next
 
-Next in this topic: [Gear-shift logic](tutorial_gear_shift.md). Or pick another one from the [tutorial overview](tutorials.md).
+Next in this topic: [Two-point lambda control with a switching sensor](tutorial_lambda_two_point.md). Or pick another one from the [tutorial overview](tutorials.md).

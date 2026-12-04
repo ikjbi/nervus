@@ -1,0 +1,1492 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "charge_air_cooler",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 300.0,
+    "solver": "rk4",
+    "step": 0.05,
+    "max_step": null,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Ts",
+      "value": 0.1,
+      "description": "ECU task period",
+      "unit": "s"
+    },
+    {
+      "name": "T_amb",
+      "value": 25.0,
+      "description": "Ambient temperature",
+      "unit": "°C"
+    },
+    {
+      "name": "eta_c",
+      "value": 0.7,
+      "description": "Compressor efficiency",
+      "unit": "-"
+    },
+    {
+      "name": "eta_model",
+      "value": 0.7,
+      "description": "Compressor efficiency the ECU assumes",
+      "unit": "-"
+    },
+    {
+      "name": "tau_cooler",
+      "value": 15.0,
+      "description": "Time constant of the cooler's metal",
+      "unit": "s"
+    },
+    {
+      "name": "tau_iat",
+      "value": 2.0,
+      "description": "Time constant of the intake air temperature sensor",
+      "unit": "s"
+    },
+    {
+      "name": "fouling",
+      "value": 0.0,
+      "description": "Lost cooler effectiveness (0.5: a clogged, dirty cooler)",
+      "unit": "-"
+    },
+    {
+      "name": "eps_min",
+      "value": 0.6,
+      "description": "Effectiveness below which the monitor sets its fault",
+      "unit": "-"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "drive",
+      "type": "sources.signal_builder",
+      "params": {
+        "definition": "# the motorway, a long climb at full load, a traffic jam, a full-load pull-away\ngroup drive\n  speed_kmh: 0 110, 60 110, 70 70, 150 70, 160 0, 230 0, 260 90, 300 110\n  boost_bar: 0 1.4, 60 1.4, 62 2.2, 150 2.2, 155 1.0, 230 1.0, 231 2.2, 280 2.2, 285 1.5, 300 1.5\n  air_kgh: 0 260, 60 260, 62 460, 150 460, 155 40, 230 40, 231 430, 280 430, 285 280, 300 280\n",
+        "group": ""
+      },
+      "meta": {
+        "position": [
+          0.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "ambient",
+      "type": "math.bias",
+      "params": {
+        "bias": "T_amb",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          360.0,
+          560.0
+        ]
+      }
+    },
+    {
+      "name": "zero",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          200.0,
+          560.0
+        ]
+      }
+    },
+    {
+      "name": "engine_bay_warming",
+      "type": "lookup.table_1d",
+      "params": {
+        "breakpoints": [
+          0.0,
+          20.0,
+          60.0
+        ],
+        "table": [
+          20.0,
+          6.0,
+          0.0
+        ],
+        "interpolation": "linear",
+        "extrapolation": "clip",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          200.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "compressor_inlet",
+      "type": "math.sum",
+      "params": {
+        "signs": "++",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          520.0,
+          40.0
+        ]
+      }
+    },
+    {
+      "name": "cooler_effectiveness",
+      "type": "lookup.table_2d",
+      "params": {
+        "row_breakpoints": [
+          0.0,
+          100.0,
+          200.0,
+          300.0,
+          400.0,
+          500.0
+        ],
+        "column_breakpoints": [
+          0.0,
+          30.0,
+          60.0,
+          100.0,
+          140.0
+        ],
+        "table": [
+          [
+            0.539,
+            0.759,
+            0.98,
+            0.98,
+            0.98
+          ],
+          [
+            0.517,
+            0.728,
+            0.94,
+            0.94,
+            0.94
+          ],
+          [
+            0.495,
+            0.698,
+            0.9,
+            0.9,
+            0.9
+          ],
+          [
+            0.473,
+            0.666,
+            0.86,
+            0.86,
+            0.86
+          ],
+          [
+            0.451,
+            0.635,
+            0.82,
+            0.82,
+            0.82
+          ],
+          [
+            0.429,
+            0.605,
+            0.78,
+            0.78,
+            0.78
+          ]
+        ],
+        "interpolation": "linear",
+        "extrapolation": "clip",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          520.0,
+          360.0
+        ]
+      }
+    },
+    {
+      "name": "fouling_loss",
+      "type": "math.gain",
+      "params": {
+        "gain": "1 - fouling",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          680.0,
+          360.0
+        ]
+      }
+    },
+    {
+      "name": "above_ambient",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1480.0,
+          260.0
+        ]
+      }
+    },
+    {
+      "name": "cooled_away",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1640.0,
+          320.0
+        ]
+      }
+    },
+    {
+      "name": "outlet_steady",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1800.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "outlet_rel",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1960.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "cooler_metal",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": "[tau_cooler, 1]"
+      },
+      "meta": {
+        "position": [
+          2120.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "cooler_outlet",
+      "type": "math.sum",
+      "params": {
+        "signs": "++",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          2280.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "sensor_rel",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          2440.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "iat_sensor_lag",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": "[tau_iat, 1]"
+      },
+      "meta": {
+        "position": [
+          2600.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "iat_sensor",
+      "type": "math.sum",
+      "params": {
+        "signs": "++",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          2760.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "ECU",
+      "type": "ports.subsystem",
+      "params": {
+        "sample_time": "Ts",
+        "enable_port": false,
+        "when_enabled": "held",
+        "trigger": "none",
+        "function_name": ""
+      },
+      "meta": {
+        "position": [
+          2920.0,
+          300.0
+        ]
+      },
+      "system": {
+        "blocks": [
+          {
+            "name": "intake_air_temp",
+            "type": "ports.inport",
+            "params": {
+              "port": 1,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "boost",
+            "type": "ports.inport",
+            "params": {
+              "port": 2,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                220.0
+              ]
+            }
+          },
+          {
+            "name": "ambient_temp",
+            "type": "ports.inport",
+            "params": {
+              "port": 3,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                520.0
+              ]
+            }
+          },
+          {
+            "name": "derating",
+            "type": "lookup.table_1d",
+            "params": {
+              "breakpoints": [
+                55.0,
+                75.0
+              ],
+              "table": [
+                1.0,
+                0.7
+              ],
+              "interpolation": "linear",
+              "extrapolation": "clip",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                200.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "iat_kelvin",
+            "type": "math.bias",
+            "params": {
+              "bias": 273.15,
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                200.0,
+                100.0
+              ]
+            }
+          },
+          {
+            "name": "boost_over_t",
+            "type": "math.product",
+            "params": {
+              "ops": "*/",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                400.0,
+                160.0
+              ]
+            }
+          },
+          {
+            "name": "charge_density",
+            "type": "math.gain",
+            "params": {
+              "gain": 298.15,
+              "multiplication": "elementwise",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                560.0,
+                160.0
+              ]
+            }
+          },
+          {
+            "name": "model_ln_pr",
+            "type": "math.function",
+            "params": {
+              "function": "log"
+            },
+            "meta": {
+              "position": [
+                160.0,
+                300.0
+              ]
+            }
+          },
+          {
+            "name": "model_times_kappa",
+            "type": "math.gain",
+            "params": {
+              "gain": 0.286,
+              "multiplication": "elementwise",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                320.0,
+                300.0
+              ]
+            }
+          },
+          {
+            "name": "model_pr_pow",
+            "type": "math.function",
+            "params": {
+              "function": "exp"
+            },
+            "meta": {
+              "position": [
+                480.0,
+                300.0
+              ]
+            }
+          },
+          {
+            "name": "model_minus_1",
+            "type": "math.bias",
+            "params": {
+              "bias": -1.0,
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                640.0,
+                300.0
+              ]
+            }
+          },
+          {
+            "name": "model_over_eta",
+            "type": "math.gain",
+            "params": {
+              "gain": "1 / eta_model",
+              "multiplication": "elementwise",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                800.0,
+                300.0
+              ]
+            }
+          },
+          {
+            "name": "model_factor",
+            "type": "math.bias",
+            "params": {
+              "bias": 1.0,
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                960.0,
+                300.0
+              ]
+            }
+          },
+          {
+            "name": "model_t1_kelvin",
+            "type": "math.bias",
+            "params": {
+              "bias": 273.15,
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                960.0,
+                420.0
+              ]
+            }
+          },
+          {
+            "name": "model_t2_kelvin",
+            "type": "math.product",
+            "params": {
+              "ops": "**",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                1120.0,
+                340.0
+              ]
+            }
+          },
+          {
+            "name": "model_t2_c",
+            "type": "math.bias",
+            "params": {
+              "bias": -273.15,
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                1280.0,
+                340.0
+              ]
+            }
+          },
+          {
+            "name": "cooled_by",
+            "type": "math.sum",
+            "params": {
+              "signs": "+-",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                1440.0,
+                260.0
+              ]
+            }
+          },
+          {
+            "name": "could_cool",
+            "type": "math.sum",
+            "params": {
+              "signs": "+-",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                1440.0,
+                420.0
+              ]
+            }
+          },
+          {
+            "name": "one_kelvin",
+            "type": "sources.constant",
+            "params": {
+              "value": 1.0,
+              "sample_time": "inf",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                1440.0,
+                540.0
+              ]
+            }
+          },
+          {
+            "name": "never_zero",
+            "type": "math.minmax",
+            "params": {
+              "function": "max",
+              "num_inputs": 2
+            },
+            "meta": {
+              "position": [
+                1600.0,
+                460.0
+              ]
+            }
+          },
+          {
+            "name": "eps_estimate",
+            "type": "math.product",
+            "params": {
+              "ops": "*/",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                1760.0,
+                340.0
+              ]
+            }
+          },
+          {
+            "name": "eps_low",
+            "type": "logic.compare_to_constant",
+            "params": {
+              "operator": "<",
+              "constant": "eps_min"
+            },
+            "meta": {
+              "position": [
+                1920.0,
+                340.0
+              ]
+            }
+          },
+          {
+            "name": "high_boost",
+            "type": "logic.compare_to_constant",
+            "params": {
+              "operator": ">",
+              "constant": 1.6
+            },
+            "meta": {
+              "position": [
+                1760.0,
+                560.0
+              ]
+            }
+          },
+          {
+            "name": "low_at_high_boost",
+            "type": "logic.logical",
+            "params": {
+              "operator": "AND",
+              "num_inputs": 2
+            },
+            "meta": {
+              "position": [
+                2080.0,
+                400.0
+              ]
+            }
+          },
+          {
+            "name": "cooler_fault",
+            "type": "discrete.debounce",
+            "params": {
+              "on_samples": 50,
+              "off_samples": 600,
+              "sample_time": -1.0
+            },
+            "meta": {
+              "position": [
+                2240.0,
+                400.0
+              ]
+            }
+          },
+          {
+            "name": "torque_factor",
+            "type": "ports.outport",
+            "params": {
+              "port": 1
+            },
+            "meta": {
+              "position": [
+                400.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "density",
+            "type": "ports.outport",
+            "params": {
+              "port": 2
+            },
+            "meta": {
+              "position": [
+                720.0,
+                160.0
+              ]
+            }
+          },
+          {
+            "name": "p026a",
+            "type": "ports.outport",
+            "params": {
+              "port": 3
+            },
+            "meta": {
+              "position": [
+                2400.0,
+                400.0
+              ]
+            }
+          },
+          {
+            "name": "eps_seen",
+            "type": "ports.outport",
+            "params": {
+              "port": 4
+            },
+            "meta": {
+              "position": [
+                1920.0,
+                240.0
+              ]
+            }
+          }
+        ],
+        "connections": [
+          {
+            "src": "boost",
+            "src_port": 0,
+            "dst": "model_ln_pr",
+            "dst_port": 0
+          },
+          {
+            "src": "model_ln_pr",
+            "src_port": 0,
+            "dst": "model_times_kappa",
+            "dst_port": 0
+          },
+          {
+            "src": "model_times_kappa",
+            "src_port": 0,
+            "dst": "model_pr_pow",
+            "dst_port": 0
+          },
+          {
+            "src": "model_pr_pow",
+            "src_port": 0,
+            "dst": "model_minus_1",
+            "dst_port": 0
+          },
+          {
+            "src": "model_minus_1",
+            "src_port": 0,
+            "dst": "model_over_eta",
+            "dst_port": 0
+          },
+          {
+            "src": "model_over_eta",
+            "src_port": 0,
+            "dst": "model_factor",
+            "dst_port": 0
+          },
+          {
+            "src": "ambient_temp",
+            "src_port": 0,
+            "dst": "model_t1_kelvin",
+            "dst_port": 0
+          },
+          {
+            "src": "model_factor",
+            "src_port": 0,
+            "dst": "model_t2_kelvin",
+            "dst_port": 0
+          },
+          {
+            "src": "model_t1_kelvin",
+            "src_port": 0,
+            "dst": "model_t2_kelvin",
+            "dst_port": 1
+          },
+          {
+            "src": "model_t2_kelvin",
+            "src_port": 0,
+            "dst": "model_t2_c",
+            "dst_port": 0
+          },
+          {
+            "src": "intake_air_temp",
+            "src_port": 0,
+            "dst": "derating",
+            "dst_port": 0
+          },
+          {
+            "src": "derating",
+            "src_port": 0,
+            "dst": "torque_factor",
+            "dst_port": 0
+          },
+          {
+            "src": "intake_air_temp",
+            "src_port": 0,
+            "dst": "iat_kelvin",
+            "dst_port": 0
+          },
+          {
+            "src": "boost",
+            "src_port": 0,
+            "dst": "boost_over_t",
+            "dst_port": 0
+          },
+          {
+            "src": "iat_kelvin",
+            "src_port": 0,
+            "dst": "boost_over_t",
+            "dst_port": 1
+          },
+          {
+            "src": "boost_over_t",
+            "src_port": 0,
+            "dst": "charge_density",
+            "dst_port": 0
+          },
+          {
+            "src": "charge_density",
+            "src_port": 0,
+            "dst": "density",
+            "dst_port": 0
+          },
+          {
+            "src": "model_t2_c",
+            "src_port": 0,
+            "dst": "cooled_by",
+            "dst_port": 0
+          },
+          {
+            "src": "intake_air_temp",
+            "src_port": 0,
+            "dst": "cooled_by",
+            "dst_port": 1
+          },
+          {
+            "src": "model_t2_c",
+            "src_port": 0,
+            "dst": "could_cool",
+            "dst_port": 0
+          },
+          {
+            "src": "ambient_temp",
+            "src_port": 0,
+            "dst": "could_cool",
+            "dst_port": 1
+          },
+          {
+            "src": "could_cool",
+            "src_port": 0,
+            "dst": "never_zero",
+            "dst_port": 0
+          },
+          {
+            "src": "one_kelvin",
+            "src_port": 0,
+            "dst": "never_zero",
+            "dst_port": 1
+          },
+          {
+            "src": "cooled_by",
+            "src_port": 0,
+            "dst": "eps_estimate",
+            "dst_port": 0
+          },
+          {
+            "src": "never_zero",
+            "src_port": 0,
+            "dst": "eps_estimate",
+            "dst_port": 1
+          },
+          {
+            "src": "eps_estimate",
+            "src_port": 0,
+            "dst": "eps_low",
+            "dst_port": 0
+          },
+          {
+            "src": "boost",
+            "src_port": 0,
+            "dst": "high_boost",
+            "dst_port": 0
+          },
+          {
+            "src": "eps_low",
+            "src_port": 0,
+            "dst": "low_at_high_boost",
+            "dst_port": 0
+          },
+          {
+            "src": "high_boost",
+            "src_port": 0,
+            "dst": "low_at_high_boost",
+            "dst_port": 1
+          },
+          {
+            "src": "low_at_high_boost",
+            "src_port": 0,
+            "dst": "cooler_fault",
+            "dst_port": 0
+          },
+          {
+            "src": "cooler_fault",
+            "src_port": 0,
+            "dst": "p026a",
+            "dst_port": 0
+          },
+          {
+            "src": "eps_estimate",
+            "src_port": 0,
+            "dst": "eps_seen",
+            "dst_port": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "ln_pr",
+      "type": "math.function",
+      "params": {
+        "function": "log"
+      },
+      "meta": {
+        "position": [
+          200.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "times_kappa",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.286,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          360.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "pr_pow",
+      "type": "math.function",
+      "params": {
+        "function": "exp"
+      },
+      "meta": {
+        "position": [
+          520.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "minus_1",
+      "type": "math.bias",
+      "params": {
+        "bias": -1.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          680.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "over_eta",
+      "type": "math.gain",
+      "params": {
+        "gain": "1 / eta_c",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          840.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "factor",
+      "type": "math.bias",
+      "params": {
+        "bias": 1.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1000.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "t1_kelvin",
+      "type": "math.bias",
+      "params": {
+        "bias": 273.15,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          840.0,
+          60.0
+        ]
+      }
+    },
+    {
+      "name": "t2_kelvin",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1160.0,
+          140.0
+        ]
+      }
+    },
+    {
+      "name": "t2_c",
+      "type": "math.bias",
+      "params": {
+        "bias": -273.15,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1320.0,
+          140.0
+        ]
+      }
+    },
+    {
+      "name": "temperatures",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          2920.0,
+          40.0
+        ]
+      }
+    },
+    {
+      "name": "torque",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          3240.0,
+          260.0
+        ]
+      }
+    },
+    {
+      "name": "cooler_fault",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          3240.0,
+          380.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "drive",
+      "src_port": 0,
+      "dst": "zero",
+      "dst_port": 0
+    },
+    {
+      "src": "zero",
+      "src_port": 0,
+      "dst": "ambient",
+      "dst_port": 0
+    },
+    {
+      "src": "drive",
+      "src_port": 0,
+      "dst": "engine_bay_warming",
+      "dst_port": 0
+    },
+    {
+      "src": "ambient",
+      "src_port": 0,
+      "dst": "compressor_inlet",
+      "dst_port": 0
+    },
+    {
+      "src": "engine_bay_warming",
+      "src_port": 0,
+      "dst": "compressor_inlet",
+      "dst_port": 1
+    },
+    {
+      "src": "drive",
+      "src_port": 1,
+      "dst": "ln_pr",
+      "dst_port": 0
+    },
+    {
+      "src": "ln_pr",
+      "src_port": 0,
+      "dst": "times_kappa",
+      "dst_port": 0
+    },
+    {
+      "src": "times_kappa",
+      "src_port": 0,
+      "dst": "pr_pow",
+      "dst_port": 0
+    },
+    {
+      "src": "pr_pow",
+      "src_port": 0,
+      "dst": "minus_1",
+      "dst_port": 0
+    },
+    {
+      "src": "minus_1",
+      "src_port": 0,
+      "dst": "over_eta",
+      "dst_port": 0
+    },
+    {
+      "src": "over_eta",
+      "src_port": 0,
+      "dst": "factor",
+      "dst_port": 0
+    },
+    {
+      "src": "compressor_inlet",
+      "src_port": 0,
+      "dst": "t1_kelvin",
+      "dst_port": 0
+    },
+    {
+      "src": "factor",
+      "src_port": 0,
+      "dst": "t2_kelvin",
+      "dst_port": 0
+    },
+    {
+      "src": "t1_kelvin",
+      "src_port": 0,
+      "dst": "t2_kelvin",
+      "dst_port": 1
+    },
+    {
+      "src": "t2_kelvin",
+      "src_port": 0,
+      "dst": "t2_c",
+      "dst_port": 0
+    },
+    {
+      "src": "drive",
+      "src_port": 2,
+      "dst": "cooler_effectiveness",
+      "dst_port": 0
+    },
+    {
+      "src": "drive",
+      "src_port": 0,
+      "dst": "cooler_effectiveness",
+      "dst_port": 1
+    },
+    {
+      "src": "cooler_effectiveness",
+      "src_port": 0,
+      "dst": "fouling_loss",
+      "dst_port": 0
+    },
+    {
+      "src": "t2_c",
+      "src_port": 0,
+      "dst": "above_ambient",
+      "dst_port": 0
+    },
+    {
+      "src": "ambient",
+      "src_port": 0,
+      "dst": "above_ambient",
+      "dst_port": 1
+    },
+    {
+      "src": "fouling_loss",
+      "src_port": 0,
+      "dst": "cooled_away",
+      "dst_port": 0
+    },
+    {
+      "src": "above_ambient",
+      "src_port": 0,
+      "dst": "cooled_away",
+      "dst_port": 1
+    },
+    {
+      "src": "t2_c",
+      "src_port": 0,
+      "dst": "outlet_steady",
+      "dst_port": 0
+    },
+    {
+      "src": "cooled_away",
+      "src_port": 0,
+      "dst": "outlet_steady",
+      "dst_port": 1
+    },
+    {
+      "src": "outlet_steady",
+      "src_port": 0,
+      "dst": "outlet_rel",
+      "dst_port": 0
+    },
+    {
+      "src": "ambient",
+      "src_port": 0,
+      "dst": "outlet_rel",
+      "dst_port": 1
+    },
+    {
+      "src": "outlet_rel",
+      "src_port": 0,
+      "dst": "cooler_metal",
+      "dst_port": 0
+    },
+    {
+      "src": "cooler_metal",
+      "src_port": 0,
+      "dst": "cooler_outlet",
+      "dst_port": 0
+    },
+    {
+      "src": "ambient",
+      "src_port": 0,
+      "dst": "cooler_outlet",
+      "dst_port": 1
+    },
+    {
+      "src": "cooler_outlet",
+      "src_port": 0,
+      "dst": "sensor_rel",
+      "dst_port": 0
+    },
+    {
+      "src": "ambient",
+      "src_port": 0,
+      "dst": "sensor_rel",
+      "dst_port": 1
+    },
+    {
+      "src": "sensor_rel",
+      "src_port": 0,
+      "dst": "iat_sensor_lag",
+      "dst_port": 0
+    },
+    {
+      "src": "iat_sensor_lag",
+      "src_port": 0,
+      "dst": "iat_sensor",
+      "dst_port": 0
+    },
+    {
+      "src": "ambient",
+      "src_port": 0,
+      "dst": "iat_sensor",
+      "dst_port": 1
+    },
+    {
+      "src": "iat_sensor",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 0
+    },
+    {
+      "src": "drive",
+      "src_port": 1,
+      "dst": "ECU",
+      "dst_port": 1
+    },
+    {
+      "src": "ambient",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 2
+    },
+    {
+      "src": "t2_c",
+      "src_port": 0,
+      "dst": "temperatures",
+      "dst_port": 0
+    },
+    {
+      "src": "cooler_outlet",
+      "src_port": 0,
+      "dst": "temperatures",
+      "dst_port": 1
+    },
+    {
+      "src": "iat_sensor",
+      "src_port": 0,
+      "dst": "temperatures",
+      "dst_port": 2
+    },
+    {
+      "src": "ECU",
+      "src_port": 0,
+      "dst": "torque",
+      "dst_port": 0
+    },
+    {
+      "src": "ECU",
+      "src_port": 2,
+      "dst": "cooler_fault",
+      "dst_port": 0
+    }
+  ],
+  "tests": [
+    {
+      "name": "a healthy cooler",
+      "description": "On the climb the intake air stays below 50 °C; the pull-away out of the traffic jam, with the cooler and the inlet air heat-soaked, derates the torque a little for a few seconds; no fault",
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "iat_sensor",
+          "upper": 50.0,
+          "t_to": 155.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "ECU/torque_factor",
+          "lower": 1.0,
+          "t_to": 230.0
+        },
+        {
+          "kind": "min",
+          "signal": "ECU/torque_factor",
+          "value": 0.95
+        },
+        {
+          "kind": "max",
+          "signal": "ECU/p026a",
+          "value": 0.0
+        }
+      ]
+    },
+    {
+      "name": "a clogged cooler",
+      "description": "Half the effectiveness lost: the intake air gets hot, the torque is derated and the monitor sets its fault during the climb",
+      "parameters": {
+        "fouling": 0.5
+      },
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "reaches",
+          "signal": "ECU/p026a",
+          "value": 1.0,
+          "before": 80.0
+        },
+        {
+          "kind": "reaches",
+          "signal": "ECU/torque_factor",
+          "value": 0.95,
+          "direction": "below",
+          "before": 150.0
+        }
+      ]
+    },
+    {
+      "name": "compressor outlet temperature",
+      "description": "At 2.2 bar and 25 °C the compressor's outlet is about 130 °C",
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "t2_c",
+          "lower": 125.0,
+          "upper": 140.0,
+          "t_from": 100.0,
+          "t_to": 150.0
+        }
+      ]
+    }
+  ]
+}

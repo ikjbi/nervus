@@ -104,6 +104,12 @@ Complete example models come with Nervus: **File → Open Example** lists the mo
 | [`traction_control.nervus`](tutorial_traction.md) | tyre slip and a traction control ECU on a wet road (tutorial) |
 | [`ignition_knock.nervus`](tutorial_ignition.md) | spark advance map and knock control on low-octane fuel (tutorial) |
 | [`fuel_film.nervus`](tutorial_fuel_film.md) | wall wetting, switching lambda sensor, fuel trims learned per load cell (tutorial) |
+| [`lambda_two_point.nervus`](tutorial_lambda_two_point.md) | two-point lambda control with a switching sensor: jump, ramp, limit cycle (tutorial) |
+| [`catalyst_control.nervus`](tutorial_catalyst_oxygen_storage.md) | the catalyst's oxygen storage and the sensor after it (tutorial) |
+| [`boost_control.nervus`](tutorial_boost_control.md) | boost pressure control with a wastegate and overboost protection (tutorial) |
+| [`charge_air_cooler.nervus`](tutorial_charge_air_cooler.md) | the charge air cooler: intake air temperature, heat soak, derating (tutorial) |
+| [`diesel_smoke_limit.nervus`](tutorial_diesel_smoke_limiter.md) | a diesel's smoke limiter and turbo lag (tutorial) |
+| [`exhaust_brake.nervus`](tutorial_exhaust_brake.md) | a truck's exhaust brake valve and its back pressure control (tutorial) |
 | [`truck.nervus`](tutorial_truck.md) | a 40 t truck: diesel, 12-speed AMT, exhaust brake on a mountain road (tutorial) |
 | [`can_network.nervus`](tutorial_can_network.md) | two CAN buses, gateway, rest bus, E2E checks and fault injection (tutorial) |
 | [`xcp_calibration.nervus`](tutorial_xcp_calibration.md) | the cruise control with an XCP slave: calibrate it live from `xcp_tool.py` (tutorial) |

@@ -16,7 +16,7 @@ Choose the **target**:
 |---|---|---|
 | **Virtual ECU of this model** | trying everything without hardware: the generated C code of the model (or of a subsystem such as `ECU`) runs in real time on your computer | the subsystem |
 | **XCP on UDP** / **XCP on TCP** | ECUs and development boards on Ethernet | `host:port`, e.g. `192.168.1.10:5555` |
-| **XCP on CAN** | ECUs on CAN, through a CAN adapter ([Hardware](https://ikjbi.github.io/nervus/latest/hardware/)) | `interface:channel:bitrate:request id:response id`, e.g. `pcan:PCAN_USBBUS1:500000:0x7E0:0x7E8` |
+| **XCP on CAN** | ECUs on CAN, through a CAN adapter ([Hardware](hardware.md)) | `interface:channel:bitrate:request id:response id`, e.g. `pcan:PCAN_USBBUS1:500000:0x7E0:0x7E8` |
 | **CCP on CAN** | older ECUs (CCP 2.1, before XCP): reading, calibrating and seed and key; values are measured with CCP's DAQ lists (each value up to 7 bytes; a double is polled, and the status says so) | `interface:channel:bitrate:CRO id:DTO id:station address`, e.g. `pcan:PCAN_USBBUS1:500000:0x7F0:0x7F1:0x0000` |
 
 For a real ECU, choose its **A2L file** first. If the A2L file describes the connection (the CAN identifiers and

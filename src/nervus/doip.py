@@ -190,7 +190,14 @@ class DoipTransport:
                 raise UdsError(f"DoIP: {host} refused the routing activation (code {payload[:1].hex()})")
 
     def send(self, kind: int, payload: bytes) -> None:
-        self.sock.sendall(message(kind, payload))
+        try:
+            self.sock.sendall(message(kind, payload))
+        except (ssl.SSLError, ConnectionResetError, BrokenPipeError) as exc:  # TLS: a refused tester certificate
+            self.close()  # can end the connection as soon as the tester sends
+            if isinstance(self.sock, ssl.SSLSocket):
+                reason = getattr(exc, "reason", None) or exc
+                raise UdsError(f"DoIP: the vehicle ended the TLS connection: {reason}") from exc
+            raise UdsError(f"DoIP: {self.host} closed the connection") from exc
 
     def _read(self, deadline: float) -> tuple[int, bytes] | None:
         """The next message (payload type, payload), or None at *deadline*."""

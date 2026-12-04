@@ -1,6 +1,6 @@
 # Tutorials
 
-37 tutorials, grouped by topic. Each one uses a finished model in `examples/`: open it in the editor, run it, read why it behaves as it does, then change it. They are built around problems from the automotive industry and the classic experiments of engineering lab courses.
+43 tutorials, grouped by topic. Each one uses a finished model in `examples/`: open it in the editor, run it, read why it behaves as it does, then change it. They are built around problems from the automotive industry and the classic experiments of engineering lab courses.
 
 Every tutorial has the same parts:
 
@@ -36,7 +36,7 @@ The experiments of a control-engineering lab course, each with a plant you can t
 
 ## Powertrain and engine control
 
-ECU functions of a petrol engine and its transmission, as they run in production cars.
+ECU functions of petrol and diesel engines and their transmissions, as they run in production cars.
 
 ### Engine management
 
@@ -48,6 +48,17 @@ ECU functions of a petrol engine and its transmission, as they run in production
 | [Lambda control and fuel trims](tutorial_lambda.md) | intermediate | 45 min | why petrol engines run at lambda = 1, closed-loop fuel control with a lambda sensor, short- and long-term fuel trims (as read over OBD-II), an ECU task in an atomic subsystem |
 | [Ignition timing and knock control](tutorial_ignition.md) | intermediate | 30 min | spark advance from a speed/load map (2-D lookup table), knock and the knock limit, a knock controller that retards and recovers, noisy sensors |
 | [Wall wetting and learned fuel trims](tutorial_fuel_film.md) | intermediate | 30 min | fuel film dynamics (x-tau) and transient compensation, a switching lambda sensor, long-term trims learned per load cell (Adaptive Map) |
+| [Two-point lambda control with a switching sensor](tutorial_lambda_two_point.md) | intermediate | 30 min | a switching (narrowband) oxygen sensor, the jump-and-ramp controller, the limit cycle and what sets its frequency, switching delays that shift the mean lambda |
+| [The catalyst's oxygen storage and the second lambda sensor](tutorial_catalyst_oxygen_storage.md) | intermediate | 30 min | how a three-way catalyst stores oxygen, lean and rich breakthrough, a slow outer loop with the sensor after the catalyst trimming the fast inner loop, an ageing front sensor |
+
+### Air path and diesel
+
+| Tutorial | Level | Time | You will learn |
+|---|---|---|---|
+| [Boost pressure control with a wastegate](tutorial_boost_control.md) | intermediate | 40 min | a turbocharger and its lag, a wastegate, feed-forward map plus PI correction, limiting a controller's authority against windup, overboost protection |
+| [The charge air cooler and the intake air temperature](tutorial_charge_air_cooler.md) | intermediate | 35 min | the compressor's outlet temperature, a heat exchanger's effectiveness, heat soak, torque derating, an efficiency monitor like OBD's P026A |
+| [Lambda in a diesel: the smoke limiter](tutorial_diesel_smoke_limiter.md) | beginner | 25 min | why a diesel runs lean, black smoke and lambda, the smoke limiter (fuel capped by the measured air), turbo lag as a feedback loop |
+| [The exhaust brake valve](tutorial_exhaust_brake.md) | intermediate | 35 min | a truck's exhaust brake, back pressure and braking torque, enable conditions as logic, a pressure controller with a ramped target, a valve-float guard |
 
 ### Transmission and driveline
 

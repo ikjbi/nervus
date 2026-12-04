@@ -80,6 +80,7 @@ HELP_PAGES = [
     ("analysis", "Linear analysis"),
     ("codegen", "C code generation"),
     ("boards", "Development boards"),
+    ("hardware", "Hardware: what to buy"),
     ("testing", "Test cases and results"),
     ("data_inspector", "Data Inspector: plots and logs"),
     ("verification", "Coverage, requirements, Model Advisor"),

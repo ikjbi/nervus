@@ -1,0 +1,1077 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "boost_control",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 20.0,
+    "solver": "rk4",
+    "step": 0.005,
+    "max_step": null,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Ts",
+      "value": 0.01,
+      "description": "Boost task period",
+      "unit": "s"
+    },
+    {
+      "name": "Kp_wg",
+      "value": 1.0,
+      "description": "PI proportional gain",
+      "unit": "1/bar"
+    },
+    {
+      "name": "Ki_wg",
+      "value": 0.6,
+      "description": "PI integral gain",
+      "unit": "1/(bar·s)"
+    },
+    {
+      "name": "pi_limit",
+      "value": 0.15,
+      "description": "How far the PI may move the wastegate from the map",
+      "unit": "-"
+    },
+    {
+      "name": "p_max",
+      "value": 2.2,
+      "description": "Boost target at full pedal",
+      "unit": "bar"
+    },
+    {
+      "name": "p_overboost",
+      "value": 2.5,
+      "description": "Overboost limit (torque halved above it)",
+      "unit": "bar"
+    },
+    {
+      "name": "tau_turbo",
+      "value": 0.6,
+      "description": "Turbo spin-up time constant",
+      "unit": "s"
+    },
+    {
+      "name": "tau_wg",
+      "value": 0.1,
+      "description": "Wastegate actuator time constant",
+      "unit": "s"
+    },
+    {
+      "name": "turbo_eff",
+      "value": 1.0,
+      "description": "The turbo's boost compared to the map (0.9: an older turbo)",
+      "unit": "-"
+    },
+    {
+      "name": "wg_stuck",
+      "value": 0.0,
+      "description": "1: the wastegate sticks shut from 9 s",
+      "unit": "-"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "driver",
+      "type": "sources.signal_builder",
+      "params": {
+        "definition": "# full throttle in third gear, a lift-off at 12 s, back on at 15 s\ngroup acceleration\n  pedal: 0 0.3, 2 0.3, 2 1, 12 1, 12 0.3, 15 0.3, 15 1, 20 1\n",
+        "group": ""
+      },
+      "meta": {
+        "position": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "engine_speed",
+      "type": "sources.ramp",
+      "params": {
+        "slope": 150.0,
+        "start_time": 0.0,
+        "initial": 1500.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0.0,
+          140.0
+        ]
+      }
+    },
+    {
+      "name": "ECU",
+      "type": "ports.subsystem",
+      "params": {
+        "sample_time": "Ts",
+        "enable_port": false,
+        "when_enabled": "held",
+        "trigger": "none",
+        "function_name": ""
+      },
+      "meta": {
+        "position": [
+          220.0,
+          60.0
+        ]
+      },
+      "system": {
+        "blocks": [
+          {
+            "name": "pedal",
+            "type": "ports.inport",
+            "params": {
+              "port": 1,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "engine_speed",
+            "type": "ports.inport",
+            "params": {
+              "port": 2,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                120.0
+              ]
+            }
+          },
+          {
+            "name": "boost_meas",
+            "type": "ports.inport",
+            "params": {
+              "port": 3,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                260.0
+              ]
+            }
+          },
+          {
+            "name": "boost_target",
+            "type": "lookup.table_1d",
+            "params": {
+              "breakpoints": [
+                0.0,
+                0.2,
+                1.0
+              ],
+              "table": "[1.0, 1.0, p_max]",
+              "interpolation": "linear",
+              "extrapolation": "clip",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                160.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "wastegate_map",
+            "type": "lookup.table_2d",
+            "params": {
+              "row_breakpoints": [
+                1.0,
+                1.2,
+                1.4,
+                1.6,
+                1.8,
+                2.0,
+                2.2,
+                2.4
+              ],
+              "column_breakpoints": [
+                1000.0,
+                1500.0,
+                2000.0,
+                2500.0,
+                3000.0,
+                3500.0,
+                4000.0,
+                4500.0
+              ],
+              "table": [
+                [
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                [
+                  0.0,
+                  0.654,
+                  0.915,
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                [
+                  0.0,
+                  0.131,
+                  0.654,
+                  0.828,
+                  0.915,
+                  0.915,
+                  0.915,
+                  0.915
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.392,
+                  0.654,
+                  0.784,
+                  0.784,
+                  0.784,
+                  0.784
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.131,
+                  0.479,
+                  0.654,
+                  0.654,
+                  0.654,
+                  0.654
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.305,
+                  0.523,
+                  0.523,
+                  0.523,
+                  0.523
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.131,
+                  0.392,
+                  0.392,
+                  0.392,
+                  0.392
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.261,
+                  0.261,
+                  0.261,
+                  0.261
+                ]
+              ],
+              "interpolation": "linear",
+              "extrapolation": "clip",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                360.0,
+                60.0
+              ]
+            }
+          },
+          {
+            "name": "boost_error",
+            "type": "math.sum",
+            "params": {
+              "signs": "+-",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                360.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "pi",
+            "type": "control.discrete_pid",
+            "params": {
+              "P": "Kp_wg",
+              "I": "Ki_wg",
+              "D": 0.0,
+              "N": 100.0,
+              "initial_integrator": 0.0,
+              "upper": "pi_limit",
+              "lower": "-pi_limit",
+              "anti_windup": "clamping",
+              "Kb": 1.0,
+              "sample_time": -1.0
+            },
+            "meta": {
+              "position": [
+                520.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "ff_minus_pi",
+            "type": "math.sum",
+            "params": {
+              "signs": "+-",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                680.0,
+                120.0
+              ]
+            }
+          },
+          {
+            "name": "wastegate_limits",
+            "type": "math.saturation",
+            "params": {
+              "upper": 1.0,
+              "lower": 0.0
+            },
+            "meta": {
+              "position": [
+                840.0,
+                120.0
+              ]
+            }
+          },
+          {
+            "name": "overboost",
+            "type": "discontinuities.relay",
+            "params": {
+              "on_point": "p_overboost",
+              "off_point": "p_overboost - 0.4",
+              "on_value": 1.0,
+              "off_value": 0.0,
+              "initial_state": "off",
+              "sample_time": -1.0
+            },
+            "meta": {
+              "position": [
+                360.0,
+                380.0
+              ]
+            }
+          },
+          {
+            "name": "fully_open",
+            "type": "sources.constant",
+            "params": {
+              "value": 1.0,
+              "sample_time": "inf",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                840.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "protect",
+            "type": "routing.switch",
+            "params": {
+              "criterion": "u1 >= threshold",
+              "threshold": 0.5
+            },
+            "meta": {
+              "position": [
+                1000.0,
+                120.0
+              ]
+            }
+          },
+          {
+            "name": "torque_factor",
+            "type": "lookup.table_1d",
+            "params": {
+              "breakpoints": [
+                0.0,
+                1.0
+              ],
+              "table": [
+                1.0,
+                0.5
+              ],
+              "interpolation": "linear",
+              "extrapolation": "clip",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                680.0,
+                380.0
+              ]
+            }
+          },
+          {
+            "name": "wastegate_cmd",
+            "type": "ports.outport",
+            "params": {
+              "port": 1
+            },
+            "meta": {
+              "position": [
+                1160.0,
+                120.0
+              ]
+            }
+          },
+          {
+            "name": "torque_limit",
+            "type": "ports.outport",
+            "params": {
+              "port": 2
+            },
+            "meta": {
+              "position": [
+                840.0,
+                380.0
+              ]
+            }
+          },
+          {
+            "name": "target_out",
+            "type": "ports.outport",
+            "params": {
+              "port": 3
+            },
+            "meta": {
+              "position": [
+                360.0,
+                -80.0
+              ]
+            }
+          },
+          {
+            "name": "overboost_out",
+            "type": "ports.outport",
+            "params": {
+              "port": 4
+            },
+            "meta": {
+              "position": [
+                680.0,
+                480.0
+              ]
+            }
+          }
+        ],
+        "connections": [
+          {
+            "src": "pedal",
+            "src_port": 0,
+            "dst": "boost_target",
+            "dst_port": 0
+          },
+          {
+            "src": "boost_target",
+            "src_port": 0,
+            "dst": "wastegate_map",
+            "dst_port": 0
+          },
+          {
+            "src": "engine_speed",
+            "src_port": 0,
+            "dst": "wastegate_map",
+            "dst_port": 1
+          },
+          {
+            "src": "boost_target",
+            "src_port": 0,
+            "dst": "boost_error",
+            "dst_port": 0
+          },
+          {
+            "src": "boost_meas",
+            "src_port": 0,
+            "dst": "boost_error",
+            "dst_port": 1
+          },
+          {
+            "src": "boost_error",
+            "src_port": 0,
+            "dst": "pi",
+            "dst_port": 0
+          },
+          {
+            "src": "wastegate_map",
+            "src_port": 0,
+            "dst": "ff_minus_pi",
+            "dst_port": 0
+          },
+          {
+            "src": "pi",
+            "src_port": 0,
+            "dst": "ff_minus_pi",
+            "dst_port": 1
+          },
+          {
+            "src": "ff_minus_pi",
+            "src_port": 0,
+            "dst": "wastegate_limits",
+            "dst_port": 0
+          },
+          {
+            "src": "boost_meas",
+            "src_port": 0,
+            "dst": "overboost",
+            "dst_port": 0
+          },
+          {
+            "src": "fully_open",
+            "src_port": 0,
+            "dst": "protect",
+            "dst_port": 0
+          },
+          {
+            "src": "overboost",
+            "src_port": 0,
+            "dst": "protect",
+            "dst_port": 1
+          },
+          {
+            "src": "wastegate_limits",
+            "src_port": 0,
+            "dst": "protect",
+            "dst_port": 2
+          },
+          {
+            "src": "protect",
+            "src_port": 0,
+            "dst": "wastegate_cmd",
+            "dst_port": 0
+          },
+          {
+            "src": "overboost",
+            "src_port": 0,
+            "dst": "torque_factor",
+            "dst_port": 0
+          },
+          {
+            "src": "torque_factor",
+            "src_port": 0,
+            "dst": "torque_limit",
+            "dst_port": 0
+          },
+          {
+            "src": "boost_target",
+            "src_port": 0,
+            "dst": "target_out",
+            "dst_port": 0
+          },
+          {
+            "src": "overboost",
+            "src_port": 0,
+            "dst": "overboost_out",
+            "dst_port": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "wastegate_actuator",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": "[tau_wg, 1]"
+      },
+      "meta": {
+        "position": [
+          640.0,
+          40.0
+        ]
+      }
+    },
+    {
+      "name": "stuck_from_9s",
+      "type": "lookup.table_1d",
+      "params": {
+        "breakpoints": [
+          0.0,
+          8.99,
+          9.0,
+          100.0
+        ],
+        "table": "[1, 1, 1 - wg_stuck, 1 - wg_stuck]",
+        "interpolation": "linear",
+        "extrapolation": "clip",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          800.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "time",
+      "type": "sources.ramp",
+      "params": {
+        "slope": 1.0,
+        "start_time": 0.0,
+        "initial": 0.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          640.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "wastegate_pos",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960.0,
+          60.0
+        ]
+      }
+    },
+    {
+      "name": "engine_load",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          640.0,
+          300.0
+        ]
+      }
+    },
+    {
+      "name": "turbo_room_bar",
+      "type": "lookup.table_1d",
+      "params": {
+        "breakpoints": [
+          1000.0,
+          1500.0,
+          2000.0,
+          2500.0,
+          3000.0,
+          3500.0,
+          4000.0,
+          4500.0
+        ],
+        "table": [
+          0.18,
+          0.45,
+          0.9,
+          1.35,
+          1.8,
+          1.8,
+          1.8,
+          1.8
+        ],
+        "interpolation": "linear",
+        "extrapolation": "clip",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          640.0,
+          420.0
+        ]
+      }
+    },
+    {
+      "name": "room_at_load",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          800.0,
+          340.0
+        ]
+      }
+    },
+    {
+      "name": "turbo_condition",
+      "type": "math.gain",
+      "params": {
+        "gain": "turbo_eff",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960.0,
+          340.0
+        ]
+      }
+    },
+    {
+      "name": "bypass",
+      "type": "math.gain",
+      "params": {
+        "gain": -0.85,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1120.0,
+          60.0
+        ]
+      }
+    },
+    {
+      "name": "kept_by_turbine",
+      "type": "math.bias",
+      "params": {
+        "bias": 1.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1280.0,
+          60.0
+        ]
+      }
+    },
+    {
+      "name": "boost_above_ambient",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1440.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "turbo_lag",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": "[tau_turbo, 1]"
+      },
+      "meta": {
+        "position": [
+          1600.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "boost_bar",
+      "type": "math.bias",
+      "params": {
+        "bias": 1.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1760.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "boost",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 2
+      },
+      "meta": {
+        "position": [
+          1920.0,
+          120.0
+        ]
+      }
+    },
+    {
+      "name": "wastegate",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          1120.0,
+          -60.0
+        ]
+      }
+    },
+    {
+      "name": "overboost_flag",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          640.0,
+          -100.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "driver",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 0
+    },
+    {
+      "src": "engine_speed",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 1
+    },
+    {
+      "src": "boost_bar",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 2
+    },
+    {
+      "src": "ECU",
+      "src_port": 0,
+      "dst": "wastegate_actuator",
+      "dst_port": 0
+    },
+    {
+      "src": "time",
+      "src_port": 0,
+      "dst": "stuck_from_9s",
+      "dst_port": 0
+    },
+    {
+      "src": "wastegate_actuator",
+      "src_port": 0,
+      "dst": "wastegate_pos",
+      "dst_port": 0
+    },
+    {
+      "src": "stuck_from_9s",
+      "src_port": 0,
+      "dst": "wastegate_pos",
+      "dst_port": 1
+    },
+    {
+      "src": "driver",
+      "src_port": 0,
+      "dst": "engine_load",
+      "dst_port": 0
+    },
+    {
+      "src": "ECU",
+      "src_port": 1,
+      "dst": "engine_load",
+      "dst_port": 1
+    },
+    {
+      "src": "engine_speed",
+      "src_port": 0,
+      "dst": "turbo_room_bar",
+      "dst_port": 0
+    },
+    {
+      "src": "turbo_room_bar",
+      "src_port": 0,
+      "dst": "room_at_load",
+      "dst_port": 0
+    },
+    {
+      "src": "engine_load",
+      "src_port": 0,
+      "dst": "room_at_load",
+      "dst_port": 1
+    },
+    {
+      "src": "room_at_load",
+      "src_port": 0,
+      "dst": "turbo_condition",
+      "dst_port": 0
+    },
+    {
+      "src": "wastegate_pos",
+      "src_port": 0,
+      "dst": "bypass",
+      "dst_port": 0
+    },
+    {
+      "src": "bypass",
+      "src_port": 0,
+      "dst": "kept_by_turbine",
+      "dst_port": 0
+    },
+    {
+      "src": "turbo_condition",
+      "src_port": 0,
+      "dst": "boost_above_ambient",
+      "dst_port": 0
+    },
+    {
+      "src": "kept_by_turbine",
+      "src_port": 0,
+      "dst": "boost_above_ambient",
+      "dst_port": 1
+    },
+    {
+      "src": "boost_above_ambient",
+      "src_port": 0,
+      "dst": "turbo_lag",
+      "dst_port": 0
+    },
+    {
+      "src": "turbo_lag",
+      "src_port": 0,
+      "dst": "boost_bar",
+      "dst_port": 0
+    },
+    {
+      "src": "boost_bar",
+      "src_port": 0,
+      "dst": "boost",
+      "dst_port": 0
+    },
+    {
+      "src": "ECU",
+      "src_port": 2,
+      "dst": "boost",
+      "dst_port": 1
+    },
+    {
+      "src": "wastegate_pos",
+      "src_port": 0,
+      "dst": "wastegate",
+      "dst_port": 0
+    },
+    {
+      "src": "ECU",
+      "src_port": 3,
+      "dst": "overboost_flag",
+      "dst_port": 0
+    }
+  ],
+  "tests": [
+    {
+      "name": "the target is reached and held",
+      "description": "Once the turbo can make 2.2 bar (about 2300 rpm) the boost stays within 0.07 bar of the target, far from the overboost limit",
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "boost_bar",
+          "lower": 2.15,
+          "upper": 2.27,
+          "t_from": 7.0,
+          "t_to": 12.0
+        },
+        {
+          "kind": "max",
+          "signal": "boost_bar",
+          "value": 2.3
+        },
+        {
+          "kind": "max",
+          "signal": "ECU/overboost_out",
+          "value": 0.0
+        }
+      ]
+    },
+    {
+      "name": "an older turbo",
+      "description": "The turbo makes 10 % less boost than the map expects: the PI makes up for it",
+      "parameters": {
+        "turbo_eff": 0.9
+      },
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "boost_bar",
+          "lower": 2.15,
+          "upper": 2.25,
+          "t_from": 8.0,
+          "t_to": 12.0
+        }
+      ]
+    },
+    {
+      "name": "wastegate stuck shut",
+      "description": "From 9 s the wastegate does not open: the overboost protection halves the torque and keeps the boost below 2.7 bar",
+      "parameters": {
+        "wg_stuck": 1.0
+      },
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "reaches",
+          "signal": "ECU/overboost_out",
+          "value": 1.0,
+          "before": 12.0
+        },
+        {
+          "kind": "max",
+          "signal": "boost_bar",
+          "value": 2.7
+        }
+      ]
+    }
+  ]
+}

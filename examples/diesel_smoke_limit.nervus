@@ -1,0 +1,699 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "diesel_smoke_limit",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 10.0,
+    "solver": "rk4",
+    "step": 0.002,
+    "max_step": null,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Ts",
+      "value": 0.01,
+      "description": "Fuel task period",
+      "unit": "s"
+    },
+    {
+      "name": "lambda_min",
+      "value": 1.2,
+      "description": "The smoke limit: the lowest lambda allowed",
+      "unit": "-"
+    },
+    {
+      "name": "m_air_1bar",
+      "value": 430.0,
+      "description": "Air per cylinder stroke at 1 bar boost (1.6 L, 1500 rpm)",
+      "unit": "mg"
+    },
+    {
+      "name": "k_turbo",
+      "value": 1.2,
+      "description": "Boost above ambient at full fuel",
+      "unit": "bar"
+    },
+    {
+      "name": "tau_turbo",
+      "value": 1.2,
+      "description": "Turbo spin-up time constant at low engine speed",
+      "unit": "s"
+    },
+    {
+      "name": "tau_maf",
+      "value": 0.05,
+      "description": "Air flow sensor time constant",
+      "unit": "s"
+    },
+    {
+      "name": "nm_per_mg",
+      "value": 6.5,
+      "description": "Torque per mg of fuel per stroke",
+      "unit": "N·m/mg"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "driver",
+      "type": "sources.signal_builder",
+      "params": {
+        "definition": "# cruising at 1500 rpm, floored at 2 s\ngroup pull_away\n  pedal: 0 0.2, 2 0.2, 2 1, 10 1\n",
+        "group": ""
+      },
+      "meta": {
+        "position": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "ECU",
+      "type": "ports.subsystem",
+      "params": {
+        "sample_time": "Ts",
+        "enable_port": false,
+        "when_enabled": "held",
+        "trigger": "none",
+        "function_name": ""
+      },
+      "meta": {
+        "position": [
+          200.0,
+          40.0
+        ]
+      },
+      "system": {
+        "blocks": [
+          {
+            "name": "pedal",
+            "type": "ports.inport",
+            "params": {
+              "port": 1,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "air_mg_meas",
+            "type": "ports.inport",
+            "params": {
+              "port": 2,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                160.0
+              ]
+            }
+          },
+          {
+            "name": "driver_request_mg",
+            "type": "lookup.table_1d",
+            "params": {
+              "breakpoints": [
+                0.0,
+                1.0
+              ],
+              "table": [
+                3.0,
+                45.0
+              ],
+              "interpolation": "linear",
+              "extrapolation": "clip",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                200.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "smoke_limit_mg",
+            "type": "math.gain",
+            "params": {
+              "gain": "1 / (14.5 * lambda_min)",
+              "multiplication": "elementwise",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                200.0,
+                160.0
+              ]
+            }
+          },
+          {
+            "name": "fuel_mg",
+            "type": "math.minmax",
+            "params": {
+              "function": "min",
+              "num_inputs": 2
+            },
+            "meta": {
+              "position": [
+                400.0,
+                60.0
+              ]
+            }
+          },
+          {
+            "name": "limiting",
+            "type": "logic.relational",
+            "params": {
+              "operator": ">"
+            },
+            "meta": {
+              "position": [
+                400.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "fuel_out",
+            "type": "ports.outport",
+            "params": {
+              "port": 1
+            },
+            "meta": {
+              "position": [
+                560.0,
+                60.0
+              ]
+            }
+          },
+          {
+            "name": "limiting_out",
+            "type": "ports.outport",
+            "params": {
+              "port": 2
+            },
+            "meta": {
+              "position": [
+                560.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "request_out",
+            "type": "ports.outport",
+            "params": {
+              "port": 3
+            },
+            "meta": {
+              "position": [
+                400.0,
+                -80.0
+              ]
+            }
+          }
+        ],
+        "connections": [
+          {
+            "src": "pedal",
+            "src_port": 0,
+            "dst": "driver_request_mg",
+            "dst_port": 0
+          },
+          {
+            "src": "air_mg_meas",
+            "src_port": 0,
+            "dst": "smoke_limit_mg",
+            "dst_port": 0
+          },
+          {
+            "src": "driver_request_mg",
+            "src_port": 0,
+            "dst": "fuel_mg",
+            "dst_port": 0
+          },
+          {
+            "src": "smoke_limit_mg",
+            "src_port": 0,
+            "dst": "fuel_mg",
+            "dst_port": 1
+          },
+          {
+            "src": "driver_request_mg",
+            "src_port": 0,
+            "dst": "limiting",
+            "dst_port": 0
+          },
+          {
+            "src": "smoke_limit_mg",
+            "src_port": 0,
+            "dst": "limiting",
+            "dst_port": 1
+          },
+          {
+            "src": "fuel_mg",
+            "src_port": 0,
+            "dst": "fuel_out",
+            "dst_port": 0
+          },
+          {
+            "src": "limiting",
+            "src_port": 0,
+            "dst": "limiting_out",
+            "dst_port": 0
+          },
+          {
+            "src": "driver_request_mg",
+            "src_port": 0,
+            "dst": "request_out",
+            "dst_port": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "exhaust_energy",
+      "type": "math.gain",
+      "params": {
+        "gain": "k_turbo / 45",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          560.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "turbo_lag",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": "[tau_turbo, 1]"
+      },
+      "meta": {
+        "position": [
+          720.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "boost_bar",
+      "type": "math.bias",
+      "params": {
+        "bias": 1.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          880.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "air_mg",
+      "type": "math.gain",
+      "params": {
+        "gain": "m_air_1bar",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1040.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "maf_sensor",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": "[tau_maf, 1]"
+      },
+      "meta": {
+        "position": [
+          1040.0,
+          300.0
+        ],
+        "flipped": true
+      }
+    },
+    {
+      "name": "air_needed_mg",
+      "type": "math.gain",
+      "params": {
+        "gain": 14.5,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          560.0,
+          40.0
+        ]
+      }
+    },
+    {
+      "name": "for_1mg",
+      "type": "sources.constant",
+      "params": {
+        "value": 14.5,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          720.0,
+          -20.0
+        ]
+      }
+    },
+    {
+      "name": "never_zero",
+      "type": "math.minmax",
+      "params": {
+        "function": "max",
+        "num_inputs": 2
+      },
+      "meta": {
+        "position": [
+          880.0,
+          40.0
+        ]
+      }
+    },
+    {
+      "name": "lambda",
+      "type": "math.product",
+      "params": {
+        "ops": "*/",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1200.0,
+          80.0
+        ]
+      }
+    },
+    {
+      "name": "smoke_opacity_pct",
+      "type": "lookup.table_1d",
+      "params": {
+        "breakpoints": [
+          0.9,
+          1.0,
+          1.1,
+          1.2,
+          1.3,
+          1.5
+        ],
+        "table": [
+          80.0,
+          60.0,
+          30.0,
+          8.0,
+          2.0,
+          0.0
+        ],
+        "interpolation": "linear",
+        "extrapolation": "clip",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          1360.0,
+          80.0
+        ]
+      }
+    },
+    {
+      "name": "torque_nm",
+      "type": "math.gain",
+      "params": {
+        "gain": "nm_per_mg",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          560.0,
+          -80.0
+        ]
+      }
+    },
+    {
+      "name": "fuel",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 2
+      },
+      "meta": {
+        "position": [
+          560.0,
+          -200.0
+        ]
+      }
+    },
+    {
+      "name": "lambda_scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          1360.0,
+          -40.0
+        ]
+      }
+    },
+    {
+      "name": "smoke",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          1520.0,
+          80.0
+        ]
+      }
+    },
+    {
+      "name": "torque",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          720.0,
+          -80.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "driver",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 0
+    },
+    {
+      "src": "maf_sensor",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 1
+    },
+    {
+      "src": "ECU",
+      "src_port": 0,
+      "dst": "exhaust_energy",
+      "dst_port": 0
+    },
+    {
+      "src": "exhaust_energy",
+      "src_port": 0,
+      "dst": "turbo_lag",
+      "dst_port": 0
+    },
+    {
+      "src": "turbo_lag",
+      "src_port": 0,
+      "dst": "boost_bar",
+      "dst_port": 0
+    },
+    {
+      "src": "boost_bar",
+      "src_port": 0,
+      "dst": "air_mg",
+      "dst_port": 0
+    },
+    {
+      "src": "air_mg",
+      "src_port": 0,
+      "dst": "maf_sensor",
+      "dst_port": 0
+    },
+    {
+      "src": "ECU",
+      "src_port": 0,
+      "dst": "air_needed_mg",
+      "dst_port": 0
+    },
+    {
+      "src": "air_needed_mg",
+      "src_port": 0,
+      "dst": "never_zero",
+      "dst_port": 0
+    },
+    {
+      "src": "for_1mg",
+      "src_port": 0,
+      "dst": "never_zero",
+      "dst_port": 1
+    },
+    {
+      "src": "air_mg",
+      "src_port": 0,
+      "dst": "lambda",
+      "dst_port": 0
+    },
+    {
+      "src": "never_zero",
+      "src_port": 0,
+      "dst": "lambda",
+      "dst_port": 1
+    },
+    {
+      "src": "lambda",
+      "src_port": 0,
+      "dst": "smoke_opacity_pct",
+      "dst_port": 0
+    },
+    {
+      "src": "ECU",
+      "src_port": 0,
+      "dst": "torque_nm",
+      "dst_port": 0
+    },
+    {
+      "src": "ECU",
+      "src_port": 0,
+      "dst": "fuel",
+      "dst_port": 0
+    },
+    {
+      "src": "ECU",
+      "src_port": 2,
+      "dst": "fuel",
+      "dst_port": 1
+    },
+    {
+      "src": "lambda",
+      "src_port": 0,
+      "dst": "lambda_scope",
+      "dst_port": 0
+    },
+    {
+      "src": "smoke_opacity_pct",
+      "src_port": 0,
+      "dst": "smoke",
+      "dst_port": 0
+    },
+    {
+      "src": "torque_nm",
+      "src_port": 0,
+      "dst": "torque",
+      "dst_port": 0
+    }
+  ],
+  "tests": [
+    {
+      "name": "no smoke with the limiter",
+      "description": "Floored at 2 s: lambda never goes below 1.2 and the smoke stays below 10 %",
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "min",
+          "signal": "lambda",
+          "value": 1.19
+        },
+        {
+          "kind": "max",
+          "signal": "smoke_opacity_pct",
+          "value": 10.0
+        }
+      ]
+    },
+    {
+      "name": "the torque comes with the boost",
+      "description": "90 % of full torque (263 N·m) within 2 s of flooring it (at 4 s), full torque at the end",
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "reaches",
+          "signal": "torque_nm",
+          "value": 263.0,
+          "before": 4.0
+        },
+        {
+          "kind": "final_value",
+          "signal": "torque_nm",
+          "value": 292.5,
+          "tolerance": 1.0
+        }
+      ]
+    },
+    {
+      "name": "without the limiter it smokes",
+      "description": "lambda_min = 0.7 (as good as none): the torque comes at once, with a cloud of black smoke",
+      "parameters": {
+        "lambda_min": 0.7
+      },
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "reaches",
+          "signal": "lambda",
+          "value": 1.0,
+          "direction": "below",
+          "before": 2.5
+        },
+        {
+          "kind": "reaches",
+          "signal": "smoke_opacity_pct",
+          "value": 50.0,
+          "before": 2.5
+        }
+      ]
+    }
+  ]
+}

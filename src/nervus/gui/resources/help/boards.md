@@ -3,7 +3,7 @@
 **Code → Board Project…** turns the generated code of a model (usually its `ECU` subsystem) into a complete
 project for a development board with CAN. The board then runs the code like an ECU, and the
 [Calibration window](calibration.md) measures and calibrates it over XCP on CAN, as it would a production ECU.
-What to buy: [Hardware](https://ikjbi.github.io/nervus/latest/hardware/).
+What to buy: [Hardware](hardware.md).
 
 ![](figures/board-project.png)
 

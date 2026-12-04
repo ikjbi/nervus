@@ -70,6 +70,7 @@ nav:
           - Linear analysis: app-help/analysis.md
           - C code generation: app-help/codegen.md
           - Development boards: app-help/boards.md
+          - "Hardware: what to buy": app-help/hardware.md
           - Test cases and the Data Inspector: app-help/testing.md
           - "Data Inspector: plots and logs": app-help/data_inspector.md
           - Coverage and Model Advisor: app-help/verification.md
@@ -88,6 +89,12 @@ nav:
               - "Lambda control and fuel trims": app-help/tutorial_lambda.md
               - "Ignition timing and knock control": app-help/tutorial_ignition.md
               - "Wall wetting and learned fuel trims": app-help/tutorial_fuel_film.md
+              - "Two-point lambda control with a switching sensor": app-help/tutorial_lambda_two_point.md
+              - "The catalyst's oxygen storage and the second lambda sensor": app-help/tutorial_catalyst_oxygen_storage.md
+              - "Boost pressure control with a wastegate": app-help/tutorial_boost_control.md
+              - "The charge air cooler and the intake air temperature": app-help/tutorial_charge_air_cooler.md
+              - "Lambda in a diesel: the smoke limiter": app-help/tutorial_diesel_smoke_limiter.md
+              - "The exhaust brake valve": app-help/tutorial_exhaust_brake.md
               - "Gear-shift logic": app-help/tutorial_gear_shift.md
               - "A truck on a mountain road": app-help/tutorial_truck.md
               - "A car on a drive cycle": app-help/tutorial_drive_cycle.md
@@ -138,6 +145,13 @@ nav:
               - "Lambda control and fuel trims": tutorials/lambda-control.md
               - "Ignition timing and knock control": tutorials/ignition-knock.md
               - "Wall wetting and learned fuel trims": tutorials/fuel-film.md
+              - "Two-point lambda control with a switching sensor": tutorials/lambda-two-point.md
+              - "The catalyst's oxygen storage and the second lambda sensor": tutorials/catalyst-oxygen-storage.md
+          - Air path and diesel:
+              - "Boost pressure control with a wastegate": tutorials/boost-control.md
+              - "The charge air cooler and the intake air temperature": tutorials/charge-air-cooler.md
+              - "Lambda in a diesel: the smoke limiter": tutorials/diesel-smoke-limiter.md
+              - "The exhaust brake valve": tutorials/exhaust-brake.md
           - Transmission and driveline:
               - "Gear-shift logic": tutorials/gear-shift.md
               - "A truck on a mountain road": tutorials/truck.md

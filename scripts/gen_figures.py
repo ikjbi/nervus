@@ -1923,6 +1923,148 @@ def aliasing() -> plt.Figure:
     return fig
 
 
+# ---------------------------------------------------------------------------- air path, diesel and lambda tutorials
+
+
+def _run(name: str, **params: float):  # type: ignore[no-untyped-def]
+    return simulate(_example(name).build(), params=params or None)
+
+
+@figure("boost_control")
+def boost_control_fig() -> plt.Figure:
+    r, old = _run("boost_control"), _run("boost_control", pi_limit=0.6)
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(6.4, 4.4), sharex=True, height_ratios=[1.4, 1])
+    top.plot(r.t, r["ECU/target_out"], color=INK, ls=":", lw=1.2, label="target")
+    top.plot(old.t, old["boost_bar"], color=C2, lw=1.2, label="PI may move it ±0.6: windup")
+    top.plot(r.t, r["boost_bar"], color=C1, lw=2, label="PI within ±0.15 of the map")
+    top.axhline(2.5, color=INK, lw=0.8, ls="--")
+    top.text(0.2, 2.53, "overboost limit", color=INK, fontsize=8)
+    top.set_ylabel("boost [bar abs]")
+    top.legend(loc="lower center", bbox_to_anchor=(0.47, 0.0), fontsize=8)
+    top.set_title(
+        "Full throttle in third gear: the turbo spins up, the wastegate holds the target", color=INK, fontsize=9
+    )
+    bottom.plot(r.t, r["wastegate_pos"], color=C3, lw=2)
+    bottom.set_ylabel("wastegate open")
+    bottom.set_xlabel("time [s]")
+    fig.tight_layout()
+    return fig
+
+
+@figure("charge_air_cooler")
+def charge_air_cooler_fig() -> plt.Figure:
+    r, dirty = _run("charge_air_cooler"), _run("charge_air_cooler", fouling=0.5)
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(6.4, 4.4), sharex=True, height_ratios=[1.4, 1])
+    top.plot(r.t, r["t2_c"], color=C2, lw=1.5, label="compressor outlet")
+    top.plot(r.t, r["iat_sensor"], color=C1, lw=2, label="intake air (after the cooler)")
+    top.plot(dirty.t, dirty["iat_sensor"], color=C4, lw=1.5, ls="--", label="intake air, clogged cooler")
+    top.axhline(55, color=INK, lw=0.8, ls=":")
+    for x, text in ((5, "motorway"), (75, "climb at full load"), (165, "traffic jam"), (233, "pull-away")):
+        top.text(x, 140, text, color=INK, fontsize=8)
+    top.set_ylabel("temperature [°C]")
+    top.set_ylim(15, 150)
+    top.legend(loc="center left", bbox_to_anchor=(0.0, 0.66), fontsize=7)
+    bottom.plot(r.t, r["ECU/torque_factor"], color=C1, lw=2, label="healthy")
+    bottom.plot(dirty.t, dirty["ECU/torque_factor"], color=C4, lw=1.5, ls="--", label="clogged")
+    t_fault = float(dirty.t[int(np.argmax(dirty["ECU/p026a"] > 0.5))])
+    bottom.axvline(t_fault, color=C2, lw=1, ls=":")
+    bottom.text(t_fault + 3, 0.75, "clogged: P026A set", color=INK, fontsize=8)
+    bottom.set_ylabel("torque allowed")
+    bottom.set_xlabel("time [s]")
+    bottom.legend(loc="lower left", fontsize=8, ncol=2)
+    fig.tight_layout()
+    return fig
+
+
+@figure("exhaust_brake")
+def exhaust_brake_fig() -> plt.Figure:
+    r, shut = _run("exhaust_brake"), _run("exhaust_brake", regulate=0.0)
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(6.4, 4.4), sharex=True, height_ratios=[1.4, 1])
+    early = shut.t < 10.0
+    top.plot(
+        shut.t[early],
+        shut["back_pressure_bar"][early],
+        color=C2,
+        lw=0.8,
+        label="valve simply shut: the float guard cycles",
+    )
+    top.plot(r.t, r["back_pressure_bar"], color=C1, lw=2, label="pressure controlled")
+    top.axhline(5.5, color=INK, lw=0.8, ls="--")
+    top.text(50, 5.65, "valve float", color=INK, fontsize=8)
+    for x, text in ((3.5, "stage 3"), (20.3, "clutch"), (30.3, "pedal"), (45.5, "stage 1")):
+        top.text(x, 7.6, text, color=INK, fontsize=8)
+    top.set_ylabel("back pressure [bar]")
+    top.legend(loc="lower left", bbox_to_anchor=(0.17, 0.12), fontsize=8)
+    bottom.plot(r.t, r["speed_kmh"], color=C3, lw=2)
+    bottom.set_ylabel("speed [km/h]")
+    bottom.set_xlabel("time [s]")
+    fig.tight_layout()
+    return fig
+
+
+@figure("lambda_two_point")
+def lambda_two_point_fig() -> plt.Figure:
+    r = _run("lambda_two_point")
+    fig, axes = plt.subplots(3, 1, figsize=(6.4, 5.0), sharex=True)
+    axes[0].plot(r.t, r["lambda_cyl"], color=C1, lw=1.5, label="lambda")
+    axes[0].plot(r.t, r["lambda_mean_1s"], color=C2, lw=1.5, label="mean over 1 s")
+    axes[0].set_ylabel("lambda")
+    axes[0].set_ylim(0.95, 1.04)
+    axes[0].legend(loc="lower left", fontsize=8, ncol=2)
+    axes[0].set_title("The limit cycle; at 10 s the injectors deliver 4 % more", color=INK, fontsize=9)
+    axes[1].plot(r.t, r["sensor_volts"], color=C3, lw=1.2)
+    axes[1].set_ylabel("sensor [V]")
+    axes[2].plot(r.t, r["ECU/trim_out"], color=C4, lw=1.5)
+    axes[2].set_ylabel("correction [%]")
+    axes[2].set_xlabel("time [s]")
+    for ax in axes:
+        ax.set_xlim(8, 14)
+    fig.tight_layout()
+    return fig
+
+
+@figure("catalyst_control")
+def catalyst_control_fig() -> plt.Figure:
+    r, inner = _run("catalyst_control"), _run("catalyst_control", Kp_outer=0.0, Ki_outer=0.0)
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(6.4, 4.4), sharex=True)
+    top.plot(inner.t, inner["oxygen_storage"], color=C2, lw=1.5, label="inner loop only")
+    top.plot(r.t, r["oxygen_storage"], color=C1, lw=2, label="with the outer loop")
+    top.axvline(20, color=INK, lw=0.8, ls=":")
+    top.text(21, 0.9, "the front sensor reads 1 % lean", color=INK, fontsize=8)
+    top.set_ylabel("oxygen storage (full = 1)")
+    top.set_ylim(-0.05, 1.05)
+    top.legend(loc="lower left", fontsize=8)
+    bottom.plot(inner.t, inner["lambda_after_cat"], color=C2, lw=1.5, label="inner loop only: CO breaks through")
+    bottom.plot(r.t, r["lambda_after_cat"], color=C1, lw=2, label="with the outer loop")
+    bottom.set_ylabel("lambda after the catalyst")
+    bottom.set_xlabel("time [s]")
+    bottom.legend(loc="lower left", fontsize=8)
+    fig.tight_layout()
+    return fig
+
+
+@figure("diesel_smoke_limit")
+def diesel_smoke_limit_fig() -> plt.Figure:
+    runs = [(0.7, C2, "no limit"), (1.05, C4, "lambda_min 1.05"), (1.2, C1, "lambda_min 1.2")]
+    fig, axes = plt.subplots(3, 1, figsize=(6.4, 5.0), sharex=True)
+    for lam_min, color, label in runs:
+        r = _run("diesel_smoke_limit", lambda_min=lam_min)
+        axes[0].plot(r.t, r["torque_nm"], color=color, lw=1.8, label=label)
+        axes[1].plot(r.t, r["lambda"], color=color, lw=1.8)
+        axes[2].plot(r.t, r["smoke_opacity_pct"], color=color, lw=1.8)
+    axes[0].set_ylabel("torque [N·m]")
+    axes[0].legend(loc="lower right", fontsize=8)
+    axes[0].set_title("Floored at 2 s at 1500 rpm: torque, lambda and smoke", color=INK, fontsize=9)
+    axes[1].set_ylabel("lambda")
+    axes[1].set_ylim(0.7, 3.0)
+    axes[2].set_ylabel("smoke [%]")
+    axes[2].set_xlabel("time [s]")
+    for ax in axes:
+        ax.set_xlim(1, 7)
+    fig.tight_layout()
+    return fig
+
+
 def main() -> None:
     APP_DIR.mkdir(parents=True, exist_ok=True)
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
