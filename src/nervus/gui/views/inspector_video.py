@@ -3,7 +3,10 @@ the log: playing it moves the cursor, moving the cursor shows the frame of that 
 
 The video and the log are put in step once: find a moment you can see in both (pulling away, a brake light, a
 gear change), put the video there and the cursor there, and press *In step here*. The offset is kept in the
-project (*Save*)."""
+project (*Save*).
+
+*Values on the video* draws the plotted signals' values of the moment on the frame; *Export…* writes the stretch
+of the video under the plots (or the selection) with those values as a new MP4 (:mod:`video_export`)."""
 
 from __future__ import annotations
 
@@ -11,19 +14,54 @@ import math
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import QRectF, Qt, QUrl
+from PySide6.QtGui import QColor, QImage, QPainter, QPaintEvent
 from PySide6.QtWidgets import (
+    QCheckBox,
     QDoubleSpinBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
+    QProgressDialog,
     QPushButton,
     QSlider,
     QVBoxLayout,
     QWidget,
 )
 
+from nervus.gui.views.video_export import Overlay, export_video, paint_overlay
+
 VIDEO_FILTER = "Videos (*.mp4 *.mov *.m4v *.avi *.mkv *.webm);;All files (*)"
+
+
+class _VideoCanvas(QWidget):
+    """The video's frame, as large as fits, with the values of its moment drawn on it."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.image: QImage | None = None
+        self.overlay: Overlay = []
+        self.corner = ""
+
+    def frame_rect(self) -> QRectF:
+        if self.image is None or self.image.isNull():
+            return QRectF(self.rect())
+        size = self.image.size().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        return QRectF((self.width() - size.width()) / 2, (self.height() - size.height()) / 2, size.width(),
+                      size.height())  # fmt: skip
+
+    def paintEvent(self, _event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("black"))
+        if self.image is not None and not self.image.isNull():
+            rect = self.frame_rect()
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            painter.drawImage(rect, self.image)
+            paint_overlay(painter, rect, self.overlay, self.corner)
+        else:
+            painter.setPen(QColor("#aaaaaa"))
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "No video")
+        painter.end()
 
 
 def _clock(seconds: float) -> str:
@@ -56,6 +94,15 @@ class VideoPanel(QWidget):
         self.offset.setPrefix("log time at the start: ")
         self.offset.setToolTip("The log time at the video's first frame (set by In step here, or by hand)")
         self.offset.valueChanged.connect(self._offset_changed)
+        self.values = QCheckBox("Values on the video")
+        self.values.setToolTip("The plotted signals' values of the moment, drawn on the frame (and in the export)")
+        self.values.setChecked(True)
+        self.values.toggled.connect(lambda _on: self._draw_overlay())
+        self.export_button = QPushButton("Export…")
+        self.export_button.setEnabled(False)
+        self.export_button.setToolTip("Write the video of the time under the plots (or the selection) as an MP4, "
+                                      "with the values on it")  # fmt: skip
+        self.export_button.clicked.connect(lambda: self.export_dialog())
         self.slider = QSlider(Qt.Orientation.Horizontal)
         self.slider.setEnabled(False)
         self.slider.sliderMoved.connect(lambda ms: self.seek(ms / 1000))
@@ -65,17 +112,18 @@ class VideoPanel(QWidget):
                              "both, the video there and the cursor there, and In step here.")  # fmt: skip
         self.status.setWordWrap(True)
         self.status.setObjectName("muted")
-        self.video_view: QWidget = QLabel("No video")
+        self.video_view = _VideoCanvas()
         try:
-            from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
-            from PySide6.QtMultimediaWidgets import QVideoWidget
+            from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink
 
-            self.video_view = QVideoWidget()
             self.player = QMediaPlayer(self)
             self.audio = QAudioOutput(self)
             self.audio.setVolume(0.0)  # the log is what matters; the sound is off to begin with
             self.player.setAudioOutput(self.audio)
-            self.player.setVideoOutput(self.video_view)
+            self.sink = QVideoSink(self)
+            self.player.setVideoSink(self.sink)
+            self.sink.videoFrameChanged.connect(self._frame)
+            self.player.mediaStatusChanged.connect(self._status_changed)
             self.player.positionChanged.connect(self._position_changed)
             self.player.durationChanged.connect(lambda ms: self.slider.setRange(0, int(ms)))
             self.player.playbackStateChanged.connect(self._state_changed)
@@ -92,11 +140,16 @@ class VideoPanel(QWidget):
         bottom = QHBoxLayout()
         bottom.addWidget(self.slider, 1)
         bottom.addWidget(self.time)
+        extra = QHBoxLayout()
+        extra.addWidget(self.values)
+        extra.addStretch(1)
+        extra.addWidget(self.export_button)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(top)
         layout.addWidget(self.video_view, 1)
         layout.addLayout(bottom)
+        layout.addLayout(extra)
         layout.addWidget(self.status)
         video = inspector.project.video
         if video.get("path") and Path(video["path"]).is_file():
@@ -114,7 +167,7 @@ class VideoPanel(QWidget):
             return False
         self.player.setSource(QUrl.fromLocalFile(str(Path(path).resolve())))
         self.path = str(Path(path).resolve())
-        for w in (self.play_button, self.sync_button, self.slider):
+        for w in (self.play_button, self.sync_button, self.slider, self.export_button):
             w.setEnabled(True)
         if offset is None:
             offset = float(self.inspector.project.video.get("offset", 0.0)) if self.inspector.project.video.get(
@@ -168,6 +221,79 @@ class VideoPanel(QWidget):
     def _offset_changed(self, value: float) -> None:
         if self.inspector.project.video.get("path"):
             self.inspector.project.video["offset"] = float(value)
+
+    # ------------------------------------------------------------------ the values on it
+
+    def _status_changed(self, status: Any) -> None:
+        """A video that has loaded is paused, not stopped: a paused player shows the frame it is moved to."""
+        from PySide6.QtMultimedia import QMediaPlayer
+
+        if (status == QMediaPlayer.MediaStatus.LoadedMedia and self.player is not None
+                and self.player.playbackState() == QMediaPlayer.PlaybackState.StoppedState):  # fmt: skip
+            self.player.pause()
+            if self.inspector.cursor_t is not None:
+                self.follow(self.inspector.cursor_t)
+
+    def _frame(self, frame: Any) -> None:
+        if frame.isValid():
+            self.video_view.image = frame.toImage()
+            self._draw_overlay()
+
+    def overlay(self, log_t: float) -> Overlay:
+        """The values drawn on the frame of log time *log_t* (none with *Values on the video* off)."""
+        return self.inspector.overlay_values(log_t) if self.values.isChecked() else []
+
+    def _draw_overlay(self) -> None:
+        t = self.log_time()
+        on = self.values.isChecked()
+        self.video_view.overlay = self.overlay(t)
+        self.video_view.corner = self.inspector.time_text(t) if on else ""
+        self.video_view.update()
+
+    def export_range(self) -> tuple[float, float]:
+        """The stretch to export, in the video's seconds: the selection, else the time under the plots."""
+        sel = getattr(self.inspector, "selection", None)
+        if sel is not None:
+            a, b = sel
+        else:
+            plots = self.inspector._time_plots()
+            a, b = plots[0].vb.viewRange()[0] if plots else (self.offset.value(), self.offset.value() + 1e9)
+        lo, hi = sorted((float(a), float(b)))
+        return max(0.0, lo - self.offset.value()), hi - self.offset.value()
+
+    def export_dialog(self, target: str | None = None) -> Path | None:
+        """Export the video of the stretch with its values (asks where); returns the file written."""
+        if not getattr(self, "path", None):
+            return None
+        if target is None:
+            name = str(Path(self.path).with_name(Path(self.path).stem + "_values.mp4"))
+            target, _ = QFileDialog.getSaveFileName(self, "Export the video with its values", name,
+                                                    "MP4 video (*.mp4)")  # fmt: skip
+            if not target:
+                return None
+        if self.player is not None:
+            self.player.pause()
+        start, end = self.export_range()
+        bar = QProgressDialog("Exporting the video…", "Stop", 0, 1000, self)
+        bar.setWindowModality(Qt.WindowModality.WindowModal)
+        bar.setMinimumDuration(300)
+
+        def progress(f: float) -> bool:
+            bar.setValue(round(f * 1000))
+            return not bar.wasCanceled()
+
+        on = self.values.isChecked()
+        try:
+            frames = export_video(self.path, target, start, end, self.offset.value(),
+                                  self.overlay if on else None, self.inspector.time_text if on else None,
+                                  progress=progress)  # fmt: skip
+        except OSError as exc:
+            self.status.setText(f"Not exported: {exc}")
+            return None
+        finally:
+            bar.close()
+        self.status.setText(f"Exported {frames} frames to {Path(target).name}.")
+        return Path(target)
 
     def _position_changed(self, ms: int) -> None:
         self.slider.blockSignals(True)

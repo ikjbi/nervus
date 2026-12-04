@@ -903,6 +903,52 @@ def axes_shots(win) -> None:  # type: ignore[no-untyped-def]
     inspector.close()
 
 
+def video_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """A made-up dashcam clip (a drawn road) beside the example drive, with the values of the moment on it."""
+    from PySide6.QtCore import QPointF, QSize
+    from PySide6.QtGui import QColor, QImage, QPainter, QPolygonF
+
+    from nervus.gui.views.video_export import VideoWriter
+
+    clip = Path(tempfile.mkdtemp()) / "dashcam.mp4"
+    writer = VideoWriter(clip, QSize(640, 360), 10)
+    for k in range(30):
+        image = QImage(640, 360, QImage.Format.Format_ARGB32)
+        p = QPainter(image)
+        p.fillRect(0, 0, 640, 170, QColor("#9cc3e6"))
+        p.fillRect(0, 170, 640, 190, QColor("#6b8f4e"))
+        p.setBrush(QColor("#555a60"))
+        p.setPen(QColor("#555a60"))
+        p.drawPolygon(QPolygonF([QPointF(300, 170), QPointF(340, 170), QPointF(620, 360), QPointF(20, 360)]))
+        p.setBrush(QColor("#f0f0f0"))
+        for j in range(6):  # the dashes of the middle line come closer
+            y = 175 + ((j * 40 + k * 6) % 190)
+            w = 2 + (y - 170) / 25
+            p.drawRect(int(320 - w / 2), int(y), int(w), int(6 + (y - 170) / 12))
+        p.end()
+        writer.add(image)
+    writer.close()
+    inspector = win.show_inspector()
+    win.sim_model.clear_runs()
+    inspector.resize(1400, 760)
+    inspector.load_file(str(ROOT / "examples" / "data" / "obd_scanner_log.csv"))
+    inspector.rename_signal("Speed (OBD)", "Vehicle speed")
+    inspector.plot_signals([["Vehicle speed"], ["Engine RPM"]])
+    inspector.show_time(30, 60)
+    video = inspector.video_panel()
+    video.open_video(str(clip), offset=44.0)
+    inspector.set_cursor(True)
+    inspector.move_cursor_to(45.5)
+    start = time.time()
+    while time.time() < start + 3:
+        QApplication.processEvents()
+        time.sleep(0.05)
+    grab(inspector, "data-inspector-video-values.png")
+    video.player.stop()
+    inspector.close_side("video")
+    inspector.close()
+
+
 def inspector_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The Data Inspector with several plots, a renamed signal, lines and the cursor; the rename dialog; the
     splash screen; the Bluetooth LE page of the OBD-II recorder."""
@@ -1178,6 +1224,7 @@ def main() -> None:
         ["swedish"],
         ["orders"],
         ["axes"],
+        ["video"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -1193,7 +1240,8 @@ def main() -> None:
                  "inspector": inspector_shots, "uds": uds_shots, "dashboard": dashboard_shots,
                  "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots,
                  "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots, "autocal": autocal_shots, "swedish": swedish_shots,
-                 "orders": orders_shots, "axes": axes_shots}  # fmt: skip
+                 "orders": orders_shots, "axes": axes_shots,
+                 "video": video_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

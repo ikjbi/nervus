@@ -1962,6 +1962,27 @@ class DataInspector(QWidget):
                 out[self._series_name(run, shown)] = value_at(t, y, t0)
         return out
 
+    def overlay_values(self, at: float, most: int = 8) -> list[tuple[str, str, str]]:
+        """The plotted signals' values at time *at*, to draw on the video: (name, value and unit, colour), the
+        first *most* of them; ``–`` where a value was not logged."""
+        out: list[tuple[str, str, str]] = []
+        colors = getattr(self, "series_colors", {})
+        fallback = current_theme().text_secondary
+        for plot in self.project.plots:
+            if not plot.over_time:
+                continue
+            for shown in plot.signals:
+                for run in self.checked_runs():
+                    y = self.values(run, shown)
+                    if y is None or len(out) >= most:
+                        continue
+                    v = value_at(self.run_t(run), y, at)
+                    unit = self.unit(run, shown)
+                    text = "–" if not math.isfinite(v) else f"{v:.4g}" if abs(v) < 1e4 else f"{v:.0f}"
+                    out.append((self._series_name(run, shown), text + (f" {unit}" if unit and text != "–" else ""),
+                                colors.get(shown, fallback)))  # fmt: skip
+        return out
+
     def _series_name(self, run: Run, shown: str) -> str:
         """A signal's name, with its run's when several runs are shown."""
         return f"{run.label}: {shown}" if len(self.checked_runs()) > 1 else shown
@@ -2486,6 +2507,7 @@ class DataInspector(QWidget):
         for idx, (_run, shown) in enumerate(keys):
             style = self.project.styles.get(shown)
             colors.setdefault(shown, style.color if style and style.color else t.series[idx % len(t.series)])
+        self.series_colors = colors
         self.signals.blockSignals(True)
         for i in range(self.signals.count()):
             item = self.signals.item(i)

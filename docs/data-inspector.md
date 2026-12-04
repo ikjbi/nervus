@@ -397,6 +397,17 @@ there, and press **In step here**. The offset (*log time at the start*) can also
 project. The sound is off to begin with. MP4 and MOV play everywhere; other formats as the computer's own
 player can.
 
+**Values on the video** (on to begin with) draws the plotted signals' values of the moment on the frame, each
+name in its signal's colour, and the log time in the corner, as RaceRender and the track-day apps do. At most
+eight values are drawn; a value that was not logged at that moment shows as –.
+
+**Export…** writes the video of the time the plots show (or of the selection, if there is one) as a new MP4 with
+the values on it, to share or to put in a report: up to 30 frames a second and 1280 pixels wide, with H.264 where
+the computer has it. A minute of video takes a minute or two; *Stop* ends it early and keeps what was written. The
+original video is not changed, and no other program is needed.
+
+![A made-up dashcam clip beside the example drive, with the vehicle speed and engine speed of the moment drawn on the frame](images/data-inspector-video-values.png)
+
 ## Sample by sample
 
 **Table** (in *Analyse*) lists the plotted signals of a run sample by sample, beside the plots. The row at the

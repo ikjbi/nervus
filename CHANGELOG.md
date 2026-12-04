@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Data Inspector: **values on the video**: the plotted signals' values of the moment drawn on the dashcam's frame,
+  and **Export…** writes the stretch under the plots (or the selection) as a new MP4 with them, with Qt's own
+  video encoder.
 - Data Inspector, **as in INCA's MDA**: a y axis for each signal (or each unit) side by side in one plot, each
   in its signal's colour with its own range; plots of different heights (*Taller*, *Lower*); a rectangle dragged
   with the right button (⌥/Alt + drag on a trackpad) zooms into it; a double-click on an axis shows all of it
