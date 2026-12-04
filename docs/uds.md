@@ -175,6 +175,13 @@ car usually has an address such as `169.254.x.x`: give the computer's Ethernet p
 (or let it pick one by itself). *ECU* is the logical address to send to (the gateway's, filled in by *Find*, or an
 ECU behind it); *Tester* is Nervus's own (0E00).
 
+**Over TLS.** Cars made to ISO 13400-2:2019 accept diagnostics only over TLS, on TCP port 3496, and refuse a
+plain connection with "a secured connection (TLS) needed". Tick **TLS** and choose **Certificates…**: the maker's
+CA certificate (the car's certificate must be signed by it) and, if the car asks for one, the tester's own
+certificate and key. The log says which TLS version and cipher were agreed and whose certificate the car showed.
+The certificates come from the car maker's diagnostic PKI (through their service portal, or a dealer tool's
+installation); Nervus neither makes them nor goes around them.
+
 From Python:
 
 ```python
@@ -186,7 +193,18 @@ client = UdsClient(DoipTransport(car.ip, target=car.address))
 client.read_did(0xF190)
 ```
 
-`DoipServer(UdsServer(...))` puts a simulated ECU on the network, to try a tester without a car.
+Over TLS:
+
+```python
+from nervus.doip import DoipTransport, TlsOptions
+
+tls = TlsOptions(ca="maker_ca.pem", cert="tester.pem", key="tester.key")
+client = UdsClient(DoipTransport(car.ip, target=car.address, tls=tls))  # port 3496
+```
+
+`DoipServer(UdsServer(...))` puts a simulated ECU on the network, to try a tester without a car; with
+`tls_cert`, `tls_key` (and `tls_ca` to ask for the tester's certificate, `tls_only` to refuse plain connections)
+it behaves like a car that wants TLS.
 
 ## From the command line
 

@@ -116,6 +116,29 @@ def test_uds_over_doip(window) -> None:  # type: ignore[no-untyped-def]
         dlg.close()
 
 
+def test_uds_over_doip_with_tls(window, tmp_path, make_pki) -> None:  # type: ignore[no-untyped-def]
+    from nervus.doip import DoipServer
+    from nervus.gui.views.uds_dialog import DOIP_SOURCE
+    from nervus.uds import UdsServer
+
+    pki = make_pki(tmp_path)
+    gateway = DoipServer(UdsServer(dids={0xF190: b"WVWZZZ1KZAW000001"}), port=0, tls_port=0, tls_only=True,
+                         tls_cert=pki["vehicle"], tls_key=pki["vehicle_key"], tls_ca=pki["ca"])  # fmt: skip
+    dlg = window.show_uds()
+    try:
+        dlg.source.setCurrentText(DOIP_SOURCE)
+        dlg.doip_host.setText(f"127.0.0.1:{gateway.tls_port}")
+        dlg.choose_certificates(pki["ca"], pki["tester"], pki["tester_key"])
+        assert dlg.doip_tls.isChecked() and "ca.pem" in dlg.doip_tls.toolTip()
+        assert dlg.connect_ecu()
+        assert dlg.client.read_did(0xF190) == b"WVWZZZ1KZAW000001"
+        assert any("TLSv1." in dlg.log.item(k).text() for k in range(dlg.log.count()))
+    finally:
+        dlg.disconnect_ecu()
+        gateway.close()
+        dlg.close()
+
+
 def test_output_control(window) -> None:  # type: ignore[no-untyped-def]
     from nervus.gui.views.uds_dialog import SIMULATED
     from nervus.uds import ADJUST, EXTENDED, RETURN_CONTROL

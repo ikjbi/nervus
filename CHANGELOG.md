@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Diagnostics: **DoIP over TLS** (ISO 13400-2:2019, port 3496): the car's certificate checked against the
+  maker's CA, the tester's own certificate when the car asks (*TLS* and *Certificates…* on the DoIP page,
+  `TlsOptions` in Python); the simulated DoIP gateway can require TLS.
 - Calibration: **XCP programming** (*Experiment ▾ ▸ Program the ECU's flash… (XCP)*, `XcpMaster.program()`):
   clear, program and CRC-check each segment of a HEX or S-record image, then restart the ECU; **STIM**
   (`start_daq_lists(..., stim=...)`, `stim()`): values sent to the ECU and written at its event, for bypassing;

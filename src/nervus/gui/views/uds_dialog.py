@@ -12,6 +12,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QFileDialog,
     QFormLayout,
@@ -140,11 +141,21 @@ class UdsWindow(QWidget):
         find = QPushButton("Find")
         find.setToolTip("Ask the network which cars answer (a vehicle identification broadcast)")
         find.clicked.connect(lambda: self.find_vehicles())
+        from nervus.doip import TlsOptions
+
+        self.doip_tls_options = TlsOptions()
+        self.doip_tls = QCheckBox("TLS")
+        self.doip_tls.setToolTip("Over TLS (port 3496), as newer cars want (ISO 13400-2:2019): their certificate is "
+                                 "checked against the maker's CA; choose it with Certificates…")  # fmt: skip
+        certs = QPushButton("Certificates…")
+        certs.setToolTip("The maker's CA certificate, and the tester's own certificate and key if the car asks")
+        certs.clicked.connect(lambda: self.choose_certificates())
         doip_page = QWidget()
         dl = QHBoxLayout(doip_page)
         dl.setContentsMargins(0, 0, 0, 0)
         doip_fields: list[tuple[str, QWidget]] = [("Address", self.doip_host), ("", find),
-                                                  ("ECU", self.doip_target), ("Tester", self.doip_tester)]  # fmt: skip
+                                                  ("ECU", self.doip_target), ("Tester", self.doip_tester),
+                                                  ("", self.doip_tls), ("", certs)]  # fmt: skip
         for label, widget in doip_fields:
             if label:
                 dl.addWidget(QLabel(label))
@@ -368,13 +379,15 @@ class UdsWindow(QWidget):
                                     seed_key=self.seed_key)  # fmt: skip
             return UdsClient(DirectTransport(self.server))
         if self.source.currentText() == DOIP_SOURCE:
-            from nervus.doip import PORT, DoipTransport
+            from nervus.doip import PORT, TLS_PORT, DoipTransport
 
             host, _, port = self.doip_host.text().strip().partition(":")
             if not host:
                 raise ValueError("the car's address is empty: write it, or press Find")
+            tls = self.doip_tls_options if self.doip_tls.isChecked() else None
             self._doip = DoipTransport(host, int(self.doip_target.text(), 16), int(self.doip_tester.text(), 16),
-                                       int(port) if port else PORT)  # fmt: skip
+                                       int(port) if port else (TLS_PORT if tls else PORT), tls=tls)  # fmt: skip
+            self._log(f"DoIP: {self._doip.secure}")
             if kwp:
                 raise ValueError("KWP2000 does not run over Ethernet; choose UDS")
             return UdsClient(self._doip)
@@ -390,6 +403,24 @@ class UdsWindow(QWidget):
 
             return KwpClient(transport)  # type: ignore[return-value]
         return UdsClient(transport)
+
+    def choose_certificates(self, ca: str | None = None, cert: str = "", key: str = "") -> None:
+        """The maker's CA certificate (asked for if not given), and the tester's certificate and key if the car
+        asks for one; TLS is turned on."""
+        if ca is None:
+            ca, _ = QFileDialog.getOpenFileName(self, "The maker's CA certificate (PEM)", "",
+                                                "Certificates (*.pem *.crt *.cer);;All files (*)")  # fmt: skip
+            if not ca:
+                return
+            if QMessageBox.question(self, "Certificates", "Does the car ask for the tester's own certificate?") \
+                    == QMessageBox.StandardButton.Yes:  # fmt: skip
+                cert, _ = QFileDialog.getOpenFileName(self, "The tester's certificate (PEM)", "",
+                                                      "Certificates (*.pem *.crt *.cer);;All files (*)")  # fmt: skip
+                key, _ = QFileDialog.getOpenFileName(self, "The tester's private key (PEM)", "",
+                                                     "Keys (*.pem *.key);;All files (*)")  # fmt: skip
+        self.doip_tls_options.ca, self.doip_tls_options.cert, self.doip_tls_options.key = ca, cert, key
+        self.doip_tls.setChecked(True)
+        self.doip_tls.setToolTip(f"Over TLS: CA {Path(ca).name}" + (f", tester {Path(cert).name}" if cert else ""))
 
     def find_vehicles(
         self, timeout: float = 1.0, broadcast: str = "255.255.255.255", port: int | None = None

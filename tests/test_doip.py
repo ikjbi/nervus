@@ -65,3 +65,37 @@ def test_alive_checks_are_answered() -> None:
     finally:
         t.close()
         server.close()
+
+
+def test_doip_over_tls(tmp_path, make_pki) -> None:  # type: ignore[no-untyped-def]
+    from nervus.doip import TlsOptions
+
+    pki = make_pki(tmp_path)
+    gateway = DoipServer(UdsServer(dids={0xF190: b"WVWZZZ1KZAW000001"}), port=0, tls_port=0, tls_only=True,
+                         tls_cert=pki["vehicle"], tls_key=pki["vehicle_key"], tls_ca=pki["ca"])  # fmt: skip
+    try:
+        with pytest.raises(UdsError, match="TLS"):  # a plain connection: refused, with a hint
+            DoipTransport("127.0.0.1", port=gateway.port)
+        with pytest.raises(UdsError, match="TLS"):  # the vehicle wants the tester's certificate
+            DoipTransport("127.0.0.1", port=gateway.tls_port, tls=TlsOptions(ca=pki["ca"]))
+        options = TlsOptions(ca=pki["ca"], cert=pki["tester"], key=pki["tester_key"])
+        transport = DoipTransport("127.0.0.1", port=gateway.tls_port, tls=options)
+        try:
+            assert transport.secure.startswith("TLSv1.") and "Test vehicle" in transport.secure
+            assert UdsClient(transport).read_did(0xF190) == b"WVWZZZ1KZAW000001"
+        finally:
+            transport.close()
+    finally:
+        gateway.close()
+
+    (tmp_path / "other").mkdir()
+    other = make_pki(tmp_path / "other")
+    gateway = DoipServer(UdsServer(), port=0, tls_port=0, tls_cert=other["vehicle"], tls_key=other["vehicle_key"])
+    try:
+        with pytest.raises(UdsError, match="no TLS connection"):  # a vehicle certificate of another maker
+            DoipTransport("127.0.0.1", port=gateway.tls_port, tls=TlsOptions(ca=pki["ca"]))
+        unchecked = DoipTransport("127.0.0.1", port=gateway.tls_port, tls=TlsOptions(verify=False))
+        assert "not checked" in unchecked.secure
+        unchecked.close()
+    finally:
+        gateway.close()

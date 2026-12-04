@@ -8,21 +8,30 @@ cable from the OBD connector to the computer)::
 The tester opens TCP port 13400, activates routing for its own logical address (*tester*, 0x0E00 by default) and
 sends each UDS request to the ECU's logical address (*target*). :class:`DoipServer` puts a :class:`UdsServer` on
 the network the same way, to try a tester without a car.
+
+**TLS** (ISO 13400-2:2019): newer vehicles only accept diagnostics over TLS on TCP port 3496, and answer a plain
+routing activation with "a secured connection (TLS) needed". ``DoipTransport(..., tls=TlsOptions(ca="oem_ca.pem",
+cert="tester.pem", key="tester.key"))`` connects that way: the vehicle's certificate is checked against the
+maker's CA, and the tester shows its own certificate if the vehicle asks for one. The certificates come from the
+vehicle maker (their diagnostic PKI); Nervus does not make or bypass them.
 """
 
 from __future__ import annotations
 
 import contextlib
 import socket
+import ssl
 import struct
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from nervus.uds import UdsError, UdsServer
 
 PORT = 13400
+TLS_PORT = 3496
+"""The TCP port of DoIP over TLS (ISO 13400-2:2019)."""
 VERSION = 0x02  # ISO 13400-2:2012
 
 GENERIC_NACK = 0x0000
@@ -103,14 +112,61 @@ def discover(timeout: float = 1.0, broadcast: str = "255.255.255.255", port: int
     return list(found.values())
 
 
-class DoipTransport:
-    """UDS over DoIP: a TCP connection to *host*, routing activated for *tester*, requests to *target*."""
+@dataclass
+class TlsOptions:
+    """How to connect over TLS: *ca* the vehicle maker's CA certificates (PEM) the vehicle's certificate must be
+    signed by; *cert* and *key* the tester's own certificate and key, for vehicles that ask for one. *verify*
+    False accepts any certificate (a test bench only: anyone could pose as the vehicle)."""
 
-    def __init__(self, host: str, target: int = 0x1001, tester: int = 0x0E00, port: int = PORT,
-                 timeout: float = 2.0, activation: int = 0x00) -> None:  # fmt: skip
+    ca: str = ""
+    cert: str = ""
+    key: str = ""
+    verify: bool = True
+    alpn: list[str] = field(default_factory=list)
+
+    def client_context(self) -> ssl.SSLContext:
+        ctx = ssl.create_default_context(ssl.Purpose.SERVER_AUTH, cafile=self.ca or None)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        ctx.check_hostname = False  # a vehicle is known by its address, not a host name; its chain is checked
+        if not self.verify:
+            ctx.verify_mode = ssl.CERT_NONE
+        if self.cert:
+            ctx.load_cert_chain(self.cert, self.key or None)
+        if self.alpn:
+            ctx.set_alpn_protocols(self.alpn)
+        return ctx
+
+
+def tls_description(sock: Any) -> str:
+    """What a TLS connection is: ``TLSv1.3, TLS_AES_256_GCM_SHA384, vehicle certificate "CN=…"``."""
+    if not isinstance(sock, ssl.SSLSocket):
+        return "not encrypted"
+    cipher = sock.cipher()
+    peer = sock.getpeercert() or {}
+    subject = ", ".join("=".join(x) for rdn in peer.get("subject", ()) for x in rdn)
+    return f"{sock.version()}, {cipher[0] if cipher else '?'}" + (f', vehicle certificate "{subject}"' if subject
+                                                                   else ", the vehicle's certificate not checked")  # fmt: skip
+
+
+class DoipTransport:
+    """UDS over DoIP: a TCP connection to *host*, routing activated for *tester*, requests to *target*. With
+    *tls*, over TLS (port 3496 unless *port* is given)."""
+
+    def __init__(self, host: str, target: int = 0x1001, tester: int = 0x0E00, port: int | None = None,
+                 timeout: float = 2.0, activation: int = 0x00, tls: TlsOptions | None = None) -> None:  # fmt: skip
         self.host, self.target, self.tester = host, target, tester
-        self.sock = socket.create_connection((host, port), timeout=timeout)
-        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        port = port if port is not None else TLS_PORT if tls is not None else PORT
+        raw = socket.create_connection((host, port), timeout=timeout)
+        raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        if tls is not None:
+            try:
+                self.sock: Any = tls.client_context().wrap_socket(raw)
+            except (ssl.SSLError, OSError) as exc:
+                raw.close()
+                raise UdsError(f"DoIP: no TLS connection to {host}:{port}: {exc}") from exc
+        else:
+            self.sock = raw
+        self.secure = tls_description(self.sock)
         self._buffer = b""
         self.send(ROUTING_REQUEST, struct.pack(">HB", tester, activation) + bytes(4))
         deadline = time.monotonic() + timeout
@@ -124,7 +180,9 @@ class DoipTransport:
                 code = payload[4]
                 if code not in (0x10, 0x11):
                     self.close()
-                    raise UdsError(f"DoIP routing activation refused: {ROUTING_CODES.get(code, hex(code))}", code)
+                    hint = " (connect over TLS, port 3496, with the maker's certificates)" if code == 0x07 else ""
+                    raise UdsError(f"DoIP routing activation refused: {ROUTING_CODES.get(code, hex(code))}{hint}",
+                                   code)  # fmt: skip
                 self.entity = int.from_bytes(payload[2:4], "big")
                 return
             if kind == GENERIC_NACK:
@@ -149,8 +207,11 @@ class DoipTransport:
             self.sock.settimeout(left)
             try:
                 chunk = self.sock.recv(65536)
-            except TimeoutError:
+            except (TimeoutError, ssl.SSLWantReadError):
                 return None
+            except ssl.SSLError as exc:  # TLS 1.3: a refused tester certificate shows on the first read
+                self.close()
+                raise UdsError(f"DoIP: the vehicle ended the TLS connection: {exc.reason or exc}") from exc
             if not chunk:
                 raise UdsError(f"DoIP: {self.host} closed the connection")
             self._buffer += chunk
@@ -185,12 +246,35 @@ class DoipTransport:
 
 class DoipServer:
     """A DoIP entity in front of a :class:`UdsServer`: answers vehicle identification on UDP and diagnostics on
-    TCP. ``port=0`` picks a free port (see :attr:`port`)."""
+    TCP. ``port=0`` picks a free port (see :attr:`port`).
+
+    With *tls_cert* and *tls_key* (PEM) it also listens for TLS on *tls_port* (3496; 0: a free one, see
+    :attr:`tls_port`); *tls_ca* makes it ask for the tester's certificate, signed by that CA; *tls_only* answers a
+    plain routing activation with "TLS needed", as newer vehicles do."""
 
     def __init__(self, server: UdsServer, vin: str = "NERVUS0SIMULATED", address: int = 0x1001,
-                 host: str = "127.0.0.1", port: int = PORT) -> None:  # fmt: skip
+                 host: str = "127.0.0.1", port: int = PORT, tls_cert: str = "", tls_key: str = "",
+                 tls_ca: str = "", tls_port: int = TLS_PORT, tls_only: bool = False) -> None:  # fmt: skip
         self.server, self.vin, self.address = server, vin, address
+        self.tls_only = tls_only
         self._stop = threading.Event()
+        self.tls: socket.socket | None = None
+        self.tls_port = 0
+        self._context: ssl.SSLContext | None = None
+        if tls_cert:
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+            ctx.load_cert_chain(tls_cert, tls_key or None)
+            if tls_ca:
+                ctx.load_verify_locations(tls_ca)
+                ctx.verify_mode = ssl.CERT_REQUIRED
+            self._context = ctx
+            self.tls = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            self.tls.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            self.tls.bind((host, tls_port))
+            self.tls.listen(4)
+            self.tls.settimeout(0.1)
+            self.tls_port = self.tls.getsockname()[1]
         self.tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.tcp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.tcp.bind((host, port))
@@ -201,8 +285,11 @@ class DoipServer:
         self.udp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.udp.bind((host, self.port))
         self.udp.settimeout(0.1)
-        self._threads = [threading.Thread(target=self._accept, name="doip-tcp", daemon=True),
+        self._threads = [threading.Thread(target=self._accept, args=(self.tcp, False), name="doip-tcp", daemon=True),
                          threading.Thread(target=self._identify, name="doip-udp", daemon=True)]  # fmt: skip
+        if self.tls is not None:
+            self._threads.append(threading.Thread(target=self._accept, args=(self.tls, True), name="doip-tls",
+                                                  daemon=True))  # fmt: skip
         for t in self._threads:
             t.start()
 
@@ -220,15 +307,22 @@ class DoipServer:
                 if parse_header(data[:8])[0] == VEHICLE_ID_REQUEST:
                     self.udp.sendto(self.announcement(), peer)
 
-    def _accept(self) -> None:
+    def _accept(self, listener: socket.socket, secure: bool) -> None:
         while not self._stop.is_set():
             try:
-                conn, _ = self.tcp.accept()
+                conn, _ = listener.accept()
             except (TimeoutError, OSError):
                 continue
-            threading.Thread(target=self._serve, args=(conn,), name="doip-conn", daemon=True).start()
+            threading.Thread(target=self._serve, args=(conn, secure), name="doip-conn", daemon=True).start()
 
-    def _serve(self, conn: Any) -> None:
+    def _serve(self, conn: Any, secure: bool = False) -> None:
+        if secure and self._context is not None:
+            try:
+                conn.settimeout(5.0)
+                conn = self._context.wrap_socket(conn, server_side=True)
+            except (ssl.SSLError, OSError):  # a tester without the right certificate
+                conn.close()
+                return
         conn.settimeout(0.2)
         buffer = b""
         tester: int | None = None
@@ -236,7 +330,7 @@ class DoipServer:
             while not self._stop.is_set():
                 try:
                     chunk = conn.recv(65536)
-                except TimeoutError:
+                except (TimeoutError, ssl.SSLWantReadError):
                     continue
                 if not chunk:
                     return
@@ -247,6 +341,10 @@ class DoipServer:
                         break
                     payload, buffer = buffer[8 : 8 + length], buffer[8 + length :]
                     if kind == ROUTING_REQUEST and len(payload) >= 2:
+                        if self.tls_only and not secure:  # 0x07: a secured connection needed
+                            conn.sendall(message(ROUTING_RESPONSE, payload[:2] + self.address.to_bytes(2, "big")
+                                                 + b"\x07" + bytes(4)))  # fmt: skip
+                            continue
                         tester = int.from_bytes(payload[:2], "big")
                         conn.sendall(message(ROUTING_RESPONSE, payload[:2] + self.address.to_bytes(2, "big")
                                              + b"\x10" + bytes(4)))  # fmt: skip
@@ -271,8 +369,9 @@ class DoipServer:
 
     def close(self) -> None:
         self._stop.set()
-        for s in (self.tcp, self.udp):
-            with contextlib.suppress(OSError):
-                s.close()
+        for s in (self.tcp, self.udp, self.tls):
+            if s is not None:
+                with contextlib.suppress(OSError):
+                    s.close()
         for t in self._threads:
             t.join(timeout=1.0)
