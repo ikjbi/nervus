@@ -6504,7 +6504,7 @@ across. The cursor then reads <em>not logged</em>.</p>
 </tr>
 <tr>
 <td><strong>View</strong></td>
-<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Bookmarks</em>, <em>Show ▾</em> (<em>Time of day</em>, <em>Samples</em>, <em>Wheel zoom</em>), <em>Units ▾</em></td>
+<td><em>Fit</em>, <em>Zoom box</em>, <em>Select</em> (its ▾: select in every plot, zoom to the selection, highlight it, export it, clear it), <em>Bookmarks</em>, <em>Show ▾</em> (<em>Time of day</em>, <em>Samples</em>, <em>Timeline</em>, <em>Wheel zoom</em>), <em>Units ▾</em></td>
 </tr>
 <tr>
 <td><strong>Plot type</strong></td>
@@ -6538,6 +6538,16 @@ you are also when zoomed in.</p>
 right of its plot, with its own range: vehicle speed on the left in km/h, engine speed on the right in rpm.
 The legend marks it <em>(right)</em>. Use it for two signals whose timing you compare; to compare their values, a
 plot each (or <strong>Normalise</strong>) is clearer.</p>
+<p><strong>An axis for each signal</strong> (as in INCA's MDA): right-click a plot ▸ <em>Y axes</em> ▸ <em>One per signal</em> gives every
+signal of the plot a y axis of its own, side by side on the left and in the signal's colour, each with its own
+range. <em>One per unit</em> shares an axis between signals of the same unit (two temperatures on one °C axis).
+<em>One shared</em> is the usual single axis (and the right axis). Each axis fits the time you look at; drag an axis up or
+down to move its signal, ⌘/Ctrl + wheel over it (or a right-drag on it) to stretch it, and double-click it to fit
+it again. Plots with fewer axes get the same room on the left, so the times of all the plots line up.</p>
+<p><img alt="The example drive: engine speed, vehicle speed and coolant temperature in one plot, each with an axis of its own; a lower plot under it; the timeline with the time shown as a window" src="../images/data-inspector-axes.png" /></p>
+<p><strong>The height of a plot</strong>: right-click it ▸ <em>Taller</em> or <em>Lower</em> (or <em>Settings… ▸ Height</em>, from a quarter to six
+times the others). The plots share the window in those proportions; with <em>Scroll</em> on, each gets its share of
+<em>Height of each plot</em>.</p>
 <p><strong>The time axis</strong> shows the time into the run: in seconds for short runs (a simulation), and as m:ss or
 h:mm:ss for runs longer than a minute (a drive), with ticks on whole seconds, minutes or hours.
 <strong>Time of day</strong> (in <em>View ▸ Show</em>) adds the clock time the log was recorded (16:05:12) on an axis of its own above
@@ -6583,14 +6593,27 @@ scrolls the page), so you do not zoom by accident.</p>
 </tr>
 <tr>
 <td>zoom into a rectangle</td>
-<td><strong>Zoom box</strong>, then drag a rectangle</td>
+<td>drag it with the right button (a right-click without dragging opens the menu); on a trackpad ⌥/Alt + drag, a two-finger click-drag, or <strong>Zoom box</strong> and drag</td>
 </tr>
 <tr>
 <td>show everything again</td>
 <td><strong>Fit</strong>, or F with the mouse over the plots, or right-click ▸ <em>Fit</em></td>
 </tr>
+<tr>
+<td>show the whole time again</td>
+<td>double-click the time axis, or the timeline</td>
+</tr>
+<tr>
+<td>show all the values of a plot again</td>
+<td>double-click its y axis</td>
+</tr>
 </tbody>
 </table>
+<p>A rectangle zooms the time of every plot and the values of the plot it was drawn in.</p>
+<p><strong>The timeline</strong> (<em>View ▸ Show ▸ Timeline</em>, on unless you turn it off) is a strip under the plots with the whole
+time of the ticked runs and, faintly, the first plotted signal of each. The time the plots show is a shaded window
+in it: drag the window to move along the drive, drag its edges to zoom in or out, click beside it to move it there,
+and double-click the strip to show everything.</p>
 <p><strong>Wheel zoom</strong> makes the plain wheel zoom (as in most plotting tools). The values axis follows the time you look
 at: zoom into a stretch of time and each plot shows the range of its signals in it (unless you gave it a fixed
 range).</p>
@@ -6938,6 +6961,10 @@ antialiasing. An hour of 80 values logged 16 times a second (4.8 million values)
 channels and its time base are read, and a channel is read the first time it is plotted, so it opens in seconds
 and memory holds only what you look at. A file of 50 MB or more shows a busy bar while it opens.</p>
 <h2 id="comparing-runs">Comparing runs<a class="headerlink" href="#comparing-runs" title="Permanent link">&para;</a></h2>
+<p>Load two measurements (two <code>.mf4</code> files from INCA or CANape, a log before and after a change) and tick both:
+every plotted signal is drawn once for each run, the legend names the run, and the cursor, statistics and table
+show both. Signals of the same name line up in the same plot; <em>Rename… ▸ Standard names</em> or a rename brings
+different names together.</p>
 <p>With two runs ticked, Nervus shows the largest difference of every plotted signal under the plots.
 <em>Difference to first run</em> plots every run minus the first ticked run. This is how a test result is checked
 against a baseline, or a model against a measurement.</p>
