@@ -209,9 +209,12 @@ class DoipTransport:
                 chunk = self.sock.recv(65536)
             except (TimeoutError, ssl.SSLWantReadError):
                 return None
-            except ssl.SSLError as exc:  # TLS 1.3: a refused tester certificate shows on the first read
-                self.close()
-                raise UdsError(f"DoIP: the vehicle ended the TLS connection: {exc.reason or exc}") from exc
+            except (ssl.SSLError, ConnectionResetError) as exc:  # TLS 1.3: a refused tester certificate shows on
+                self.close()  # the first read, as an alert or (newer Pythons) as a reset connection
+                if not isinstance(self.sock, ssl.SSLSocket) and isinstance(exc, ConnectionResetError):
+                    raise UdsError(f"DoIP: {self.host} reset the connection") from exc
+                reason = getattr(exc, "reason", None) or exc
+                raise UdsError(f"DoIP: the vehicle ended the TLS connection: {reason}") from exc
             if not chunk:
                 raise UdsError(f"DoIP: {self.host} closed the connection")
             self._buffer += chunk

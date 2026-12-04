@@ -151,7 +151,7 @@ class OrderDialog(QDialog):
             self.cuts.clear()
             return self.amplitudes
         dt = float(np.median(np.diff(t[inside]))) if inside.sum() > 1 else 0.0
-        top = 60.0 / (2 * dt) / max(float(self.speeds.max()), 1.0) if dt > 0 else 0.0
+        top = 60.0 / (2 * dt) / max(float(np.max(self.speeds)), 1.0) if dt > 0 else 0.0
         img = np.nan_to_num(self.amplitudes, nan=0.0)
         self.image.setImage(img, autoLevels=False)
         hi = float(np.nanmax(self.amplitudes)) if np.isfinite(self.amplitudes).any() else 1.0

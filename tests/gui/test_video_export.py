@@ -23,7 +23,10 @@ def _clip(path, seconds: float = 2.0, fps: float = 10.0):  # type: ignore[no-unt
 
 
 def test_overlay_and_export(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
-    pytest.importorskip("PySide6.QtMultimedia")
+    try:  # Qt Multimedia needs the system's sound libraries (libpulse on Linux) even to write a video
+        from PySide6.QtMultimedia import QMediaRecorder  # noqa: F401
+    except ImportError as exc:
+        pytest.skip(f"no Qt Multimedia here: {exc}")
     from PySide6.QtCore import QUrl
 
     from nervus.examples import examples_dir
