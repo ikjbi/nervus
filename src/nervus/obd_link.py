@@ -191,10 +191,10 @@ def _bleak() -> Any:
 _ACCESS = {"checked": False}
 
 MACOS_ACCESS_HELP = (
-    "macOS does not let this program use Bluetooth: the app that started Nervus (the terminal, or the editor "
-    "whose terminal it is) has no permission for Bluetooth, and macOS stops a program that tries without it. "
-    "Start Nervus from Terminal or iTerm and allow Bluetooth when macOS asks (System Settings ▸ Privacy & "
-    "Security ▸ Bluetooth), or use the Nervus app from the release page, which asks for Bluetooth itself."
+    "macOS does not let this program use Bluetooth: it asks the app that started Nervus, and Terminal, Warp and "
+    "most editors cannot ask for Bluetooth (so turning them on in System Settings does not help). Make a Nervus "
+    "app that can, once: run  uv run nervus --mac-app  and start Nervus from ~/Applications/Nervus.app; it asks "
+    "for Bluetooth the first time. Or use the Nervus app from the release page."
 )
 
 

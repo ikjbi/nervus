@@ -40,9 +40,10 @@ ihopparningen.
 ![Verktyg ▸ Spela in från OBD-II med en Bluetooth LE-adapter som hittats av en sökning](figures/obd-connect.png)
 
 Innan du ansluter: sätt i adaptern, slå på tändningen och **stäng mobilappen** (eller slå av mobilens Bluetooth):
-en adapter pratar med en enhet i taget. På macOS frågar den första sökningen om Nervus (eller Terminalen, när
-Nervus körs därifrån) får använda Bluetooth; tillåt det i *Systeminställningar ▸ Integritet och säkerhet ▸
-Bluetooth*. Medan datorn är ansluten till en adapters WiFi-nät har den oftast inget internet.
+en adapter pratar med en enhet i taget. På macOS frågar den första sökningen om Nervus får använda Bluetooth.
+Startad från en terminal (`uv run nervus`) kan den inte fråga: Terminal, Warp och de flesta editorers terminaler
+kan inte få Bluetooth, så macOS stoppar sökningen. Kör `uv run nervus --mac-app` en gång och starta Nervus från
+appen den gör (~/Applications/Nervus.app): den frågar själv om Bluetooth och kör koden i din utcheckning. Medan datorn är ansluten till en adapters WiFi-nät har den oftast inget internet.
 
 De fristående Nervus-programmen har allt som behövs. Från en källkodskopia installeras det med
 `uv sync --all-extras` (pyserial för serieportar, bleak för Bluetooth LE).

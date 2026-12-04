@@ -36,9 +36,10 @@ after pairing.
 ![Tools → Record from OBD-II with a Bluetooth LE adapter found by a scan](../images/obd-connect.png)
 
 Before connecting: plug the adapter in, switch the ignition on, and **close the phone app** (or switch off the
-phone's Bluetooth): an adapter talks to one device at a time. On macOS, the first scan asks whether Nervus (or
-the Terminal, when Nervus runs from it) may use Bluetooth; allow it in *System Settings ▸ Privacy & Security ▸
-Bluetooth*. While the computer is on an adapter's WiFi network it usually has no internet.
+phone's Bluetooth): an adapter talks to one device at a time. On macOS, the first scan asks whether Nervus may use Bluetooth.
+Started from a terminal (`uv run nervus`) it cannot ask: Terminal, Warp and most editors' terminals cannot have
+Bluetooth, so macOS stops the scan. Run `uv run nervus --mac-app` once and start Nervus from the app it makes
+(~/Applications/Nervus.app): it asks for Bluetooth itself and runs your checkout's code. While the computer is on an adapter's WiFi network it usually has no internet.
 
 ```bash
 uv run python -m nervus.obd scan                                 # Bluetooth LE devices, OBD adapters first (*)

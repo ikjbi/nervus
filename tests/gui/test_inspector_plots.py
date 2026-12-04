@@ -72,7 +72,7 @@ def test_several_plots(insp) -> None:  # type: ignore[no-untyped-def]
 
 def test_rename_and_search_replace_do_not_change_the_file(insp, tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     warnings: list[object] = []
-    monkeypatch.setattr("nervus.gui.views.data_inspector.QMessageBox.warning", lambda *a: warnings.append(a))
+    monkeypatch.setattr("PySide6.QtWidgets.QMessageBox.warning", lambda *a: warnings.append(a))
     _check(insp, "Motor RPM")
     dlg = insp.rename_dialog()
     dlg.find_edit.setText("Motor")

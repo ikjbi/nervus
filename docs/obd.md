@@ -36,9 +36,8 @@ after pairing.
 ![Tools → Record from OBD-II with a Bluetooth LE adapter found by a scan](images/obd-connect.png)
 
 Before connecting: plug the adapter in, switch the ignition on, and **close the phone app** (or switch off the
-phone's Bluetooth): an adapter talks to one device at a time. On macOS, the first scan asks whether Nervus (or
-the Terminal, when Nervus runs from it) may use Bluetooth; allow it in *System Settings ▸ Privacy & Security ▸
-Bluetooth*. While the computer is on an adapter's WiFi network it usually has no internet.
+phone's Bluetooth): an adapter talks to one device at a time. On macOS, the first scan asks whether Nervus may use Bluetooth;
+from a source checkout, start it with the app `nervus --mac-app` makes (see the note below). While the computer is on an adapter's WiFi network it usually has no internet.
 
 ```bash
 uv run python -m nervus.obd scan                                 # Bluetooth LE devices, OBD adapters first (*)
@@ -50,10 +49,18 @@ The standalone Nervus applications include everything needed. From a source chec
 `uv sync --all-extras` (pyserial for serial ports, bleak for Bluetooth LE, and the rest).
 
 !!! note "Bluetooth on macOS"
-    macOS asks once whether a program may use Bluetooth. The Nervus app from the release page asks for itself.
-    Started from a terminal (`uv run nervus`), the terminal is asked: Terminal and iTerm can be allowed in
-    System Settings ▸ Privacy & Security ▸ Bluetooth. Some apps cannot have Bluetooth at all (the terminal of
-    some editors); Nervus then says so instead of scanning, and you start it from Terminal or use the app.
+    macOS asks once whether a program may use Bluetooth, and asks the *app* that started it. The Nervus app from
+    the release page asks for itself. Started from a terminal (`uv run nervus`) it is the terminal's turn, and
+    Terminal, Warp and the terminals of most editors cannot ask for Bluetooth at all: macOS stops the program
+    (Nervus notices and says so instead of scanning), and turning them on in System Settings does not help.
+    Make a Nervus app from your checkout once instead:
+
+    ```bash
+    uv run nervus --mac-app      # makes ~/Applications/Nervus.app (needs the Xcode command line tools)
+    ```
+
+    and start Nervus with it (the Finder, Launchpad or Spotlight). It asks for Bluetooth the first time and runs
+    the code of your checkout, so it follows every `git pull`. Make it again if you move the checkout.
 
 ## Checking an adapter
 

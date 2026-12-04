@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- macOS: **`nervus --mac-app`** makes `~/Applications/Nervus.app`, which starts Nervus from your checkout and
+  may use Bluetooth (OBD adapters): Terminal, Warp and most editors cannot ask macOS for Bluetooth, so Nervus
+  started from them could not scan.
+
+### Fixed
+- The Bluetooth message and help no longer say to start Nervus from Terminal, which cannot have Bluetooth either.
+
+### Changed
+- The Data Inspector's code is split into parts, each in a module of its own (the window; widgets; runs and
+  signals; plots; lines, zones and cursors; drawing; side panels; files), from one file of 3500 lines; it works
+  as before.
+
 ## [0.3.8] - 2026-12-04
 
 Plots as in INCA's MDA, the log's values on the video, more of XCP, DoIP over TLS and the K-line; six engine

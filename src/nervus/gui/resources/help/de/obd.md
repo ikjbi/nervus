@@ -42,8 +42,10 @@ nicht, sondern nach dem Koppeln in der Liste der seriellen Schnittstellen.
 
 Vor dem Verbinden: Adapter einstecken, Zündung einschalten und **die Handy-App schließen** (oder Bluetooth am
 Handy ausschalten): Ein Adapter spricht nur mit einem Gerät gleichzeitig. Auf macOS fragt die erste Suche, ob
-Nervus (oder das Terminal, wenn Nervus von dort läuft) Bluetooth verwenden darf; erlauben Sie es unter
-*Systemeinstellungen ▸ Datenschutz & Sicherheit ▸ Bluetooth*. Solange der Rechner im WLAN eines Adapters ist, hat
+Nervus Bluetooth verwenden darf. Aus einem Terminal gestartet (`uv run nervus`) kann es nicht fragen: Terminal,
+Warp und die Terminals der meisten Editoren können kein Bluetooth bekommen, also beendet macOS die Suche. Führen
+Sie einmal `uv run nervus --mac-app` aus und starten Sie Nervus mit der App, die es anlegt
+(~/Applications/Nervus.app): Sie fragt selbst nach Bluetooth und startet den Code Ihres Checkouts. Solange der Rechner im WLAN eines Adapters ist, hat
 er meist kein Internet.
 
 Die eigenständigen Nervus-Programme enthalten alles Nötige. Aus einem Quellcode-Checkout wird es mit

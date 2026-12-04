@@ -16,7 +16,7 @@ def test_load_mdf_into_inspector(window, tmp_path, monkeypatch) -> None:  # type
     run = window.sim_model.runs[-1]
     assert run.label == "log.mf4" and "n_engine" in run.result.names()
     warnings = []
-    monkeypatch.setattr("nervus.gui.views.data_inspector.QMessageBox.warning", lambda *a: warnings.append(a))
+    monkeypatch.setattr("PySide6.QtWidgets.QMessageBox.warning", lambda *a: warnings.append(a))
     (tmp_path / "bad.mf4").write_text("not an MDF file")
     assert not insp.load_file(str(tmp_path / "bad.mf4")) and warnings
 
@@ -32,6 +32,6 @@ def test_load_scanner_csv_and_can_log(window, tmp_path, monkeypatch) -> None:  #
     assert insp.plot.getAxis("left").labelText == "rpm"
     pytest.importorskip("can")
     (tmp_path / "obd.log").write_text("(1.0) can0 7E8#04410C0C80AAAAAA\n(1.1) can0 7E8#04410C1900AAAAAA\n")
-    monkeypatch.setattr("nervus.gui.views.data_inspector.QFileDialog.getOpenFileName", lambda *a, **k: ("", ""))
+    monkeypatch.setattr("PySide6.QtWidgets.QFileDialog.getOpenFileName", lambda *a, **k: ("", ""))
     assert insp.load_file(str(tmp_path / "obd.log"))  # no DBC file chosen: the OBD-II answers
     assert window.sim_model.runs[-1].result["rpm"][-1] == 1600.0

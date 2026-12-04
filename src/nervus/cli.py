@@ -20,6 +20,8 @@ or in one step:  uv run --extra gui nervus
 USAGE = """\
 usage: nervus [model.nervus]          start the editor (and open a model)
        nervus --copy-examples DIR     copy the example models and scripts to DIR, to run and change them
+       nervus --mac-app [DIR]         macOS: make a Nervus app (in ~/Applications) that starts this Nervus and
+                                      may use Bluetooth, which a terminal cannot give it
        nervus --version
 """
 
@@ -53,6 +55,17 @@ def main(argv: list[str] | None = None) -> int:
             _print(f"nervus: {exc}", error=True)
             return 1
         _print(f"Copied the examples to {out}. Open one with: nervus {out / 'cruise_control.nervus'}")
+        return 0
+    if args[:1] == ["--mac-app"]:
+        from nervus.mac_app import MacAppError, make_app
+
+        try:
+            app = make_app(args[1] if len(args) > 1 else None)
+        except (MacAppError, OSError) as exc:
+            _print(f"nervus: {exc}", error=True)
+            return 1
+        _print(f"Made {app}. Start Nervus with it (Finder, Launchpad, Spotlight, or: open '{app}'); macOS asks it "
+               "for Bluetooth the first time. Make it again after moving this checkout or its Python.")  # fmt: skip
         return 0
     try:
         import PySide6  # noqa: F401

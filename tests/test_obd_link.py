@@ -249,7 +249,7 @@ def test_macos_bluetooth_permission_is_checked_in_a_separate_process(monkeypatch
     monkeypatch.setattr(link.sys, "platform", "darwin")
     monkeypatch.setattr(link, "_ACCESS", {"checked": False})
     monkeypatch.setattr(link.subprocess, "run", aborted)
-    with pytest.raises(LinkError, match="Privacy & Security"):
+    with pytest.raises(LinkError, match="nervus --mac-app"):
         link.check_bluetooth_access()
     monkeypatch.setattr(link.subprocess, "run", lambda cmd, **_kw: subprocess.CompletedProcess(cmd, 0))
     link.check_bluetooth_access()

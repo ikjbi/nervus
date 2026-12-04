@@ -15,10 +15,10 @@ def test_a_large_mdf_file_is_read_as_it_is_plotted(window, tmp_path, monkeypatch
     mdf.append([asammdf.Signal(np.sin(t + k), t, name=f"channel_{k}", unit="V") for k in range(40)])
     mdf.save(tmp_path / "big.mf4")
     mdf.close()
-    import nervus.gui.views.data_inspector as di
+    import nervus.gui.views.inspector_files as files
 
     monkeypatch.setattr(nervus.mdf, "LAZY_BYTES", 0)  # as if it were several GB
-    monkeypatch.setattr(di, "BIG_FILE", 0)  # and with the busy bar
+    monkeypatch.setattr(files, "BIG_FILE", 0)  # and with the busy bar (where the file is loaded)
     insp = window.show_inspector()
     window.sim_model.clear_runs()
     assert insp.load_file(str(tmp_path / "big.mf4"))
