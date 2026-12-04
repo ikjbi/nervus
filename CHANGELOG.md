@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-04
+
+Plots as in INCA's MDA, the log's values on the video, more of XCP, DoIP over TLS and the K-line; RomRaider
+definitions, LIN, flash containers, SOME/IP, image checksums, ODX services, CCP DAQ, laps, order analysis and the
+help in Swedish and German.
+
 ### Added
 - Diagnostics: **KWP2000 over the K-line** through a KKL / VAG-COM USB cable (*K-line (KKL cable)* as the
   source): the fast and the slow (5 baud) init, the echo checked, ISO 14230 messages (`nervus.kline`); a simulated
