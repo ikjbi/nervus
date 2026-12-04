@@ -292,6 +292,15 @@ community around each ECU, or from comparing images whose changes you know.
 A raw image (`.bin`, `.ori`, `.rom`: a read-out of the whole flash, as tuning tools save it) opens from address 0
 and is saved the same way, at the same size.
 
+**Programming the flash over XCP.** Connected to an ECU over XCP, **Experiment ▾ ▸ Program the ECU's flash…
+(XCP)** writes a HEX or S-record image into its flash with XCP's programming commands (PGM): it starts the
+programming session, clears each segment of the image, programs it, checks its CRC-32 against the ECU's own
+(BUILD_CHECKSUM) and ends with PROGRAM_RESET, after which the ECU starts again and you connect anew. It asks
+first and lists the ranges; the seed and key, if the ECU asks for one, is the one chosen for calibration (asked
+for the programming resource). ECUs that are flashed over UDS (most production ECUs) use the **Flash** tab of the Diagnostics window
+instead; XCP programming is for development ECUs and boards that offer it. The virtual ECU has no flash to
+program.
+
 ### Without an A2L file: TunerPro and RomRaider definitions
 
 Many cars have no A2L file, but a **TunerPro definition** (`.xdf`) that says where the values, curves and maps
@@ -352,6 +361,21 @@ master.start_daq(["engine_speed", "lambda"], event=0)
 samples = master.read_daq()  # {"engine_speed": [(t, value), ...], ...}
 master.set_page(REFERENCE_PAGE)  # the safe calibration
 ```
+
+Three more XCP services, from Python:
+
+- **Programming** (PGM): `master.program([(0x8000, data), ...], progress)` clears, programs and checks each
+  segment (CRC-32), then resets the ECU; `master.unlock(key, RESOURCE_PGM)` first if it is protected.
+- **Stimulation** (STIM, bypassing): a DAQ list the other way. `master.start_daq_lists([(["engine_speed"], 0, 1)],
+  stim=(["ignition_bypass"], 0))`, then `master.stim({"ignition_bypass": 12.5})`: the ECU writes the value at its
+  next cycle of event 0, so a function computed in Python (or on a laptop) can stand in for one of the ECU's.
+- **Resume**: `plan = master.store_resume(0x1234)` stores the running DAQ lists in the ECU. After it restarts
+  (the ignition on) it measures them by itself, before any tool connects, so the first seconds of a cold start
+  are not lost; `XcpMaster(transport, a2l).resume(plan)` connects later and reads them, and `clear_resume()`
+  forgets them. Keep `plan` (it is JSON) with the measurement.
+
+The simulated slave (`XcpServer`) has all three, with `flash_regions` for programming and `restart()` for a
+restart, so scripts can be tried without an ECU.
 
 A virtual ECU from the command line, for INCA, CANape or a script:
 

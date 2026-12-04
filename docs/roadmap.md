@@ -305,7 +305,7 @@ What exists:
   - stimulation and bypassing (STIM);
   - resume mode.
 
-  (P2) *Done: checksums and the EPK check; PGM, STIM and resume open.*
+  (P2) *Done: checksums, the EPK check, programming (PGM), STIM and resume.*
 - **Seed and key from the vendor's DLL** (the usual form on Windows), loaded only after the user agrees, as the
   Python seed and key files are now. (P2) *Done.*
 - **More of the A2L standard:** VIRTUAL measurements, COMPU_VTAB_RANGE and TAB_INTP conversions, variant coding,

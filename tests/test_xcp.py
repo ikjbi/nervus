@@ -157,3 +157,106 @@ def test_master_uses_the_byte_order_of_a_motorola_slave() -> None:
     assert m.read("x") == 1.5 and m.read("n") == -300
     m.write("n", 1234)
     assert struct.unpack(">h", ram[8:10])[0] == 1234
+
+
+def _flash_ecu(seed_key=None):  # type: ignore[no-untyped-def]
+    """A made-up ECU: 256 bytes of flash at 0x8000 (an old program in it), 16 bytes of RAM at 0x1000."""
+    flash = bytearray(b"OLD PROGRAM".ljust(256, b"\0"))
+    ram = bytearray(struct.pack("<dd", 1.5, -2.0))
+
+    def write_flash(off: int, data: bytes) -> None:
+        flash[off : off + len(data)] = data
+
+    def write_ram(off: int, data: bytes) -> None:
+        ram[off : off + len(data)] = data
+
+    memory = Memory([Region(0x8000, 256, lambda: bytes(flash), write_flash),
+                     Region(0x1000, 16, lambda: bytes(ram), write_ram)])  # fmt: skip
+    return XcpServer(memory, seed_key=seed_key, flash_regions=[(0x8000, 256)]), flash, ram
+
+
+def test_programming_the_flash() -> None:
+    import zlib
+
+    from nervus.xcp import RESOURCE_PGM
+
+    def seed_key(seed: bytes) -> bytes:
+        return bytes(b ^ 0x5A for b in seed)
+
+    server, flash, _ram = _flash_ecu(seed_key)
+    m = XcpMaster(DirectTransport(server))
+    m.connect()
+    with pytest.raises(XcpError, match="locked"):
+        m.program([(0x8000, b"NEW")])
+    m.unlock(seed_key)
+    with pytest.raises(XcpError, match="access denied"):
+        m.download(0x8000, b"NEW")  # flash is programmed, not downloaded
+    m.unlock(seed_key, RESOURCE_PGM)
+    image = bytes(range(200))
+    progress: list[float] = []
+    crcs = m.program([(0x8000, image), (0x80F0, b"CAL v2")], progress.append)
+    assert flash[:200] == image and flash[0xF0:0xF6] == b"CAL v2"
+    assert flash[200:0xF0] == b"\0" * 40  # not cleared: untouched
+    assert crcs == [(0x8000, zlib.crc32(image)), (0x80F0, zlib.crc32(b"CAL v2"))]
+    assert progress[-1] == 1.0 and progress == sorted(progress)
+    assert not server.connected and server.restarts == 1  # PROGRAM_RESET: the ECU started again
+
+    m.connect()
+    m.unlock(seed_key, RESOURCE_PGM)
+    m._cmd(bytes([0xD2]))  # PROGRAM_START
+    with pytest.raises(XcpError, match="not cleared"):  # programming over old contents without clearing
+        m._cmd(bytes([0xF6, 0, 0, 0, *0x8000.to_bytes(4, "little")]))
+        m._cmd(bytes([0xD0, 3, 1, 2, 3]))
+    with pytest.raises(XcpError, match="being programmed"):
+        m.set_page(1)  # calibration waits until the programming ends
+    with pytest.raises(XcpError, match="out of range"):
+        m._cmd(bytes([0xF6, 0, 0, 0, *0x1000.to_bytes(4, "little")]))
+        m._cmd(bytes([0xD1, 0, 0, 0, *(16).to_bytes(4, "little")]))  # RAM is not flash
+
+
+def test_stim_writes_at_the_event() -> None:
+    from nervus.xcp import DaqSignal
+
+    server, _flash, ram = _flash_ecu()
+    t = DirectTransport(server)
+    m = XcpMaster(t)
+    m.connect()
+
+    def u16(name: str, address: int) -> DaqSignal:
+        return DaqSignal(name, address, 2, lambda raw: struct.unpack("<H", raw)[0],
+                         lambda v: struct.pack("<H", round(v)))  # fmt: skip
+
+    ram[0:2], ram[8:10] = struct.pack("<H", 800), struct.pack("<H", 0)
+    m.start_daq_lists([([u16("measured", 0x1000)], 0, 1)], stim=([u16("bypass", 0x1008)], 0))
+    assert m.stim({"bypass": 1234}) == 1
+    assert ram[8:10] == b"\0\0"  # not yet: the ECU takes it at its event
+    t.event(0)
+    assert struct.unpack("<H", ram[8:10])[0] == 1234
+    assert [v for _t, v in m.read_daq()["measured"]] == [800]  # the DAQ list still measures
+    m.stop_daq()
+    with pytest.raises(XcpError, match="no STIM list"):
+        m.stim({"bypass": 1.0})
+
+
+def test_resume_measures_after_a_restart() -> None:
+    from nervus.xcp import A2lObject
+
+    server, _flash, ram = _flash_ecu()
+    ram[0:2] = struct.pack("<H", 800)
+    a2l = {"engine_speed": A2lObject("engine_speed", 0x1000, "UWORD")}
+    t = DirectTransport(server)
+    m = XcpMaster(t, a2l)
+    m.connect()
+    m.start_daq(["engine_speed"])
+    plan = m.store_resume(0x1234)
+    server.restart()  # the engine is started: no master yet, but the ECU measures already
+    assert not server.connected and server.resumed
+    t.event(0)
+    t.event(0)
+    later = XcpMaster(t, a2l)  # the tool connects later, with what store_resume gave
+    assert later.resume(plan)
+    assert [v for _t, v in later.read_daq()["engine_speed"]] == [800, 800]  # also from before it connected
+    assert not later.resume({"session": 1, "packets": {}})  # another session: not these lists
+    later.clear_resume()
+    server.restart()
+    assert not server.resumed and not server.daq

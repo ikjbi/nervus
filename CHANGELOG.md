@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Calibration: **XCP programming** (*Experiment ▾ ▸ Program the ECU's flash… (XCP)*, `XcpMaster.program()`):
+  clear, program and CRC-check each segment of a HEX or S-record image, then restart the ECU; **STIM**
+  (`start_daq_lists(..., stim=...)`, `stim()`): values sent to the ECU and written at its event, for bypassing;
+  **resume** (`store_resume()`, `resume()`): DAQ lists the ECU starts by itself after a restart. The simulated
+  slave has all three.
 - Data Inspector: **values on the video**: the plotted signals' values of the moment drawn on the dashcam's frame,
   and **Export…** writes the stretch under the plots (or the selection) as a new MP4 with them, with Qt's own
   video encoder.

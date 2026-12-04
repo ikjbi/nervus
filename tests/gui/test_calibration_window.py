@@ -488,3 +488,27 @@ def test_automatic_calibration(window, qtbot) -> None:  # type: ignore[no-untype
         dlg.close()
     finally:
         cal.disconnect_ecu()
+
+
+def test_programming_the_flash_over_xcp(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtWidgets import QMessageBox
+
+    from nervus.datasets import MemoryImage
+    from nervus.xcp import DirectTransport, Memory, Region, XcpMaster, XcpServer
+
+    flash = bytearray(b"\0" * 64)
+    memory = Memory([Region(0x8000, 64, lambda: bytes(flash),
+                            lambda off, data: flash.__setitem__(slice(off, off + len(data)), data))])  # fmt: skip
+    server = XcpServer(memory, flash_regions=[(0x8000, 64)])
+    image = MemoryImage([(0x8000, b"NEW SOFTWARE v2"), (0x8030, b"\x01\x02\x03")]).save(tmp_path / "new.hex")
+    cal = window.show_calibration()
+    told: list[str] = []
+    monkeypatch.setattr(QMessageBox, "information", lambda *a: told.append(a[2]))
+    assert cal.program_flash(str(image), confirm=False) is None and "over XCP first" in told[0]
+    cal.master = XcpMaster(DirectTransport(server))
+    cal.master.connect()
+    crcs = cal.program_flash(str(image), confirm=False)
+    assert crcs is not None and [a for a, _c in crcs] == [0x8000, 0x8030]
+    assert flash[:15] == b"NEW SOFTWARE v2" and flash[0x30:0x33] == b"\x01\x02\x03"
+    assert cal.master is None and server.restarts == 1 and "started again" in cal.status.text()
+    assert "programmed new.hex" in cal.log[-1]

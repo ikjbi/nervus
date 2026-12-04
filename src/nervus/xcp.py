@@ -26,6 +26,15 @@ DAQ commands    0xE2,  FREE_DAQ, ALLOC_DAQ, ALLOC_ODT, ALLOC_ODT_ENTRY, SET_DAQ_
                 0xE0,  SET_DAQ_LIST_MODE, START_STOP_DAQ_LIST, START_STOP_SYNCH, GET_DAQ_PROCESSOR_INFO:
                 0xD3-  the slave sends the values of a list of addresses at every cycle of an event
                 0xDE   (e.g. its 10 ms task), with a time stamp, without being asked
+STIM            (PID)  a DAQ list the other way (direction STIM): the master sends the values and the slave
+                       writes them at its event (bypassing, or calibrating every cycle)
+SET_REQUEST     0xF9   store the DAQ lists for **resume**: after a restart the slave measures by itself, before
+                       any master connects (the first seconds after starting the engine)
+PGM commands    0xD2,  PROGRAM_START, PROGRAM_CLEAR, PROGRAM, PROGRAM_MAX, PROGRAM_RESET: flash new software
+                0xD1,  or data into the ECU's flash (cleared before it is programmed), checked with
+                0xD0,  BUILD_CHECKSUM, then the ECU restarts
+                0xC9,
+                0xCF
 =============== ====== ===============================================================
 
 Transports: CAN and CAN FD (:class:`CanTransport`, python-can), Ethernet (:class:`UdpTransport`,
@@ -40,6 +49,7 @@ the same process. A slave can be served on them with :func:`serve_can` and :func
 
 from __future__ import annotations
 
+import contextlib
 import re
 import struct
 import threading
@@ -55,6 +65,14 @@ CONNECT, DISCONNECT, GET_STATUS, SET_MTA, UPLOAD, SHORT_UPLOAD, DOWNLOAD, SHORT_
 )  # fmt: skip
 GET_SEED, UNLOCK, SET_CAL_PAGE, GET_CAL_PAGE = 0xF8, 0xF7, 0xEB, 0xEA
 BUILD_CHECKSUM = 0xF3
+SET_REQUEST = 0xF9
+PROGRAM_START, PROGRAM_CLEAR, PROGRAM, PROGRAM_RESET, PROGRAM_MAX = 0xD2, 0xD1, 0xD0, 0xCF, 0xC9
+STORE_DAQ_REQ_RESUME, CLEAR_DAQ_REQ = 0x04, 0x08
+"""SET_REQUEST modes: store the DAQ lists for resume, forget them."""
+SESSION_DAQ_RUNNING, SESSION_RESUME = 0x40, 0x80
+"""GET_STATUS session bits: DAQ lists are running; they were started by resume."""
+DIRECTION_STIM = 0x02
+"""SET_DAQ_LIST_MODE: the list goes from the master to the slave."""
 CRC_32 = 0x09
 """The checksum type XCP calls XCP_CRC_32 (the CRC of zlib and Ethernet)."""
 SET_DAQ_PTR, WRITE_DAQ, SET_DAQ_LIST_MODE, START_STOP_DAQ_LIST, START_STOP_SYNCH = 0xE2, 0xE1, 0xE0, 0xDE, 0xDD
@@ -68,11 +86,14 @@ ERR_CMD_UNKNOWN, ERR_OUT_OF_RANGE, ERR_WRITE_PROTECTED, ERR_ACCESS_DENIED, ERR_A
     0x25,
 )
 ERR_PAGE_NOT_VALID, ERR_SEQUENCE, ERR_MEMORY_OVERFLOW = 0x26, 0x29, 0x30
+ERR_DAQ_ACTIVE, ERR_PGM_ACTIVE, ERR_GENERIC, ERR_VERIFY = 0x11, 0x12, 0x31, 0x32
 ERRORS = {ERR_CMD_UNKNOWN: "unknown command", ERR_OUT_OF_RANGE: "out of range", ERR_ACCESS_DENIED: "access denied",
           ERR_SEQUENCE: "not connected", ERR_WRITE_PROTECTED: "write protected (the reference page is active)",
           ERR_ACCESS_LOCKED: "locked (unlock with seed and key)", ERR_PAGE_NOT_VALID: "no such page",
-          ERR_MEMORY_OVERFLOW: "too many DAQ lists or entries"}  # fmt: skip
-RESOURCE_CAL_PAG, RESOURCE_DAQ = 0x01, 0x04
+          ERR_MEMORY_OVERFLOW: "too many DAQ lists or entries", ERR_DAQ_ACTIVE: "DAQ lists are running",
+          ERR_PGM_ACTIVE: "the ECU is being programmed", ERR_GENERIC: "failed",
+          ERR_VERIFY: "the flash is not cleared there (PROGRAM_CLEAR first)"}  # fmt: skip
+RESOURCE_CAL_PAG, RESOURCE_DAQ, RESOURCE_STIM, RESOURCE_PGM = 0x01, 0x04, 0x08, 0x10
 MAX_CTO = 8
 WORKING_PAGE, REFERENCE_PAGE = 0, 1
 
@@ -133,6 +154,12 @@ class _DaqList:
     running: bool = False
     first_pid: int = 0
     cycles: int = 0
+    stim: bool = False
+    """The master sends this list's values (STIM); the slave writes them at its event."""
+    resume: bool = False
+    """Stored to start by itself after a restart (SET_REQUEST STORE_DAQ_REQ_RESUME)."""
+    received: dict[int, bytes] = field(default_factory=dict)
+    """STIM: the last values received for each ODT, written at the next event."""
 
 
 class XcpServer:
@@ -141,16 +168,25 @@ class XcpServer:
 
     *seed_key* protects calibration and DAQ: ``seed_key(seed) -> key`` must match what the master computes.
     *cal_regions* (start, size) are the calibration memory: its contents when the server starts are the reference
-    page; the working page is the RAM, which the master changes. *max_cto* is 8 on CAN, up to 64 on CAN FD."""
+    page; the working page is the RAM, which the master changes. *flash_regions* (start, size) are flash: written
+    only while programming (PROGRAM_START), and only where cleared first. *max_cto* is 8 on CAN, up to 64 on CAN
+    FD. :meth:`restart` is the ECU starting again (DAQ lists stored for resume start by themselves)."""
 
     def __init__(self, memory: Memory, seed_key: Callable[[bytes], bytes] | None = None,
                  cal_regions: list[tuple[int, int]] | None = None, max_cto: int = MAX_CTO,
-                 max_dto: int | None = None) -> None:  # fmt: skip
+                 max_dto: int | None = None, flash_regions: list[tuple[int, int]] | None = None) -> None:  # fmt: skip
         self.memory = memory
         self.connected = False
         self.mta = 0
         self.seed_key = seed_key
-        self.locked = RESOURCE_CAL_PAG | RESOURCE_DAQ if seed_key is not None else 0
+        self.locked = self.PROTECTED if seed_key is not None else 0
+        self.flash_regions = list(flash_regions or [])
+        self.programming = False
+        self.restarts = 0
+        self._stored: list[_DaqList] = []
+        """The DAQ lists stored for resume (copies), and :attr:`session_id` with them."""
+        self.session_id = 0
+        self.resumed = False
         self._seed = b""
         self.max_cto = max_cto
         self.max_dto = max_dto or max_cto
@@ -162,10 +198,16 @@ class XcpServer:
         self._ptr = (0, 0, 0)
         self.t0 = time.monotonic()
 
+    PROTECTED = RESOURCE_CAL_PAG | RESOURCE_DAQ | RESOURCE_STIM | RESOURCE_PGM
+
     def handle(self, req: bytes) -> bytes:
         if not req:
             return b""
         cmd = req[0]
+        if cmd < 0xC0:  # a STIM packet (its PID), not a command: kept for the next event, not answered
+            if self.connected:
+                self._stim(req)
+            return b""
         try:
             if cmd == CONNECT:
                 self.connected = True
@@ -187,11 +229,19 @@ class XcpServer:
         n = req[1] if len(req) > 1 else 0
         if cmd == DISCONNECT:
             self.connected = False
-            self.locked = RESOURCE_CAL_PAG | RESOURCE_DAQ if self.seed_key is not None else 0
+            self.locked = self.PROTECTED if self.seed_key is not None else 0
             return bytes([OK])
         if cmd == GET_STATUS:
-            running = 0x40 if any(d.running for d in self.daq) else 0
-            return bytes([OK, running, self.locked, 0x00, 0x00, 0x00])
+            session = (SESSION_DAQ_RUNNING if any(d.running for d in self.daq) else 0) | (
+                SESSION_RESUME if self.resumed else 0)  # fmt: skip
+            return bytes([OK, session, self.locked, 0x00, *self.session_id.to_bytes(2, "little")])
+        if self.programming and cmd not in (SET_MTA, PROGRAM_CLEAR, PROGRAM, PROGRAM_MAX, PROGRAM_RESET,
+                                            BUILD_CHECKSUM, UPLOAD, SHORT_UPLOAD, GET_SEED, UNLOCK):  # fmt: skip
+            return bytes([ERR, ERR_PGM_ACTIVE])
+        if cmd in (PROGRAM_START, PROGRAM_CLEAR, PROGRAM, PROGRAM_MAX, PROGRAM_RESET):
+            return self._pgm_command(cmd, req)
+        if cmd == SET_REQUEST:
+            return self._set_request(req)
         if cmd == SET_MTA:
             self.mta = int.from_bytes(req[4:8], "little")
             return bytes([OK])
@@ -215,6 +265,8 @@ class XcpServer:
                 req[2 : 2 + n])  # fmt: skip
             if self.page == REFERENCE_PAGE and self._in_cal(addr, len(data)):
                 return bytes([ERR, ERR_WRITE_PROTECTED])
+            if self._in_flash(addr, len(data)):  # flash is programmed, not downloaded
+                return bytes([ERR, ERR_ACCESS_DENIED])
             self.memory.write(addr, data)
             if cmd == DOWNLOAD:
                 self.mta += n
@@ -265,6 +317,87 @@ class XcpServer:
     def _in_cal(self, address: int, n: int) -> bool:
         return any(a <= address < a + size or address <= a < address + n for a, size in self.cal_regions)
 
+    def _in_flash(self, address: int, n: int) -> bool:
+        return any(a <= address < a + size or address <= a < address + n for a, size in self.flash_regions)
+
+    def _within_flash(self, address: int, n: int) -> bool:
+        return any(a <= address and address + n <= a + size for a, size in self.flash_regions)
+
+    # programming ----------------------------------------------------------------------------------------------
+
+    def _pgm_command(self, cmd: int, req: bytes) -> bytes:
+        if cmd == PROGRAM_START:
+            locked = self._locked(RESOURCE_PGM)
+            if locked:
+                return locked
+            if any(d.running for d in self.daq):
+                return bytes([ERR, ERR_DAQ_ACTIVE])
+            self.programming = True
+            # COMM_MODE_PGM 0 (no block mode), MAX_CTO_PGM, MAX_BS_PGM, MIN_ST_PGM, QUEUE_SIZE_PGM
+            return bytes([OK, 0, 0, self.max_cto, 0, 0, 0])
+        if not self.programming:
+            return bytes([ERR, ERR_SEQUENCE])
+        if cmd == PROGRAM_CLEAR:  # mode 0: an absolute range from the MTA
+            size = int.from_bytes(req[4:8], "little")
+            if req[1] != 0 or not self._within_flash(self.mta, size):
+                return bytes([ERR, ERR_OUT_OF_RANGE])
+            self.memory.write(self.mta, b"\xff" * size)
+            return bytes([OK])
+        if cmd in (PROGRAM, PROGRAM_MAX):
+            data = bytes(req[2 : 2 + req[1]]) if cmd == PROGRAM else bytes(req[1 : self.max_cto])
+            if not data:  # PROGRAM with 0 bytes: the end of a sequence
+                return bytes([OK])
+            if not self._within_flash(self.mta, len(data)):
+                return bytes([ERR, ERR_OUT_OF_RANGE])
+            if self.memory.read(self.mta, len(data)) != b"\xff" * len(data):
+                return bytes([ERR, ERR_VERIFY])
+            self.memory.write(self.mta, data)
+            self.mta += len(data)
+            return bytes([OK])
+        # PROGRAM_RESET: the ECU starts again with what was programmed
+        self.restart()
+        return bytes([OK])
+
+    def restart(self) -> None:
+        """The ECU starts again (power on, or after programming): no master is connected, protection is back,
+        and the DAQ lists stored for resume start sending by themselves."""
+        import copy
+
+        self.connected = self.programming = False
+        self.locked = self.PROTECTED if self.seed_key is not None else 0
+        self.restarts += 1
+        self.page = WORKING_PAGE
+        self.daq = copy.deepcopy(self._stored)
+        for dl in self.daq:
+            dl.running, dl.cycles, dl.selected = dl.resume, 0, False
+        self.resumed = any(dl.running for dl in self.daq)
+        self.t0 = time.monotonic()
+
+    def _set_request(self, req: bytes) -> bytes:
+        import copy
+
+        mode = req[1] if len(req) > 1 else 0
+        if mode & CLEAR_DAQ_REQ:
+            self._stored, self.session_id = [], 0
+        if mode & STORE_DAQ_REQ_RESUME:
+            locked = self._locked(RESOURCE_DAQ)
+            if locked:
+                return locked
+            self.session_id = int.from_bytes(req[2:4], "little")
+            self._stored = copy.deepcopy(self.daq)
+            for dl in self._stored:  # the lists selected (START_STOP_DAQ_LIST, mode 2) or running resume
+                dl.resume = dl.selected or dl.running
+        return bytes([OK])
+
+    # STIM -----------------------------------------------------------------------------------------------------
+
+    def _stim(self, packet: bytes) -> None:
+        pid = packet[0]
+        for dl in self.daq:
+            if dl.stim and dl.first_pid <= pid < dl.first_pid + len(dl.odts):
+                dl.received[pid - dl.first_pid] = bytes(packet[1:])
+                return
+
     def set_page(self, page: int) -> None:
         """Switch the calibration memory to the working page (0) or the reference page (1)."""
         if page == self.page:
@@ -285,7 +418,7 @@ class XcpServer:
         if cmd == GET_DAQ_PROCESSOR_INFO:  # dynamic DAQ, time stamps, no predefined lists, 1 event channel
             return bytes([OK, 0x11, 0xFF, 0xFF, 0, 0, 0, 0])
         if cmd == FREE_DAQ:
-            self.daq = []
+            self.daq, self.resumed = [], False
             return bytes([OK])
         if cmd == ALLOC_DAQ:
             self.daq = [_DaqList() for _ in range(u16(2))]
@@ -307,13 +440,17 @@ class XcpServer:
         if cmd == SET_DAQ_LIST_MODE:
             dl = self.daq[u16(2)]
             dl.timestamp = bool(req[1] & 0x10)
+            dl.stim = bool(req[1] & DIRECTION_STIM)
+            if dl.stim and self.locked & RESOURCE_STIM:
+                return bytes([ERR, ERR_ACCESS_LOCKED])
             dl.event, dl.prescaler = u16(4), max(1, req[6])
             return bytes([OK])
         if cmd == START_STOP_DAQ_LIST:
+            self.resumed = False
             k = u16(2)
             dl = self.daq[k]
             dl.first_pid = sum(len(x.odts) for x in self.daq[:k])
-            if dl.first_pid + len(dl.odts) > 0xFC:  # packet identifiers 0xFC..0xFF are the answers' codes
+            if dl.first_pid + len(dl.odts) > (0xC0 if dl.stim else 0xFC):  # answers' codes; STIM: the commands'
                 return bytes([ERR, ERR_MEMORY_OVERFLOW])
             if req[1] == 0:
                 dl.running = dl.selected = False
@@ -337,8 +474,18 @@ class XcpServer:
         microseconds (first ODT, if enabled), then the values."""
         out = []
         ts = int(((time.monotonic() - self.t0) if timestamp is None else timestamp) * 1e6) & 0xFFFFFFFF
+        for dl in self.daq:  # the stimulated values first: this cycle computes with them
+            if dl.stim and dl.running and dl.event == channel:
+                for k, data in sorted(dl.received.items()):
+                    at = 0
+                    for a, n in dl.odts[k] if k < len(dl.odts) else []:
+                        with contextlib.suppress(IndexError, PermissionError):
+                            if at + n <= len(data):
+                                self.memory.write(a, data[at : at + n])
+                        at += n
+                dl.received.clear()
         for dl in self.daq:
-            if not dl.running or dl.event != channel:
+            if not dl.running or dl.event != channel or dl.stim:
                 continue
             dl.cycles += 1
             if (dl.cycles - 1) % dl.prescaler:
@@ -403,6 +550,9 @@ def read_a2l(path: str | Path) -> dict[str, A2lObject]:
 class Transport(Protocol):
     def request(self, frame: bytes, timeout: float) -> bytes | None: ...
 
+    def send(self, frame: bytes) -> None:
+        """A packet that is not answered (a STIM packet)."""
+
 
 class DirectTransport:
     """Calls a server in the same process (for tests and examples). :meth:`event` runs the server's DAQ."""
@@ -413,6 +563,9 @@ class DirectTransport:
 
     def request(self, frame: bytes, timeout: float) -> bytes | None:
         return self.server.handle(frame)
+
+    def send(self, frame: bytes) -> None:
+        self.server.handle(frame)
 
     def event(self, channel: int = 0, timestamp: float | None = None) -> None:
         for dto in self.server.event(channel, timestamp):
@@ -442,16 +595,19 @@ class CanTransport:
             return None
         return _sort_packet(bytes(msg.data), float(msg.timestamp or time.monotonic()), self.dtos, self.events)
 
-    def request(self, frame: bytes, timeout: float) -> bytes | None:
+    def send(self, frame: bytes) -> None:
         import can
 
-        while (msg := self.bus.recv(timeout=0.0)) is not None:  # late answers; keep DAQ packets
-            self._keep(msg)
         length = len(frame) if self.fd else 8
         if self.fd and length > 8:
             length = next(n for n in (12, 16, 20, 24, 32, 48, 64) if n >= length)
         self.bus.send(can.Message(arbitration_id=self.request_id, data=frame.ljust(length, b"\0"),
                                   is_extended_id=self.extended, is_fd=self.fd and length > 8))  # fmt: skip
+
+    def request(self, frame: bytes, timeout: float) -> bytes | None:
+        while (msg := self.bus.recv(timeout=0.0)) is not None:  # late answers; keep DAQ packets
+            self._keep(msg)
+        self.send(frame)
         end = time.monotonic() + timeout
         while (left := end - time.monotonic()) > 0:
             answer = self._keep(self.bus.recv(timeout=left))
@@ -529,6 +685,9 @@ class _IpTransport:
     def _read(self, timeout: float) -> Any:
         """Read what arrived: the answer in it, None (only DAQ packets) or _NOTHING (nothing arrived)."""
         raise NotImplementedError
+
+    def send(self, frame: bytes) -> None:
+        self._send(self._frame(frame))
 
     def request(self, frame: bytes, timeout: float) -> bytes | None:
         self._send(self._frame(frame))
@@ -612,6 +771,8 @@ class DaqSignal:
     address: int
     size: int
     decode: Callable[[bytes], float]
+    encode: Callable[[float], bytes] | None = None
+    """For STIM: the value as the slave's bytes (else a float or double by the size)."""
 
 
 class XcpMaster:
@@ -640,6 +801,10 @@ class XcpMaster:
         self.max_dto = MAX_CTO
         self._daq: dict[int, tuple[bool, list[DaqSignal]]] = {}
         """PID -> (time stamp in the packet, signals in the ODT)."""
+        self._stim: list[tuple[int, list[DaqSignal]]] = []
+        """The STIM list's ODTs: (PID, signals)."""
+        self._stim_last: dict[str, float] = {}
+        """The last value sent of each STIM signal."""
         self._ts_raw: int | None = None
         self._ts_wraps = 0
 
@@ -675,7 +840,7 @@ class XcpMaster:
         """Unlock protected resources: ask for a seed, send ``seed_key(seed)``. The function comes from the ECU
         supplier: a Python function, or its library (:func:`nervus.seedkey.load_seed_key`), which is told the
         resource as its level (the XCP key interface's *privilege*)."""
-        for res in (RESOURCE_CAL_PAG, RESOURCE_DAQ):
+        for res in (RESOURCE_CAL_PAG, RESOURCE_DAQ, RESOURCE_STIM, RESOURCE_PGM):
             if not resources & res:
                 continue
             a = self._cmd(bytes([GET_SEED, 0, res]))
@@ -725,52 +890,150 @@ class XcpMaster:
         :class:`DaqSignal`), or every *prescaler*-th cycle. Read them with :meth:`read_daq`."""
         self.start_daq_lists([(signals, event, prescaler)], timestamps)
 
-    def start_daq_lists(self, lists: list[tuple[list[str | DaqSignal], int, int]], timestamps: bool = True) -> None:
+    def start_daq_lists(self, lists: list[tuple[list[str | DaqSignal], int, int]], timestamps: bool = True,
+                        stim: tuple[list[str | DaqSignal], int] | None = None) -> None:  # fmt: skip
         """Several DAQ lists at once, each ``(signals, event, prescaler)``: fast values every cycle and slow ones
         every 10th or 100th, say, so the slow ones do not take room in every packet. :meth:`read_daq` reads them
-        all; each list's first packet carries the slave's time stamp."""
+        all; each list's first packet carries the slave's time stamp.
+
+        *stim* ``(signals, event)`` adds a list the other way: :meth:`stim` sends values that the slave writes
+        at that event (bypassing a function of the ECU, or calibrating every cycle)."""
         lists = [(sigs, ev, ps) for sigs, ev, ps in lists if sigs]
-        plans: list[tuple[list[list[DaqSignal]], int, int]] = []
-        for signals, event, prescaler in lists:
-            sigs = [self._daq_signal(s) for s in signals]
-            room_first = self.max_dto - 1 - (4 if timestamps else 0)
+        plans: list[tuple[list[list[DaqSignal]], int, int, bool]] = []
+
+        def odts_of(signals: list[str | DaqSignal], first_room: int) -> list[list[DaqSignal]]:
             odts: list[list[DaqSignal]] = [[]]
             used = 0
-            for s in sigs:
-                room = room_first if len(odts) == 1 else self.max_dto - 1
-                if s.size > self.max_dto - 1 - (4 if timestamps else 0):
+            for s in (self._daq_signal(x) for x in signals):
+                room = first_room if len(odts) == 1 else self.max_dto - 1
+                if s.size > first_room:
                     raise XcpError(f"{s.name}: {s.size} bytes do not fit in a DAQ packet")
                 if used + s.size > room:
                     odts.append([])
                     used = 0
                 odts[-1].append(s)
                 used += s.size
-            plans.append((odts, event, max(1, min(255, int(prescaler)))))
+            return odts
+
+        for signals, event, prescaler in lists:
+            odts = odts_of(signals, self.max_dto - 1 - (4 if timestamps else 0))
+            plans.append((odts, event, max(1, min(255, int(prescaler))), False))
+        if stim is not None and stim[0]:
+            plans.append((odts_of(stim[0], self.max_cto - 1), stim[1], 1, True))
         self._cmd(bytes([FREE_DAQ]))
-        self._daq = {}
+        self._daq, self._stim, self._stim_last = {}, [], {}
         if not plans:
             return
         self._cmd(bytes([ALLOC_DAQ, 0]) + self._u16(len(plans)))
-        for d, (odts, _e, _p) in enumerate(plans):
+        for d, (odts, _e, _p, _s) in enumerate(plans):
             self._cmd(bytes([ALLOC_ODT, 0]) + self._u16(d) + bytes([len(odts)]))
-        for d, (odts, _e, _p) in enumerate(plans):
+        for d, (odts, _e, _p, _s) in enumerate(plans):
             for k, odt in enumerate(odts):
                 self._cmd(bytes([ALLOC_ODT_ENTRY, 0]) + self._u16(d) + bytes([k, len(odt)]))
-        mode = 0x10 if timestamps else 0x00
-        for d, (odts, event, prescaler) in enumerate(plans):
+        for d, (odts, event, prescaler, is_stim) in enumerate(plans):
             for k, odt in enumerate(odts):
                 self._cmd(bytes([SET_DAQ_PTR, 0]) + self._u16(d) + bytes([k, 0]))
                 for s in odt:
                     self._cmd(bytes([WRITE_DAQ, 0xFF, s.size, 0]) + s.address.to_bytes(4, self.byte_order))
+            mode = DIRECTION_STIM if is_stim else 0x10 if timestamps else 0x00
             self._cmd(bytes([SET_DAQ_LIST_MODE, mode]) + self._u16(d) + self._u16(event) + bytes([prescaler, 0]))
             first = self._cmd(bytes([START_STOP_DAQ_LIST, 2]) + self._u16(d))[1]
-            self._daq.update({first + k: (timestamps and k == 0, odt) for k, odt in enumerate(odts)})
+            if is_stim:
+                self._stim = [(first + k, odt) for k, odt in enumerate(odts)]
+            else:
+                self._daq.update({first + k: (timestamps and k == 0, odt) for k, odt in enumerate(odts)})
         self._ts_raw, self._ts_wraps = None, 0
         self._cmd(bytes([START_STOP_SYNCH, 1]))
 
     def stop_daq(self) -> None:
         self._cmd(bytes([START_STOP_SYNCH, 0]))
-        self._daq = {}
+        self._daq, self._stim = {}, []
+
+    def stim(self, values: dict[str, float]) -> int:
+        """Send values of the STIM list (see :meth:`start_daq_lists`): the slave writes them at its next event.
+        Signals of the list not given keep the last value sent (0 at first). Returns the packets sent."""
+        if not self._stim:
+            raise XcpError("no STIM list: start_daq_lists(..., stim=(signals, event)) first")
+        last = self._stim_last
+        last.update(values)
+        sent = 0
+        for pid, odt in self._stim:
+            if not any(s.name in values for s in odt):
+                continue
+            data = b"".join(self._encode(s, last.get(s.name, 0.0)) for s in odt)
+            self.transport.send(bytes([pid]) + data)
+            sent += 1
+        return sent
+
+    def _encode(self, s: DaqSignal, value: float) -> bytes:
+        if s.encode is not None:
+            return s.encode(value)
+        if s.size not in (4, 8):
+            raise XcpError(f"{s.name}: how to send it is not known (give the DaqSignal an encode)")
+        return struct.pack(self._format("FLOAT64_IEEE" if s.size == 8 else "FLOAT32_IEEE"), value)
+
+    # resume -----------------------------------------------------------------------------------------------------
+
+    def store_resume(self, session_id: int) -> dict[str, Any]:
+        """Store the running DAQ lists in the ECU for resume (SET_REQUEST): after a restart it measures them by
+        itself, before a master connects. Returns what the master needs to read them again with :meth:`resume`
+        (keep it in a file): the session id and each packet's signals."""
+        self._cmd(bytes([SET_REQUEST, STORE_DAQ_REQ_RESUME]) + session_id.to_bytes(2, self.byte_order))
+        return {"session": session_id,
+                "packets": {str(pid): [ts, [s.name for s in sigs]] for pid, (ts, sigs) in self._daq.items()}}  # fmt: skip
+
+    def clear_resume(self) -> None:
+        """Forget the DAQ lists stored for resume."""
+        self._cmd(bytes([SET_REQUEST, CLEAR_DAQ_REQ, 0, 0]))
+
+    def resume(self, plan: dict[str, Any]) -> bool:
+        """Connect to an ECU that measures by resume and read its packets again: True if it runs the session of
+        *plan* (from :meth:`store_resume`), then :meth:`read_daq` reads them; False if it does not."""
+        self.connect()
+        a = self._cmd(bytes([GET_STATUS]))
+        session = int.from_bytes(a[4:6], self.byte_order) if len(a) >= 6 else -1
+        if not a[1] & SESSION_RESUME or session != int(plan.get("session", -2)):
+            return False
+        self._daq = {int(pid): (bool(ts), [self._daq_signal(n) for n in names])
+                     for pid, (ts, names) in plan.get("packets", {}).items()}  # fmt: skip
+        self._ts_raw, self._ts_wraps = None, 0
+        return True
+
+    # programming ------------------------------------------------------------------------------------------------
+
+    def program(self, segments: list[tuple[int, bytes]], progress: Callable[[float], None] | None = None,
+                reset: bool = True) -> list[tuple[int, int]]:  # fmt: skip
+        """Flash *segments* ``(address, data)`` into the ECU (XCP PGM): PROGRAM_START, then for each segment
+        PROGRAM_CLEAR, PROGRAM in pieces and a CRC-32 check (BUILD_CHECKSUM), then PROGRAM_RESET (the ECU
+        starts again with them). Unlock with :meth:`unlock` (``RESOURCE_PGM``) first if the ECU asks. Returns
+        each segment's (address, CRC-32); raises :class:`XcpError` if a check fails (the ECU stays in programming,
+        to try again)."""
+        import zlib
+
+        a = self._cmd(bytes([PROGRAM_START]))
+        room = max(8, a[3] if len(a) > 3 else self.max_cto) - 2
+        total = sum(len(d) for _a, d in segments) or 1
+        done, out = 0, []
+        for address, data in segments:
+            self._cmd(bytes([SET_MTA, 0, 0, 0]) + address.to_bytes(4, self.byte_order))
+            self._cmd(bytes([PROGRAM_CLEAR, 0, 0, 0]) + len(data).to_bytes(4, self.byte_order))
+            self._cmd(bytes([SET_MTA, 0, 0, 0]) + address.to_bytes(4, self.byte_order))
+            for k in range(0, len(data), room):
+                piece = data[k : k + room]
+                self._cmd(bytes([PROGRAM, len(piece)]) + piece)
+                done += len(piece)
+                if progress is not None:
+                    progress(done / total)
+            self._cmd(bytes([PROGRAM, 0]))  # the end of the segment
+            kind, crc = self.checksum(address, len(data))
+            want = zlib.crc32(data)
+            if kind == CRC_32 and crc != want:
+                raise XcpError(f"0x{address:X}: the ECU's CRC-32 is 0x{crc:08X}, the image's 0x{want:08X}")
+            out.append((address, want))
+        if reset:
+            with contextlib.suppress(XcpError):  # many ECUs restart without answering
+                self._cmd(bytes([PROGRAM_RESET]))
+        return out
 
     def _daq_signal(self, s: str | DaqSignal) -> DaqSignal:
         if isinstance(s, DaqSignal):
@@ -781,7 +1044,10 @@ class XcpMaster:
         def decode(raw: bytes) -> float:
             return float(struct.unpack(fmt, raw)[0])
 
-        return DaqSignal(s, obj.address, struct.calcsize(fmt), decode)
+        def encode(value: float) -> bytes:
+            return struct.pack(fmt, value if fmt[-1] in "fd" else round(value))
+
+        return DaqSignal(s, obj.address, struct.calcsize(fmt), decode, encode)
 
     def read_daq(self, timeout: float = 0.05) -> dict[str, list[tuple[float, float]]]:
         """The DAQ values received since the last call: name -> [(time [s], value), ...]. The time is the

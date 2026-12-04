@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QMenu,
     QMessageBox,
+    QProgressDialog,
     QPushButton,
     QSplitter,
     QStyledItemDelegate,
@@ -216,6 +217,7 @@ class CalibrationWindow(QWidget):
         exp_menu.addSeparator()
         exp_menu.addAction("Save the image… (offline)").triggered.connect(self._save_image)
         exp_menu.addAction("Checksums of the image… (offline)").triggered.connect(self._choose_checksums)
+        exp_menu.addAction("Program the ECU's flash… (XCP)").triggered.connect(lambda: self.program_flash())
         exp_menu.addSeparator()
         exp_menu.addAction("Open label list…").triggered.connect(self._open_lab)
         exp_menu.addAction("Save label list…").triggered.connect(self._save_lab)
@@ -1057,6 +1059,57 @@ class CalibrationWindow(QWidget):
                                                                                               self.checksums))  # fmt: skip
         except NervusError as exc:
             return f"cannot be checked ({exc})"
+
+    def program_flash(self, path: str | None = None, confirm: bool = True) -> list[tuple[int, int]] | None:
+        """Flash an image (HEX, S-record) into the connected ECU over XCP (PROGRAM_START, clear, program, a CRC-32
+        check of each segment, PROGRAM_RESET); the ECU then starts again and is disconnected. Returns each
+        segment's (address, CRC-32), or None."""
+        from nervus.datasets import DataSetError, MemoryImage
+        from nervus.xcp import RESOURCE_PGM, XcpError, XcpMaster
+
+        if not isinstance(self.master, XcpMaster):
+            QMessageBox.information(self, "Program the flash", "Connect to an ECU over XCP first (programming is "
+                                    "an XCP service; with UDS, use the Flash tab of the Diagnostics window).")  # fmt: skip
+            return None
+        if path is None:
+            path, _ = QFileDialog.getOpenFileName(self, "The image to program", "", "Memory images (*.hex *.ihex "
+                                                  "*.s19 *.s28 *.s37 *.srec *.mot)")  # fmt: skip
+            if not path:
+                return None
+        try:
+            segments = MemoryImage.load(path).segments
+        except (DataSetError, OSError) as exc:
+            QMessageBox.warning(self, "Program the flash", str(exc))
+            return None
+        where = ", ".join(f"0x{a:X} ({len(d)} bytes)" for a, d in segments[:6]) + (" …" if len(segments) > 6 else "")
+        if confirm and QMessageBox.question(
+            self, "Program the flash",
+            f"Program {Path(path).name} into the ECU's flash: {where}?\n\nThose ranges are cleared first. If the "
+            "programming stops halfway, the ECU may not start until it is programmed again: keep the power on, and "
+            "have the original image at hand.") != QMessageBox.StandardButton.Yes:  # fmt: skip
+            return None
+        bar = QProgressDialog("Programming…", "", 0, 1000, self)
+        bar.setCancelButton(None)  # stopping halfway would leave the flash half programmed
+        bar.setWindowModality(Qt.WindowModality.WindowModal)
+        bar.setMinimumDuration(300)
+        self.timer.stop()
+        try:
+            if self.seed_key is not None:
+                self.master.unlock(self.seed_key, RESOURCE_PGM)
+            crcs = self.master.program(segments, lambda f: bar.setValue(round(f * 1000)))
+        except XcpError as exc:
+            bar.close()
+            self.status.setText(f"Programming failed: {exc}")
+            QMessageBox.warning(self, "Program the flash", f"Programming failed:\n{exc}")
+            return None
+        bar.close()
+        size = sum(len(d) for _a, d in segments)
+        self._log(f"programmed {Path(path).name}: {size} bytes in {len(segments)} segment(s), CRC-32 checked")
+        self.master = None  # the ECU started again: a new session
+        self.disconnect_ecu()
+        self.status.setText(f"Programmed {Path(path).name} ({size} bytes, each segment's CRC-32 checked). The ECU "
+                            "started again: Connect to go on.")  # fmt: skip
+        return crcs
 
     def _choose_checksums(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Checksums of the image", "", "Checksum descriptions (*.nervsum)")
