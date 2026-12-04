@@ -149,6 +149,10 @@
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/app-help/hardware/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
          <loc>https://ikjbi.github.io/nervus/0.3/app-help/libraries/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
@@ -189,11 +193,23 @@
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/app-help/tutorial_boost_control/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
          <loc>https://ikjbi.github.io/nervus/0.3/app-help/tutorial_calibration_data_sets/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
          <loc>https://ikjbi.github.io/nervus/0.3/app-help/tutorial_can_network/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/app-help/tutorial_catalyst_oxygen_storage/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/app-help/tutorial_charge_air_cooler/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
@@ -221,6 +237,10 @@
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/app-help/tutorial_diesel_smoke_limiter/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
          <loc>https://ikjbi.github.io/nervus/0.3/app-help/tutorial_discrete_control/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
@@ -238,6 +258,10 @@
     </url>
     <url>
          <loc>https://ikjbi.github.io/nervus/0.3/app-help/tutorial_ev_range/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/app-help/tutorial_exhaust_brake/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
@@ -278,6 +302,10 @@
     </url>
     <url>
          <loc>https://ikjbi.github.io/nervus/0.3/app-help/tutorial_lambda/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/app-help/tutorial_lambda_two_point/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
@@ -465,11 +493,23 @@
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/tutorials/boost-control/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
          <loc>https://ikjbi.github.io/nervus/0.3/tutorials/calibration-data-sets/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
          <loc>https://ikjbi.github.io/nervus/0.3/tutorials/can-network/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/tutorials/catalyst-oxygen-storage/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/tutorials/charge-air-cooler/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
@@ -497,6 +537,10 @@
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/tutorials/diesel-smoke-limiter/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
          <loc>https://ikjbi.github.io/nervus/0.3/tutorials/discrete-control/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
@@ -514,6 +558,10 @@
     </url>
     <url>
          <loc>https://ikjbi.github.io/nervus/0.3/tutorials/ev-range/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/tutorials/exhaust-brake/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
@@ -554,6 +602,10 @@
     </url>
     <url>
          <loc>https://ikjbi.github.io/nervus/0.3/tutorials/lambda-control/</loc>
+         <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
+         <loc>https://ikjbi.github.io/nervus/0.3/tutorials/lambda-two-point/</loc>
          <lastmod>2026-12-04</lastmod>
     </url>
     <url>
