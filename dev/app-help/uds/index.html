@@ -6103,6 +6103,21 @@ lengths are in the ECU's ODX description. In Python: <code>ecu.snapshot(dtc)</co
 (<code>01</code> … <code>FF</code>, ReadDataByLocalIdentifier <code>21</code>) work as with UDS. The sessions differ between makers (<code>81</code> default,
 <code>85</code> programming, <code>92</code> extended in many). Flashing over KWP2000 is maker-specific and not offered. In Python:
 <code>nervus.kwp.KwpClient</code>, with the same methods as the UDS client.</p>
+<p><strong>The K-line.</strong> Cars from before CAN (roughly 1996 to 2008) have one diagnostic wire, the K-line (OBD pin 7).
+Choose <strong>K-line (KKL cable)</strong> as the source (KWP2000 is chosen with it), the cable's serial port, the ECU's
+address and the <strong>init</strong>: <em>fast</em> (most KWP2000 ECUs) or <em>slow</em> (5 baud: older ECUs, and ones that refuse the fast
+init). The address is the maker's choice (<code>01</code> or <code>10</code> for the engine on many cars, <code>33</code> answers OBD on some);
+the log says when the ECU woke up and its key bytes. The cable is a <strong>KKL</strong> or <strong>VAG-COM</strong> USB cable (an FTDI
+chip that switches the K-line; 100–250 kr), not an ELM327: an ELM327 does the init itself and is used through
+the OBD window. Nervus sends <em>tester present</em> while connected, since the ECU ends the session after 5 quiet
+seconds. In Python:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.kline</span><span class="w"> </span><span class="kn">import</span> <span class="n">KLineTransport</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">nervus.kwp</span><span class="w"> </span><span class="kn">import</span> <span class="n">KwpClient</span>
+
+<span class="n">ecu</span> <span class="o">=</span> <span class="n">KwpClient</span><span class="p">(</span><span class="n">KLineTransport</span><span class="p">(</span><span class="s2">"/dev/cu.usbserial-A10KZ1"</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="mh">0x01</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="s2">"fast"</span><span class="p">))</span>
+<span class="n">ecu</span><span class="o">.</span><span class="n">read_did</span><span class="p">(</span><span class="mh">0xF190</span><span class="p">)</span>
+</code></pre></div>
+<p><code>SimulatedKLine(KwpServer(...))</code> in place of the port name is a cable with a simulated ECU on it.</p>
 <h2 id="the-ecus-description-odx">The ECU's description (ODX)<a class="headerlink" href="#the-ecus-description-odx" title="Permanent link">&para;</a></h2>
 <p>An ECU's maker describes its diagnostics in an <strong>ODX</strong> file (<code>.odx</code>, <code>.odx-d</code>) or a <strong>PDX</strong> package (a zip of them):
 the data identifiers with their names and how to read their values, and the trouble codes with their texts. With
