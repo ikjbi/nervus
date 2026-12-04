@@ -550,7 +550,9 @@ class DataInspector(QWidget):
             ("tall", "Scroll: every plot its own height", "Give every plot its own height and scroll down to the "
                                                           "others, instead of squeezing them into the window", True),
             ("fit", "Fit", "Show everything in every plot (F); after zooming in or out", False),
-            ("zoombox", "Zoom box", "Drag a rectangle to zoom into it (otherwise dragging pans)", True),
+            ("zoombox", "Zoom box", "Drag a rectangle to zoom into it (otherwise dragging pans). Without it: drag "
+                                    "with the right button, or on a trackpad ⌥ + drag or a two-finger click-drag; "
+                                    "double-click an axis to show all of it again", True),
             ("select", "Select", "Drag across a plot to select a stretch of time: statistics and histograms then "
                                  "use it; zoom to it, highlight it or export it (Esc clears it)", True),
             ("select_all", "Select in every plot", "The selection marks every plot, not only the one dragged in",
@@ -3190,7 +3192,8 @@ class DataInspector(QWidget):
         if not runs:
             return "Tick one or more runs. Every simulation and test result appears here; Load… opens logs."
         return ("Tick signals to plot them in the active plot (click a plot to make it active). Right-click a "
-                "signal or a plot for more; ⌘/Ctrl + scroll zooms, F fits.")  # fmt: skip
+                "signal or a plot for more. Right-drag (trackpad: ⌥ + drag) zooms into a rectangle, ⌘/Ctrl + scroll "
+                "zooms the time, double-click an axis or F fits.")  # fmt: skip
 
     def _diff_toggled(self, on: bool) -> None:
         self.project.difference = on
