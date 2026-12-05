@@ -6235,6 +6235,10 @@
 it loads them. Version 2 added <code>workspace</code>; version 3 added subsystems (a block entry may contain a nested
 <code>"system"</code> with its own <code>blocks</code> and <code>connections</code>); version 4 added <code>tests</code> (test cases with inputs,
 parameters and checks, see <a href="../testing/">Test cases and results</a>). Files from a <em>newer</em> version of Nervus are rejected with a message asking you to upgrade.</p>
+<p>Every release is tested against the files of all earlier ones: the example models, saved by each release since
+0.1.0 with its own code, must open and give the same results, and so must parameter sets, libraries, test
+suites, results, dashboards, experiments, custom PIDs and Data Inspector projects. A file that opens in one
+version opens in every later one.</p>
 <div class="admonition warning">
 <p class="admonition-title">Python Function blocks run code</p>
 <p>A model with a Python Function block runs that code when it is simulated, with all the rights of your user

@@ -6668,8 +6668,8 @@ output is at its limit. Run again. Run 3 (green) reaches 100 km/h with no oversh
 <p>Save with <strong>Ctrl+S</strong> (for example as <code>cruise_control.nervus</code>). The file is plain JSON, so it works well with
 Git.</p>
 <p>To make sure nobody breaks the controller later, add a <strong>test case</strong>: in the <strong>Test Manager</strong> tab press
-<strong>Add</strong>, set the stop time to 40 and add a check <em>bounds</em> on <code>speed</code> with upper limit <code>101</code>. Press <strong>Run All</strong>
-(<strong>Ctrl+T</strong>): it passes now, and it fails if someone removes the anti-windup. See
+<strong>New</strong>, set the stop time to 40, press <strong>Add check</strong> and make it <em>bounds</em> on <code>speed</code> with the arguments
+<code>upper=101</code>, then <strong>OK</strong>. Press <strong>Run all</strong> (<strong>Ctrl+T</strong>): it passes now, and it fails if someone removes the anti-windup. See
 <a href="../testing/">Test cases</a>.</p>
 <h2 id="the-same-in-python">The same in Python<a class="headerlink" href="#the-same-in-python" title="Permanent link">&para;</a></h2>
 <p>Every model can also be built and run from Python, for scripts, sweeps and CI.
