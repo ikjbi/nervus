@@ -838,6 +838,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-history-of-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The history of changes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#experiments-and-scripts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6564,6 +6575,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-history-of-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The history of changes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#experiments-and-scripts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6868,6 +6890,28 @@ CDF. In Python: <code>read_data_file(path)</code>, <code>write_data_file(data, p
 (also the <code>FEST</code> and <code>GRUPPEN</code> kinds), <code>STUETZSTELLENVERTEILUNG</code> and <code>TEXTSTRING</code> are read. A characteristic's
 axis points are taken from the ECU's memory; if the data set has other ones, Nervus says so. CDF files with the
 categories <code>VALUE</code> (also a text), <code>VALUE_ARRAY</code>/<code>VAL_BLK</code>, <code>CURVE</code>, <code>MAP</code>, <code>ASCII</code> and <code>COM_AXIS</code> are read.</p>
+<h2 id="the-history-of-changes">The history of changes<a class="headerlink" href="#the-history-of-changes" title="Permanent link">&para;</a></h2>
+<p>Every value written to the ECU is kept in the <strong>calibration history</strong>: when, <strong>who</strong>, which characteristic (and
+which cell of a curve or map), the values before and after, <strong>why</strong>, and from where (the editor, a data set file,
+a script, an undo). Write your name in <strong>Who</strong> once (it is kept) and the reason in <strong>Why</strong> before you change
+something: it is saved with every change until you change it.</p>
+<p><strong>History…</strong> shows every change of this ECU's calibration, the newest first, and can show only those of one
+characteristic, one person or with a word of the reason. <strong>Go back to before this…</strong> writes back the values from
+before the selected change, for its characteristic and every one changed after it; the usual checks apply (<em>Allow
+writes</em>, the A2L limits). Nothing is ever removed from the history: going back is new changes, and the history says
+so.</p>
+<p>The history is kept for each A2L file (the ECU's software) in <code>Documents/Nervus/calibration/&lt;a2l name&gt;.calhistory</code>,
+a text file of one change per line, so it lasts from one session to the next and can be put in version control
+next to the data sets. <strong>Save data set…</strong> writes the history of its characteristics into the file's comment, so a
+DCM or CDF file says how its values came about.</p>
+<p>In Python:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.cal_history</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChangeHistory</span>
+
+<span class="n">history</span> <span class="o">=</span> <span class="n">ChangeHistory</span><span class="p">(</span><span class="s2">"~/Documents/Nervus/calibration/ecu.calhistory"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">history</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="s2">"idle_rpm"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">change</span><span class="p">)</span>  <span class="c1"># 2026-12-05 18:02:11  anna  idle_rpm: 800 → 850  (idle too low when cold)</span>
+<span class="n">history</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">"idle_rpm"</span><span class="p">,</span> <span class="mi">850</span><span class="p">,</span> <span class="mi">820</span><span class="p">,</span> <span class="n">who</span><span class="o">=</span><span class="s2">"script"</span><span class="p">,</span> <span class="n">why</span><span class="o">=</span><span class="s2">"sweep result"</span><span class="p">)</span>  <span class="c1"># from your own tools</span>
+</code></pre></div>
 <h2 id="experiments-and-scripts">Experiments and scripts<a class="headerlink" href="#experiments-and-scripts" title="Permanent link">&para;</a></h2>
 <p><strong>Experiment ▾ → Save experiment…</strong> keeps this session as a <code>.nervexp</code> file: the target (the virtual ECU of
 a subsystem, or XCP with its address), the A2L file, the seed and key file, the ticked measurements, the open
