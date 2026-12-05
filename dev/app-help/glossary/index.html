@@ -1698,6 +1698,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#pid-finder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PID finder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reverse-engineering-reverse-tab" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7539,6 +7550,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#pid-finder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PID finder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reverse-engineering-reverse-tab" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7715,9 +7737,9 @@ as the CAN Monitor does. See <a href="../obd/#where-the-values-come-from-asking-
 <strong>Motorola</strong> (big endian): the high byte first. Engine speed in bytes 1 and 2 as <code>1F 40</code> is 0x1F40 = 8000 in
 Motorola order, 0x401F in Intel. A DBC file says which, for each signal.</p>
 <h2 id="car-profile">Car profile<a class="headerlink" href="#car-profile" title="Permanent link">&para;</a></h2>
-<p>Everything known about one car (or one make, one truck): a PID file (<code>.nervpid</code>) of the values to <em>ask</em> for and a
-DBC file of the messages found by <em>listening</em>, grown as more are found. See <a href="../obd/#where-the-values-come-from-asking-and-listening">where the values come
-from</a>.</p>
+<p>Everything known about one car (or one make, one truck) in one file (<code>.nervcar</code>): the manufacturer PIDs to <em>ask</em>
+for, the CAN messages found by <em>listening</em> (a DBC), the car's fuel, engine size and mass, and where each value came
+from; it grows as more are found. See <a href="../obd/#car-profiles">car profiles</a>.</p>
 <h2 id="calibration-history">Calibration history<a class="headerlink" href="#calibration-history" title="Permanent link">&para;</a></h2>
 <p>Every change of an ECU's calibration with who made it, when, from what to what and why, kept per A2L file; the
 Calibration window's <strong>History…</strong> shows it and can go back to before a change. See <a href="../calibration/#the-history-of-changes">the history of
@@ -7855,6 +7877,10 @@ PID Controller blocks; not the same as an OBD-II PID.</p>
 <h2 id="record">Record<a class="headerlink" href="#record" title="Permanent link">&para;</a></h2>
 <p>Writes every frame (CAN Monitor: <strong>● Record…</strong>) or every value (OBD recorder) to a file as it comes, for looking
 at later in the Data Inspector or another tool. Also called <em>logging</em>.</p>
+<h2 id="pid-finder">PID finder<a class="headerlink" href="#pid-finder" title="Permanent link">&para;</a></h2>
+<p>Finds a car's manufacturer PIDs with only an OBD adapter: asks an ECU for identifiers (read requests only), reads
+those that answer on a drive beside the standard values, and matches them. See <a href="../obd/#finding-manufacturer-pids-the-pid-finder">the PID
+finder</a>.</p>
 <h2 id="reverse-engineering-reverse-tab">Reverse engineering (Reverse tab)<a class="headerlink" href="#reverse-engineering-reverse-tab" title="Permanent link">&para;</a></h2>
 <p>Working out what a car's undocumented messages mean, only by listening: which bit changes when you press the
 brake, which bytes follow engine speed. The CAN Monitor's <strong>Reverse</strong> tab does it (<em>Find an action</em>, <em>Fit to a

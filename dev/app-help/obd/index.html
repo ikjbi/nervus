@@ -1594,6 +1594,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#finding-manufacturer-pids-the-pid-finder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding manufacturer PIDs: the PID finder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#car-profiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Car profiles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#logs-from-scanner-apps-and-can-loggers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6615,6 +6637,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#finding-manufacturer-pids-the-pid-finder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding manufacturer PIDs: the PID finder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#car-profiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Car profiles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#logs-from-scanner-apps-and-can-loggers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6750,7 +6794,7 @@ Recording sends only standard <em>read</em> requests (modes 01, 02, 03, 07, 09 a
 <td><strong>2. The maker's own values</strong></td>
 <td><em>asking</em>, with the maker's numbers (<code>22 1310</code>)</td>
 <td>the gear, oil temperature, DPF soot, battery charge …: what the car maker adds</td>
-<td>the request, ECU and formula of each one: from a shared list, by watching another app ask, or by trying numbers and testing</td>
+<td>the request, ECU and formula of each one: from a shared list, by watching another app ask, or with the <a href="#finding-manufacturer-pids-the-pid-finder">PID finder</a></td>
 <td>a PID file (<code>.nervpid</code>): <a href="#manufacturer-pids">Manufacturer PIDs</a></td>
 </tr>
 <tr>
@@ -6769,8 +6813,8 @@ things nobody would answer at the desk. It works only if the car lets its own tr
 cars from about 2018 do not: a gateway lets only the questions and answers through).</p>
 <p>A scanner app such as Car Scanner shows more values than the standard list because it has the maker's PIDs (2)
 for many cars. To get them in Nervus, import such a list into <strong>Manufacturer PIDs…</strong> or start from a car profile
-that comes with Nervus. A <strong>car profile</strong> is the two files together: the <code>.nervpid</code> for asking (1 and 2) and the
-<code>.dbc</code> for listening (3), grown over time as more values are found. The <a href="../tutorial_can_sniffing/">CAN sniffing
+that comes with Nervus, or find them with the PID finder. A <a href="#car-profiles">car profile</a> (<code>.nervcar</code>) keeps
+both halves together: the PIDs for asking (2) and the CAN messages for listening (3), grown over time. The <a href="../tutorial_can_sniffing/">CAN sniffing
 tutorial</a> shows how listening finds values.</p>
 <h2 id="connecting-the-adapter">Connecting the adapter<a class="headerlink" href="#connecting-the-adapter" title="Permanent link">&para;</a></h2>
 <p>ELM327 adapters reach the computer in one of four ways. The adapter's box or app store page says which:</p>
@@ -6963,6 +7007,39 @@ does not send writing or coding requests.</p>
 <p>From the command line: <code>uv run python -m nervus.obd record --port … --custom my_car.nervpid --pids rpm,oil_temp,gear</code>.
 In Python, <code>record(elm, ["rpm", "oil_temp"], 60, custom=load_pids("my_car.nervpid"))</code> (see
 <code>nervus.obd_custom</code>).</p>
+<h2 id="finding-manufacturer-pids-the-pid-finder">Finding manufacturer PIDs: the PID finder<a class="headerlink" href="#finding-manufacturer-pids-the-pid-finder" title="Permanent link">&para;</a></h2>
+<p>When nobody has published your car's manufacturer PIDs, Nervus can find them with only your OBD adapter.
+<strong>Car profile ▾ ▸ Find manufacturer PIDs…</strong> (connected to the car) does it in three steps:</p>
+<ol>
+<li><strong>Scan</strong> (parked, ignition on or engine running): choose the <strong>ECU</strong> (<code>7E0</code> the engine, <code>7E1</code> the gearbox …),
+   the <strong>service</strong> (<code>22</code> for most cars since about 2008, <code>21</code> for older Hyundai, Kia and others) and the
+   <strong>identifiers</strong> to ask for (the common ranges take a few minutes over Bluetooth, the wide ones half an hour or
+   more, or type your own: <code>0100-01FF, 1310</code>). Nervus asks for each and lists those the ECU answers. Only these
+   two <em>read</em> services are sent: nothing that changes the car.</li>
+<li><strong>Discovery drive</strong>: press <em>Start</em>, then drive, idle, let the engine warm up, use the gears; Nervus reads the
+   answers again and again, beside the standard values the car reports (engine speed, coolant temperature,
+   boost …). For something you can switch (the A/C, the lights, a gear), press <strong>Quiet: the next 5 s</strong> and do
+   nothing, then <strong>Action: the next 5 s</strong> and do it; with a warm engine, standing still.</li>
+<li><strong>Match</strong>: every byte and pair of bytes of every answer is compared with every standard value. An answer whose
+   byte follows the coolant temperature exactly is a coolant temperature, and Nervus writes its formula (<code>B-40</code>,
+   <code>(A*256+B)*0.25</code>, with the scales ECUs use). <strong>R²</strong> says how closely (1: exactly). <strong>Find changes</strong> lists the
+   bits that changed only in the action stretch: a switch or a gear.</li>
+</ol>
+<p>Tick the ones to keep, give them names (<code>oil_temp</code>, <code>gear</code>), and <strong>Add the kept ones to my PIDs</strong>, or <strong>Save to a
+car profile…</strong>. A value that matches the standard one is useful as a check, and often comes with neighbours that
+are new (the byte next to the coolant temperature is often the oil temperature: check it on the dashboard). Values
+that follow nothing standard (DPF soot, the gear) are found with <em>Find changes</em> and by watching them while you
+know what the car does. Check every value against the car before trusting it.</p>
+<p>In Python: <code>nervus.pid_discovery</code> (<code>scan</code>, <code>record_drive</code>, <code>match</code>, <code>changes</code>).</p>
+<h2 id="car-profiles">Car profiles<a class="headerlink" href="#car-profiles" title="Permanent link">&para;</a></h2>
+<p>A <strong>car profile</strong> (<code>.nervcar</code>) keeps everything known about reading one car in one file: its manufacturer PIDs
+(for asking), its CAN messages as a DBC (for listening), the car itself (<strong>Car…</strong>: fuel, engine size, mass, fuel
+price), and where each value came from. <strong>Car profile ▾ ▸ Open a car profile…</strong> uses its PIDs and car; <strong>Save as
+a car profile…</strong> writes them (into an existing profile, keeping its CAN messages). The PID finder and the CAN
+Monitor's Reverse tab add to it, and the CAN Monitor's <strong>DBC file…</strong> opens it to decode the car's messages. Make
+one per car (<code>kia_ceed_crdi_2016.nervcar</code>) and let it grow; profiles of one make can be merged. It is a JSON text
+file, with no VIN or recording in it, so it can be shared.</p>
+<p>In Python: <code>nervus.car_file.CarFile</code>.</p>
 <h2 id="logs-from-scanner-apps-and-can-loggers">Logs from scanner apps and CAN loggers<a class="headerlink" href="#logs-from-scanner-apps-and-can-loggers" title="Permanent link">&para;</a></h2>
 <p>Already have a log? <strong>Tools → Open Vehicle Log…</strong> (or <em>Load…</em> in the Data Inspector) opens it as a run in the
 Data Inspector, next to your simulations. Nervus reads:</p>
