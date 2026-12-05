@@ -79,6 +79,7 @@ HELP_PAGES = [
     ("physical", "Physical modelling"),
     ("can", "CAN communication"),
     ("obd", "OBD-II live data"),
+    ("car_profile_guide", "Your car's profile: more values"),
     ("uds", "Diagnostics over UDS"),
     ("calibration", "Measurement and calibration"),
     ("dashboard", "Dashboards and recording triggers"),

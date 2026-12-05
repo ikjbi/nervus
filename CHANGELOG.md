@@ -5,11 +5,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.11] - 2026-12-06
+
+More values out of a car: every standard OBD-II value, the PID finder and car profiles, with a guide for building
+your car's profile; the public Python API made stable; the history of calibration changes.
+
 ### Added
 - The OBD recorder knows **every standard OBD-II value** (SAE J1979 mode 01): some 150 instead of 21, among them
   fuel rail pressure, boost target and actual, EGR, turbo and VGT, exhaust, catalyst and DPF temperatures, DPF
   pressure, torque, NOx and the odometer. A PID that holds several values is asked once and recorded as each. After
   **Connect** only the values the car reports are listed, with a search field.
+- Help: **Your car's profile**: the three ways to get values out of a car, and a plan in four sessions for
+  building a car's profile with the PID finder and the CAN Monitor.
 - **PID finder** (OBD recorder ▸ *Car profile ▾ ▸ Find manufacturer PIDs…*): finds a car's own values with only an
   OBD adapter. It asks an ECU for the identifiers in some ranges (read services 22 and 21 only), reads those that
   answer on a discovery drive beside the standard values, and matches every byte to them, with a formula in the

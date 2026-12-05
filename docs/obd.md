@@ -35,7 +35,8 @@ cars from about 2018 do not: a gateway lets only the questions and answers throu
 A scanner app such as Car Scanner shows more values than the standard list because it has the maker's PIDs (2)
 for many cars. To get them in Nervus, import such a list into **Manufacturer PIDs…** or start from a car profile
 that comes with Nervus, or find them with the PID finder. A [car profile](#car-profiles) (`.nervcar`) keeps
-both halves together: the PIDs for asking (2) and the CAN messages for listening (3), grown over time. The [CAN sniffing
+both halves together: the PIDs for asking (2) and the CAN messages for listening (3), grown over time. A step-by-step
+plan for building one: [Your car's profile](car-profile-guide.md). The [CAN sniffing
 tutorial](tutorials/can-sniffing.md) shows how listening finds values.
 
 ## Connecting the adapter

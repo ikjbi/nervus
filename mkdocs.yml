@@ -32,6 +32,7 @@ nav:
   - Roadmap to 1.0: roadmap.md
   - Hardware: hardware.md
   - Glossary: glossary.md
+  - "Your car's profile": car-profile-guide.md
   - User guide:
       - Getting started: getting-started.md
       - The editor: editor.md
@@ -58,6 +59,7 @@ nav:
           - Getting started (app): app-help/getting_started.md
           - Concepts (app): app-help/concepts.md
           - Glossary (app): app-help/glossary.md
+          - "Your car's profile (app)": app-help/car_profile_guide.md
           - Python API (app): app-help/python_api.md
           - Python API reference (app): app-help/api_reference.md
           - Using the editor: app-help/editor.md

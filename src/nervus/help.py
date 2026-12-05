@@ -155,6 +155,7 @@ SHARED_PAGES = {
     "concepts.md": "concepts.md",
     "dashboard.md": "dashboard.md",
     "glossary.md": "glossary.md",
+    "car-profile-guide.md": "car_profile_guide.md",
     "python-api.md": "python_api.md",
     "api-reference.md": "api_reference.md",
     "hardware.md": "hardware.md",

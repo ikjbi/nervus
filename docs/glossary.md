@@ -55,7 +55,8 @@ Motorola order, 0x401F in Intel. A DBC file says which, for each signal.
 
 Everything known about one car (or one make, one truck) in one file (`.nervcar`): the manufacturer PIDs to *ask*
 for, the CAN messages found by *listening* (a DBC), the car's fuel, engine size and mass, and where each value came
-from; it grows as more are found. See [car profiles](obd.md#car-profiles).
+from; it grows as more are found. See [car profiles](obd.md#car-profiles) and the plan for [building
+yours](car-profile-guide.md).
 
 ## Calibration history
 
