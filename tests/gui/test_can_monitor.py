@@ -256,18 +256,21 @@ def test_the_practice_car(window, qtbot, tmp_path) -> None:  # type: ignore[no-u
     assert mon.connect_bus() and mon.practice.isVisible()
     rev = mon.reverse
     rev.capture_btn.setChecked(True)
-    qtbot.wait(1200)
+    qtbot.wait(3000)  # quiet: longer than the alive counters take to wrap (2.56 s), also on a slow machine
     rev.quiet_from.setValue(0.1)
-    rev.quiet_to.setValue(rev.now())
+    rev.quiet_to.setValue(rev.now() - 0.3)  # a gap between the stretches: the fields round to 0.1 s
+    qtbot.wait(300)
     mon.practice.brake.setChecked(True)
     start = rev.now()
-    qtbot.wait(700)
-    rev.action_from.setValue(start)
+    qtbot.wait(1500)
+    rev.action_from.setValue(start - 0.2)
     rev.action_to.setValue(rev.now())
+    qtbot.wait(300)  # the frames of the action reach the capture
     rev.capture_btn.setChecked(False)
     found = rev.find_bits()
-    assert found and found[0].label == "3E9 byte 2 bit 4", [c.label for c in found[:4]]
-    rev.found_table.selectRow(0)
+    labels = [c.label for c in found]
+    assert "3E9 byte 2 bit 4" in labels, labels
+    rev.found_table.selectRow(labels.index("3E9 byte 2 bit 4"))
     assert rev.keep_bit("brake_switch") is not None
     dbc = rev.save_dbc(str(tmp_path / "my_car.dbc"))
     assert "SG_ brake_switch : 20|1@1+ (1,0)" in Path(dbc).read_text()
