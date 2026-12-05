@@ -237,7 +237,13 @@ class ObdRecordDialog(QDialog):
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if p.name in DEFAULT_PIDS else Qt.CheckState.Unchecked)
             self.pid_list.addItem(item)
-        self.pid_list.setMaximumHeight(150)
+        self.pid_list.setMaximumHeight(170)
+        self.pid_filter = QLineEdit()
+        self.pid_filter.setPlaceholderText("Search values: boost, exhaust, rail, dpf …")
+        self.pid_filter.setClearButtonEnabled(True)
+        self.pid_filter.textChanged.connect(lambda _t: self._filter_pids())
+        self.supported: set[int] | None = None
+        """The PIDs the car reports (after Connect): the others are hidden."""
         self.qsettings = getattr(parent, "qsettings", None)
         self.custom: list[CustomPid] = []
         """The manufacturer PIDs (listed after the standard ones; kept for the next time)."""
@@ -332,6 +338,7 @@ class ObdRecordDialog(QDialog):
         conn.addStretch(1)
         top.addRow("", conn)
         pid_box = QVBoxLayout()
+        pid_box.addWidget(self.pid_filter)
         pid_box.addWidget(self.pid_list)
         pid_row = QHBoxLayout()
         pid_row.addWidget(self.custom_button)
@@ -437,11 +444,24 @@ class ObdRecordDialog(QDialog):
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsEnabled if ok else item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
             if not ok:
                 item.setCheckState(Qt.CheckState.Unchecked)
+        self.supported = set(supported)
+        self._filter_pids()
         n = sum(1 for p in PIDS.values() if p.pid in supported)
-        self.status.setText(f"Connected: the car reports {n} of the PIDs Nervus decodes.")
+        self.status.setText(f"Connected: the car reports {n} of the {len(PIDS)} standard values Nervus decodes (the "
+                            "others are hidden). Kia's, VW's … own values: Manufacturer PIDs….")  # fmt: skip
         self.record_button.setEnabled(True)
         if self.auto_record.isChecked() and not self.is_recording:
             self.start()
+
+    def _filter_pids(self) -> None:
+        """Show the values that match the search, and (once connected) that the car reports."""
+        words = self.pid_filter.text().lower().split()
+        for k in range(self.pid_list.count()):
+            item = self.pid_list.item(k)
+            name = str(item.data(Qt.ItemDataRole.UserRole))
+            reported = (self.supported is None or bool(item.data(Qt.ItemDataRole.UserRole + 1))
+                        or name not in PIDS or PIDS[name].pid in self.supported)  # fmt: skip
+            item.setHidden(not reported or not all(w in item.text().lower() for w in words))
 
     def scan(self) -> None:
         """Look for Bluetooth LE adapters (in a thread: a scan takes a few seconds)."""

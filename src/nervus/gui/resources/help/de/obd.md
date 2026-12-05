@@ -20,6 +20,24 @@ Damit können Sie:
 nur mit der Schaltfläche *Fehlercodes löschen…* gelöscht, nach einer Warnung (siehe unten). Nervus schreibt von hier
 aus nie in die Steuergeräte des Autos und programmiert sie nie um.
 
+## Woher die Werte kommen: fragen und zuhören
+
+Es gibt drei Wege, Werte aus einem Auto zu bekommen:
+
+1. **Standardwerte (OBD-II):** der Rekorder *fragt* das Motorsteuergerät nach einer Nummer (`01 0C`) und bekommt
+   eine Antwort. Das Gesetz definiert etwa 150 davon (Drehzahl, Ladedruck, Raildruck, Abgas- und DPF-Temperaturen,
+   Moment …). Nervus kennt alle; nach **Connect** werden die gezeigt, die Ihr Auto meldet.
+2. **Die eigenen Werte des Herstellers:** ebenfalls *Fragen*, mit den Nummern des Herstellers (`22 1310`): Gang,
+   Öltemperatur, Ruß im DPF … Jemand muss sie herausfinden (geteilte Listen, einer anderen App zusehen, oder
+   probieren und testen). Sie stehen in einer PID-Datei (`.nervpid`, **Manufacturer PIDs…**).
+3. **Mitlesen (Sniffing):** *zuhören*, was die Steuergeräte untereinander ständig sagen: Bremse, Lenkwinkel,
+   Raddrehzahlen … Was was ist, findet man heraus, indem man im Auto etwas tut und zusieht, was sich ändert.
+   Gespeichert in einer DBC-Datei (CAN Monitor, siehe das Tutorial *Sniffing a car's CAN bus*).
+
+Fragen ist wie an einer Rezeption fragen: Antworten gibt es nur auf Fragen, die man zu stellen weiß. Zuhören ist
+wie die Gespräche im Flur zu hören. Ein **Fahrzeugprofil** sind beide Dateien zusammen: `.nervpid` für die Fragen
+und `.dbc` für das Zuhören.
+
 ## Den Adapter verbinden
 
 ELM327-Adapter verbinden sich auf eine von vier Arten mit dem Rechner. Die Verpackung oder die App-Store-Seite sagt,

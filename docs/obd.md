@@ -16,6 +16,28 @@ Use it to:
 !!! note "Reading"
     Recording sends only standard *read* requests (modes 01, 02, 03, 07, 09 and 0A). Codes are cleared only with *Clear codes…*, after a warning (see [Codes and readiness](#codes-and-readiness)). Nervus never writes to or reprograms the car's ECUs from here.
 
+## Where the values come from: asking and listening
+
+There are three ways to get values out of a car, and they are easy to mix up:
+
+| | How | Which values | What Nervus needs | Kept in |
+|---|---|---|---|---|
+| **1. Standard OBD-II values** | *asking*: the recorder asks the engine ECU by number (`01 0C`), it answers | some 150 values the law defines (SAE J1979): engine speed, boost, fuel rail pressure, exhaust and DPF temperatures, torque … | nothing: Nervus knows them all; after **Connect** it lists those your car reports | built in |
+| **2. The maker's own values** | *asking*, with the maker's numbers (`22 1310`) | the gear, oil temperature, DPF soot, battery charge …: what the car maker adds | the request, ECU and formula of each one: from a shared list, by watching another app ask, or by trying numbers and testing | a PID file (`.nervpid`): [Manufacturer PIDs](#manufacturer-pids) |
+| **3. Sniffing** | *listening*: the ECUs talk to each other all the time, nobody asks | the brake switch, steering angle, each wheel's speed, buttons …: often not in OBD at all | to work out which bits are what, by doing things in the car (press the brake) and watching | a DBC file: the [CAN Monitor](can.md#a-real-bus-the-can-monitor) |
+
+**Asking** is like asking at a reception desk: you get answers only to the questions you know how to ask. The
+standard questions (1) are public, so Nervus has them all; the maker's (2) are not, so someone has to find them.
+**Listening** (3) is like overhearing the conversations in the corridor: nothing is numbered for you, but you hear
+things nobody would answer at the desk. It works only if the car lets its own traffic through to the OBD port (many
+cars from about 2018 do not: a gateway lets only the questions and answers through).
+
+A scanner app such as Car Scanner shows more values than the standard list because it has the maker's PIDs (2)
+for many cars. To get them in Nervus, import such a list into **Manufacturer PIDs…** or start from a car profile
+that comes with Nervus. A **car profile** is the two files together: the `.nervpid` for asking (1 and 2) and the
+`.dbc` for listening (3), grown over time as more values are found. The [CAN sniffing
+tutorial](tutorials/can-sniffing.md) shows how listening finds values.
+
 ## Connecting the adapter
 
 ELM327 adapters reach the computer in one of four ways. The adapter's box or app store page says which:
@@ -405,7 +427,23 @@ $$ n_{\text{engine}} = \frac{256\,A + B}{4}\ \text{rpm}, \qquad T_{\text{coolant
 | `oil_temp` | 5C | °C | A − 40 |
 | `fuel_rate` | 5E | L/h | (256A + B)/20 |
 
-Not every car reports every PID; `supported` asks the car which ones it has.
+These are some of them: Nervus decodes every standard value with a physical meaning, some 150
+(`uv run python -m nervus.obd pids` lists them all). Some PIDs hold several values: `70` the boost target and the
+actual boost, `78` four exhaust temperatures; they are listed and recorded as values of their own, and asked for
+once. Diesel examples:
+
+| Name | PID | Unit | Formula |
+|---|---|---|---|
+| `fuel_rail_pressure` | 23 | kPa | 10(256A + B) |
+| `egr_cmd`, `egr_error` | 2C, 2D | % | A·100/255, (A − 128)·100/128 |
+| `torque_demand`, `torque_actual` | 61, 62 | % | A − 125 |
+| `boost_cmd`, `boost` | 70 | kPa | (256B + C)/32, (256D + E)/32 |
+| `vgt_cmd`, `vgt` | 71 | % | B·100/255, C·100/255 |
+| `egt_b1s1` … `egt_b1s4` | 78 | °C | (256B + C)/10 − 40, … |
+| `dpf_dp_b1` | 7A | kPa | (256B + C)/100 |
+| `dpf_temp_in_b1`, `dpf_temp_out_b1` | 7C | °C | (256B + C)/10 − 40, … |
+
+Not every car reports every PID; `supported` asks the car which ones it has, and the recorder lists only those.
 
 ## In Python
 

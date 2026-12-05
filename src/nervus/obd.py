@@ -55,16 +55,28 @@ class Pid:
     scale: float = 1.0
     """Physical value = raw · scale + offset (raw: the data bytes as one unsigned number); used to encode."""
     offset: float = 0.0
+    start: int = 0
+    """For a PID that holds several values (boost: the target and the actual), where this one starts in its data
+    bytes; *n_bytes* is the length of the whole answer, *width* that of this value."""
+    width: int = 0
+    """Bytes of this value (0: all *n_bytes*)."""
 
     @property
     def request(self) -> str:
         return f"01{self.pid:02X}"
 
     def encode(self, value: float) -> bytes:
-        """The data bytes for ``value`` (rounded, limited to what the bytes can hold): for a simulated ECU."""
-        top = 256**self.n_bytes - 1
+        """The data bytes for ``value`` (rounded, limited to what the bytes can hold): for a simulated ECU. A part
+        of a PID with several values fills its own bytes (the others are 0); a sensor-support byte at the start
+        says every sensor is there."""
+        width = self.width or self.n_bytes
+        top = 256**width - 1
         raw = round((float(value) - self.offset) / self.scale) if np.isfinite(value) else 0
-        return int(min(max(raw, 0), top)).to_bytes(self.n_bytes, "big")
+        out = bytearray(self.n_bytes)
+        if self.start:
+            out[0] = 0xFF
+        out[self.start : self.start + width] = int(min(max(raw, 0), top)).to_bytes(width, "big")
+        return bytes(out)
 
 
 def _a(d: bytes) -> int:
@@ -75,42 +87,304 @@ def _ab(d: bytes) -> int:
     return 256 * d[0] + d[1]
 
 
-def _linear(pid: int, name: str, description: str, unit: str, n: int, scale: float, offset: float = 0.0) -> Pid:
-    """A PID whose value is (raw · scale + offset), raw being its ``n`` data bytes."""
+def _linear(pid: int, name: str, description: str, unit: str, n: int, scale: float, offset: float = 0.0,
+            start: int = 0, width: int = 0, signed: bool = False) -> Pid:  # fmt: skip
+    """A PID whose value is (raw · scale + offset), raw being its ``n`` data bytes; or, for a PID of several
+    values, the *width* bytes from *start* of its ``n``."""
+    w = width or n
 
     def decode(d: bytes) -> float:
-        return int.from_bytes(d[:n], "big") * scale + offset
+        return int.from_bytes(d[start : start + w], "big", signed=signed) * scale + offset
 
-    return Pid(pid, name, description, unit, n, decode, scale, offset)
+    return Pid(pid, name, description, unit, n, decode, scale, offset, start, width)
 
 
-PIDS: dict[str, Pid] = {
-    p.name: p
-    for p in (
-        _linear(0x04, "engine_load", "Calculated engine load", "%", 1, 100 / 255),
-        _linear(0x05, "coolant_temp", "Engine coolant temperature", "°C", 1, 1.0, -40.0),
-        _linear(0x06, "stft_b1", "Short-term fuel trim, bank 1", "%", 1, 100 / 128, -100.0),
-        _linear(0x07, "ltft_b1", "Long-term fuel trim, bank 1", "%", 1, 100 / 128, -100.0),
-        _linear(0x0B, "map", "Intake manifold absolute pressure", "kPa", 1, 1.0),
-        _linear(0x0C, "rpm", "Engine speed", "rpm", 2, 0.25),
-        _linear(0x0D, "speed", "Vehicle speed", "km/h", 1, 1.0),
-        _linear(0x0E, "timing_advance", "Ignition timing advance before TDC", "°", 1, 0.5, -64.0),
-        _linear(0x0F, "intake_temp", "Intake air temperature", "°C", 1, 1.0, -40.0),
-        _linear(0x10, "maf", "Mass air flow", "g/s", 2, 0.01),
-        _linear(0x11, "throttle", "Throttle position", "%", 1, 100 / 255),
-        Pid(0x14, "o2_b1s1", "Oxygen sensor voltage, bank 1 sensor 1", "V", 2, lambda d: _a(d) / 200, 1 / 200 / 256),
-        _linear(0x1F, "run_time", "Time since engine start", "s", 2, 1.0),
-        _linear(0x2F, "fuel_level", "Fuel tank level", "%", 1, 100 / 255),
-        _linear(0x33, "baro", "Barometric pressure", "kPa", 1, 1.0),
-        _linear(0x42, "module_voltage", "Control module voltage", "V", 2, 0.001),
-        _linear(0x44, "lambda_cmd", "Commanded air-fuel equivalence ratio (lambda)", "-", 2, 2 / 65536),
-        _linear(0x46, "ambient_temp", "Ambient air temperature", "°C", 1, 1.0, -40.0),
-        _linear(0x49, "pedal_d", "Accelerator pedal position D", "%", 1, 100 / 255),
-        _linear(0x5C, "oil_temp", "Engine oil temperature", "°C", 1, 1.0, -40.0),
-        _linear(0x5E, "fuel_rate", "Engine fuel rate", "L/h", 2, 0.05),
-    )
-}
-BY_NUMBER = {p.pid: p for p in PIDS.values()}
+def _parts(pid: int, n: int, *values: tuple[str, str, str, int, int, float, float]) -> tuple[Pid, ...]:
+    """The values of a PID that holds several: (name, description, unit, start, width, scale, offset) each."""
+    return tuple(_linear(pid, nm, d, u, n, sc, off, st, w) for nm, d, u, st, w, sc, off in values)
+
+
+_PCT, _TRIM = 100 / 255, 100 / 128
+_O2 = tuple(f"bank {1 + k // 4} sensor {1 + k % 4}" for k in range(8))
+
+
+# fmt: off
+STANDARD_PIDS: tuple[Pid, ...] = (
+    # SAE J1979 / ISO 15031-5, mode 01: every PID with a physical value (status bit fields are left out). Which
+    # of them a car answers, it says itself (PIDs 00, 20, 40 …): the recorder offers only those.
+    _linear(0x04, "engine_load", "Calculated engine load", "%", 1, _PCT),
+    _linear(0x05, "coolant_temp", "Engine coolant temperature", "°C", 1, 1.0, -40.0),
+    _linear(0x06, "stft_b1", "Short-term fuel trim, bank 1", "%", 1, _TRIM, -100.0),
+    _linear(0x07, "ltft_b1", "Long-term fuel trim, bank 1", "%", 1, _TRIM, -100.0),
+    _linear(0x08, "stft_b2", "Short-term fuel trim, bank 2", "%", 1, _TRIM, -100.0),
+    _linear(0x09, "ltft_b2", "Long-term fuel trim, bank 2", "%", 1, _TRIM, -100.0),
+    _linear(0x0A, "fuel_pressure", "Fuel pressure (gauge)", "kPa", 1, 3.0),
+    _linear(0x0B, "map", "Intake manifold absolute pressure", "kPa", 1, 1.0),
+    _linear(0x0C, "rpm", "Engine speed", "rpm", 2, 0.25),
+    _linear(0x0D, "speed", "Vehicle speed", "km/h", 1, 1.0),
+    _linear(0x0E, "timing_advance", "Ignition timing advance before TDC", "°", 1, 0.5, -64.0),
+    _linear(0x0F, "intake_temp", "Intake air temperature", "°C", 1, 1.0, -40.0),
+    _linear(0x10, "maf", "Mass air flow", "g/s", 2, 0.01),
+    _linear(0x11, "throttle", "Throttle position", "%", 1, _PCT),
+    _linear(0x14, "o2_b1s1", "Oxygen sensor voltage, bank 1 sensor 1", "V", 2, 0.005, 0.0, 0, 1),
+    *(
+        _linear(0x14 + k, f"o2_b{1 + k // 4}s{1 + k % 4}", f"Oxygen sensor voltage, {_O2[k]}", "V", 2, 0.005, 0.0, 0, 1)
+        for k in range(1, 8)
+    ),
+    _linear(0x1F, "run_time", "Time since engine start", "s", 2, 1.0),
+    _linear(0x21, "distance_mil", "Distance driven with the check-engine lamp on", "km", 2, 1.0),
+    _linear(0x22, "fuel_rail_pressure_vac", "Fuel rail pressure (relative to manifold vacuum)", "kPa", 2, 0.079),
+    _linear(0x23, "fuel_rail_pressure", "Fuel rail pressure (gauge; diesel and direct injection)", "kPa", 2, 10.0),
+    *(
+        _linear(
+            0x24 + k, f"lambda_o2s{k + 1}", f"Wide-band oxygen sensor {k + 1}: lambda", "-", 4, 2 / 65536, 0.0, 0, 2
+        )
+        for k in range(8)
+    ),
+    _linear(0x2C, "egr_cmd", "Commanded EGR (exhaust gas recirculation)", "%", 1, _PCT),
+    _linear(0x2D, "egr_error", "EGR error (actual against commanded)", "%", 1, _TRIM, -100.0),
+    _linear(0x2E, "evap_purge_cmd", "Commanded evaporative purge", "%", 1, _PCT),
+    _linear(0x2F, "fuel_level", "Fuel tank level", "%", 1, _PCT),
+    _linear(0x30, "warmups_cleared", "Warm-ups since the trouble codes were cleared", "", 1, 1.0),
+    _linear(0x31, "distance_cleared", "Distance since the trouble codes were cleared", "km", 2, 1.0),
+    _linear(0x32, "evap_pressure", "Evaporative system vapour pressure", "Pa", 2, 0.25, signed=True),
+    _linear(0x33, "baro", "Barometric pressure", "kPa", 1, 1.0),
+    *(
+        p
+        for k in range(8)
+        for p in _parts(
+            0x34 + k,
+            4,
+            (
+                f"lambda_o2s{k + 1}_c",
+                f"Wide-band oxygen sensor {k + 1} (current type): lambda",
+                "-",
+                0,
+                2,
+                2 / 65536,
+                0.0,
+            ),
+            (f"o2s{k + 1}_current", f"Wide-band oxygen sensor {k + 1}: pump current", "mA", 2, 2, 1 / 256, -128.0),
+        )
+    ),
+    _linear(0x3C, "cat_temp_b1s1", "Catalyst temperature, bank 1 sensor 1", "°C", 2, 0.1, -40.0),
+    _linear(0x3D, "cat_temp_b2s1", "Catalyst temperature, bank 2 sensor 1", "°C", 2, 0.1, -40.0),
+    _linear(0x3E, "cat_temp_b1s2", "Catalyst temperature, bank 1 sensor 2", "°C", 2, 0.1, -40.0),
+    _linear(0x3F, "cat_temp_b2s2", "Catalyst temperature, bank 2 sensor 2", "°C", 2, 0.1, -40.0),
+    _linear(0x42, "module_voltage", "Control module voltage", "V", 2, 0.001),
+    _linear(0x43, "absolute_load", "Absolute load value", "%", 2, _PCT),
+    _linear(0x44, "lambda_cmd", "Commanded air-fuel equivalence ratio (lambda)", "-", 2, 2 / 65536),
+    _linear(0x45, "rel_throttle", "Relative throttle position", "%", 1, _PCT),
+    _linear(0x46, "ambient_temp", "Ambient air temperature", "°C", 1, 1.0, -40.0),
+    _linear(0x47, "throttle_b", "Absolute throttle position B", "%", 1, _PCT),
+    _linear(0x48, "throttle_c", "Absolute throttle position C", "%", 1, _PCT),
+    _linear(0x49, "pedal_d", "Accelerator pedal position D", "%", 1, _PCT),
+    _linear(0x4A, "pedal_e", "Accelerator pedal position E", "%", 1, _PCT),
+    _linear(0x4B, "pedal_f", "Accelerator pedal position F", "%", 1, _PCT),
+    _linear(0x4C, "throttle_cmd", "Commanded throttle actuator", "%", 1, _PCT),
+    _linear(0x4D, "time_mil", "Time run with the check-engine lamp on", "min", 2, 1.0),
+    _linear(0x4E, "time_cleared", "Time since the trouble codes were cleared", "min", 2, 1.0),
+    _linear(0x52, "ethanol", "Ethanol fuel share", "%", 1, _PCT),
+    _linear(0x53, "evap_abs_pressure", "Absolute evaporative system vapour pressure", "kPa", 2, 0.005),
+    _linear(0x54, "evap_pressure_wide", "Evaporative system vapour pressure (wide range)", "Pa", 2, 1.0, signed=True),
+    *(
+        p
+        for k, b in enumerate(("1", "2"))
+        for p in _parts(
+            0x55 + 2 * k,
+            2,
+            (f"st_o2_trim_b{b}", f"Short-term secondary oxygen sensor trim, bank {b}", "%", 0, 1, _TRIM, -100.0),
+            (
+                f"st_o2_trim_b{int(b) + 2}",
+                f"Short-term secondary oxygen sensor trim, bank {int(b) + 2}",
+                "%",
+                1,
+                1,
+                _TRIM,
+                -100.0,
+            ),
+        )
+    ),
+    *(
+        p
+        for k, b in enumerate(("1", "2"))
+        for p in _parts(
+            0x56 + 2 * k,
+            2,
+            (f"lt_o2_trim_b{b}", f"Long-term secondary oxygen sensor trim, bank {b}", "%", 0, 1, _TRIM, -100.0),
+            (
+                f"lt_o2_trim_b{int(b) + 2}",
+                f"Long-term secondary oxygen sensor trim, bank {int(b) + 2}",
+                "%",
+                1,
+                1,
+                _TRIM,
+                -100.0,
+            ),
+        )
+    ),
+    _linear(0x59, "fuel_rail_abs", "Fuel rail absolute pressure", "kPa", 2, 10.0),
+    _linear(0x5A, "rel_pedal", "Relative accelerator pedal position", "%", 1, _PCT),
+    _linear(0x5B, "hybrid_battery", "Hybrid battery pack remaining life", "%", 1, _PCT),
+    _linear(0x5C, "oil_temp", "Engine oil temperature", "°C", 1, 1.0, -40.0),
+    _linear(0x5D, "injection_timing", "Fuel injection timing", "°", 2, 1 / 128, -210.0),
+    _linear(0x5E, "fuel_rate", "Engine fuel rate", "L/h", 2, 0.05),
+    _linear(0x61, "torque_demand", "Driver's demand engine torque", "%", 1, 1.0, -125.0),
+    _linear(0x62, "torque_actual", "Actual engine torque", "%", 1, 1.0, -125.0),
+    _linear(0x63, "torque_reference", "Engine reference torque (100 % of the two above)", "N·m", 2, 1.0),
+    *_parts(
+        0x66,
+        5,
+        ("maf_a", "Mass air flow sensor A", "g/s", 1, 2, 1 / 32, 0.0),
+        ("maf_b", "Mass air flow sensor B", "g/s", 3, 2, 1 / 32, 0.0),
+    ),
+    *_parts(
+        0x67,
+        3,
+        ("coolant_temp_1", "Engine coolant temperature, sensor 1", "°C", 1, 1, 1.0, -40.0),
+        ("coolant_temp_2", "Engine coolant temperature, sensor 2", "°C", 2, 1, 1.0, -40.0),
+    ),
+    *_parts(
+        0x68,
+        7,
+        ("intake_temp_1", "Intake air temperature, bank 1 sensor 1", "°C", 1, 1, 1.0, -40.0),
+        ("intake_temp_2", "Intake air temperature, bank 1 sensor 2", "°C", 2, 1, 1.0, -40.0),
+    ),
+    *_parts(
+        0x69,
+        7,
+        ("egr_a_cmd", "Commanded EGR A duty cycle or position", "%", 1, 1, _PCT, 0.0),
+        ("egr_a", "Actual EGR A duty cycle or position", "%", 2, 1, _PCT, 0.0),
+        ("egr_a_error", "EGR A error", "%", 3, 1, _TRIM, -100.0),
+    ),
+    *_parts(
+        0x6A,
+        5,
+        ("intake_air_cmd", "Commanded diesel intake air flow A (throttle)", "%", 1, 1, _PCT, 0.0),
+        ("intake_air", "Relative diesel intake air flow A position", "%", 2, 1, _PCT, 0.0),
+    ),
+    *_parts(
+        0x6B,
+        5,
+        ("egr_temp_b1s1", "EGR temperature, bank 1 sensor 1", "°C", 1, 1, 1.0, -40.0),
+        ("egr_temp_b1s2", "EGR temperature, bank 1 sensor 2", "°C", 2, 1, 1.0, -40.0),
+    ),
+    *_parts(
+        0x6C,
+        5,
+        ("throttle_a_cmd", "Commanded throttle actuator A", "%", 1, 1, _PCT, 0.0),
+        ("throttle_a", "Relative throttle A position", "%", 2, 1, _PCT, 0.0),
+    ),
+    *_parts(
+        0x6F,
+        3,
+        ("compressor_inlet_a", "Turbocharger compressor inlet pressure, sensor A", "kPa", 1, 1, 1.0, 0.0),
+        ("compressor_inlet_b", "Turbocharger compressor inlet pressure, sensor B", "kPa", 2, 1, 1.0, 0.0),
+    ),
+    *_parts(
+        0x70,
+        10,
+        ("boost_cmd", "Commanded boost pressure A (absolute)", "kPa", 1, 2, 0.03125, 0.0),
+        ("boost", "Boost pressure sensor A (absolute)", "kPa", 3, 2, 0.03125, 0.0),
+    ),
+    *_parts(
+        0x71,
+        6,
+        ("vgt_cmd", "Commanded variable geometry turbo A position", "%", 1, 1, _PCT, 0.0),
+        ("vgt", "Variable geometry turbo A position", "%", 2, 1, _PCT, 0.0),
+    ),
+    *_parts(
+        0x72,
+        5,
+        ("wastegate_cmd", "Commanded wastegate A", "%", 1, 1, _PCT, 0.0),
+        ("wastegate", "Wastegate A position", "%", 2, 1, _PCT, 0.0),
+    ),
+    *_parts(
+        0x73,
+        5,
+        ("exhaust_pressure_b1", "Exhaust pressure, bank 1", "kPa", 1, 2, 0.01, 0.0),
+        ("exhaust_pressure_b2", "Exhaust pressure, bank 2", "kPa", 3, 2, 0.01, 0.0),
+    ),
+    *_parts(
+        0x74,
+        5,
+        ("turbo_rpm_a", "Turbocharger A speed", "rpm", 1, 2, 10.0, 0.0),
+        ("turbo_rpm_b", "Turbocharger B speed", "rpm", 3, 2, 10.0, 0.0),
+    ),
+    *_parts(
+        0x77,
+        5,
+        ("charge_air_temp_b1s1", "Charge air cooler temperature, bank 1 sensor 1", "°C", 1, 1, 1.0, -40.0),
+        ("charge_air_temp_b1s2", "Charge air cooler temperature, bank 1 sensor 2", "°C", 2, 1, 1.0, -40.0),
+    ),
+    *(
+        p
+        for k, b in enumerate(("1", "2"))
+        for p in _parts(
+            0x78 + k,
+            9,
+            *(
+                (f"egt_b{b}s{s}", f"Exhaust gas temperature, bank {b} sensor {s}", "°C", 1 + 2 * (s - 1), 2, 0.1, -40.0)
+                for s in range(1, 5)
+            ),
+        )
+    ),
+    *(
+        p
+        for k, b in enumerate(("1", "2"))
+        for p in _parts(
+            0x7A + k,
+            7,
+            (f"dpf_dp_b{b}", f"Diesel particulate filter differential pressure, bank {b}", "kPa", 1, 2, 0.01, 0.0),
+            (f"dpf_inlet_pressure_b{b}", f"Diesel particulate filter inlet pressure, bank {b}", "kPa", 3, 2, 0.01, 0.0),
+            (
+                f"dpf_outlet_pressure_b{b}",
+                f"Diesel particulate filter outlet pressure, bank {b}",
+                "kPa",
+                5,
+                2,
+                0.01,
+                0.0,
+            ),
+        )
+    ),
+    *_parts(
+        0x7C,
+        9,
+        ("dpf_temp_in_b1", "Diesel particulate filter inlet temperature, bank 1", "°C", 1, 2, 0.1, -40.0),
+        ("dpf_temp_out_b1", "Diesel particulate filter outlet temperature, bank 1", "°C", 3, 2, 0.1, -40.0),
+    ),
+    *_parts(
+        0x7F,
+        13,
+        ("engine_run_time", "Total engine run time", "s", 1, 4, 1.0, 0.0),
+        ("engine_idle_time", "Total engine idle run time", "s", 5, 4, 1.0, 0.0),
+    ),
+    *_parts(
+        0x83,
+        9,
+        ("nox_b1s1", "NOx sensor concentration, bank 1 sensor 1", "ppm", 1, 2, 1.0, 0.0),
+        ("nox_b1s2", "NOx sensor concentration, bank 1 sensor 2", "ppm", 3, 2, 1.0, 0.0),
+    ),
+    *_parts(
+        0x87,
+        5,
+        ("map_a", "Intake manifold absolute pressure, sensor A", "kPa", 1, 2, 1 / 32, 0.0),
+        ("map_b", "Intake manifold absolute pressure, sensor B", "kPa", 3, 2, 1 / 32, 0.0),
+    ),
+    _linear(0x8E, "friction_torque", "Engine friction torque", "%", 1, 1.0, -125.0),
+    _linear(0xA2, "cylinder_fuel_rate", "Cylinder fuel rate", "mg/stroke", 2, 1 / 32),
+    _linear(0xA6, "odometer", "Odometer", "km", 4, 0.1),
+)
+# fmt: on
+PIDS: dict[str, Pid] = {p.name: p for p in STANDARD_PIDS}
+"""The standard values Nervus can ask a car for and decode, by name."""
+BY_NUMBER = {p.pid: p for p in reversed(STANDARD_PIDS)}
+"""The (first) value of each PID number."""
+ALL_BY_NUMBER: dict[int, list[Pid]] = {}
+"""Every value of each PID number (several for boost, exhaust temperatures …)."""
+for _p in STANDARD_PIDS:
+    ALL_BY_NUMBER.setdefault(_p.pid, []).append(_p)
 
 
 class ObdError(Exception):
@@ -268,18 +542,22 @@ def _multi_values(text: str, pids: Sequence[Pid]) -> dict[str, float]:
     """The values in a reply to a request of several PIDs: ``41 0C 1A F8 0D 32 05 7B`` (also as a multi-frame
     message). Each PID is followed by its data bytes; the first answer of a PID wins (other ECUs may answer
     too)."""
-    by_pid = {p.pid: p for p in pids}
+    by_pid: dict[int, list[Pid]] = {}
+    for p in pids:
+        by_pid.setdefault(p.pid, []).append(p)
     out: dict[str, float] = {}
     for r in _responses(text):
         if not r or r[0] != 0x41:
             continue
         k = 1
         while k < len(r):
-            spec = by_pid.get(r[k])
-            if spec is None or k + 1 + spec.n_bytes > len(r):
+            specs = by_pid.get(r[k])
+            if not specs or k + 1 + specs[0].n_bytes > len(r):
                 break  # a PID that was not asked for: its length is unknown
-            out.setdefault(spec.name, float(spec.decode(r[k + 1 : k + 1 + spec.n_bytes])))
-            k += 1 + spec.n_bytes
+            n = specs[0].n_bytes
+            for spec in specs:  # each value of the PID
+                out.setdefault(spec.name, float(spec.decode(r[k + 1 : k + 1 + n])))
+            k += 1 + n
     return out
 
 
@@ -425,15 +703,18 @@ class Elm327:
         self._set_header("")
         if self._multi is False or len(pids) == 1:
             return {p.name: self.read(p) for p in pids}
-        for k in range(0, len(pids), self.MULTI):
-            group = list(pids[k : k + self.MULTI])
-            request = "01" + "".join(f"{p.pid:02X}" for p in group)
+        numbers = list(dict.fromkeys(p.pid for p in pids))  # a PID of several values is asked once
+        for k in range(0, len(numbers), self.MULTI):
+            asked = numbers[k : k + self.MULTI]
+            group = [p for p in pids if p.pid in asked]
+            first = [next(p for p in group if p.pid == n) for n in asked]
+            request = "01" + "".join(f"{n:02X}" for n in asked)
             if self.response_count:  # the CAN frames of the one answer: 1, or a first frame and its followers
-                size = 1 + sum(1 + p.n_bytes for p in group)
+                size = 1 + sum(1 + p.n_bytes for p in first)
                 request += str(1 if size <= 7 else 1 + -(-(size - 6) // 7))
             found = _multi_values(self.command(request, "41"), group)
             if self._multi is None:  # the first time: does the car answer every PID in one reply?
-                self._multi = len(found) == len(group) or (len(found) > 1)
+                self._multi = len(found) == len(group) or len({p.pid for p in group if p.name in found}) > 1
                 if not self._multi:
                     return {p.name: self.read(p) for p in pids}
             for p in group:

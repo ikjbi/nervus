@@ -22,7 +22,7 @@ import os
 import threading
 from collections.abc import Callable, Mapping
 
-from nervus.obd import BY_NUMBER, PIDS
+from nervus.obd import ALL_BY_NUMBER, BY_NUMBER, PIDS
 
 CONFIRMED, PENDING, WARNING_INDICATOR, NOT_COMPLETED_SINCE_CLEAR = 0x08, 0x04, 0x80, 0x10
 
@@ -105,6 +105,20 @@ class SimulatedEcu:
             self.log = [*self.log[-199:], (bytes(service), reply)]
             return reply
 
+    def _pid_data(self, pid: int) -> bytes | None:
+        """The data bytes of a mode 01 PID from the values set (each value of a PID of several in its place)."""
+        specs = [p for p in ALL_BY_NUMBER.get(pid, []) if p.name in self.values]
+        if not specs:
+            return None
+        out = bytearray(specs[0].n_bytes)
+        for spec in specs:
+            enc = spec.encode(self.values[spec.name])
+            width = spec.width or spec.n_bytes
+            out[spec.start : spec.start + width] = enc[spec.start : spec.start + width]
+            if spec.start:
+                out[0] = enc[0]
+        return bytes(out)
+
     def _answer(self, req: bytes) -> bytes | None:
         if not req:
             return None
@@ -129,14 +143,12 @@ class SimulatedEcu:
             if len(req) > 2:  # several PIDs in one request (CAN): the supported ones, each with its data
                 out = bytearray([0x41])
                 for q in req[1:7]:
-                    spec = BY_NUMBER.get(q)
-                    if spec is not None and spec.name in self.values:
-                        out += bytes([q]) + spec.encode(self.values[spec.name])
+                    data = self._pid_data(q)
+                    if data is not None:
+                        out += bytes([q]) + data
                 return bytes(out) if len(out) > 1 else None
-            spec = BY_NUMBER.get(pid)
-            if spec is None or spec.name not in self.values:
-                return None
-            return bytes([0x41, pid]) + spec.encode(self.values[spec.name])
+            data = self._pid_data(pid)
+            return None if data is None else bytes([0x41, pid]) + data
         if mode in (0x03, 0x07, 0x0A):
             codes = self._codes(CONFIRMED) if mode in (0x03, 0x0A) else self._codes(PENDING)
             return bytes([0x40 + mode, len(codes)]) + b"".join(encode_dtc(c) for c in codes)

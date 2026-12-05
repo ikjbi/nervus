@@ -39,11 +39,23 @@ adapter, the CAN Monitor's *Auto* asks the car. Also called *bitrate* or *baud r
 How much of the time a bus is busy sending, in percent. Above about 70 % the low-priority messages start to wait.
 The CAN Monitor's status line shows it (an estimate without the stuff bits).
 
+## Asking and listening
+
+The two ways to get values from a car. *Asking*: a tool sends a question (an OBD-II PID, a manufacturer PID) and
+an ECU answers, as the OBD recorder does. *Listening* (sniffing): the tool only hears what the ECUs send each other,
+as the CAN Monitor does. See [where the values come from](obd.md#where-the-values-come-from-asking-and-listening).
+
 ## Byte order (Intel, Motorola)
 
 How a number longer than one byte is laid out in a message. **Intel** (little endian): the low byte first.
 **Motorola** (big endian): the high byte first. Engine speed in bytes 1 and 2 as `1F 40` is 0x1F40 = 8000 in
 Motorola order, 0x401F in Intel. A DBC file says which, for each signal.
+
+## Car profile
+
+Everything known about one car (or one make, one truck): a PID file (`.nervpid`) of the values to *ask* for and a
+DBC file of the messages found by *listening*, grown as more are found. See [where the values come
+from](obd.md#where-the-values-come-from-asking-and-listening).
 
 ## CAN
 
@@ -200,6 +212,13 @@ See the lambda tutorials.
 The CAN Monitor never sends a frame, and asks the interface not to even acknowledge frames where it can. On when
 the window opens; untick it only to send on a bench or with the car standing still.
 
+## Manufacturer PID
+
+A value a car maker adds beyond the standard OBD-II list (the gear, oil temperature, DPF soot), asked for with
+the maker's own number, usually mode 22 (`22 1310`) and often from one ECU (`7E1`, the gearbox). Not published:
+found in shared lists or by testing. Kept in a `.nervpid` file; **Manufacturer PIDs…** in the OBD recorder. Also
+called *custom PID* or *extended PID*.
+
 ## Message
 
 A kind of frame, by its identifier: *EngineData* is the message with ID 0x0C9, sent every 10 ms, and each of
@@ -226,8 +245,8 @@ answers through the OBD port under the dashboard: live values (PIDs), trouble co
 ## PID (OBD-II)
 
 *Parameter ID*: the number of an OBD-II value: 0C engine speed, 0D speed, 05 coolant temperature. A scan tool asks
-`01 0C` (mode 01, PID 0C) and the car answers. Manufacturer PIDs go beyond the standard ones. Not the same as a
-PID controller.
+`01 0C` (mode 01, PID 0C) and the car answers. Nervus knows all the standard ones (some 150); manufacturer PIDs go
+beyond them. Not the same as a PID controller.
 
 ## PID controller
 

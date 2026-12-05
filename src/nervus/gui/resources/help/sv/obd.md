@@ -20,6 +20,24 @@ Använd det för att:
 radera felkoder görs bara med knappen *Radera felkoder…*, efter en varning (se nedan). Nervus skriver aldrig till
 och programmerar aldrig om bilens styrenheter härifrån.
 
+## Var värdena kommer ifrån: fråga och lyssna
+
+Det finns tre sätt att få ut värden ur en bil:
+
+1. **Standardvärden (OBD-II):** inspelaren *frågar* motorstyrningen efter ett nummer (`01 0C`) och får svar. Lagen
+   definierar ungefär 150 sådana (varvtal, laddtryck, rail-tryck, avgas- och DPF-temperaturer, moment …). Nervus
+   kan alla; efter **Connect** visas de som din bil rapporterar.
+2. **Tillverkarens egna värden:** också *frågor*, men med tillverkarens nummer (`22 1310`): växel, oljetemperatur,
+   sot i DPF … Någon måste ta reda på dem (delade listor, se vad en annan app frågar, eller pröva och testa). De
+   sparas i en PID-fil (`.nervpid`, **Manufacturer PIDs…**).
+3. **Sniffning:** att *lyssna* på det styrenheterna säger till varandra hela tiden: bromsen, rattvinkeln, hjulens
+   hastigheter … Vad som är vad tar man reda på genom att göra saker i bilen och se vad som ändras. Sparas i en
+   DBC-fil (CAN Monitor, se självstudien *Sniffing a car's CAN bus*).
+
+Att fråga är som att fråga i en reception: man får bara svar på frågor man vet hur man ställer. Att lyssna är som
+att höra samtalen i korridoren. En **bilprofil** är båda filerna tillsammans: `.nervpid` för frågorna och `.dbc` för
+lyssnandet.
+
 ## Ansluta adaptern
 
 ELM327-adaptrar ansluts till datorn på ett av fyra sätt. Det står på adapterns förpackning eller i appbutiken:

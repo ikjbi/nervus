@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- The OBD recorder knows **every standard OBD-II value** (SAE J1979 mode 01): some 150 instead of 21, among them
+  fuel rail pressure, boost target and actual, EGR, turbo and VGT, exhaust, catalyst and DPF temperatures, DPF
+  pressure, torque, NOx and the odometer. A PID that holds several values is asked once and recorded as each. After
+  **Connect** only the values the car reports are listed, with a search field.
+- Help: **Where the values come from: asking and listening** (OBD-II page, also in Swedish and German): standard
+  values, the maker's own values and sniffing, and what a car profile is; glossary entries for them.
+
+### Fixed
+- `o2_b1s1` encoded (for the simulated car) on another scale than it decoded.
+
 ## [0.3.10] - 2026-12-05
 
 0.3.9 and more: a glossary first in the help search, drag-and-drop in the Data Inspector, and the CAN Monitor

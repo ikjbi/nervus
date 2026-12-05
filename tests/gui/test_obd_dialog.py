@@ -336,3 +336,18 @@ def test_live_map_and_full_screen_dashboard(window) -> None:  # type: ignore[no-
     assert hud.dashboard_widget.widgets[0].value == 70.0
     hud.close()
     dlg.close()
+
+
+def test_only_the_values_the_car_reports_are_listed(window) -> None:  # type: ignore[no-untyped-def]
+    """Nervus knows the whole standard (some 150 values); after Connect only those the car reports are shown,
+    and the search narrows them."""
+    car = SimulatedEcu({"rpm": 900.0, "speed": 0.0, "boost": 101.0, "boost_cmd": 101.0, "egt_b1s1": 200.0})
+    dlg = window.show_obd()
+    assert dlg.pid_list.count() > 140
+    assert dlg.connect_car(Elm327(car))
+    shown = [dlg.pid_list.item(k).data(256) for k in range(dlg.pid_list.count()) if not dlg.pid_list.item(k).isHidden()]
+    assert set(shown) >= {"rpm", "speed", "boost", "boost_cmd", "egt_b1s1", "egt_b1s2"} and "maf" not in shown
+    dlg.pid_filter.setText("boost")
+    shown = [dlg.pid_list.item(k).data(256) for k in range(dlg.pid_list.count()) if not dlg.pid_list.item(k).isHidden()]
+    assert shown == ["boost_cmd", "boost"]
+    dlg.close()

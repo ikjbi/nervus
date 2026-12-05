@@ -450,23 +450,23 @@ def _decode_dbc(frames: list[tuple[float, int, bool, bytes]], dbc: str | Path) -
 
 def _decode_obd(frames: list[tuple[float, int, bool, bytes]]) -> Channels:
     """Single-frame OBD-II answers: ISO-TP length, 0x41, PID, data bytes."""
-    from nervus.obd import BY_NUMBER
+    from nervus.obd import ALL_BY_NUMBER
 
     samples: dict[str, tuple[list[float], list[float], str]] = {}
     for t, can_id, extended, data in frames:
         if extended or not 0x7E8 <= can_id <= 0x7EF or len(data) < 3:
             continue
         n = data[0]
-        if n >> 4 != 0 or n < 2 or data[1] != 0x41 or data[2] not in BY_NUMBER:
+        if n >> 4 != 0 or n < 2 or data[1] != 0x41 or data[2] not in ALL_BY_NUMBER:
             continue
-        pid = BY_NUMBER[data[2]]
         body = data[3 : 1 + n]
-        if len(body) < pid.n_bytes:
-            continue
-        name = pid.name if can_id == 0x7E8 else f"{pid.name}@{can_id:X}"  # other ECUs (gearbox, ...)
-        ts, vs, _u = samples.setdefault(name, ([], [], pid.unit))
-        ts.append(t)
-        vs.append(pid.decode(body))
+        for pid in ALL_BY_NUMBER[data[2]]:  # each value of the PID
+            if len(body) < pid.n_bytes:
+                break
+            name = pid.name if can_id == 0x7E8 else f"{pid.name}@{can_id:X}"  # other ECUs (gearbox, ...)
+            ts, vs, _u = samples.setdefault(name, ([], [], pid.unit))
+            ts.append(t)
+            vs.append(pid.decode(body))
     if not samples:
         raise NervusError("no OBD-II answers in the CAN log; give a DBC file to decode its other messages")
     t0 = min((ts[0] for ts, _vs, _u in samples.values()), default=0.0)
