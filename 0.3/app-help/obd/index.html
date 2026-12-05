@@ -6521,9 +6521,10 @@ A <em>Scan</em> finds only Bluetooth LE adapters; a classic one does not show up
 after pairing.</p>
 <p><img alt="Tools → Record from OBD-II with a Bluetooth LE adapter found by a scan" src="../../images/obd-connect.png" /></p>
 <p>Before connecting: plug the adapter in, switch the ignition on, and <strong>close the phone app</strong> (or switch off the
-phone's Bluetooth): an adapter talks to one device at a time. On macOS, the first scan asks whether Nervus (or
-the Terminal, when Nervus runs from it) may use Bluetooth; allow it in <em>System Settings ▸ Privacy &amp; Security ▸
-Bluetooth</em>. While the computer is on an adapter's WiFi network it usually has no internet.</p>
+phone's Bluetooth): an adapter talks to one device at a time. On macOS, the first scan asks whether Nervus may use Bluetooth.
+Started from a terminal (<code>uv run nervus</code>) it cannot ask: Terminal, Warp and most editors' terminals cannot have
+Bluetooth, so macOS stops the scan. Run <code>uv run nervus --mac-app</code> once and start Nervus from the app it makes
+(~/Applications/Nervus.app): it asks for Bluetooth itself and runs your checkout's code. While the computer is on an adapter's WiFi network it usually has no internet.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>scan<span class="w">                                 </span><span class="c1"># Bluetooth LE devices, OBD adapters first (*)</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>supported<span class="w"> </span>--ble<span class="w"> </span>vLinker<span class="w">              </span><span class="c1"># by part of its name, or by the address</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>record<span class="w"> </span>--wifi<span class="w"> </span><span class="m">192</span>.168.0.10:35000<span class="w"> </span>--pids<span class="w"> </span>rpm,speed<span class="w"> </span>--duration<span class="w"> </span><span class="m">60</span>

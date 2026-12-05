@@ -6521,9 +6521,8 @@ A <em>Scan</em> finds only Bluetooth LE adapters; a classic one does not show up
 after pairing.</p>
 <p><img alt="Tools → Record from OBD-II with a Bluetooth LE adapter found by a scan" src="../images/obd-connect.png" /></p>
 <p>Before connecting: plug the adapter in, switch the ignition on, and <strong>close the phone app</strong> (or switch off the
-phone's Bluetooth): an adapter talks to one device at a time. On macOS, the first scan asks whether Nervus (or
-the Terminal, when Nervus runs from it) may use Bluetooth; allow it in <em>System Settings ▸ Privacy &amp; Security ▸
-Bluetooth</em>. While the computer is on an adapter's WiFi network it usually has no internet.</p>
+phone's Bluetooth): an adapter talks to one device at a time. On macOS, the first scan asks whether Nervus may use Bluetooth;
+from a source checkout, start it with the app <code>nervus --mac-app</code> makes (see the note below). While the computer is on an adapter's WiFi network it usually has no internet.</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>scan<span class="w">                                 </span><span class="c1"># Bluetooth LE devices, OBD adapters first (*)</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>supported<span class="w"> </span>--ble<span class="w"> </span>vLinker<span class="w">              </span><span class="c1"># by part of its name, or by the address</span>
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>nervus.obd<span class="w"> </span>record<span class="w"> </span>--wifi<span class="w"> </span><span class="m">192</span>.168.0.10:35000<span class="w"> </span>--pids<span class="w"> </span>rpm,speed<span class="w"> </span>--duration<span class="w"> </span><span class="m">60</span>
@@ -6532,10 +6531,15 @@ uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </sp
 <code>uv sync --all-extras</code> (pyserial for serial ports, bleak for Bluetooth LE, and the rest).</p>
 <div class="admonition note">
 <p class="admonition-title">Bluetooth on macOS</p>
-<p>macOS asks once whether a program may use Bluetooth. The Nervus app from the release page asks for itself.
-Started from a terminal (<code>uv run nervus</code>), the terminal is asked: Terminal and iTerm can be allowed in
-System Settings ▸ Privacy &amp; Security ▸ Bluetooth. Some apps cannot have Bluetooth at all (the terminal of
-some editors); Nervus then says so instead of scanning, and you start it from Terminal or use the app.</p>
+<p>macOS asks once whether a program may use Bluetooth, and asks the <em>app</em> that started it. The Nervus app from
+the release page asks for itself. Started from a terminal (<code>uv run nervus</code>) it is the terminal's turn, and
+Terminal, Warp and the terminals of most editors cannot ask for Bluetooth at all: macOS stops the program
+(Nervus notices and says so instead of scanning), and turning them on in System Settings does not help.
+Make a Nervus app from your checkout once instead:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>nervus<span class="w"> </span>--mac-app<span class="w">      </span><span class="c1"># makes ~/Applications/Nervus.app (needs the Xcode command line tools)</span>
+</code></pre></div>
+<p>and start Nervus with it (the Finder, Launchpad or Spotlight). It asks for Bluetooth the first time and runs
+the code of your checkout, so it follows every <code>git pull</code>. Make it again if you move the checkout.</p>
 </div>
 <h2 id="checking-an-adapter">Checking an adapter<a class="headerlink" href="#checking-an-adapter" title="Permanent link">&para;</a></h2>
 <p>Before a drive, check the adapter with the car (ignition on):</p>
