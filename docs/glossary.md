@@ -53,9 +53,9 @@ Motorola order, 0x401F in Intel. A DBC file says which, for each signal.
 
 ## Car profile
 
-Everything known about one car (or one make, one truck): a PID file (`.nervpid`) of the values to *ask* for and a
-DBC file of the messages found by *listening*, grown as more are found. See [where the values come
-from](obd.md#where-the-values-come-from-asking-and-listening).
+Everything known about one car (or one make, one truck) in one file (`.nervcar`): the manufacturer PIDs to *ask*
+for, the CAN messages found by *listening* (a DBC), the car's fuel, engine size and mass, and where each value came
+from; it grows as more are found. See [car profiles](obd.md#car-profiles).
 
 ## Calibration history
 
@@ -269,6 +269,12 @@ In the CAN Monitor: freezes the table and the trace so they can be read; frames 
 
 Writes every frame (CAN Monitor: **● Record…**) or every value (OBD recorder) to a file as it comes, for looking
 at later in the Data Inspector or another tool. Also called *logging*.
+
+## PID finder
+
+Finds a car's manufacturer PIDs with only an OBD adapter: asks an ECU for identifiers (read requests only), reads
+those that answer on a drive beside the standard values, and matches them. See [the PID
+finder](obd.md#finding-manufacturer-pids-the-pid-finder).
 
 ## Reverse engineering (Reverse tab)
 

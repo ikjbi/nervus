@@ -275,3 +275,26 @@ def test_the_practice_car(window, qtbot, tmp_path) -> None:  # type: ignore[no-u
     mon.disconnect_bus()
     assert mon.practice.runner is None and not mon.practice.isVisible()
     mon.close()
+
+
+def test_signals_found_go_into_a_car_profile(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The Reverse tab adds what it found to a car profile (merging with what is there); the CAN Monitor decodes
+    with a car profile as with a DBC file."""
+    from nervus.can_reverse import Fit, FoundSignal, example_capture, find_action
+    from nervus.car_file import CarFile
+
+    mon = window.show_can_monitor()
+    rev = mon.reverse
+    rev.frames = example_capture()
+    brake = next(c for c in find_action(rev.frames, (0.0, 5.0), (5.5, 9.0)) if c.can_id == 0x3E9)
+    rev.found = [FoundSignal("brake_switch", Fit.switch(brake))]
+    path = tmp_path / "made_up.nervcar"
+    assert rev.add_to_profile(str(path)) == 1
+    rev.found = [FoundSignal("engine_speed", Fit(0x0C9, False, 1, 16, False, False, 0.25, 0.0, 1.0), "rpm")]
+    assert rev.add_to_profile(str(path)) == 1
+    profile = CarFile.load(path)
+    assert set(profile.signals()) == {"brake_switch", "engine_speed"}
+    assert (
+        mon.load_dbc(str(path)) and mon.dbc_label.text().startswith("made_up")
+    ) or "2 messages" in mon.dbc_label.text()
+    mon.close()

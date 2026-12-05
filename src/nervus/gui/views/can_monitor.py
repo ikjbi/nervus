@@ -499,15 +499,24 @@ class CanMonitorWindow(QWidget):
     # the DBC file -------------------------------------------------------------------------------------------
 
     def _choose_dbc(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "DBC file", "", "DBC files (*.dbc)")
+        path, _ = QFileDialog.getOpenFileName(self, "DBC file", "", "DBC files and car profiles (*.dbc *.nervcar)")
         if path:
             self.load_dbc(path)
 
     def load_dbc(self, path: str) -> bool:
+        """Decode with a DBC file, or with the CAN messages of a car profile (``.nervcar``)."""
         from nervus.can import load_dbc
 
         try:
-            messages = load_dbc(path)
+            if path.lower().endswith(".nervcar"):
+                from nervus.car_file import CarFile
+
+                inner = CarFile.load(path).dbc_file()
+                if inner is None:
+                    raise ValueError(f"{Path(path).name} has no CAN messages yet: find some with the Reverse tab")
+                messages = load_dbc(str(inner))
+            else:
+                messages = load_dbc(path)
         except Exception as exc:  # cantools missing, or a broken file
             self.dbc_label.setText(f"<span style='color:{current_theme().error}'>{exc}</span>")
             return False

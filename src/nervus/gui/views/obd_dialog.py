@@ -6,6 +6,7 @@ import contextlib
 import json
 import math
 import threading
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -255,6 +256,19 @@ class ObdRecordDialog(QDialog):
         self.car_button.setToolTip("The car's fuel, engine size and fuel price: the fuel used is estimated from the "
                                    "air flow when the car reports no fuel rate")  # fmt: skip
         self.car_button.clicked.connect(lambda: self.edit_car())
+        self.profile_button = QPushButton("Car profile ▾")
+        self.profile_button.setToolTip("A car profile (.nervcar) keeps the manufacturer PIDs, the CAN messages (a DBC) "
+                                       "and the car (Car…) of one car together; the PID finder finds its PIDs")  # fmt: skip
+        from PySide6.QtWidgets import QMenu
+
+        profile_menu = QMenu(self)
+        profile_menu.addAction("Find manufacturer PIDs…").triggered.connect(lambda: self.find_pids())
+        profile_menu.addSeparator()
+        profile_menu.addAction("Open a car profile…").triggered.connect(lambda: self._open_profile())
+        profile_menu.addAction("Save as a car profile…").triggered.connect(lambda: self._save_profile())
+        self.profile_button.setMenu(profile_menu)
+        self.profile: Any = None
+        """The car profile opened (a :class:`nervus.car_file.CarFile`), if any."""
         stored = self.qsettings.value("obd/custom_pids", "") if self.qsettings is not None else ""
         if stored:
             with contextlib.suppress(ValueError, TypeError, KeyError):
@@ -343,6 +357,7 @@ class ObdRecordDialog(QDialog):
         pid_row = QHBoxLayout()
         pid_row.addWidget(self.custom_button)
         pid_row.addWidget(self.car_button)
+        pid_row.addWidget(self.profile_button)
         pid_row.addStretch(1)
         pid_box.addLayout(pid_row)
         top.addRow("PIDs", pid_box)
@@ -575,6 +590,55 @@ class ObdRecordDialog(QDialog):
     def set_car(self, car: Any) -> None:
         if self.qsettings is not None:
             self.qsettings.setValue("obd/car", json.dumps(car.to_dict()))
+
+    # ------------------------------------------------------------------ car profiles and the PID finder
+
+    def find_pids(self) -> Any:
+        """The PID finder, on this connection."""
+        from nervus.gui.views.pid_finder import PidFinder
+
+        finder = PidFinder(self)
+        finder.show()
+        self._finder = finder
+        return finder
+
+    def open_profile(self, path: str) -> Any:
+        """Use a car profile: its manufacturer PIDs and its car (fuel, engine size …)."""
+        from nervus.car_file import CarFile
+
+        profile = CarFile.load(path)
+        self.profile = profile
+        self.set_custom(profile.pids)
+        self.set_car(profile.car)
+        self.status.setText(f"Car profile {profile.summary()}")
+        return profile
+
+    def save_profile(self, path: str, name: str = "") -> Any:
+        """Save the manufacturer PIDs and the car as a car profile (into the file's profile, if it exists: its CAN
+        messages and notes are kept)."""
+        from nervus.car_file import CarFile
+
+        p = Path(path)
+        profile = CarFile.load(p) if p.exists() else CarFile(name or self.car().name)
+        profile.pids = list(self.custom)
+        profile.car = self.car()
+        out = profile.save(p)
+        self.profile = profile
+        self.status.setText(f"Saved {out.name}: {profile.summary()}")
+        return profile
+
+    def _open_profile(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "Car profile", "", "Car profiles (*.nervcar)")
+        if path:
+            try:
+                self.open_profile(path)
+            except (OSError, ValueError) as exc:
+                self.status.setText(f"<span style='color:{current_theme().error}'>{exc}</span>")
+
+    def _save_profile(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Car profile", "my_car.nervcar", "Car profiles (*.nervcar)")
+        if path:
+            self.save_profile(path)
 
     def edit_car(self) -> Any:
         from nervus.gui.views.car_dialog import CarDialog

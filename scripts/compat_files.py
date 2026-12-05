@@ -5,8 +5,8 @@ script checks out each release tag in a temporary git worktree and, *with that r
 
 * every example model (``examples/*.py`` with a ``build()``), with its simulation results at 21 points in time;
 * one of each of Nervus's other files: a parameter set (.nervcal), a library (.nervlib), a test suite (.nervtest),
-  simulation results (.nervres), a dashboard (.nervdash), an experiment (.nervexp), custom PIDs (.nervpid) and a
-  Data Inspector project (.nervplot), each with as many of the release's features in use as it had.
+  simulation results (.nervres), a dashboard (.nervdash), an experiment (.nervexp), custom PIDs (.nervpid), a
+  Data Inspector project (.nervplot) and a car profile (.nervcar), each with as many of the release's features in use as it had.
 
 Identical files from several releases are kept once. Everything goes to ``tests/compat/``, with
 ``manifest.json`` listing which release saved which file. Run it after every release::
@@ -192,9 +192,18 @@ def save_others(out: Path) -> None:
         project = _make(ip.InspectorProject, **values)
         project.save(out / "drive.nervplot")  # type: ignore[attr-defined]
 
+    def car_profile() -> None:
+        from nervus.car_file import CarFile
+        from nervus.obd_custom import CustomPid
+
+        profile = CarFile("Made-up car 1.6 diesel", make="Madeup", years="2016")
+        profile.add_pids([CustomPid("oil_temp", 0x22, 0x0101, "C-45", "°C", "7E0")], source="made up")
+        profile.set_dbc('VERSION ""\n\nBO_ 1001 MSG_3E9: 8 CAR\n SG_ brake_switch : 20|1@1+ (1,0) [0|0] "" CAR\n')
+        profile.save(out / "made_up.nervcar")
+
     for what, fn in [("parameter set", parameters), ("library", library), ("suite and results", suite_and_result),
                      ("dashboard and experiment", dashboard_and_experiment), ("custom PIDs", pids),
-                     ("Data Inspector project", plot_project)]:  # fmt: skip
+                     ("Data Inspector project", plot_project), ("car profile", car_profile)]:  # fmt: skip
         attempt(what, fn)
 
 

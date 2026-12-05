@@ -23,7 +23,7 @@ There are three ways to get values out of a car, and they are easy to mix up:
 | | How | Which values | What Nervus needs | Kept in |
 |---|---|---|---|---|
 | **1. Standard OBD-II values** | *asking*: the recorder asks the engine ECU by number (`01 0C`), it answers | some 150 values the law defines (SAE J1979): engine speed, boost, fuel rail pressure, exhaust and DPF temperatures, torque … | nothing: Nervus knows them all; after **Connect** it lists those your car reports | built in |
-| **2. The maker's own values** | *asking*, with the maker's numbers (`22 1310`) | the gear, oil temperature, DPF soot, battery charge …: what the car maker adds | the request, ECU and formula of each one: from a shared list, by watching another app ask, or by trying numbers and testing | a PID file (`.nervpid`): [Manufacturer PIDs](#manufacturer-pids) |
+| **2. The maker's own values** | *asking*, with the maker's numbers (`22 1310`) | the gear, oil temperature, DPF soot, battery charge …: what the car maker adds | the request, ECU and formula of each one: from a shared list, by watching another app ask, or with the [PID finder](#finding-manufacturer-pids-the-pid-finder) | a PID file (`.nervpid`): [Manufacturer PIDs](#manufacturer-pids) |
 | **3. Sniffing** | *listening*: the ECUs talk to each other all the time, nobody asks | the brake switch, steering angle, each wheel's speed, buttons …: often not in OBD at all | to work out which bits are what, by doing things in the car (press the brake) and watching | a DBC file: the [CAN Monitor](can.md#a-real-bus-the-can-monitor) |
 
 **Asking** is like asking at a reception desk: you get answers only to the questions you know how to ask. The
@@ -34,8 +34,8 @@ cars from about 2018 do not: a gateway lets only the questions and answers throu
 
 A scanner app such as Car Scanner shows more values than the standard list because it has the maker's PIDs (2)
 for many cars. To get them in Nervus, import such a list into **Manufacturer PIDs…** or start from a car profile
-that comes with Nervus. A **car profile** is the two files together: the `.nervpid` for asking (1 and 2) and the
-`.dbc` for listening (3), grown over time as more values are found. The [CAN sniffing
+that comes with Nervus, or find them with the PID finder. A [car profile](#car-profiles) (`.nervcar`) keeps
+both halves together: the PIDs for asking (2) and the CAN messages for listening (3), grown over time. The [CAN sniffing
 tutorial](tutorial_can_sniffing.md) shows how listening finds values.
 
 ## Connecting the adapter
@@ -215,6 +215,45 @@ does not send writing or coding requests.
 From the command line: `uv run python -m nervus.obd record --port … --custom my_car.nervpid --pids rpm,oil_temp,gear`.
 In Python, `record(elm, ["rpm", "oil_temp"], 60, custom=load_pids("my_car.nervpid"))` (see
 `nervus.obd_custom`).
+
+## Finding manufacturer PIDs: the PID finder
+
+When nobody has published your car's manufacturer PIDs, Nervus can find them with only your OBD adapter.
+**Car profile ▾ ▸ Find manufacturer PIDs…** (connected to the car) does it in three steps:
+
+1. **Scan** (parked, ignition on or engine running): choose the **ECU** (`7E0` the engine, `7E1` the gearbox …),
+   the **service** (`22` for most cars since about 2008, `21` for older Hyundai, Kia and others) and the
+   **identifiers** to ask for (the common ranges take a few minutes over Bluetooth, the wide ones half an hour or
+   more, or type your own: `0100-01FF, 1310`). Nervus asks for each and lists those the ECU answers. Only these
+   two *read* services are sent: nothing that changes the car.
+2. **Discovery drive**: press *Start*, then drive, idle, let the engine warm up, use the gears; Nervus reads the
+   answers again and again, beside the standard values the car reports (engine speed, coolant temperature,
+   boost …). For something you can switch (the A/C, the lights, a gear), press **Quiet: the next 5 s** and do
+   nothing, then **Action: the next 5 s** and do it; with a warm engine, standing still.
+3. **Match**: every byte and pair of bytes of every answer is compared with every standard value. An answer whose
+   byte follows the coolant temperature exactly is a coolant temperature, and Nervus writes its formula (`B-40`,
+   `(A*256+B)*0.25`, with the scales ECUs use). **R²** says how closely (1: exactly). **Find changes** lists the
+   bits that changed only in the action stretch: a switch or a gear.
+
+Tick the ones to keep, give them names (`oil_temp`, `gear`), and **Add the kept ones to my PIDs**, or **Save to a
+car profile…**. A value that matches the standard one is useful as a check, and often comes with neighbours that
+are new (the byte next to the coolant temperature is often the oil temperature: check it on the dashboard). Values
+that follow nothing standard (DPF soot, the gear) are found with *Find changes* and by watching them while you
+know what the car does. Check every value against the car before trusting it.
+
+In Python: `nervus.pid_discovery` (`scan`, `record_drive`, `match`, `changes`).
+
+## Car profiles
+
+A **car profile** (`.nervcar`) keeps everything known about reading one car in one file: its manufacturer PIDs
+(for asking), its CAN messages as a DBC (for listening), the car itself (**Car…**: fuel, engine size, mass, fuel
+price), and where each value came from. **Car profile ▾ ▸ Open a car profile…** uses its PIDs and car; **Save as
+a car profile…** writes them (into an existing profile, keeping its CAN messages). The PID finder and the CAN
+Monitor's Reverse tab add to it, and the CAN Monitor's **DBC file…** opens it to decode the car's messages. Make
+one per car (`kia_ceed_crdi_2016.nervcar`) and let it grow; profiles of one make can be merged. It is a JSON text
+file, with no VIN or recording in it, so it can be shared.
+
+In Python: `nervus.car_file.CarFile`.
 
 ## Logs from scanner apps and CAN loggers
 

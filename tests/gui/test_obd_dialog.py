@@ -351,3 +351,52 @@ def test_only_the_values_the_car_reports_are_listed(window) -> None:  # type: ig
     shown = [dlg.pid_list.item(k).data(256) for k in range(dlg.pid_list.count()) if not dlg.pid_list.item(k).isHidden()]
     assert shown == ["boost_cmd", "boost"]
     dlg.close()
+
+
+def test_the_pid_finder_and_car_profiles(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Scan a (simulated, made-up) car for manufacturer identifiers, drive, match, keep them as PIDs and in a car
+    profile, and open the profile again."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).parents[1]))
+    import numpy as np
+    from test_pid_discovery import _made_up_car
+
+    car = _made_up_car()
+    dlg = window.show_obd()
+    assert dlg.connect_car(Elm327(car))
+    finder = dlg.find_pids()
+    finder.ranges.setEditText("0100-0102, 1310, 2005, 2010")
+    finder.start_scan(wait=True)
+    assert finder.found_table.rowCount() == 4 and finder.drive_btn.isEnabled()
+    t = {"now": 0.0}
+
+    def clock() -> float:  # each call: the car warms up, revs, builds boost
+        t["now"] += 0.25
+        k = t["now"]
+        car.values.update(coolant_temp=20.0 + 1.5 * min(k, 9.0), rpm=800.0 + 600.0 * (1 + np.sin(k / 3)),
+                          boost=101.0 + 40.0 * (1 + np.cos(k / 4)))  # fmt: skip
+        return k
+
+    assert {p.name for p in finder.references()} >= {"rpm", "coolant_temp", "boost"}
+    finder.start_drive(duration=30.0, wait=True, clock=clock)
+    matches = finder.show_matches()
+    assert {(s.found.identifier, s.reference) for s in matches} >= {(0x0101, "coolant_temp"), (0x1310, "rpm"),
+                                                                    (0x2005, "boost")}  # fmt: skip
+    for r, s in enumerate(matches):
+        if (s.found.identifier, s.reference) == (0x1310, "rpm"):
+            finder.results.item(r, 1).setText("engine_speed_kia")
+    kept = finder.kept()
+    assert "engine_speed_kia" in {p.name for p in kept}
+    assert finder.keep() == len(kept) and "engine_speed_kia" in {p.name for p in dlg.custom}
+    path = finder.save_profile(str(tmp_path / "made_up.nervcar"), "Made-up car")
+    finder.close()
+
+    dlg.set_custom([])
+    profile = dlg.open_profile(str(path))
+    assert "engine_speed_kia" in {p.name for p in dlg.custom}
+    assert profile.sources["engine_speed_kia"].startswith("found by the PID finder")
+    saved = dlg.save_profile(str(tmp_path / "made_up.nervcar"))
+    assert saved.car.name == dlg.car().name and len(saved.pids) == len(kept)
+    dlg.close()

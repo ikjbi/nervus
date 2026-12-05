@@ -35,8 +35,10 @@ Det finns tre sätt att få ut värden ur en bil:
    DBC-fil (CAN Monitor, se självstudien *Sniffing a car's CAN bus*).
 
 Att fråga är som att fråga i en reception: man får bara svar på frågor man vet hur man ställer. Att lyssna är som
-att höra samtalen i korridoren. En **bilprofil** är båda filerna tillsammans: `.nervpid` för frågorna och `.dbc` för
-lyssnandet.
+att höra samtalen i korridoren. En **bilprofil** (`.nervcar`) håller båda: frågorna
+(tillverkarens PID:er) och lyssnandet (CAN-meddelandena).
+
+**PID-sökaren** (*Car profile ▾ ▸ Find manufacturer PIDs…*) hittar tillverkarens värden med bara din adapter: den frågar styrenheten efter identifierare (bara läsfrågor), läser dem under en körning bredvid standardvärdena och jämför. En **bilprofil** (`.nervcar`) samlar PID:er, CAN-meddelanden och bilens data i en fil.
 
 ## Ansluta adaptern
 

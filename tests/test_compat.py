@@ -124,10 +124,16 @@ def _load_other(path: Path) -> object:
         from nervus.inspector_project import InspectorProject
 
         return InspectorProject.load(path)
+    if suffix == ".nervcar":
+        from nervus.car_file import CarFile
+
+        return CarFile.load(path)
     raise AssertionError(f"no loader for {suffix}")
 
 
-OTHERS = [n for n in MANIFEST if Path(n).suffix in KINDS and not n.endswith(".nervus")]
+NEWER_KINDS = (".nervcar",)
+"""Kinds that no release has saved yet: tested from the first release that does (then they go into KINDS)."""
+OTHERS = [n for n in MANIFEST if Path(n).suffix in KINDS + NEWER_KINDS and not n.endswith(".nervus")]
 
 
 @pytest.mark.parametrize("name", OTHERS, ids=_ids(OTHERS))
@@ -148,6 +154,8 @@ def test_old_file_opens(name: str, tmp_path: Path) -> None:
         assert loaded.measurements == ["rpm", "mode"]  # type: ignore[attr-defined]
     elif path.suffix == ".nervpid":
         assert [p.name for p in loaded] == ["Oil temperature"]  # type: ignore[attr-defined]
+    elif path.suffix == ".nervcar":
+        assert [p.name for p in loaded.pids] == ["oil_temp"] and loaded.signals() == ["brake_switch"]  # type: ignore[attr-defined]
     elif path.suffix == ".nervplot":
         project = loaded
         assert project.plots[0].signals == ["rpm"]  # type: ignore[attr-defined]

@@ -33,7 +33,7 @@ Everything else is **internal** and can change in any release: `nervus.gui` (the
 | `nervus.analysis` | linearisation, Bode, step response, PID tuning |
 | `nervus.library`, `nervus.codegen` | component libraries; C code generation |
 | `nervus.circuit`, `nervus.spice`, `nervus.cycles` | circuits and SPICE netlists; drive cycles |
-| `nervus.obd`, `nervus.obd_custom`, `nervus.obd_link`, `nervus.obd_can`, `nervus.obd_sim` | OBD-II: recording, manufacturer PIDs, adapters, a simulated car |
+| `nervus.obd`, `nervus.obd_custom`, `nervus.pid_discovery`, `nervus.car_file`, `nervus.car`, `nervus.obd_link`, `nervus.obd_can`, `nervus.obd_sim` | OBD-II: recording, manufacturer PIDs and finding them, car profiles, adapters, a simulated car |
 | `nervus.can`, `nervus.canbus`, `nervus.can_monitor`, `nervus.can_elm`, `nervus.can_reverse`, `nervus.practice_car` | CAN: DBC files, simulated buses, monitoring a real bus, finding a car's messages |
 | `nervus.j1939`, `nervus.lin`, `nervus.someip` | trucks' J1939, LIN, SOME/IP |
 | `nervus.uds`, `nervus.kwp`, `nervus.doip`, `nervus.kline`, `nervus.flashing` | diagnostics and flashing |

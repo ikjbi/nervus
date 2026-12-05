@@ -158,6 +158,16 @@ class CanObd:
             return None
         return float(pid.decode(reply[2 : 2 + pid.n_bytes]))
 
+    def read_identifier(self, service: int, identifier: int, header: str = "7E0") -> bytes | None:
+        """The data bytes of a manufacturer identifier (service 22 or 21) from the ECU at *header* (11-bit)."""
+        if service not in (0x21, 0x22):
+            raise ValueError("only the read services 21 and 22")
+        ask = bytes([service]) + identifier.to_bytes(2 if service == 0x22 else 1, "big")
+        reply = self.request(ask, int(header, 16) if header else None)
+        if reply is None or reply[: len(ask)] != bytes([service + 0x40]) + ask[1:]:
+            return None
+        return bytes(reply[len(ask) :])
+
     def read_custom(self, pid: Any) -> float | None:
         """A manufacturer PID (see :mod:`nervus.obd_custom`), from the ECU at its header (11-bit only)."""
         from nervus.obd_custom import bytes_needed

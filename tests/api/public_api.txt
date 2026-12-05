@@ -1138,6 +1138,52 @@ nervus.canbus.default_settings() -> 'None'
 nervus.canbus.e2e_crc(data: 'bytes', data_id: 'int', crc_byte: 'int' = 0) -> 'int'
 nervus.canbus.fd_frame_time(can_id: 'int', data: 'bytes', bitrate: 'float', data_bitrate: 'float') -> 'float'
 nervus.canbus.frame_bits(can_id: 'int', data: 'bytes', extended: 'bool | None' = None) -> 'int'
+nervus.car.AFR: dict
+nervus.car.CarProfile(name: 'str' = 'My car', fuel: 'str' = 'petrol', displacement: 'float' = 1.6, volumetric_efficiency: 'float' = 0.85, mass: 'float' = 1400.0, tank: 'float' = 50.0, price: 'float' = 0.0, drag_area: 'float' = 0.65, rolling: 'float' = 0.012) -> None [class]
+nervus.car.CarProfile.displacement: float
+nervus.car.CarProfile.drag_area: float
+nervus.car.CarProfile.from_dict(cls, d: 'dict[str, Any]') -> 'CarProfile' [classmethod]
+nervus.car.CarProfile.fuel: str
+nervus.car.CarProfile.load(cls, path: 'str | Path') -> 'CarProfile' [classmethod]
+nervus.car.CarProfile.mass: float
+nervus.car.CarProfile.name: str
+nervus.car.CarProfile.price: float
+nervus.car.CarProfile.rolling: float
+nervus.car.CarProfile.save(self, path: 'str | Path') -> 'Path'
+nervus.car.CarProfile.tank: float
+nervus.car.CarProfile.to_dict(self) -> 'dict[str, Any]'
+nervus.car.CarProfile.volumetric_efficiency: float
+nervus.car.DENSITY: dict
+nervus.car.R_AIR: float
+nervus.car.estimate_fuel(values: 'dict[str, np.ndarray]', car: 'CarProfile') -> 'tuple[np.ndarray | None, str]'
+nervus.car.estimate_power(t: 'np.ndarray', speed_kmh: 'np.ndarray', car: 'CarProfile') -> 'np.ndarray'
+nervus.car.fuel_from_maf(maf_gs: 'np.ndarray', fuel: 'str' = 'petrol', lambda_: 'np.ndarray | float' = 1.0) -> 'np.ndarray'
+nervus.car.maf_from_map(map_kpa: 'np.ndarray', rpm: 'np.ndarray', intake_c: 'np.ndarray', displacement: 'float', volumetric_efficiency: 'float' = 0.85) -> 'np.ndarray'
+nervus.car_file.CarFile(name: 'str', make: 'str' = '', model: 'str' = '', years: 'str' = '', engine: 'str' = '', notes: 'str' = '', pids: 'list[CustomPid]' = <factory>, dbc: 'str' = '', car: 'CarProfile' = <factory>, sources: 'dict[str, str]' = <factory>, path: 'Path | None' = None) -> None [class]
+nervus.car_file.CarFile.add_dbc(self, text: 'str', source: 'str' = '') -> 'int'
+nervus.car_file.CarFile.add_pids(self, pids: 'list[CustomPid]', source: 'str' = '') -> 'int'
+nervus.car_file.CarFile.car: CarProfile
+nervus.car_file.CarFile.dbc: str
+nervus.car_file.CarFile.dbc_file(self) -> 'Path | None'
+nervus.car_file.CarFile.engine: str
+nervus.car_file.CarFile.from_dict(cls, data: 'dict[str, Any]') -> 'CarFile' [classmethod]
+nervus.car_file.CarFile.load(cls, path: 'str | Path') -> 'CarFile' [classmethod]
+nervus.car_file.CarFile.make: str
+nervus.car_file.CarFile.merge(self, other: 'CarFile') -> 'None'
+nervus.car_file.CarFile.model: str
+nervus.car_file.CarFile.name: str
+nervus.car_file.CarFile.notes: str
+nervus.car_file.CarFile.path: Path | None
+nervus.car_file.CarFile.pids: list[CustomPid]
+nervus.car_file.CarFile.save(self, path: 'str | Path | None' = None) -> 'Path'
+nervus.car_file.CarFile.set_dbc(self, text: 'str', source: 'str' = '') -> 'None'
+nervus.car_file.CarFile.signals(self) -> 'list[str]'
+nervus.car_file.CarFile.sources: dict[str, str]
+nervus.car_file.CarFile.summary(self) -> 'str'
+nervus.car_file.CarFile.to_dict(self) -> 'dict[str, Any]'
+nervus.car_file.CarFile.years: str
+nervus.car_file.FORMAT: str
+nervus.car_file.SUFFIX: str
 nervus.ccp.CONNECT: int
 nervus.ccp.CcpError(message: 'str', code: 'int | None' = None) -> 'None' [class]
 nervus.ccp.CcpMaster(bus: 'Any', cro_id: 'int' = 2032, dto_id: 'int' = 2033, station: 'int' = 0, timeout: 'float' = 0.5, byte_order: 'str' = 'big', extended: 'bool | None' = None) -> 'None' [class]
@@ -1966,6 +2012,7 @@ nervus.obd.Elm327.monitor_tests(self) -> 'list[TestResult]'
 nervus.obd.Elm327.o2_tests(self) -> 'list[O2Test]'
 nervus.obd.Elm327.read(self, pid: 'Pid') -> 'float | None'
 nervus.obd.Elm327.read_custom(self, pid: 'CustomPid') -> 'float | None'
+nervus.obd.Elm327.read_identifier(self, service: 'int', identifier: 'int', header: 'str' = '7E0') -> 'bytes | None'
 nervus.obd.Elm327.read_many(self, pids: 'Sequence[Pid]') -> 'dict[str, float | None]'
 nervus.obd.Elm327.readiness(self) -> 'Readiness | None'
 nervus.obd.Elm327.trouble_codes(self, kind: 'str' = 'stored', ecu: 'int | None' = None) -> 'list[str]'
@@ -2038,6 +2085,7 @@ nervus.obd_can.CanObd.freeze_frame_code(self, frame: 'int' = 0) -> 'str | None'
 nervus.obd_can.CanObd.initialize(self) -> 'set[int]'
 nervus.obd_can.CanObd.read(self, pid: 'Pid') -> 'float | None'
 nervus.obd_can.CanObd.read_custom(self, pid: 'Any') -> 'float | None'
+nervus.obd_can.CanObd.read_identifier(self, service: 'int', identifier: 'int', header: 'str' = '7E0') -> 'bytes | None'
 nervus.obd_can.CanObd.readiness(self) -> 'Any'
 nervus.obd_can.CanObd.request(self, service: 'bytes', to: 'int | None' = None) -> 'bytes | None'
 nervus.obd_can.CanObd.trouble_codes(self, kind: 'str' = 'stored') -> 'list[str]'
@@ -2116,6 +2164,35 @@ nervus.obd_sim.ecu(name: 'str' = 'ecu') -> 'SimulatedEcu'
 nervus.obd_sim.encode_dtc(code: 'str') -> 'bytes'
 nervus.obd_sim.serve_pty(sim: 'SimulatedEcu') -> 'tuple[str, threading.Thread]'
 nervus.obd_sim.serve_tcp(sim: 'SimulatedEcu', port: 'int' = 0, host: 'str' = '127.0.0.1') -> 'tuple[int, Callable[[], None]]'
+nervus.pid_discovery.Drive(frames: 'list[tuple[float, int, bool, bytes]]' = <factory>, references: 'dict[str, tuple[np.ndarray, np.ndarray, str]]' = <factory>, found: 'dict[int, Found]' = <factory>) -> None [class]
+nervus.pid_discovery.Drive.found: dict[int, Found]
+nervus.pid_discovery.Drive.frames: list[tuple[float, int, bool, bytes]]
+nervus.pid_discovery.Drive.references: dict[str, tuple[np.ndarray, np.ndarray, str]]
+nervus.pid_discovery.ECUS: dict
+nervus.pid_discovery.Found(service: 'int', identifier: 'int', header: 'str', data: 'bytes') -> None [class]
+nervus.pid_discovery.Found.data: bytes
+nervus.pid_discovery.Found.header: str
+nervus.pid_discovery.Found.identifier: int
+nervus.pid_discovery.Found.key: property
+nervus.pid_discovery.Found.label: property
+nervus.pid_discovery.Found.request: property
+nervus.pid_discovery.Found.service: int
+nervus.pid_discovery.MIN_R2: float
+nervus.pid_discovery.RANGES: dict
+nervus.pid_discovery.SERVICES: dict
+nervus.pid_discovery.Suggestion(found: 'Found', reference: 'str', unit: 'str', fit: 'Fit') -> None [class]
+nervus.pid_discovery.Suggestion.custom_pid(self, name: 'str | None' = None, lo: 'float' = 0.0, hi: 'float' = 100.0) -> 'CustomPid'
+nervus.pid_discovery.Suggestion.describe(self) -> 'str'
+nervus.pid_discovery.Suggestion.field_text: property
+nervus.pid_discovery.Suggestion.fit: Fit
+nervus.pid_discovery.Suggestion.formula: property
+nervus.pid_discovery.Suggestion.found: Found
+nervus.pid_discovery.Suggestion.reference: str
+nervus.pid_discovery.Suggestion.unit: str
+nervus.pid_discovery.changes(drive: 'Drive', quiet: 'tuple[float, float]', action: 'tuple[float, float]') -> 'list[tuple[Found, Candidate]]'
+nervus.pid_discovery.match(drive: 'Drive', min_r2: 'float' = 0.98) -> 'list[Suggestion]'
+nervus.pid_discovery.record_drive(client: 'Any', found: 'Sequence[Found]', standard: 'Sequence[Any]', duration: 'float', clock: 'Callable[[], float]' = <built-in function monotonic>, sleep: 'Callable[[float], None]' = <built-in function sleep>, interval: 'float' = 0.0, should_stop: 'Callable[[], bool] | None' = None, on_sweep: 'Callable[[float], None] | None' = None) -> 'Drive'
+nervus.pid_discovery.scan(client: 'Any', header: 'str' = '7E0', service: 'int' = 34, ranges: 'Iterable[tuple[int, int]] | None' = None, progress: 'Callable[[float, int], None] | None' = None, should_stop: 'Callable[[], bool] | None' = None) -> 'list[Found]'
 nervus.practice_car.CHANNEL: str
 nervus.practice_car.IDLE: float
 nervus.practice_car.PracticeCar(pedal: 'float' = 0.0, brake: 'bool' = False, cruise_main: 'bool' = False, cruise_active: 'bool' = False, set_speed: 'float' = 0.0, low_beam: 'bool' = False, seat_heat: 'int' = 0, speed: 'float' = 0.0, t: 'float' = 0.0, odometer: 'float' = 12345.6, _k: 'int' = 0, _rng: 'Any' = <factory>) -> None [class]

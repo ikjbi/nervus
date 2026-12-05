@@ -2545,6 +2545,7 @@ Minimal ELM327 client: initialise, ask which PIDs the car supports, and read PID
 - `o2_tests`: The oxygen sensor test results (mode 05) of a car before CAN (about 1996-2007): threshold voltages and switch times of each sensor. CAN cars give these in mode 06 instead (an empty list here).
 - `read`
 - `read_custom`: A manufacturer PID (mode 22 or 21, see :mod:`nervus.obd_custom`), from the ECU at its header.
+- `read_identifier`: The data bytes of a manufacturer identifier (service 22: two bytes, 21: one), from the ECU at *header*; None if it does not answer or says no. Only these read services are sent.
 - `read_many`: Several PIDs, up to six per request: CAN cars (ISO 15765-4) answer ``010C0D05`` with every value in one reply, so a sweep over many values is several times faster than one request per value. If the car does not answer such requests (older protocols answer only the first PID), every later call asks one PID at a time.
 - `readiness`: The warning lamp, the number of codes and the emission monitors (mode 01 PID 01).
 - `trouble_codes`: Diagnostic trouble codes: ``stored`` (mode 03, these light the MIL), ``pending`` (07, seen once but not confirmed) or ``permanent`` (0A, cannot be cleared by a tool); of every ECU, or of the one answering from *ecu* (0x7E9: the gearbox).
@@ -2787,6 +2788,158 @@ The data bytes after ``62 13 10`` in an adapter's reply (one frame or several, f
 
 
 
+## nervus.pid_discovery
+
+*Finding a car's manufacturer PIDs.* Finding a car's manufacturer PIDs: which identifiers its ECUs answer, and what their bytes mean.
+
+### Drive
+
+`nervus.pid_discovery.Drive(frames: list[tuple[float, int, bool, bytes]] = <factory>, references: dict[str, tuple[np.ndarray, np.ndarray, str]] = <factory>, found: dict[int, Found] = <factory>) -> None`
+
+Answers recorded over time (as frames: time, key, False, data) with the standard values beside them.
+
+### ECUS
+
+`nervus.pid_discovery.ECUS`: dict
+
+### Found
+
+`nervus.pid_discovery.Found(service: int, identifier: int, header: str, data: bytes) -> None`
+
+An identifier an ECU answered, with the data bytes of its first answer.
+
+- `key`: One number for the identifier, the service and the ECU (to sort answers by, as CAN identifiers are).
+- `label`
+- `request`
+
+### MIN_R2
+
+`nervus.pid_discovery.MIN_R2`: float
+
+### RANGES
+
+`nervus.pid_discovery.RANGES`: dict
+
+### SERVICES
+
+`nervus.pid_discovery.SERVICES`: dict
+
+### Suggestion
+
+`nervus.pid_discovery.Suggestion(found: Found, reference: str, unit: str, fit: Fit) -> None`
+
+A field of an answer that follows a standard value: what it probably is, and its formula.
+
+- `custom_pid`: The manufacturer PID this suggests.
+- `describe`
+- `field_text`: Which bytes: ``byte 1``, ``bytes 0-1 Motorola``.
+- `formula`: The formula in the manufacturer-PID language: ``(A*256+B)*0.25-40``.
+
+### changes
+
+`nervus.pid_discovery.changes(drive: Drive, quiet: tuple[float, float], action: tuple[float, float]) -> list[tuple[Found, Candidate]]`
+
+The bits that changed while you did something (*action*) but not while nothing happened (*quiet*): a gear, a switch, the A/C. Times are seconds from the start of the drive.
+
+### match
+
+`nervus.pid_discovery.match(drive: Drive, min_r2: float = 0.98) -> list[Suggestion]`
+
+For each answer, the standard values one of its fields follows (R² at least *min_r2*), the best first. A reference that did not change during the drive (speed when parked) proves nothing and is skipped.
+
+### record_drive
+
+`nervus.pid_discovery.record_drive(client: Any, found: Sequence[Found], standard: Sequence[Any], duration: float, clock: Callable[[], float] = <built-in function monotonic>, sleep: Callable[[float], None] = <built-in function sleep>, interval: float = 0.0, should_stop: Callable[[], bool] | None = None, on_sweep: Callable[[float], None] | None = None) -> Drive`
+
+Read every identifier in *found* and the standard PIDs (:class:`nervus.obd.Pid`) again and again for *duration* seconds (0: until *should_stop*); drive, idle, warm up, shift meanwhile, so the values change.
+
+### scan
+
+`nervus.pid_discovery.scan(client: Any, header: str = '7E0', service: int = 34, ranges: Iterable[tuple[int, int]] | None = None, progress: Callable[[float, int], None] | None = None, should_stop: Callable[[], bool] | None = None) -> list[Found]`
+
+The identifiers the ECU at *header* answers with *service* (22 or 21) in *ranges* (default: the common ones, or every local identifier for 21). *progress(fraction, found so far)* hears about it.
+
+## nervus.car_file
+
+*Car profiles (.nervcar): PIDs, CAN messages and the car in one file.* A car profile in one file (``.nervcar``): everything known about one car (or one make, one truck).
+
+### CarFile
+
+`nervus.car_file.CarFile(name: str, make: str = '', model: str = '', years: str = '', engine: str = '', notes: str = '', pids: list[CustomPid] = <factory>, dbc: str = '', car: CarProfile = <factory>, sources: dict[str, str] = <factory>, path: Path | None = None) -> None`
+
+CarFile(name: 'str', make: 'str' = '', model: 'str' = '', years: 'str' = '', engine: 'str' = '', notes: 'str' = '', pids: 'list[CustomPid]' = <factory>, dbc: 'str' = '', car: 'CarProfile' = <factory>, sources: 'dict[str, str]' = <factory>, path: 'Path | None' = None)
+
+- `add_dbc`: Add the messages and signals of a DBC text (the Reverse tab's) to the profile's: new messages whole, new signals of known messages into them. Returns how many signals were added.
+- `add_pids`: Add (or replace, by name) manufacturer PIDs; returns how many.
+- `dbc_file`: The DBC text as a file to open with DBC tools (in a temporary folder); None if there is none.
+- `from_dict`
+- `load`
+- `merge`: Add another profile's PIDs (by name, theirs win), and its DBC if this one has none.
+- `save`
+- `set_dbc`: The DBC file's text (from the CAN Monitor's Reverse tab or a file).
+- `signals`: The CAN signals in the DBC text.
+- `summary`
+- `to_dict`
+
+### FORMAT
+
+`nervus.car_file.FORMAT`: str
+
+### SUFFIX
+
+`nervus.car_file.SUFFIX`: str
+
+## nervus.car
+
+*The car's fuel, engine size and mass: fuel and power estimates.* A car's profile (fuel, engine size, mass, tank, fuel price) and what it lets Nervus work out from OBD-II values: the fuel used when the car reports no fuel rate, from the air flow (MAF) or from the manifold pressure, engine speed and intake temperature (*speed-density*), as Torque does, and the power at the wheels from the speed::
+
+### AFR
+
+`nervus.car.AFR`: dict
+
+### CarProfile
+
+`nervus.car.CarProfile(name: str = 'My car', fuel: str = 'petrol', displacement: float = 1.6, volumetric_efficiency: float = 0.85, mass: float = 1400.0, tank: float = 50.0, price: float = 0.0, drag_area: float = 0.65, rolling: float = 0.012) -> None`
+
+CarProfile(name: 'str' = 'My car', fuel: 'str' = 'petrol', displacement: 'float' = 1.6, volumetric_efficiency: 'float' = 0.85, mass: 'float' = 1400.0, tank: 'float' = 50.0, price: 'float' = 0.0, drag_area: 'float' = 0.65, rolling: 'float' = 0.012)
+
+- `from_dict`
+- `load`
+- `save`
+- `to_dict`
+
+### DENSITY
+
+`nervus.car.DENSITY`: dict
+
+### R_AIR
+
+`nervus.car.R_AIR`: float
+
+### estimate_fuel
+
+`nervus.car.estimate_fuel(values: dict[str, np.ndarray], car: CarProfile) -> tuple[np.ndarray | None, str]`
+
+The fuel rate (L/h) of a recording by its OBD names (``maf``, or ``map``, ``rpm`` and ``intake_temp``; and ``lambda_cmd`` if read), and how it was found; None (and why) if it cannot be.
+
+### estimate_power
+
+`nervus.car.estimate_power(t: np.ndarray, speed_kmh: np.ndarray, car: CarProfile) -> np.ndarray`
+
+The power at the wheels (kW) from the speed, with the car's mass, drag area and rolling resistance (see :func:`nervus.inspector_project.wheel_power`; on a level road, within some 10 %). Negative while braking.
+
+### fuel_from_maf
+
+`nervus.car.fuel_from_maf(maf_gs: np.ndarray, fuel: str = 'petrol', lambda_: np.ndarray | float = 1.0) -> np.ndarray`
+
+The fuel rate (L/h) from the air flow (g/s) at the given lambda (1 for a petrol engine in closed loop).
+
+### maf_from_map
+
+`nervus.car.maf_from_map(map_kpa: np.ndarray, rpm: np.ndarray, intake_c: np.ndarray, displacement: float, volumetric_efficiency: float = 0.85) -> np.ndarray`
+
+The air flow (g/s) of a four-stroke engine from the manifold pressure (kPa), engine speed (rpm) and intake temperature (°C): the air's density times the volume the cylinders draw in.
+
 ## nervus.obd_link
 
 *Connections to OBD adapters (serial, Bluetooth LE, WiFi).* Wireless links to an ELM327 adapter: Bluetooth Low Energy and WiFi.
@@ -2890,6 +3043,7 @@ OBD-II client over CAN (ISO 15765-4, 11-bit, 500 kbit/s): the same reads as :cla
 - `initialize`
 - `read`
 - `read_custom`: A manufacturer PID (see :mod:`nervus.obd_custom`), from the ECU at its header (11-bit only).
+- `read_identifier`: The data bytes of a manufacturer identifier (service 22 or 21) from the ECU at *header* (11-bit).
 - `readiness`: The warning lamp, the number of codes and the emission monitors (mode 01 PID 01).
 - `request`: Send one OBD request (e.g. ``b"\x01\x0c"``) and return the engine ECU's reply bytes, or ``None``; with *to* (an ECU's request identifier, 0x7E0 … 0x7E7), to that ECU, which answers from *to* + 8. A late answer to an earlier request is never taken for this one: frames waiting on the bus are dropped first, and an answer must repeat the PID that was asked for (modes 01, 02 and 09).
 - `trouble_codes`

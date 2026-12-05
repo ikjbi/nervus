@@ -683,6 +683,15 @@ class Elm327:
         value = pid.decode(data)
         return None if np.isnan(value) else value
 
+    def read_identifier(self, service: int, identifier: int, header: str = "7E0") -> bytes | None:
+        """The data bytes of a manufacturer identifier (service 22: two bytes, 21: one), from the ECU at *header*;
+        None if it does not answer or says no. Only these read services are sent."""
+        from nervus.obd_custom import CustomPid, parse_reply
+
+        probe = CustomPid("probe", service, identifier, "A", header=header)
+        self._set_header(header)
+        return parse_reply(self.command(probe.request, probe.reply_prefix.hex().upper()), probe)
+
     def read(self, pid: Pid) -> float | None:
         self._set_header("")
         data = parse_response(self.command(pid.request + ("1" if self.response_count else ""), f"41{pid.pid:02X}"),

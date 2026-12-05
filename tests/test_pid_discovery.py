@@ -1,0 +1,98 @@
+"""Finding manufacturer PIDs with only an OBD adapter (nervus.pid_discovery) and keeping them in a car profile."""
+
+import numpy as np
+import pytest
+
+from nervus.car_file import CarFile
+from nervus.obd import PIDS, Elm327
+from nervus.obd_sim import SimulatedEcu
+from nervus.pid_discovery import changes, match, record_drive, scan
+
+
+def _made_up_car() -> SimulatedEcu:
+    """An engine ECU with manufacturer identifiers in made-up layouts (no real car's)."""
+    car = SimulatedEcu({"rpm": 800.0, "speed": 0.0, "coolant_temp": 20.0, "boost": 101.0, "gear": 1.0})
+    car.identifiers[0x0101] = lambda v: bytes([0x5A, round(v["coolant_temp"]) + 40, round(v["coolant_temp"]) + 45, 7])
+    car.identifiers[0x1310] = lambda v: round(v["rpm"] * 4).to_bytes(2, "big") + bytes([int(v["gear"])])
+    car.identifiers[0x2005] = lambda v: round(v["boost"] * 10).to_bytes(2, "little") + bytes(2)
+    car.identifiers[0x2010] = bytes([1, 2, 3, 4])  # a constant (a part number): answers, follows nothing
+    return car
+
+
+def test_scan_finds_what_answers_and_sends_only_reads() -> None:
+    car = _made_up_car()
+    elm = Elm327(car)
+    elm.initialize()
+    seen = []
+    found = scan(elm, "7E0", 0x22, [(0x0100, 0x0102), (0x1310, 0x1310), (0x2000, 0x2012)],
+                 progress=lambda f, n: seen.append((f, n)))  # fmt: skip
+    assert [f.identifier for f in found] == [0x0101, 0x1310, 0x2005, 0x2010]
+    assert found[0].label == "22 0101 @7E0" and found[0].data[0] == 0x5A
+    assert seen[-1] == (1.0, 4)
+    sent = {r[0] for r, _a in car.log}
+    assert sent <= {0x01, 0x09, 0x22}, "nothing but reads"
+    with pytest.raises(ValueError, match="only the read services"):
+        scan(elm, "7E0", 0x2E)
+
+
+def test_a_drive_tells_what_the_bytes_are_and_a_change_finds_the_gear() -> None:
+    car = _made_up_car()
+    elm = Elm327(car)
+    elm.initialize()
+    found = scan(elm, "7E0", 0x22, [(0x0101, 0x0101), (0x1310, 0x1310), (0x2005, 0x2005), (0x2010, 0x2010)])
+    t = {"now": 0.0}
+
+    def clock() -> float:
+        return t["now"]
+
+    def sweep(at: float) -> None:  # the car warms up (until 9 s), revs and builds boost; the gear changes at 20 s
+        t["now"] += 0.5
+        k = t["now"]
+        car.values.update(coolant_temp=20.0 + 1.5 * min(k, 9.0), rpm=800.0 + 600.0 * (1 + np.sin(k / 3)),
+                          boost=101.0 + 40.0 * (1 + np.cos(k / 4)), gear=1.0 if k < 20 else 2.0)  # fmt: skip
+
+    standard = [PIDS["rpm"], PIDS["coolant_temp"], PIDS["boost"]]
+    drive = record_drive(elm, found, standard, duration=30.0, clock=clock, on_sweep=sweep)
+    best = {(s.found.identifier, s.reference): s for s in match(drive)}
+    coolant = best[(0x0101, "coolant_temp")]
+    assert coolant.formula in ("B-40", "C-45") and coolant.fit.r2 > 0.99
+    rpm = best[(0x1310, "rpm")]
+    assert rpm.formula == "(A*256+B)*0.25" and rpm.unit == "rpm"
+    boost = best[(0x2005, "boost")]
+    assert boost.formula == "(B*256+A)*0.1"
+    assert not any(s.found.identifier == 0x2010 for s in match(drive)), "a constant follows nothing"
+    pid = rpm.custom_pid("kia_rpm_check")
+    assert (pid.request, pid.header) == ("221310", "7E0")
+    assert pid.decode((2000 * 4).to_bytes(2, "big") + b"\x03") == pytest.approx(2000.0)
+
+    gear = changes(drive, quiet=(10.0, 19.5), action=(19.5, 25.0))
+    assert gear and gear[0][0].identifier == 0x1310 and gear[0][1].bit // 8 == 2, [(f.label, c.label) for f, c in gear]
+
+
+def test_a_car_profile_keeps_both_halves(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.car import CarProfile
+    from nervus.obd_custom import CustomPid
+
+    profile = CarFile(
+        "Made-up car 1.6 diesel",
+        make="Madeup",
+        years="2016",
+        car=CarProfile("Made-up car", "diesel", displacement=1.6, mass=1400.0),
+    )
+    profile.add_pids([CustomPid("oil_temp", 0x22, 0x0101, "C-45", "°C", "7E0")], source="found by the PID finder")
+    profile.set_dbc('VERSION ""\n\nBO_ 1001 MSG_3E9: 8 CAR\n SG_ brake_switch : 20|1@1+ (1,0) [0|0] "" Vector__XXX\n',
+                    source="CAN Monitor")  # fmt: skip
+    path = profile.save(tmp_path / "madeup")
+    assert path.suffix == ".nervcar"
+    again = CarFile.load(path)
+    assert again.summary() == "Made-up car 1.6 diesel: 1 manufacturer PIDs, 1 CAN signals"
+    assert again.sources == {"oil_temp": "found by the PID finder", "brake_switch": "CAN Monitor"}
+    assert again.pids[0].decode(bytes([0, 0, 135])) == 90.0
+    assert again.car.fuel == "diesel" and again.car.displacement == 1.6
+    dbc = again.dbc_file()
+    assert dbc is not None and "brake_switch" in dbc.read_text()
+    other = CarFile("Another", pids=[CustomPid("gear", 0x22, 0x1310, "C", "", "7E1")])
+    again.merge(other)
+    assert [p.name for p in again.pids] == ["oil_temp", "gear"] and again.sources["gear"] == "from Another"
+    with pytest.raises(ValueError, match="not a Nervus car profile"):
+        CarFile.from_dict({"format": "something else"})

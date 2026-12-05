@@ -35,8 +35,10 @@ Es gibt drei Wege, Werte aus einem Auto zu bekommen:
    Gespeichert in einer DBC-Datei (CAN Monitor, siehe das Tutorial *Sniffing a car's CAN bus*).
 
 Fragen ist wie an einer Rezeption fragen: Antworten gibt es nur auf Fragen, die man zu stellen weiß. Zuhören ist
-wie die Gespräche im Flur zu hören. Ein **Fahrzeugprofil** sind beide Dateien zusammen: `.nervpid` für die Fragen
-und `.dbc` für das Zuhören.
+wie die Gespräche im Flur zu hören. Ein **Fahrzeugprofil** (`.nervcar`) hält beides: die Fragen
+(die PIDs des Herstellers) und das Zuhören (die CAN-Nachrichten).
+
+Der **PID-Finder** (*Car profile ▾ ▸ Find manufacturer PIDs…*) findet die Werte des Herstellers nur mit Ihrem Adapter: er fragt das Steuergerät nach Kennungen (nur Leseanfragen), liest sie während einer Fahrt neben den Standardwerten und vergleicht. Ein **Fahrzeugprofil** (`.nervcar`) hält PIDs, CAN-Nachrichten und die Daten des Autos in einer Datei.
 
 ## Den Adapter verbinden
 

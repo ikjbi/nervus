@@ -246,7 +246,8 @@ A car maker's own CAN messages are rarely documented. The **Reverse** tab finds 
    8- and 16-bit field (both byte orders, signed or not) and shows the ones that follow it best, with the
    factor and offset (R² 1: exactly).
 5. **Keep as a signal…** (under the bits found, or under the fits) and **Save DBC…**: the switches and values
-   found go into a DBC file, which the monitor loads at once;
+   found go into a DBC file, which the monitor loads at once (**Add to a car profile…** puts them into the
+   car's [profile](obd.md#car-profiles) instead);
    the Data Inspector decodes logs with it too.
 
 ![The Reverse tab: the brake switch found (byte 2, bit 4 of 3E9) and engine speed fitted to the OBD answers (0C9, bytes 1-2, 0.25 rpm per bit)](images/can-reverse.png)

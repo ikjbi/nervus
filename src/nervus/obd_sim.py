@@ -62,8 +62,9 @@ class SimulatedEcu:
         """How many mode 04 requests arrived (a model can react, e.g. clear its monitors)."""
         self.freeze: dict[str, float] = {}
         """The freeze frame's values (mode 02); a value not given here is its current one."""
-        self.identifiers: dict[int, bytes] = {}
-        """Manufacturer data: mode 22 identifiers (0x1310) and mode 21 local identifiers, with their data bytes."""
+        self.identifiers: dict[int, bytes | Callable[[dict[str, float]], bytes]] = {}
+        """Manufacturer data: mode 22 identifiers (0x1310) and mode 21 local identifiers, with their data bytes (or a
+        function of the current values that makes them, for data that changes)."""
         self.header = "7DF"
         """The identifier the adapter sends requests to (set with ATSH)."""
         self.response_id = 0x7E8
@@ -104,6 +105,10 @@ class SimulatedEcu:
             reply = self._answer(bytes(service))
             self.log = [*self.log[-199:], (bytes(service), reply)]
             return reply
+
+    def _identifier(self, key: int) -> bytes:
+        data = self.identifiers[key]
+        return bytes(data(self.values)) if callable(data) else data
 
     def _pid_data(self, pid: int) -> bytes | None:
         """The data bytes of a mode 01 PID from the values set (each value of a PID of several in its place)."""
@@ -185,11 +190,11 @@ class SimulatedEcu:
         if mode == 0x22 and len(req) >= 3:  # read data by identifier (manufacturer data)
             did = int.from_bytes(req[1:3], "big")
             if did in self.identifiers:
-                return bytes([0x62]) + req[1:3] + self.identifiers[did]
+                return bytes([0x62]) + req[1:3] + self._identifier(did)
             return bytes([0x7F, 0x22, 0x31])  # request out of range: not supported
         if mode == 0x21 and len(req) >= 2:
             if req[1] in self.identifiers:
-                return bytes([0x61, req[1]]) + self.identifiers[req[1]]
+                return bytes([0x61, req[1]]) + self._identifier(req[1])
             return bytes([0x7F, 0x21, 0x31])
         if mode == 0x02 and len(req) >= 3:  # the freeze frame: the values when the first code was confirmed
             confirmed = self._codes(CONFIRMED)

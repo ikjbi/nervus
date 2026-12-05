@@ -10,6 +10,13 @@ All notable changes to this project are documented here. The format follows
   fuel rail pressure, boost target and actual, EGR, turbo and VGT, exhaust, catalyst and DPF temperatures, DPF
   pressure, torque, NOx and the odometer. A PID that holds several values is asked once and recorded as each. After
   **Connect** only the values the car reports are listed, with a search field.
+- **PID finder** (OBD recorder ▸ *Car profile ▾ ▸ Find manufacturer PIDs…*): finds a car's own values with only an
+  OBD adapter. It asks an ECU for the identifiers in some ranges (read services 22 and 21 only), reads those that
+  answer on a discovery drive beside the standard values, and matches every byte to them, with a formula in the
+  scales ECUs use; *Find changes* finds switches and the gear (`nervus.pid_discovery`).
+- **Car profiles** (`.nervcar`): a car's manufacturer PIDs, its CAN messages (a DBC) and the car (fuel, engine
+  size, mass) in one file, with where each value came from. The OBD recorder opens and saves them, the PID finder
+  and the CAN Monitor's Reverse tab add to them, and the CAN Monitor decodes with them (`nervus.car_file`).
 - **Calibration history**: every write to the ECU is kept with who, when, old and new values, why (a *Why*
   field) and from where, in a file per A2L file; **History…** lists it, filters it and goes back to before a
   change; a saved data set carries the history of its characteristics in its comment (`nervus.cal_history`).

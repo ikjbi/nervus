@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -140,6 +141,10 @@ class ReversePanel(QWidget):
         keep.clicked.connect(lambda: self.keep())
         save = QPushButton("Save DBC…")
         save.clicked.connect(self._save)
+        to_profile = QPushButton("Add to a car profile…")
+        to_profile.setToolTip("Add the signals kept to a car profile (.nervcar, made if new): the car's PIDs and CAN "
+                              "messages together")  # fmt: skip
+        to_profile.clicked.connect(self._add_to_profile)
         self.fit_table = QTableWidget(0, 6)
         self.fit_table.setHorizontalHeaderLabels(["Field", "Order", "Factor", "Offset", "R²", ""])
         self.fit_table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
@@ -160,6 +165,7 @@ class ReversePanel(QWidget):
         row = QHBoxLayout()
         row.addWidget(keep)
         row.addWidget(save)
+        row.addWidget(to_profile)
         row.addStretch(1)
         fv.addLayout(row)
         fv.addWidget(self.kept)
@@ -344,6 +350,32 @@ class ReversePanel(QWidget):
         self.found.append(found)
         self.kept.setText("Kept: " + ", ".join(f"{s.name} ({s.fit.can_id:X})" for s in self.found))
         return found
+
+    def add_to_profile(self, path: str) -> int:
+        """Add the signals kept to the car profile at *path* (made if it is new); returns how many were added."""
+        import tempfile
+        import time
+
+        from nervus.car_file import CarFile
+
+        lengths: dict[tuple[int, bool], int] = {}
+        for _t, cid, ext, data in self.frames:
+            lengths[(cid, ext)] = max(lengths.get((cid, ext), 0), len(data))
+        text = write_dbc(self.found, Path(tempfile.mkdtemp()) / "found.dbc", lengths).read_text(encoding="utf-8")
+        p = Path(path)
+        profile = CarFile.load(p) if p.exists() else CarFile(p.stem.replace("_", " "))
+        added = profile.add_dbc(text, source=f"found with the CAN Monitor's Reverse tab, {time.strftime('%Y-%m-%d')}")
+        profile.save(p)
+        self.info.setText(f"{p.name}: {profile.summary()}")
+        return added
+
+    def _add_to_profile(self) -> None:
+        if not self.found:
+            self.info.setText("Keep a signal first.")
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "Car profile", "my_car.nervcar", "Car profiles (*.nervcar)")
+        if path:
+            self.add_to_profile(path)
 
     def save_dbc(self, path: str) -> str:
         lengths: dict[tuple[int, bool], int] = {}
