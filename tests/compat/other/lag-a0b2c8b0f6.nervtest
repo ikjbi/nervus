@@ -1,0 +1,33 @@
+{
+  "format": "nervus-tests",
+  "version": 1,
+  "tests": [
+    {
+      "name": "rises",
+      "description": "x reaches 1 within 2 s",
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "reaches",
+          "signal": "x",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "name": "faster",
+      "description": "with twice the gain",
+      "parameters": {
+        "k": 4.0
+      },
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "max",
+          "signal": "x",
+          "value": 10.0
+        }
+      ]
+    }
+  ]
+}

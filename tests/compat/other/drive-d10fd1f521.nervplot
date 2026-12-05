@@ -1,0 +1,99 @@
+{
+  "sources": [
+    {
+      "label": "drive",
+      "path": "drive.csv",
+      "dbc": null
+    }
+  ],
+  "shown_runs": [],
+  "renames": {},
+  "plots": [
+    {
+      "signals": [
+        "rpm"
+      ],
+      "title": "Engine",
+      "ylabel": "1/min",
+      "ymin": 0.0,
+      "ymax": 3000.0,
+      "lines": [
+        {
+          "vertical": false,
+          "value": 2000.0,
+          "label": "limit",
+          "style": "dash",
+          "color": "",
+          "width": 1.5
+        }
+      ],
+      "zones": [
+        {
+          "vertical": true,
+          "start": 10.0,
+          "end": 20.0,
+          "label": "pull",
+          "color": "",
+          "opacity": 0.15
+        }
+      ],
+      "notes": [
+        {
+          "x": 15.0,
+          "y": 1500.0,
+          "text": "here"
+        }
+      ],
+      "x_signal": "",
+      "normalized": false,
+      "log_y": false,
+      "histogram": 0,
+      "xy_mode": "line",
+      "color_by": "",
+      "xy_bins": 20
+    },
+    {
+      "signals": [
+        "speed"
+      ],
+      "title": "",
+      "ylabel": "",
+      "ymin": null,
+      "ymax": null,
+      "lines": [],
+      "zones": [],
+      "notes": [],
+      "x_signal": "",
+      "normalized": false,
+      "log_y": false,
+      "histogram": 0,
+      "xy_mode": "line",
+      "color_by": "",
+      "xy_bins": 20
+    }
+  ],
+  "xlabel": "Time",
+  "difference": false,
+  "lines": [],
+  "zones": [],
+  "styles": {
+    "rpm": {
+      "color": "#d62728",
+      "width": 1.5,
+      "line": "dash",
+      "markers": false
+    }
+  },
+  "derived": [
+    {
+      "name": "rpm per speed",
+      "expression": "{rpm} / {speed}",
+      "unit": ""
+    }
+  ],
+  "xrange": [
+    5.0,
+    50.0
+  ],
+  "version": 2
+}

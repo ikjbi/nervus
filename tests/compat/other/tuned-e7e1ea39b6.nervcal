@@ -1,0 +1,21 @@
+{
+  "format": "nervus-parameters",
+  "schema_version": 1,
+  "name": "tuned",
+  "description": "Gains found on the test bench",
+  "values": {
+    "Kp": 2.5,
+    "Ki": 0.4,
+    "table": [
+      [
+        1.0,
+        2.0
+      ],
+      [
+        3.0,
+        4.0
+      ]
+    ],
+    "on": 1.0
+  }
+}

@@ -39,6 +39,13 @@ import atexit  # noqa: E402
 atexit.register(_close_all)
 
 
+def default_settings() -> None:
+    """Every bus back to its default bit rates, as a simulation starts: the model's CAN Bus Setup blocks then set
+    its own. (A real interface stays connected.)"""
+    for b in _REGISTRY.values():
+        b.bitrate, b.data_bitrate = CanBus.bitrate, CanBus.data_bitrate
+
+
 def bus(name: str = "can0") -> CanBus:
     """The simulated bus called ``name`` (created on first use)."""
     if name not in _REGISTRY:

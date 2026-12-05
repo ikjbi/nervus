@@ -412,10 +412,12 @@ Nervus 1.0 is released when:
 1. **A real ECU can be read and written**: measurement (DAQ) and calibration over XCP on CAN, CAN FD and Ethernet, and
    flashing and diagnostics over UDS, tested against at least two different ECUs or boards.
 2. **The file formats are stable**: models (`.nervus`), experiments and calibration data sets from 1.0 open in every
-   later 1.x release.
+   later 1.x release. *Checked from 0.3.9:* the files saved by every release since 0.1.0 (models with their
+   results, and every other kind of Nervus file) are opened, and the models simulated, in every test run.
 3. **The Python API is stable**: it follows semantic versioning, so scripts written for 1.0 keep working in 1.x.
 4. **Everything is documented** in the user guide and the in-app help, with tutorials from the first model to the
-   calibrated ECU on a bench.
+   calibrated ECU on a bench. *Checked from 0.3.9:* the first tutorial is done in the editor by the tests, click by
+   click, and every tutorial's model is opened, run and tested there.
 5. **It installs without Python** on macOS, Windows and Linux.
 
 ## Decided along the way

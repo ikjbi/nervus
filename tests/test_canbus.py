@@ -259,3 +259,19 @@ def test_a_gateway_query_looks_only_at_recent_frames() -> None:
     late = b.delivered_between(2.5, 3.0)
     assert len(late) == 500 and all(2.5 < f.end <= 3.0 for f in late)
     assert [f.end for f in late] == sorted(f.end for f in late)
+
+
+def test_a_bus_set_up_by_one_model_is_not_the_next_models() -> None:
+    """can_network sets its body bus to 125 kbit/s; a model simulated afterwards whose bus has no setup block gets
+    the default 500 kbit/s again, not the last model's."""
+    first = Diagram("slow_body")
+    first.settings.t_final = 0.2
+    setup = first.add(CanBusSetup(bus="leak_body", bitrate=125_000.0, sample_time=0.1), name="body_can")
+    first.connect(setup, first.add(Scope()))
+    simulate(first)
+    assert bus("leak_body").bitrate == 125_000.0
+    second = Diagram("plain")
+    second.settings.t_final = 0.1
+    second.connect(second.add(Constant(value=1.0)), second.add(Scope()))
+    simulate(second)
+    assert bus("leak_body").bitrate == 500_000.0

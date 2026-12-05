@@ -1,0 +1,42 @@
+{
+  "sources": [
+    {
+      "label": "drive",
+      "path": "drive.csv",
+      "dbc": null
+    }
+  ],
+  "shown_runs": [],
+  "renames": {},
+  "plots": [
+    {
+      "signals": [
+        "rpm"
+      ],
+      "title": "Engine",
+      "ylabel": "1/min",
+      "ymin": 0.0,
+      "ymax": 3000.0,
+      "lines": [
+        {
+          "vertical": false,
+          "value": 2000.0,
+          "label": "limit"
+        }
+      ]
+    },
+    {
+      "signals": [
+        "speed"
+      ],
+      "title": "",
+      "ylabel": "",
+      "ymin": null,
+      "ymax": null,
+      "lines": []
+    }
+  ],
+  "xlabel": "Time",
+  "difference": false,
+  "version": 1
+}

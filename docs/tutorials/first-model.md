@@ -142,8 +142,8 @@ Save with **Ctrl+S** (for example as `cruise_control.nervus`). The file is plain
 Git.
 
 To make sure nobody breaks the controller later, add a **test case**: in the **Test Manager** tab press
-**Add**, set the stop time to 40 and add a check *bounds* on `speed` with upper limit `101`. Press **Run All**
-(**Ctrl+T**): it passes now, and it fails if someone removes the anti-windup. See
+**New**, set the stop time to 40, press **Add check** and make it *bounds* on `speed` with the arguments
+`upper=101`, then **OK**. Press **Run all** (**Ctrl+T**): it passes now, and it fails if someone removes the anti-windup. See
 [Test cases](../testing.md).
 
 ## The same in Python

@@ -50,6 +50,16 @@ Run `scripts/check.sh` before every push: it is the full check. CI (`.github/wor
 Python 3.11 and 3.13 when code changes, for pull requests, every Monday and on demand (Actions → CI → *Run
 workflow*); a newer push cancels the run of an older one. Put `[skip ci]` in a commit message to skip it.
 
+## Tests that follow the user
+
+- `tests/gui/test_tutorials.py` does the tutorials in the editor as a user does (`tests/gui/user.py` types into
+  the fields, double-clicks the library, drags wires and presses ▶): *Your first model* step by step, checking the
+  numbers and button names on its page, and every tutorial's model opened, run, its scopes opened and its test
+  cases run from the Test Manager. When you change a tutorial or the editor, it says whether the page still works.
+- `tests/test_compat.py` opens the files saved by every earlier release (see *Releasing*). If a model is meant
+  to compute differently now (a fixed solver, say), say so in the changelog and run
+  `uv run python scripts/compat_files.py --all` to take the new results.
+
 ## Performance
 
 `uv run python scripts/benchmark.py` times the simulation of some example models (best of three); run it before
@@ -78,6 +88,10 @@ Each release:
    Windows and Linux and attaches them to the GitHub Release.
 5. The docs workflow publishes the documentation of that version (e.g. 0.2) as `latest` on
    https://ikjbi.github.io/nervus/; pushes to `main` update `dev`.
+6. Keep the files the release saves, so later releases are tested against them:
+   `uv run python scripts/compat_files.py v0.1.0`, and commit `tests/compat/`. It saves every example model (with
+   its results) and one file of each other kind with the release's own code; `tests/test_compat.py` then checks
+   that they open, and that the models compute the same, in every later version.
 
 Try a standalone application before releasing: `cd packaging && uv run --with pyinstaller pyinstaller nervus.spec`,
 or run the *Installers* workflow by hand (Actions tab). Try a package before releasing: `uv build`, then `pip install "dist/nervus-<version>-py3-none-any.whl[gui]"` in a

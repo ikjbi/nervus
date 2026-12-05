@@ -11,8 +11,19 @@ All notable changes to this project are documented here. The format follows
 - macOS: **`nervus --mac-app`** makes `~/Applications/Nervus.app`, which starts Nervus from your checkout and
   may use Bluetooth (OBD adapters): Terminal, Warp and most editors cannot ask macOS for Bluetooth, so Nervus
   started from them could not scan.
+- Tests that files saved by **every earlier release** (0.1.0 to 0.3.8) still open and that the models compute
+  the same, and tests that do the **tutorials in the editor** as a user does: typing, double-clicking, dragging
+  wires and pressing ▶.
 
 ### Fixed
+- The editor crashed when a value was picked from a list in the Properties panel (the PID's *anti_windup* in
+  step 6 of the first tutorial): the panel deleted the list while it was still handling the click. The same
+  could happen after Enter in any field.
+- A CAN bus's bit rate stayed as the last simulated model had set it: after the *can_network* example (body bus
+  at 125 kbit/s), another model's body bus without a CAN Bus Setup block ran at 125 instead of 500 kbit/s. Every
+  simulation now starts from the default bit rates.
+- The *ev_range* example's test cases were those of the drive-cycle example and all failed; it has its own now.
+- The first tutorial named the Test Manager's buttons wrongly (**New**, not *Add*; **Add check**, **Run all**).
 - The Bluetooth message and help no longer say to start Nervus from Terminal, which cannot have Bluetooth either.
 
 ### Changed

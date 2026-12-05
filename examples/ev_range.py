@@ -23,7 +23,7 @@ import numpy as np
 
 from nervus import Diagram, SimResult, save, simulate
 from nervus.blocks import Gain, Integrator, Outport, PythonFunction
-from nervus.core import Variable
+from nervus.core import Check, TestCase, Variable
 
 HERE = Path(__file__).parent
 
@@ -78,6 +78,33 @@ def build() -> Diagram:
     for name, (x, y) in {"battery_power_W": (820, 420), "battery_energy_J": (960, 420), "battery_kWh": (1100, 420),
                          "energy_kwh": (1240, 420), "distance_m": (1240, 500), "battery_W": (960, 520)}.items():  # fmt: skip
         d.block(name).meta["position"] = [float(x), float(y)]
+    d.tests = [  # the drive cycle's own tests are for its short city cycle; these are for the WLTC
+        TestCase(
+            "driver follows the WLTC",
+            "The speed stays within ±2 km/h of the cycle, and the car covers its 23.3 km",
+            checks=[
+                Check("bounds", "driver/tracking_error_kmh", {"lower": -2.0, "upper": 2.0}),
+                Check("final_value", "distance_m", {"value": 23265.0, "tolerance": 50.0}),
+            ],
+        ),
+        TestCase(
+            "summer: 15.5 kWh/100 km",
+            "3.6 kWh from the battery for the cycle: 15.5 kWh/100 km, a range of 387 km",
+            checks=[Check("final_value", "energy_kwh", {"value": 3.60, "tolerance": 0.05})],
+        ),
+        TestCase(
+            "no regeneration: a fifth more",
+            "Without recovering the braking energy the car needs 4.4 kWh (18.8 kWh/100 km)",
+            parameters={"regen_share": 0.0},
+            checks=[Check("final_value", "energy_kwh", {"value": 4.38, "tolerance": 0.05})],
+        ),
+        TestCase(
+            "winter: the heater costs 1.5 kWh",
+            "A 3 kW cabin heater for the 30 minutes: 5.1 kWh (21.9 kWh/100 km, 274 km range)",
+            parameters={"P_heater": 3000.0},
+            checks=[Check("final_value", "energy_kwh", {"value": 5.10, "tolerance": 0.05})],
+        ),
+    ]
     return d
 
 

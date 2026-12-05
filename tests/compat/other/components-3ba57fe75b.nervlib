@@ -1,0 +1,76 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "components",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 10.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": null,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [],
+  "blocks": [
+    {
+      "name": "half",
+      "type": "ports.subsystem",
+      "params": {
+        "sample_time": -1.0,
+        "enable_port": false,
+        "when_enabled": "held",
+        "trigger": "none",
+        "function_name": ""
+      },
+      "system": {
+        "blocks": [
+          {
+            "name": "u",
+            "type": "ports.inport",
+            "params": {
+              "port": 1,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            }
+          },
+          {
+            "name": "k",
+            "type": "math.gain",
+            "params": {
+              "gain": "k",
+              "multiplication": "elementwise",
+              "output_type": "inherit"
+            }
+          },
+          {
+            "name": "y",
+            "type": "ports.outport",
+            "params": {
+              "port": 1
+            }
+          }
+        ],
+        "connections": [
+          {
+            "src": "u",
+            "src_port": 0,
+            "dst": "k",
+            "dst_port": 0
+          },
+          {
+            "src": "k",
+            "src_port": 0,
+            "dst": "y",
+            "dst_port": 0
+          }
+        ]
+      }
+    }
+  ],
+  "connections": [],
+  "tests": []
+}

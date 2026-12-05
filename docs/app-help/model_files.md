@@ -38,4 +38,9 @@ it loads them. Version 2 added `workspace`; version 3 added subsystems (a block 
 `"system"` with its own `blocks` and `connections`); version 4 added `tests` (test cases with inputs,
 parameters and checks, see [Test cases and results](testing.md)). Files from a *newer* version of Nervus are rejected with a message asking you to upgrade.
 
+Every release is tested against the files of all earlier ones: the example models, saved by each release since
+0.1.0 with its own code, must open and give the same results, and so must parameter sets, libraries, test
+suites, results, dashboards, experiments, custom PIDs and Data Inspector projects. A file that opens in one
+version opens in every later one.
+
 > **Python Function blocks run code:** A model with a Python Function block runs that code when it is simulated, with all the rights of your user account. Opening a model never runs it. When the editor opens a model with Python code from a file, it asks once whether you trust it; if you do not, the model can be read and edited, but those blocks do not run. The examples that come with Nervus are trusted. From Python, `load()` does not run the code either; `simulate()` does, so only simulate models you trust.

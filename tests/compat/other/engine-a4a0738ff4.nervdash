@@ -1,0 +1,36 @@
+{
+  "format": "nervus-dashboard",
+  "schema_version": 1,
+  "title": "Engine",
+  "columns": 2,
+  "instruments": [
+    {
+      "signal": "rpm",
+      "kind": "gauge",
+      "title": "",
+      "unit": "1/min",
+      "lo": 0.0,
+      "hi": 6000.0,
+      "warn": 5000.0,
+      "alarm": 5800.0,
+      "decimals": 0,
+      "states": {}
+    },
+    {
+      "signal": "mode",
+      "kind": "state",
+      "title": "",
+      "unit": "",
+      "lo": 0.0,
+      "hi": 100.0,
+      "warn": null,
+      "alarm": null,
+      "decimals": 0,
+      "states": {
+        "0": "off",
+        "1": "idle",
+        "2": "running"
+      }
+    }
+  ]
+}

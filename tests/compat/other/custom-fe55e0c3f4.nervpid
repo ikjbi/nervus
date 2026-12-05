@@ -1,0 +1,17 @@
+{
+  "format": "nervus-pids",
+  "schema_version": 1,
+  "pids": [
+    {
+      "name": "Oil temperature",
+      "mode": 34,
+      "pid": 4880,
+      "formula": "A - 40",
+      "unit": "°C",
+      "header": "7E0",
+      "lo": -40.0,
+      "hi": 160.0,
+      "description": "A made-up manufacturer PID"
+    }
+  ]
+}

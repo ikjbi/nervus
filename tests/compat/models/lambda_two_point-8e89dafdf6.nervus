@@ -1,0 +1,814 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "lambda_two_point",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 20.0,
+    "solver": "rk4",
+    "step": 0.002,
+    "max_step": null,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Ts",
+      "value": 0.01,
+      "description": "Fuel task period",
+      "unit": "s"
+    },
+    {
+      "name": "P_jump",
+      "value": 0.01,
+      "description": "Jump at each switch of the sensor",
+      "unit": "-"
+    },
+    {
+      "name": "I_ramp",
+      "value": 0.05,
+      "description": "Ramp of the correction",
+      "unit": "1/s"
+    },
+    {
+      "name": "n_rich",
+      "value": 1.0,
+      "description": "Samples the sensor must read rich before the ECU switches",
+      "unit": "-"
+    },
+    {
+      "name": "n_lean",
+      "value": 1.0,
+      "description": "Samples the sensor must read lean before the ECU switches",
+      "unit": "-"
+    },
+    {
+      "name": "n_exh",
+      "value": 20.0,
+      "description": "Exhaust transport delay to the sensor",
+      "unit": "samples of 10 ms"
+    },
+    {
+      "name": "tau_sensor",
+      "value": 0.05,
+      "description": "Sensor time constant",
+      "unit": "s"
+    },
+    {
+      "name": "injector_error",
+      "value": 0.04,
+      "description": "Extra fuel from the injectors from 10 s",
+      "unit": "-"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "air_charge_mg",
+      "type": "sources.constant",
+      "params": {
+        "value": 250.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "ECU",
+      "type": "ports.subsystem",
+      "params": {
+        "sample_time": "Ts",
+        "enable_port": false,
+        "when_enabled": "held",
+        "trigger": "none",
+        "function_name": ""
+      },
+      "meta": {
+        "position": [
+          200.0,
+          160.0
+        ]
+      },
+      "system": {
+        "blocks": [
+          {
+            "name": "air_charge_mg",
+            "type": "ports.inport",
+            "params": {
+              "port": 1,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "sensor_volts",
+            "type": "ports.inport",
+            "params": {
+              "port": 2,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "base_fuel",
+            "type": "math.gain",
+            "params": {
+              "gain": 0.06802721088435375,
+              "multiplication": "elementwise",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                200.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "rich",
+            "type": "logic.compare_to_constant",
+            "params": {
+              "operator": ">=",
+              "constant": 0.45
+            },
+            "meta": {
+              "position": [
+                160.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "switching_delays",
+            "type": "discrete.debounce",
+            "params": {
+              "on_samples": "n_rich",
+              "off_samples": "n_lean",
+              "sample_time": -1.0
+            },
+            "meta": {
+              "position": [
+                320.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "minus_2",
+            "type": "math.gain",
+            "params": {
+              "gain": -2.0,
+              "multiplication": "elementwise",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                480.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "lean_plus_rich_minus",
+            "type": "math.bias",
+            "params": {
+              "bias": 1.0,
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                640.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "jump_and_ramp",
+            "type": "control.discrete_pid",
+            "params": {
+              "P": "P_jump",
+              "I": "I_ramp",
+              "D": 0.0,
+              "N": 100.0,
+              "initial_integrator": 0.0,
+              "upper": 0.25,
+              "lower": -0.25,
+              "anti_windup": "clamping",
+              "Kb": 1.0,
+              "sample_time": -1.0
+            },
+            "meta": {
+              "position": [
+                800.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "correction",
+            "type": "math.bias",
+            "params": {
+              "bias": 1.0,
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                960.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "fuel_cmd_mg",
+            "type": "math.product",
+            "params": {
+              "ops": "**",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                1120.0,
+                40.0
+              ]
+            }
+          },
+          {
+            "name": "fuel_mg",
+            "type": "ports.outport",
+            "params": {
+              "port": 1
+            },
+            "meta": {
+              "position": [
+                1280.0,
+                40.0
+              ]
+            }
+          },
+          {
+            "name": "trim_pct",
+            "type": "math.gain",
+            "params": {
+              "gain": 100.0,
+              "multiplication": "elementwise",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                960.0,
+                320.0
+              ]
+            }
+          },
+          {
+            "name": "trim_out",
+            "type": "ports.outport",
+            "params": {
+              "port": 2
+            },
+            "meta": {
+              "position": [
+                1120.0,
+                320.0
+              ]
+            }
+          },
+          {
+            "name": "rich_seen",
+            "type": "ports.outport",
+            "params": {
+              "port": 3
+            },
+            "meta": {
+              "position": [
+                480.0,
+                320.0
+              ]
+            }
+          }
+        ],
+        "connections": [
+          {
+            "src": "air_charge_mg",
+            "src_port": 0,
+            "dst": "base_fuel",
+            "dst_port": 0
+          },
+          {
+            "src": "sensor_volts",
+            "src_port": 0,
+            "dst": "rich",
+            "dst_port": 0
+          },
+          {
+            "src": "rich",
+            "src_port": 0,
+            "dst": "switching_delays",
+            "dst_port": 0
+          },
+          {
+            "src": "switching_delays",
+            "src_port": 0,
+            "dst": "minus_2",
+            "dst_port": 0
+          },
+          {
+            "src": "minus_2",
+            "src_port": 0,
+            "dst": "lean_plus_rich_minus",
+            "dst_port": 0
+          },
+          {
+            "src": "lean_plus_rich_minus",
+            "src_port": 0,
+            "dst": "jump_and_ramp",
+            "dst_port": 0
+          },
+          {
+            "src": "jump_and_ramp",
+            "src_port": 0,
+            "dst": "correction",
+            "dst_port": 0
+          },
+          {
+            "src": "base_fuel",
+            "src_port": 0,
+            "dst": "fuel_cmd_mg",
+            "dst_port": 0
+          },
+          {
+            "src": "correction",
+            "src_port": 0,
+            "dst": "fuel_cmd_mg",
+            "dst_port": 1
+          },
+          {
+            "src": "fuel_cmd_mg",
+            "src_port": 0,
+            "dst": "fuel_mg",
+            "dst_port": 0
+          },
+          {
+            "src": "jump_and_ramp",
+            "src_port": 0,
+            "dst": "trim_pct",
+            "dst_port": 0
+          },
+          {
+            "src": "trim_pct",
+            "src_port": 0,
+            "dst": "trim_out",
+            "dst_port": 0
+          },
+          {
+            "src": "switching_delays",
+            "src_port": 0,
+            "dst": "rich_seen",
+            "dst_port": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "injector_drift",
+      "type": "sources.step",
+      "params": {
+        "time": 10.0,
+        "initial": 1.0,
+        "final": "1 + injector_error",
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          200.0,
+          320.0
+        ]
+      }
+    },
+    {
+      "name": "fuel_delivered",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          560.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "air_fuel_ratio",
+      "type": "math.product",
+      "params": {
+        "ops": "*/",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          760.0,
+          60.0
+        ]
+      }
+    },
+    {
+      "name": "lambda_cyl",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.06802721088435375,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960.0,
+          60.0
+        ]
+      }
+    },
+    {
+      "name": "exhaust_sample",
+      "type": "discrete.zero_order_hold",
+      "params": {
+        "sample_time": 0.01
+      },
+      "meta": {
+        "position": [
+          1160.0,
+          420.0
+        ],
+        "flipped": true
+      }
+    },
+    {
+      "name": "exhaust_delay",
+      "type": "discrete.integer_delay",
+      "params": {
+        "delay": "n_exh",
+        "initial": 1.0,
+        "sample_time": 0.01
+      },
+      "meta": {
+        "position": [
+          1000.0,
+          420.0
+        ],
+        "flipped": true
+      }
+    },
+    {
+      "name": "deviation",
+      "type": "math.bias",
+      "params": {
+        "bias": -1.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          840.0,
+          420.0
+        ],
+        "flipped": true
+      }
+    },
+    {
+      "name": "sensor_lag",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": "[tau_sensor, 1]"
+      },
+      "meta": {
+        "position": [
+          680.0,
+          420.0
+        ],
+        "flipped": true
+      }
+    },
+    {
+      "name": "steepness",
+      "type": "math.gain",
+      "params": {
+        "gain": -60.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          520.0,
+          420.0
+        ],
+        "flipped": true
+      }
+    },
+    {
+      "name": "nernst_step",
+      "type": "math.function",
+      "params": {
+        "function": "tanh"
+      },
+      "meta": {
+        "position": [
+          200.0,
+          420.0
+        ],
+        "flipped": true
+      }
+    },
+    {
+      "name": "swing",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.4,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          40.0,
+          420.0
+        ],
+        "flipped": true
+      }
+    },
+    {
+      "name": "sensor_volts",
+      "type": "math.bias",
+      "params": {
+        "bias": 0.45,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          -120.0,
+          300.0
+        ]
+      }
+    },
+    {
+      "name": "lambda_mean_1s",
+      "type": "discrete.moving_average",
+      "params": {
+        "length": 100,
+        "initial": 1.0,
+        "sample_time": 0.01
+      },
+      "meta": {
+        "position": [
+          1160.0,
+          -60.0
+        ]
+      }
+    },
+    {
+      "name": "lambda",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 2
+      },
+      "meta": {
+        "position": [
+          1360.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "sensor",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          -120.0,
+          160.0
+        ]
+      }
+    },
+    {
+      "name": "trim",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          560.0,
+          320.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "air_charge_mg",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 0
+    },
+    {
+      "src": "sensor_volts",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 1
+    },
+    {
+      "src": "ECU",
+      "src_port": 0,
+      "dst": "fuel_delivered",
+      "dst_port": 0
+    },
+    {
+      "src": "injector_drift",
+      "src_port": 0,
+      "dst": "fuel_delivered",
+      "dst_port": 1
+    },
+    {
+      "src": "air_charge_mg",
+      "src_port": 0,
+      "dst": "air_fuel_ratio",
+      "dst_port": 0
+    },
+    {
+      "src": "fuel_delivered",
+      "src_port": 0,
+      "dst": "air_fuel_ratio",
+      "dst_port": 1
+    },
+    {
+      "src": "air_fuel_ratio",
+      "src_port": 0,
+      "dst": "lambda_cyl",
+      "dst_port": 0
+    },
+    {
+      "src": "lambda_cyl",
+      "src_port": 0,
+      "dst": "exhaust_sample",
+      "dst_port": 0
+    },
+    {
+      "src": "exhaust_sample",
+      "src_port": 0,
+      "dst": "exhaust_delay",
+      "dst_port": 0
+    },
+    {
+      "src": "exhaust_delay",
+      "src_port": 0,
+      "dst": "deviation",
+      "dst_port": 0
+    },
+    {
+      "src": "deviation",
+      "src_port": 0,
+      "dst": "sensor_lag",
+      "dst_port": 0
+    },
+    {
+      "src": "sensor_lag",
+      "src_port": 0,
+      "dst": "steepness",
+      "dst_port": 0
+    },
+    {
+      "src": "steepness",
+      "src_port": 0,
+      "dst": "nernst_step",
+      "dst_port": 0
+    },
+    {
+      "src": "nernst_step",
+      "src_port": 0,
+      "dst": "swing",
+      "dst_port": 0
+    },
+    {
+      "src": "swing",
+      "src_port": 0,
+      "dst": "sensor_volts",
+      "dst_port": 0
+    },
+    {
+      "src": "lambda_cyl",
+      "src_port": 0,
+      "dst": "lambda_mean_1s",
+      "dst_port": 0
+    },
+    {
+      "src": "lambda_cyl",
+      "src_port": 0,
+      "dst": "lambda",
+      "dst_port": 0
+    },
+    {
+      "src": "lambda_mean_1s",
+      "src_port": 0,
+      "dst": "lambda",
+      "dst_port": 1
+    },
+    {
+      "src": "sensor_volts",
+      "src_port": 0,
+      "dst": "sensor",
+      "dst_port": 0
+    },
+    {
+      "src": "ECU",
+      "src_port": 1,
+      "dst": "trim",
+      "dst_port": 0
+    }
+  ],
+  "tests": [
+    {
+      "name": "a limit cycle around lambda 1",
+      "description": "Lambda swings by less than 3 % and its mean over a second stays within 0.5 % of 1",
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "lambda_cyl",
+          "lower": 0.97,
+          "upper": 1.03,
+          "t_from": 2.0,
+          "t_to": 9.9
+        },
+        {
+          "kind": "bounds",
+          "signal": "lambda_mean_1s",
+          "lower": 0.995,
+          "upper": 1.005,
+          "t_from": 3.0,
+          "t_to": 9.9
+        }
+      ]
+    },
+    {
+      "name": "4 % more fuel is found",
+      "description": "The injectors drift rich at 10 s: within 3 s the mean is back at lambda 1, the correction near -4 %",
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "lambda_mean_1s",
+          "lower": 0.995,
+          "upper": 1.005,
+          "t_from": 14.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "ECU/trim_out",
+          "lower": -8.0,
+          "upper": 0.5,
+          "t_from": 14.0
+        }
+      ]
+    },
+    {
+      "name": "a delay before believing rich shifts the mean rich",
+      "description": "Waiting 10 samples (100 ms) before believing the sensor's rich keeps adding fuel that much longer: the mixture is about half a percent rich on average",
+      "parameters": {
+        "n_rich": 10,
+        "injector_error": 0.0
+      },
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "lambda_mean_1s",
+          "lower": 0.985,
+          "upper": 0.999,
+          "t_from": 4.0
+        }
+      ]
+    }
+  ]
+}

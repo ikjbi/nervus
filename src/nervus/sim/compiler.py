@@ -15,6 +15,7 @@ The compiled model is also the starting point for code generation.
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import Enum
@@ -486,6 +487,9 @@ def compile_diagram(
     out_w = _propagate_widths(blocks, inputs, names)
     in_w = [[out_w[s][p] for s, p in row] for row in inputs]
 
+    canbus = sys.modules.get("nervus.canbus")  # loaded only by models with CAN blocks
+    if canbus is not None:
+        canbus.default_settings()  # a bus set up by the last model (125 kbit/s) is not this model's
     for i, b in enumerate(blocks):
         try:
             b.configure(list(in_w[i]), list(out_w[i]))

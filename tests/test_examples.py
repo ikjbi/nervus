@@ -519,6 +519,10 @@ def test_ev_range() -> None:
     d = m.build()
     c = m.consumption(simulate(d), d)
     assert c["kwh_per_100km"] == pytest.approx(15.5, abs=0.1) and c["range_km"] == pytest.approx(387, abs=3)
+    from nervus.testing import run_tests
+
+    assert all(r.passed for r in run_tests(d))
+    assert [t.name for t in load(EXAMPLES / "ev_range.nervus").tests] == [t.name for t in d.tests]
 
 
 def test_injector_driver() -> None:

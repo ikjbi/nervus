@@ -152,8 +152,13 @@ class PropertyPanel(QWidget):
 
     def _build(self) -> None:
         self._updating = True
-        while self.form.rowCount():
-            self.form.removeRow(0)
+        while self.form.rowCount():  # not removeRow: that deletes a field still inside its own signal (a list
+            row = self.form.takeRow(0)  # just picked from, Enter in a line edit), which crashes the editor
+            for item in (row.labelItem, row.fieldItem):
+                w = item.widget() if item is not None else None
+                if w is not None:
+                    w.hide()
+                    w.deleteLater()
         self._editors.clear()
         b = self.block
         if b is None:

@@ -129,7 +129,8 @@
         "sample_time": -1.0,
         "enable_port": false,
         "when_enabled": "held",
-        "trigger": "none"
+        "trigger": "none",
+        "function_name": ""
       },
       "meta": {
         "position": [
@@ -378,7 +379,8 @@
         "sample_time": -1.0,
         "enable_port": false,
         "when_enabled": "held",
-        "trigger": "none"
+        "trigger": "none",
+        "function_name": ""
       },
       "meta": {
         "position": [
@@ -1095,8 +1097,8 @@
   ],
   "tests": [
     {
-      "name": "driver follows the cycle",
-      "description": "The speed stays within ±2 km/h of the cycle, and the distance matches the 994 m of ECE-15",
+      "name": "driver follows the WLTC",
+      "description": "The speed stays within ±2 km/h of the cycle, and the car covers its 23.3 km",
       "inputs": {},
       "checks": [
         {
@@ -1107,38 +1109,54 @@
         },
         {
           "kind": "final_value",
-          "signal": "vehicle/distance",
-          "value": 994.0,
-          "tolerance": 10.0
+          "signal": "distance_m",
+          "value": 23265.0,
+          "tolerance": 50.0
         }
       ]
     },
     {
-      "name": "wheel energy of the 1300 kg car",
-      "description": "About 340 kJ for one ECE-15 cycle (9.5 kWh/100 km)",
+      "name": "summer: 15.5 kWh/100 km",
+      "description": "3.6 kWh from the battery for the cycle: 15.5 kWh/100 km, a range of 387 km",
       "inputs": {},
       "checks": [
         {
           "kind": "final_value",
-          "signal": "vehicle/wheel_energy_J",
-          "value": 340000.0,
-          "tolerance": 10000.0
+          "signal": "energy_kwh",
+          "value": 3.6,
+          "tolerance": 0.05
         }
       ]
     },
     {
-      "name": "heavier car needs more energy",
-      "description": "500 kg more: about 35 % more energy; accelerating and rolling grow with the mass, only drag does not",
+      "name": "no regeneration: a fifth more",
+      "description": "Without recovering the braking energy the car needs 4.4 kWh (18.8 kWh/100 km)",
       "parameters": {
-        "m": 1800.0
+        "regen_share": 0.0
       },
       "inputs": {},
       "checks": [
         {
           "kind": "final_value",
-          "signal": "vehicle/wheel_energy_J",
-          "value": 460000.0,
-          "tolerance": 12000.0
+          "signal": "energy_kwh",
+          "value": 4.38,
+          "tolerance": 0.05
+        }
+      ]
+    },
+    {
+      "name": "winter: the heater costs 1.5 kWh",
+      "description": "A 3 kW cabin heater for the 30 minutes: 5.1 kWh (21.9 kWh/100 km, 274 km range)",
+      "parameters": {
+        "P_heater": 3000.0
+      },
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "final_value",
+          "signal": "energy_kwh",
+          "value": 5.1,
+          "tolerance": 0.05
         }
       ]
     }

@@ -1,0 +1,1528 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "exhaust_brake",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 60.0,
+    "solver": "rk4",
+    "step": 0.005,
+    "max_step": null,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Ts",
+      "value": 0.01,
+      "description": "ECU task period",
+      "unit": "s"
+    },
+    {
+      "name": "p_bp_max",
+      "value": 4.5,
+      "description": "Back pressure target of stage 3",
+      "unit": "bar"
+    },
+    {
+      "name": "p_float",
+      "value": 5.5,
+      "description": "Back pressure at which the exhaust valves would float",
+      "unit": "bar"
+    },
+    {
+      "name": "bp_ramp",
+      "value": 3.0,
+      "description": "How fast the back pressure target rises",
+      "unit": "bar/s"
+    },
+    {
+      "name": "Kp_eb",
+      "value": 0.05,
+      "description": "PI proportional gain",
+      "unit": "1/bar"
+    },
+    {
+      "name": "Ki_eb",
+      "value": 0.3,
+      "description": "PI integral gain",
+      "unit": "1/(bar·s)"
+    },
+    {
+      "name": "regulate",
+      "value": 1.0,
+      "description": "1: the back pressure is controlled; 0: the valve is simply shut",
+      "unit": "-"
+    },
+    {
+      "name": "v0",
+      "value": 70.0,
+      "description": "Speed at the start",
+      "unit": "km/h"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "driver",
+      "type": "sources.signal_builder",
+      "params": {
+        "definition": "# stage 3 at 3 s, a gear change at 20 s, the accelerator at 30 s, stage 1 at 45 s\ngroup descent\n  stage: 0 0, 3 0, 3 3, 45 3, 45 1, 60 1\n  pedal: 0 0.15, 2 0.15, 2 0, 30 0, 30 0.4, 32 0.4, 32 0, 60 0\n  clutch: 0 0, 20 0, 20 1, 21.5 1, 21.5 0, 60 0\n",
+        "group": ""
+      },
+      "meta": {
+        "position": [
+          0.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "ECU",
+      "type": "ports.subsystem",
+      "params": {
+        "sample_time": "Ts",
+        "enable_port": false,
+        "when_enabled": "held",
+        "trigger": "none",
+        "function_name": ""
+      },
+      "meta": {
+        "position": [
+          220.0,
+          200.0
+        ]
+      },
+      "system": {
+        "blocks": [
+          {
+            "name": "stalk_stage",
+            "type": "ports.inport",
+            "params": {
+              "port": 1,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "accelerator",
+            "type": "ports.inport",
+            "params": {
+              "port": 2,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                100.0
+              ]
+            }
+          },
+          {
+            "name": "clutch_pressed",
+            "type": "ports.inport",
+            "params": {
+              "port": 3,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "engine_speed",
+            "type": "ports.inport",
+            "params": {
+              "port": 4,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                300.0
+              ]
+            }
+          },
+          {
+            "name": "back_pressure",
+            "type": "ports.inport",
+            "params": {
+              "port": 5,
+              "value": 0.0,
+              "sample_time": -1.0,
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                0.0,
+                520.0
+              ]
+            }
+          },
+          {
+            "name": "stalk_on",
+            "type": "logic.compare_to_constant",
+            "params": {
+              "operator": ">",
+              "constant": 0.5
+            },
+            "meta": {
+              "position": [
+                200.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "name": "pedal_released",
+            "type": "logic.compare_to_constant",
+            "params": {
+              "operator": "<",
+              "constant": 0.02
+            },
+            "meta": {
+              "position": [
+                200.0,
+                100.0
+              ]
+            }
+          },
+          {
+            "name": "clutch_engaged",
+            "type": "logic.compare_to_constant",
+            "params": {
+              "operator": "<",
+              "constant": 0.5
+            },
+            "meta": {
+              "position": [
+                200.0,
+                200.0
+              ]
+            }
+          },
+          {
+            "name": "above_900rpm",
+            "type": "logic.compare_to_constant",
+            "params": {
+              "operator": ">",
+              "constant": 900.0
+            },
+            "meta": {
+              "position": [
+                200.0,
+                300.0
+              ]
+            }
+          },
+          {
+            "name": "allowed",
+            "type": "logic.logical",
+            "params": {
+              "operator": "AND",
+              "num_inputs": 4
+            },
+            "meta": {
+              "position": [
+                400.0,
+                150.0
+              ]
+            }
+          },
+          {
+            "name": "stage_target",
+            "type": "lookup.table_1d",
+            "params": {
+              "breakpoints": [
+                0.0,
+                1.0,
+                2.0,
+                3.0
+              ],
+              "table": "[1, 2.5, 3.5, p_bp_max]",
+              "interpolation": "nearest",
+              "extrapolation": "clip",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                200.0,
+                -120.0
+              ]
+            }
+          },
+          {
+            "name": "no_back_pressure",
+            "type": "sources.constant",
+            "params": {
+              "value": 1.0,
+              "sample_time": "inf",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                400.0,
+                -20.0
+              ]
+            }
+          },
+          {
+            "name": "target_when_allowed",
+            "type": "routing.switch",
+            "params": {
+              "criterion": "u1 >= threshold",
+              "threshold": 0.5
+            },
+            "meta": {
+              "position": [
+                560.0,
+                -120.0
+              ]
+            }
+          },
+          {
+            "name": "target_ramp",
+            "type": "discontinuities.rate_limiter",
+            "params": {
+              "rising_rate": "bp_ramp",
+              "falling_rate": -100.0,
+              "initial": 1.0,
+              "sample_time": -1.0
+            },
+            "meta": {
+              "position": [
+                720.0,
+                -120.0
+              ]
+            }
+          },
+          {
+            "name": "valve_map",
+            "type": "lookup.table_2d",
+            "params": {
+              "row_breakpoints": [
+                1.0,
+                2.0,
+                3.0,
+                4.0,
+                5.0
+              ],
+              "column_breakpoints": [
+                800.0,
+                1200.0,
+                1600.0,
+                2000.0,
+                2400.0
+              ],
+              "table": [
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  1.0,
+                  0.774,
+                  0.639,
+                  0.55,
+                  0.487
+                ],
+                [
+                  1.0,
+                  0.975,
+                  0.805,
+                  0.693,
+                  0.614
+                ],
+                [
+                  1.0,
+                  1.0,
+                  0.921,
+                  0.794,
+                  0.703
+                ],
+                [
+                  1.0,
+                  1.0,
+                  1.0,
+                  0.874,
+                  0.774
+                ]
+              ],
+              "interpolation": "linear",
+              "extrapolation": "clip",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                400.0,
+                380.0
+              ]
+            }
+          },
+          {
+            "name": "pressure_error",
+            "type": "math.sum",
+            "params": {
+              "signs": "+-",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                400.0,
+                500.0
+              ]
+            }
+          },
+          {
+            "name": "error_when_allowed",
+            "type": "math.product",
+            "params": {
+              "ops": "**",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                560.0,
+                560.0
+              ]
+            }
+          },
+          {
+            "name": "pi",
+            "type": "control.discrete_pid",
+            "params": {
+              "P": "Kp_eb",
+              "I": "Ki_eb",
+              "D": 0.0,
+              "N": 100.0,
+              "initial_integrator": 0.0,
+              "upper": 0.2,
+              "lower": -0.2,
+              "anti_windup": "clamping",
+              "Kb": 1.0,
+              "sample_time": -1.0
+            },
+            "meta": {
+              "position": [
+                720.0,
+                560.0
+              ]
+            }
+          },
+          {
+            "name": "ff_plus_pi",
+            "type": "math.sum",
+            "params": {
+              "signs": "++",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                880.0,
+                420.0
+              ]
+            }
+          },
+          {
+            "name": "valve_limits",
+            "type": "math.saturation",
+            "params": {
+              "upper": 1.0,
+              "lower": 0.0
+            },
+            "meta": {
+              "position": [
+                1040.0,
+                420.0
+              ]
+            }
+          },
+          {
+            "name": "simply_shut",
+            "type": "sources.constant",
+            "params": {
+              "value": 1.0,
+              "sample_time": "inf",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                1040.0,
+                560.0
+              ]
+            }
+          },
+          {
+            "name": "regulate_on",
+            "type": "sources.constant",
+            "params": {
+              "value": "regulate",
+              "sample_time": "inf",
+              "output_type": "double"
+            },
+            "meta": {
+              "position": [
+                1040.0,
+                300.0
+              ]
+            }
+          },
+          {
+            "name": "regulated_or_shut",
+            "type": "routing.switch",
+            "params": {
+              "criterion": "u1 >= threshold",
+              "threshold": 0.5
+            },
+            "meta": {
+              "position": [
+                1200.0,
+                420.0
+              ]
+            }
+          },
+          {
+            "name": "valve_float_guard",
+            "type": "discontinuities.relay",
+            "params": {
+              "on_point": "p_float",
+              "off_point": "p_float - 1",
+              "on_value": 0.0,
+              "off_value": 1.0,
+              "initial_state": "off",
+              "sample_time": -1.0
+            },
+            "meta": {
+              "position": [
+                720.0,
+                680.0
+              ]
+            }
+          },
+          {
+            "name": "when_allowed",
+            "type": "math.product",
+            "params": {
+              "ops": "***",
+              "output_type": "inherit"
+            },
+            "meta": {
+              "position": [
+                1360.0,
+                300.0
+              ]
+            }
+          },
+          {
+            "name": "valve_cmd",
+            "type": "ports.outport",
+            "params": {
+              "port": 1
+            },
+            "meta": {
+              "position": [
+                1520.0,
+                300.0
+              ]
+            }
+          },
+          {
+            "name": "active",
+            "type": "ports.outport",
+            "params": {
+              "port": 2
+            },
+            "meta": {
+              "position": [
+                560.0,
+                150.0
+              ]
+            }
+          },
+          {
+            "name": "target_out",
+            "type": "ports.outport",
+            "params": {
+              "port": 3
+            },
+            "meta": {
+              "position": [
+                400.0,
+                -120.0
+              ]
+            }
+          },
+          {
+            "name": "guard_out",
+            "type": "ports.outport",
+            "params": {
+              "port": 4
+            },
+            "meta": {
+              "position": [
+                880.0,
+                680.0
+              ]
+            }
+          }
+        ],
+        "connections": [
+          {
+            "src": "stalk_stage",
+            "src_port": 0,
+            "dst": "stalk_on",
+            "dst_port": 0
+          },
+          {
+            "src": "accelerator",
+            "src_port": 0,
+            "dst": "pedal_released",
+            "dst_port": 0
+          },
+          {
+            "src": "clutch_pressed",
+            "src_port": 0,
+            "dst": "clutch_engaged",
+            "dst_port": 0
+          },
+          {
+            "src": "engine_speed",
+            "src_port": 0,
+            "dst": "above_900rpm",
+            "dst_port": 0
+          },
+          {
+            "src": "stalk_on",
+            "src_port": 0,
+            "dst": "allowed",
+            "dst_port": 0
+          },
+          {
+            "src": "pedal_released",
+            "src_port": 0,
+            "dst": "allowed",
+            "dst_port": 1
+          },
+          {
+            "src": "clutch_engaged",
+            "src_port": 0,
+            "dst": "allowed",
+            "dst_port": 2
+          },
+          {
+            "src": "above_900rpm",
+            "src_port": 0,
+            "dst": "allowed",
+            "dst_port": 3
+          },
+          {
+            "src": "stalk_stage",
+            "src_port": 0,
+            "dst": "stage_target",
+            "dst_port": 0
+          },
+          {
+            "src": "stage_target",
+            "src_port": 0,
+            "dst": "target_when_allowed",
+            "dst_port": 0
+          },
+          {
+            "src": "allowed",
+            "src_port": 0,
+            "dst": "target_when_allowed",
+            "dst_port": 1
+          },
+          {
+            "src": "no_back_pressure",
+            "src_port": 0,
+            "dst": "target_when_allowed",
+            "dst_port": 2
+          },
+          {
+            "src": "target_when_allowed",
+            "src_port": 0,
+            "dst": "target_ramp",
+            "dst_port": 0
+          },
+          {
+            "src": "target_ramp",
+            "src_port": 0,
+            "dst": "valve_map",
+            "dst_port": 0
+          },
+          {
+            "src": "engine_speed",
+            "src_port": 0,
+            "dst": "valve_map",
+            "dst_port": 1
+          },
+          {
+            "src": "target_ramp",
+            "src_port": 0,
+            "dst": "pressure_error",
+            "dst_port": 0
+          },
+          {
+            "src": "back_pressure",
+            "src_port": 0,
+            "dst": "pressure_error",
+            "dst_port": 1
+          },
+          {
+            "src": "pressure_error",
+            "src_port": 0,
+            "dst": "error_when_allowed",
+            "dst_port": 0
+          },
+          {
+            "src": "allowed",
+            "src_port": 0,
+            "dst": "error_when_allowed",
+            "dst_port": 1
+          },
+          {
+            "src": "error_when_allowed",
+            "src_port": 0,
+            "dst": "pi",
+            "dst_port": 0
+          },
+          {
+            "src": "valve_map",
+            "src_port": 0,
+            "dst": "ff_plus_pi",
+            "dst_port": 0
+          },
+          {
+            "src": "pi",
+            "src_port": 0,
+            "dst": "ff_plus_pi",
+            "dst_port": 1
+          },
+          {
+            "src": "ff_plus_pi",
+            "src_port": 0,
+            "dst": "valve_limits",
+            "dst_port": 0
+          },
+          {
+            "src": "valve_limits",
+            "src_port": 0,
+            "dst": "regulated_or_shut",
+            "dst_port": 0
+          },
+          {
+            "src": "regulate_on",
+            "src_port": 0,
+            "dst": "regulated_or_shut",
+            "dst_port": 1
+          },
+          {
+            "src": "simply_shut",
+            "src_port": 0,
+            "dst": "regulated_or_shut",
+            "dst_port": 2
+          },
+          {
+            "src": "back_pressure",
+            "src_port": 0,
+            "dst": "valve_float_guard",
+            "dst_port": 0
+          },
+          {
+            "src": "regulated_or_shut",
+            "src_port": 0,
+            "dst": "when_allowed",
+            "dst_port": 0
+          },
+          {
+            "src": "allowed",
+            "src_port": 0,
+            "dst": "when_allowed",
+            "dst_port": 1
+          },
+          {
+            "src": "valve_float_guard",
+            "src_port": 0,
+            "dst": "when_allowed",
+            "dst_port": 2
+          },
+          {
+            "src": "when_allowed",
+            "src_port": 0,
+            "dst": "valve_cmd",
+            "dst_port": 0
+          },
+          {
+            "src": "allowed",
+            "src_port": 0,
+            "dst": "active",
+            "dst_port": 0
+          },
+          {
+            "src": "target_ramp",
+            "src_port": 0,
+            "dst": "target_out",
+            "dst_port": 0
+          },
+          {
+            "src": "valve_float_guard",
+            "src_port": 0,
+            "dst": "guard_out",
+            "dst_port": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "valve_stroke",
+      "type": "discontinuities.rate_limiter",
+      "params": {
+        "rising_rate": 5.0,
+        "falling_rate": -5.0,
+        "initial": 0.0,
+        "sample_time": -1.0
+      },
+      "meta": {
+        "position": [
+          640.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "valve_position",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          0.03,
+          1.0
+        ]
+      },
+      "meta": {
+        "position": [
+          800.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "x_cubed",
+      "type": "math.product",
+      "params": {
+        "ops": "***",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "rpm_over_2000",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.0005,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          800.0,
+          340.0
+        ]
+      }
+    },
+    {
+      "name": "rpm_squared",
+      "type": "math.function",
+      "params": {
+        "function": "square"
+      },
+      "meta": {
+        "position": [
+          960.0,
+          340.0
+        ]
+      }
+    },
+    {
+      "name": "bp_shape",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1120.0,
+          260.0
+        ]
+      }
+    },
+    {
+      "name": "bp_above_ambient",
+      "type": "math.gain",
+      "params": {
+        "gain": 6.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1280.0,
+          260.0
+        ]
+      }
+    },
+    {
+      "name": "back_pressure_bar",
+      "type": "math.bias",
+      "params": {
+        "bias": 1.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1440.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "name": "pressure_sensor",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          0.05,
+          1.0
+        ]
+      },
+      "meta": {
+        "position": [
+          1600.0,
+          120.0
+        ]
+      }
+    },
+    {
+      "name": "exhaust_brake_nm",
+      "type": "math.gain",
+      "params": {
+        "gain": 101.85916357881302,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1440.0,
+          360.0
+        ]
+      }
+    },
+    {
+      "name": "drive_nm",
+      "type": "math.gain",
+      "params": {
+        "gain": 2500.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1280.0,
+          460.0
+        ]
+      }
+    },
+    {
+      "name": "clutch_closed",
+      "type": "math.bias",
+      "params": {
+        "bias": 1.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1440.0,
+          660.0
+        ]
+      }
+    },
+    {
+      "name": "minus_clutch",
+      "type": "math.gain",
+      "params": {
+        "gain": -1.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1280.0,
+          660.0
+        ]
+      }
+    },
+    {
+      "name": "engine_nm",
+      "type": "math.sum",
+      "params": {
+        "signs": "+--",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1600.0,
+          440.0
+        ]
+      }
+    },
+    {
+      "name": "friction_nm",
+      "type": "sources.constant",
+      "params": {
+        "value": 150.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          1440.0,
+          560.0
+        ]
+      }
+    },
+    {
+      "name": "through_clutch",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1760.0,
+          480.0
+        ]
+      }
+    },
+    {
+      "name": "wheel_force_n",
+      "type": "math.gain",
+      "params": {
+        "gain": 11.309733552923255,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1920.0,
+          480.0
+        ]
+      }
+    },
+    {
+      "name": "downhill_force_n",
+      "type": "sources.constant",
+      "params": {
+        "value": 7848.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          1920.0,
+          600.0
+        ]
+      }
+    },
+    {
+      "name": "rolling_n",
+      "type": "sources.constant",
+      "params": {
+        "value": 2354.4,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          1920.0,
+          700.0
+        ]
+      }
+    },
+    {
+      "name": "v_squared",
+      "type": "math.function",
+      "params": {
+        "function": "square"
+      },
+      "meta": {
+        "position": [
+          2080.0,
+          800.0
+        ]
+      }
+    },
+    {
+      "name": "aero_n",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.16666666666666663,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1920.0,
+          800.0
+        ]
+      }
+    },
+    {
+      "name": "net_force_n",
+      "type": "math.sum",
+      "params": {
+        "signs": "++--",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          2080.0,
+          560.0
+        ]
+      }
+    },
+    {
+      "name": "accel_kmh_per_s",
+      "type": "math.gain",
+      "params": {
+        "gain": 9e-05,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          2240.0,
+          560.0
+        ]
+      }
+    },
+    {
+      "name": "speed_kmh",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": "v0",
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          2400.0,
+          560.0
+        ]
+      }
+    },
+    {
+      "name": "engine_rpm",
+      "type": "math.gain",
+      "params": {
+        "gain": 30.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          2560.0,
+          560.0
+        ]
+      }
+    },
+    {
+      "name": "back_pressure",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 2
+      },
+      "meta": {
+        "position": [
+          1600.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "speed",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          2560.0,
+          440.0
+        ]
+      }
+    },
+    {
+      "name": "valve",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      },
+      "meta": {
+        "position": [
+          960.0,
+          80.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "driver",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 0
+    },
+    {
+      "src": "driver",
+      "src_port": 1,
+      "dst": "ECU",
+      "dst_port": 1
+    },
+    {
+      "src": "driver",
+      "src_port": 2,
+      "dst": "ECU",
+      "dst_port": 2
+    },
+    {
+      "src": "engine_rpm",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 3
+    },
+    {
+      "src": "pressure_sensor",
+      "src_port": 0,
+      "dst": "ECU",
+      "dst_port": 4
+    },
+    {
+      "src": "ECU",
+      "src_port": 0,
+      "dst": "valve_stroke",
+      "dst_port": 0
+    },
+    {
+      "src": "valve_stroke",
+      "src_port": 0,
+      "dst": "valve_position",
+      "dst_port": 0
+    },
+    {
+      "src": "valve_position",
+      "src_port": 0,
+      "dst": "x_cubed",
+      "dst_port": 0
+    },
+    {
+      "src": "valve_position",
+      "src_port": 0,
+      "dst": "x_cubed",
+      "dst_port": 1
+    },
+    {
+      "src": "valve_position",
+      "src_port": 0,
+      "dst": "x_cubed",
+      "dst_port": 2
+    },
+    {
+      "src": "engine_rpm",
+      "src_port": 0,
+      "dst": "rpm_over_2000",
+      "dst_port": 0
+    },
+    {
+      "src": "rpm_over_2000",
+      "src_port": 0,
+      "dst": "rpm_squared",
+      "dst_port": 0
+    },
+    {
+      "src": "x_cubed",
+      "src_port": 0,
+      "dst": "bp_shape",
+      "dst_port": 0
+    },
+    {
+      "src": "rpm_squared",
+      "src_port": 0,
+      "dst": "bp_shape",
+      "dst_port": 1
+    },
+    {
+      "src": "bp_shape",
+      "src_port": 0,
+      "dst": "bp_above_ambient",
+      "dst_port": 0
+    },
+    {
+      "src": "bp_above_ambient",
+      "src_port": 0,
+      "dst": "back_pressure_bar",
+      "dst_port": 0
+    },
+    {
+      "src": "back_pressure_bar",
+      "src_port": 0,
+      "dst": "pressure_sensor",
+      "dst_port": 0
+    },
+    {
+      "src": "bp_above_ambient",
+      "src_port": 0,
+      "dst": "exhaust_brake_nm",
+      "dst_port": 0
+    },
+    {
+      "src": "driver",
+      "src_port": 1,
+      "dst": "drive_nm",
+      "dst_port": 0
+    },
+    {
+      "src": "drive_nm",
+      "src_port": 0,
+      "dst": "engine_nm",
+      "dst_port": 0
+    },
+    {
+      "src": "exhaust_brake_nm",
+      "src_port": 0,
+      "dst": "engine_nm",
+      "dst_port": 1
+    },
+    {
+      "src": "friction_nm",
+      "src_port": 0,
+      "dst": "engine_nm",
+      "dst_port": 2
+    },
+    {
+      "src": "driver",
+      "src_port": 2,
+      "dst": "minus_clutch",
+      "dst_port": 0
+    },
+    {
+      "src": "minus_clutch",
+      "src_port": 0,
+      "dst": "clutch_closed",
+      "dst_port": 0
+    },
+    {
+      "src": "engine_nm",
+      "src_port": 0,
+      "dst": "through_clutch",
+      "dst_port": 0
+    },
+    {
+      "src": "clutch_closed",
+      "src_port": 0,
+      "dst": "through_clutch",
+      "dst_port": 1
+    },
+    {
+      "src": "through_clutch",
+      "src_port": 0,
+      "dst": "wheel_force_n",
+      "dst_port": 0
+    },
+    {
+      "src": "speed_kmh",
+      "src_port": 0,
+      "dst": "v_squared",
+      "dst_port": 0
+    },
+    {
+      "src": "v_squared",
+      "src_port": 0,
+      "dst": "aero_n",
+      "dst_port": 0
+    },
+    {
+      "src": "wheel_force_n",
+      "src_port": 0,
+      "dst": "net_force_n",
+      "dst_port": 0
+    },
+    {
+      "src": "downhill_force_n",
+      "src_port": 0,
+      "dst": "net_force_n",
+      "dst_port": 1
+    },
+    {
+      "src": "rolling_n",
+      "src_port": 0,
+      "dst": "net_force_n",
+      "dst_port": 2
+    },
+    {
+      "src": "aero_n",
+      "src_port": 0,
+      "dst": "net_force_n",
+      "dst_port": 3
+    },
+    {
+      "src": "net_force_n",
+      "src_port": 0,
+      "dst": "accel_kmh_per_s",
+      "dst_port": 0
+    },
+    {
+      "src": "accel_kmh_per_s",
+      "src_port": 0,
+      "dst": "speed_kmh",
+      "dst_port": 0
+    },
+    {
+      "src": "speed_kmh",
+      "src_port": 0,
+      "dst": "engine_rpm",
+      "dst_port": 0
+    },
+    {
+      "src": "back_pressure_bar",
+      "src_port": 0,
+      "dst": "back_pressure",
+      "dst_port": 0
+    },
+    {
+      "src": "ECU",
+      "src_port": 2,
+      "dst": "back_pressure",
+      "dst_port": 1
+    },
+    {
+      "src": "speed_kmh",
+      "src_port": 0,
+      "dst": "speed",
+      "dst_port": 0
+    },
+    {
+      "src": "valve_position",
+      "src_port": 0,
+      "dst": "valve",
+      "dst_port": 0
+    }
+  ],
+  "tests": [
+    {
+      "name": "the back pressure follows the stage",
+      "description": "Stage 3 holds 4.5 bar within 0.3 bar while the engine speed changes; stage 1 holds 2.5 bar",
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "back_pressure_bar",
+          "lower": 4.2,
+          "upper": 4.8,
+          "t_from": 6.0,
+          "t_to": 19.9
+        },
+        {
+          "kind": "bounds",
+          "signal": "back_pressure_bar",
+          "lower": 2.2,
+          "upper": 2.8,
+          "t_from": 48.0
+        },
+        {
+          "kind": "max",
+          "signal": "back_pressure_bar",
+          "value": 5.0
+        }
+      ]
+    },
+    {
+      "name": "the clutch and the accelerator open it at once",
+      "description": "Within 0.5 s of pressing the clutch or the accelerator the back pressure is below 1.5 bar",
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "back_pressure_bar",
+          "upper": 1.5,
+          "t_from": 20.5,
+          "t_to": 21.5
+        },
+        {
+          "kind": "bounds",
+          "signal": "back_pressure_bar",
+          "upper": 1.5,
+          "t_from": 30.5,
+          "t_to": 32.0
+        }
+      ]
+    },
+    {
+      "name": "simply shut: the valve float guard",
+      "description": "Without the pressure control the back pressure reaches the valve float limit, and the guard opens the valve",
+      "parameters": {
+        "regulate": 0.0
+      },
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "reaches",
+          "signal": "back_pressure_bar",
+          "value": 5.5,
+          "before": 6.0
+        },
+        {
+          "kind": "reaches",
+          "signal": "ECU/guard_out",
+          "value": 0.0,
+          "direction": "below",
+          "before": 6.0
+        }
+      ]
+    }
+  ]
+}
