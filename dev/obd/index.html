@@ -738,6 +738,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#where-the-values-come-from-asking-and-listening" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the values come from: asking and listening
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#connecting-the-adapter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6413,6 +6424,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#where-the-values-come-from-asking-and-listening" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the values come from: asking and listening
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#connecting-the-adapter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6592,6 +6614,52 @@ speed, temperatures, air flow, throttle position, fuel trims and more.</p>
 <p class="admonition-title">Reading</p>
 <p>Recording sends only standard <em>read</em> requests (modes 01, 02, 03, 07, 09 and 0A). Codes are cleared only with <em>Clear codes…</em>, after a warning (see <a href="#codes-and-readiness">Codes and readiness</a>). Nervus never writes to or reprograms the car's ECUs from here.</p>
 </div>
+<h2 id="where-the-values-come-from-asking-and-listening">Where the values come from: asking and listening<a class="headerlink" href="#where-the-values-come-from-asking-and-listening" title="Permanent link">&para;</a></h2>
+<p>There are three ways to get values out of a car, and they are easy to mix up:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>How</th>
+<th>Which values</th>
+<th>What Nervus needs</th>
+<th>Kept in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Standard OBD-II values</strong></td>
+<td><em>asking</em>: the recorder asks the engine ECU by number (<code>01 0C</code>), it answers</td>
+<td>some 150 values the law defines (SAE J1979): engine speed, boost, fuel rail pressure, exhaust and DPF temperatures, torque …</td>
+<td>nothing: Nervus knows them all; after <strong>Connect</strong> it lists those your car reports</td>
+<td>built in</td>
+</tr>
+<tr>
+<td><strong>2. The maker's own values</strong></td>
+<td><em>asking</em>, with the maker's numbers (<code>22 1310</code>)</td>
+<td>the gear, oil temperature, DPF soot, battery charge …: what the car maker adds</td>
+<td>the request, ECU and formula of each one: from a shared list, by watching another app ask, or by trying numbers and testing</td>
+<td>a PID file (<code>.nervpid</code>): <a href="#manufacturer-pids">Manufacturer PIDs</a></td>
+</tr>
+<tr>
+<td><strong>3. Sniffing</strong></td>
+<td><em>listening</em>: the ECUs talk to each other all the time, nobody asks</td>
+<td>the brake switch, steering angle, each wheel's speed, buttons …: often not in OBD at all</td>
+<td>to work out which bits are what, by doing things in the car (press the brake) and watching</td>
+<td>a DBC file: the <a href="../can/#a-real-bus-the-can-monitor">CAN Monitor</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Asking</strong> is like asking at a reception desk: you get answers only to the questions you know how to ask. The
+standard questions (1) are public, so Nervus has them all; the maker's (2) are not, so someone has to find them.
+<strong>Listening</strong> (3) is like overhearing the conversations in the corridor: nothing is numbered for you, but you hear
+things nobody would answer at the desk. It works only if the car lets its own traffic through to the OBD port (many
+cars from about 2018 do not: a gateway lets only the questions and answers through).</p>
+<p>A scanner app such as Car Scanner shows more values than the standard list because it has the maker's PIDs (2)
+for many cars. To get them in Nervus, import such a list into <strong>Manufacturer PIDs…</strong> or start from a car profile
+that comes with Nervus. A <strong>car profile</strong> is the two files together: the <code>.nervpid</code> for asking (1 and 2) and the
+<code>.dbc</code> for listening (3), grown over time as more values are found. The <a href="../tutorials/can-sniffing/">CAN sniffing
+tutorial</a> shows how listening finds values.</p>
 <h2 id="connecting-the-adapter">Connecting the adapter<a class="headerlink" href="#connecting-the-adapter" title="Permanent link">&para;</a></h2>
 <p>ELM327 adapters reach the computer in one of four ways. The adapter's box or app store page says which:</p>
 <table>
@@ -7113,7 +7181,71 @@ uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </sp
 </tr>
 </tbody>
 </table>
-<p>Not every car reports every PID; <code>supported</code> asks the car which ones it has.</p>
+<p>These are some of them: Nervus decodes every standard value with a physical meaning, some 150
+(<code>uv run python -m nervus.obd pids</code> lists them all). Some PIDs hold several values: <code>70</code> the boost target and the
+actual boost, <code>78</code> four exhaust temperatures; they are listed and recorded as values of their own, and asked for
+once. Diesel examples:</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>PID</th>
+<th>Unit</th>
+<th>Formula</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fuel_rail_pressure</code></td>
+<td>23</td>
+<td>kPa</td>
+<td>10(256A + B)</td>
+</tr>
+<tr>
+<td><code>egr_cmd</code>, <code>egr_error</code></td>
+<td>2C, 2D</td>
+<td>%</td>
+<td>A·100/255, (A − 128)·100/128</td>
+</tr>
+<tr>
+<td><code>torque_demand</code>, <code>torque_actual</code></td>
+<td>61, 62</td>
+<td>%</td>
+<td>A − 125</td>
+</tr>
+<tr>
+<td><code>boost_cmd</code>, <code>boost</code></td>
+<td>70</td>
+<td>kPa</td>
+<td>(256B + C)/32, (256D + E)/32</td>
+</tr>
+<tr>
+<td><code>vgt_cmd</code>, <code>vgt</code></td>
+<td>71</td>
+<td>%</td>
+<td>B·100/255, C·100/255</td>
+</tr>
+<tr>
+<td><code>egt_b1s1</code> … <code>egt_b1s4</code></td>
+<td>78</td>
+<td>°C</td>
+<td>(256B + C)/10 − 40, …</td>
+</tr>
+<tr>
+<td><code>dpf_dp_b1</code></td>
+<td>7A</td>
+<td>kPa</td>
+<td>(256B + C)/100</td>
+</tr>
+<tr>
+<td><code>dpf_temp_in_b1</code>, <code>dpf_temp_out_b1</code></td>
+<td>7C</td>
+<td>°C</td>
+<td>(256B + C)/10 − 40, …</td>
+</tr>
+</tbody>
+</table>
+<p>Not every car reports every PID; <code>supported</code> asks the car which ones it has, and the recorder lists only those.</p>
 <h2 id="in-python">In Python<a class="headerlink" href="#in-python" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Signal</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nervus.obd</span><span class="w"> </span><span class="kn">import</span> <span class="n">Elm327</span><span class="p">,</span> <span class="n">SerialTransport</span><span class="p">,</span> <span class="n">record</span>

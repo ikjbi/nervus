@@ -471,10 +471,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#asking-and-listening" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Asking and listening
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#byte-order-intel-motorola" class="md-nav__link">
     <span class="md-ellipsis">
       
         Byte order (Intel, Motorola)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#car-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Car profile
       
     </span>
   </a>
@@ -783,6 +805,17 @@
     <span class="md-ellipsis">
       
         Listen only
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#manufacturer-pid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manufacturer PID
       
     </span>
   </a>
@@ -6928,10 +6961,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#asking-and-listening" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Asking and listening
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#byte-order-intel-motorola" class="md-nav__link">
     <span class="md-ellipsis">
       
         Byte order (Intel, Motorola)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#car-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Car profile
       
     </span>
   </a>
@@ -7247,6 +7302,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#manufacturer-pid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manufacturer PID
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#message" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7502,10 +7568,18 @@ adapter, the CAN Monitor's <em>Auto</em> asks the car. Also called <em>bitrate</
 <h2 id="bus-load">Bus load<a class="headerlink" href="#bus-load" title="Permanent link">&para;</a></h2>
 <p>How much of the time a bus is busy sending, in percent. Above about 70 % the low-priority messages start to wait.
 The CAN Monitor's status line shows it (an estimate without the stuff bits).</p>
+<h2 id="asking-and-listening">Asking and listening<a class="headerlink" href="#asking-and-listening" title="Permanent link">&para;</a></h2>
+<p>The two ways to get values from a car. <em>Asking</em>: a tool sends a question (an OBD-II PID, a manufacturer PID) and
+an ECU answers, as the OBD recorder does. <em>Listening</em> (sniffing): the tool only hears what the ECUs send each other,
+as the CAN Monitor does. See <a href="../obd/#where-the-values-come-from-asking-and-listening">where the values come from</a>.</p>
 <h2 id="byte-order-intel-motorola">Byte order (Intel, Motorola)<a class="headerlink" href="#byte-order-intel-motorola" title="Permanent link">&para;</a></h2>
 <p>How a number longer than one byte is laid out in a message. <strong>Intel</strong> (little endian): the low byte first.
 <strong>Motorola</strong> (big endian): the high byte first. Engine speed in bytes 1 and 2 as <code>1F 40</code> is 0x1F40 = 8000 in
 Motorola order, 0x401F in Intel. A DBC file says which, for each signal.</p>
+<h2 id="car-profile">Car profile<a class="headerlink" href="#car-profile" title="Permanent link">&para;</a></h2>
+<p>Everything known about one car (or one make, one truck): a PID file (<code>.nervpid</code>) of the values to <em>ask</em> for and a
+DBC file of the messages found by <em>listening</em>, grown as more are found. See <a href="../obd/#where-the-values-come-from-asking-and-listening">where the values come
+from</a>.</p>
 <h2 id="can">CAN<a class="headerlink" href="#can" title="Permanent link">&para;</a></h2>
 <p><em>Controller Area Network</em>: the bus most ECUs in a car use to talk to each other. Every message (a <strong>frame</strong>) has an
 <strong>identifier</strong> and up to 8 data bytes; any ECU can send, and when two send at once the lower identifier wins
@@ -7605,6 +7679,11 @@ See the lambda tutorials.</p>
 <h2 id="listen-only">Listen only<a class="headerlink" href="#listen-only" title="Permanent link">&para;</a></h2>
 <p>The CAN Monitor never sends a frame, and asks the interface not to even acknowledge frames where it can. On when
 the window opens; untick it only to send on a bench or with the car standing still.</p>
+<h2 id="manufacturer-pid">Manufacturer PID<a class="headerlink" href="#manufacturer-pid" title="Permanent link">&para;</a></h2>
+<p>A value a car maker adds beyond the standard OBD-II list (the gear, oil temperature, DPF soot), asked for with
+the maker's own number, usually mode 22 (<code>22 1310</code>) and often from one ECU (<code>7E1</code>, the gearbox). Not published:
+found in shared lists or by testing. Kept in a <code>.nervpid</code> file; <strong>Manufacturer PIDs…</strong> in the OBD recorder. Also
+called <em>custom PID</em> or <em>extended PID</em>.</p>
 <h2 id="message">Message<a class="headerlink" href="#message" title="Permanent link">&para;</a></h2>
 <p>A kind of frame, by its identifier: <em>EngineData</em> is the message with ID 0x0C9, sent every 10 ms, and each of
 those is a frame. A message holds one or more <strong>signals</strong>. The CAN Monitor's <strong>Message</strong> column shows its name
@@ -7622,8 +7701,8 @@ answers through the OBD port under the dashboard: live values (PIDs), trouble co
 <a href="../obd/">OBD-II live data</a>.</p>
 <h2 id="pid-obd-ii">PID (OBD-II)<a class="headerlink" href="#pid-obd-ii" title="Permanent link">&para;</a></h2>
 <p><em>Parameter ID</em>: the number of an OBD-II value: 0C engine speed, 0D speed, 05 coolant temperature. A scan tool asks
-<code>01 0C</code> (mode 01, PID 0C) and the car answers. Manufacturer PIDs go beyond the standard ones. Not the same as a
-PID controller.</p>
+<code>01 0C</code> (mode 01, PID 0C) and the car answers. Nervus knows all the standard ones (some 150); manufacturer PIDs go
+beyond them. Not the same as a PID controller.</p>
 <h2 id="pid-controller">PID controller<a class="headerlink" href="#pid-controller" title="Permanent link">&para;</a></h2>
 <p>A controller that sets its output from the error (target − actual) in three parts: <strong>P</strong>roportional to the error,
 the <strong>I</strong>ntegral of it (removes a lasting error) and the <strong>D</strong>erivative (damps). The PID Controller and Discrete
