@@ -179,6 +179,35 @@ DCM files with `FESTWERT` (also verbal values, `TEXT "Drive"`), `FESTWERTEBLOCK`
 axis points are taken from the ECU's memory; if the data set has other ones, Nervus says so. CDF files with the
 categories `VALUE` (also a text), `VALUE_ARRAY`/`VAL_BLK`, `CURVE`, `MAP`, `ASCII` and `COM_AXIS` are read.
 
+## The history of changes
+
+Every value written to the ECU is kept in the **calibration history**: when, **who**, which characteristic (and
+which cell of a curve or map), the values before and after, **why**, and from where (the editor, a data set file,
+a script, an undo). Write your name in **Who** once (it is kept) and the reason in **Why** before you change
+something: it is saved with every change until you change it.
+
+**History…** shows every change of this ECU's calibration, the newest first, and can show only those of one
+characteristic, one person or with a word of the reason. **Go back to before this…** writes back the values from
+before the selected change, for its characteristic and every one changed after it; the usual checks apply (*Allow
+writes*, the A2L limits). Nothing is ever removed from the history: going back is new changes, and the history says
+so.
+
+The history is kept for each A2L file (the ECU's software) in `Documents/Nervus/calibration/<a2l name>.calhistory`,
+a text file of one change per line, so it lasts from one session to the next and can be put in version control
+next to the data sets. **Save data set…** writes the history of its characteristics into the file's comment, so a
+DCM or CDF file says how its values came about.
+
+In Python:
+
+```python
+from nervus.cal_history import ChangeHistory
+
+history = ChangeHistory("~/Documents/Nervus/calibration/ecu.calhistory")
+for change in history.of("idle_rpm"):
+    print(change)  # 2026-12-05 18:02:11  anna  idle_rpm: 800 → 850  (idle too low when cold)
+history.record("idle_rpm", 850, 820, who="script", why="sweep result")  # from your own tools
+```
+
 ## Experiments and scripts
 
 **Experiment ▾ → Save experiment…** keeps this session as a `.nervexp` file: the target (the virtual ECU of

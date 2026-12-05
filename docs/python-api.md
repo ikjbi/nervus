@@ -37,7 +37,7 @@ Everything else is **internal** and can change in any release: `nervus.gui` (the
 | `nervus.can`, `nervus.canbus`, `nervus.can_monitor`, `nervus.can_elm`, `nervus.can_reverse`, `nervus.practice_car` | CAN: DBC files, simulated buses, monitoring a real bus, finding a car's messages |
 | `nervus.j1939`, `nervus.lin`, `nervus.someip` | trucks' J1939, LIN, SOME/IP |
 | `nervus.uds`, `nervus.kwp`, `nervus.doip`, `nervus.kline`, `nervus.flashing` | diagnostics and flashing |
-| `nervus.xcp`, `nervus.ccp`, `nervus.a2l`, `nervus.datasets`, `nervus.experiment` | measurement and calibration |
+| `nervus.xcp`, `nervus.ccp`, `nervus.a2l`, `nervus.datasets`, `nervus.cal_history`, `nervus.experiment` | measurement and calibration, and its history |
 | `nervus.mdf`, `nervus.logs`, `nervus.inspector_project`, `nervus.dashboard`, `nervus.triggers` | measurement files, vehicle logs, Data Inspector projects, dashboards, triggers |
 | `nervus.deprecation` | keeping old names working while they are replaced |
 

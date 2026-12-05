@@ -385,7 +385,8 @@ images; and a simulated ECU.
 
 - **Calibration data sets**: read and write HEX and S19 files and calibration files (DCM, CDF/CDFX); compare and merge
   two data sets; a history of changes with who changed what and why. *Done:* HEX, S-records, DCM and CDF, compare and
-  merge, saved from and loaded into the ECU ([Data sets](calibration.md#data-sets)); *open:* the history.
+  merge, saved from and loaded into the ECU ([Data sets](calibration.md#data-sets)); *since 0.3.11:* the
+  [history of changes](calibration.md#the-history-of-changes).
 - **Flashing** over UDS (ISO 14229) through the ECU's bootloader: program, verify, checksums, and back to a known
   software if something goes wrong. *Done:* [flashing](uds.md#flashing) HEX and S-record images from Python, the command line
   and the Diagnostics window, with a backup flashed back if programming fails and a log of every flash.

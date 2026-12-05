@@ -5028,6 +5028,46 @@ A data set as DCM or CDF, by the suffix of *path*.
 
 
 
+## nervus.cal_history
+
+*The history of a calibration: who changed what, when and why.* The history of a calibration: who changed which value, when, from what to what, and why.
+
+### Change
+
+`nervus.cal_history.Change(name: str, old: Any, new: Any, who: str = '', why: str = '', source: str = '', cell: str = '', ecu: str = '', time: float = <factory>) -> None`
+
+One write of one characteristic.
+
+- `summary`: The change on one line: what, from, to.
+- `when`
+
+### ChangeHistory
+
+`nervus.cal_history.ChangeHistory(path: str | Path | None = None) -> None`
+
+The changes of a calibration, kept in a file (appended to, never rewritten) and in memory.
+
+- `as_comment`: The history (of *names*, or all) as lines for a data set file's comment, newest last.
+- `for_a2l`: The history of the calibrations of one ECU software (its A2L file), in *folder*.
+- `of`: The changes of one characteristic, oldest first.
+- `record`: Add a change (and write it to the file at once).
+- `since`
+- `state_before`: What to write to go back to just before *change*: for every characteristic changed from then on, its values before its first change from then on.
+
+### DEFAULT_FOLDER
+
+`nervus.cal_history.DEFAULT_FOLDER`: PosixPath
+
+### SUFFIX
+
+`nervus.cal_history.SUFFIX`: str
+
+### who_am_i
+
+`nervus.cal_history.who_am_i() -> str`
+
+The user's name for the history: the computer's user name (Preferences can set another).
+
 ## nervus.mdf
 
 *MDF4 measurement files.* ASAM MDF4 (``.mf4``) files: the measurement format of INCA, CANape, vehicle loggers and test benches.

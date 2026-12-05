@@ -10,6 +10,9 @@ All notable changes to this project are documented here. The format follows
   fuel rail pressure, boost target and actual, EGR, turbo and VGT, exhaust, catalyst and DPF temperatures, DPF
   pressure, torque, NOx and the odometer. A PID that holds several values is asked once and recorded as each. After
   **Connect** only the values the car reports are listed, with a search field.
+- **Calibration history**: every write to the ECU is kept with who, when, old and new values, why (a *Why*
+  field) and from where, in a file per A2L file; **History…** lists it, filters it and goes back to before a
+  change; a saved data set carries the history of its characteristics in its comment (`nervus.cal_history`).
 - **The public Python API**: the modules scripts may rely on (`nervus.api`), recorded with their signatures and
   checked in every test run, old names kept working with a warning before they go (`nervus.deprecation`); a
   *Python API* guide and a reference made from the docstrings, in the help and on the website.

@@ -512,3 +512,48 @@ def test_programming_the_flash_over_xcp(window, tmp_path, monkeypatch) -> None: 
     assert flash[:15] == b"NEW SOFTWARE v2" and flash[0x30:0x33] == b"\x01\x02\x03"
     assert cal.master is None and server.restarts == 1 and "started again" in cal.status.text()
     assert "programmed new.hex" in cal.log[-1]
+
+
+def test_the_calibration_history(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Every write is in the history (who, why, old and new, from where), kept in a file per A2L file; a saved
+    data set carries it; going back to before a change writes the old values again."""
+    from nervus import load
+    from nervus.cal_history import ChangeHistory
+    from nervus.datasets import read_dcm
+
+    window.diagram_model.set_diagram(load(Path(__file__).parents[2] / "examples" / "throttle_ecu.nervus"))
+    cal = window.show_calibration()
+    cal.history_folder = tmp_path
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    try:
+        cal.who.setText("anna")
+        cal.why.setText("faster response on the bench")
+        assert cal.write_value("ECU_P.Kp", 0, 0, 2.0)
+        cal.why.setText("too much overshoot")
+        assert cal.write_value("ECU_P.Kp", 0, 0, 1.8)
+        first, second = cal.history.of("ECU_P.Kp")
+        assert (first.old, first.new, first.who, first.why, first.source) == ([1.5], [2.0], "anna",
+                                                                                "faster response on the bench", "editor")  # fmt: skip
+        assert second.summary() == "ECU_P.Kp: 2 → 1.8"
+        assert cal.history.path is not None and cal.history.path.parent == tmp_path
+        assert len(ChangeHistory(cal.history.path)) == 2, "kept in the file at once"
+
+        cal.save_data_set(str(tmp_path / "ecu.dcm"))
+        text = (tmp_path / "ecu.dcm").read_text(encoding="latin-1")
+        assert "Changes:" in text and "too much overshoot" in text
+        assert read_dcm(tmp_path / "ecu.dcm")["ECU_P.Kp"].values == pytest.approx(1.8)  # still a data set
+
+        dlg = cal.show_history()
+        assert dlg.table.rowCount() == 2 and dlg.table.item(0, 3).text() == "too much overshoot"  # newest first
+        dlg.filter.setText("faster")
+        assert dlg.table.rowCount() == 1
+        dlg.filter.clear()
+        assert dlg.go_back(1, confirm=False) == ["ECU_P.Kp"]  # before the first change: 1.5 again
+        assert cal.read("ECU_P.Kp") == pytest.approx(1.5)
+        last = cal.history.changes[-1]
+        assert last.new == pytest.approx([1.5]) and last.source.startswith("back to before")
+        dlg.close()
+    finally:
+        cal.disconnect_ecu()

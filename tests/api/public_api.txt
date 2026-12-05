@@ -951,6 +951,28 @@ nervus.blocks.categories() -> 'dict[str, list[type[Block]]]'
 nervus.blocks.create_block(type_id: 'str', name: 'str' = '', **params: 'Any') -> 'Block'
 nervus.blocks.get_block_class(type_id: 'str') -> 'type[Block]'
 nervus.blocks.register(cls: 'T') -> 'T'
+nervus.cal_history.Change(name: 'str', old: 'Any', new: 'Any', who: 'str' = '', why: 'str' = '', source: 'str' = '', cell: 'str' = '', ecu: 'str' = '', time: 'float' = <factory>) -> None [class]
+nervus.cal_history.Change.cell: str
+nervus.cal_history.Change.ecu: str
+nervus.cal_history.Change.name: str
+nervus.cal_history.Change.new: Any
+nervus.cal_history.Change.old: Any
+nervus.cal_history.Change.source: str
+nervus.cal_history.Change.summary(self) -> 'str'
+nervus.cal_history.Change.time: float
+nervus.cal_history.Change.when: property
+nervus.cal_history.Change.who: str
+nervus.cal_history.Change.why: str
+nervus.cal_history.ChangeHistory(path: 'str | Path | None' = None) -> 'None' [class]
+nervus.cal_history.ChangeHistory.as_comment(self, names: 'set[str] | None' = None, last: 'int' = 200) -> 'str'
+nervus.cal_history.ChangeHistory.for_a2l(cls, a2l_path: 'str | Path', folder: 'str | Path' = PosixPath('~/Documents/Nervus/calibration')) -> 'ChangeHistory' [classmethod]
+nervus.cal_history.ChangeHistory.of(self, name: 'str') -> 'list[Change]'
+nervus.cal_history.ChangeHistory.record(self, name: 'str', old: 'Any', new: 'Any', who: 'str | None' = None, why: 'str' = '', source: 'str' = '', cell: 'str' = '', ecu: 'str' = '') -> 'Change'
+nervus.cal_history.ChangeHistory.since(self, t: 'float') -> 'list[Change]'
+nervus.cal_history.ChangeHistory.state_before(self, change: 'Change') -> 'dict[str, Any]'
+nervus.cal_history.DEFAULT_FOLDER: PosixPath
+nervus.cal_history.SUFFIX: str
+nervus.cal_history.who_am_i() -> 'str'
 nervus.can.CanMessage(name: 'str', frame_id: 'int', length: 'int', signals: 'tuple[CanSignal, ...]', comment: 'str' = '', sender: 'str' = '', cycle_time: 'float | None' = None, is_fd: 'bool' = False, is_extended: 'bool' = False) -> None [class]
 nervus.can.CanMessage.comment: str
 nervus.can.CanMessage.cycle_time: float | None

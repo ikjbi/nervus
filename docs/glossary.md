@@ -57,6 +57,12 @@ Everything known about one car (or one make, one truck): a PID file (`.nervpid`)
 DBC file of the messages found by *listening*, grown as more are found. See [where the values come
 from](obd.md#where-the-values-come-from-asking-and-listening).
 
+## Calibration history
+
+Every change of an ECU's calibration with who made it, when, from what to what and why, kept per A2L file; the
+Calibration window's **History…** shows it and can go back to before a change. See [the history of
+changes](calibration.md#the-history-of-changes).
+
 ## CAN
 
 *Controller Area Network*: the bus most ECUs in a car use to talk to each other. Every message (a **frame**) has an

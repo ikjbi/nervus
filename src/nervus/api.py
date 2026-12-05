@@ -62,6 +62,7 @@ PUBLIC_MODULES: tuple[tuple[str, str], ...] = (
     ("nervus.ccp", "CCP measurement and calibration"),
     ("nervus.a2l", "A2L files"),
     ("nervus.datasets", "calibration data sets: HEX, S-records, DCM, CDF"),
+    ("nervus.cal_history", "the history of a calibration: who changed what, when and why"),
     ("nervus.mdf", "MDF4 measurement files"),
     ("nervus.logs", "vehicle logs: CSV, CAN logs, GPS"),
     ("nervus.inspector_project", "Data Inspector projects"),

@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QBrush, QColor, QKeySequence, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication,
@@ -40,6 +40,8 @@ from PySide6.QtWidgets import (
 )
 
 from nervus.a2l import A2lError, A2lFile, Characteristic, Measurement, load_a2l
+from nervus.cal_history import DEFAULT_FOLDER as DEFAULT_HISTORY_FOLDER
+from nervus.cal_history import ChangeHistory, who_am_i
 from nervus.core.errors import NervusError
 from nervus.experiment import Experiment
 from nervus.gui.theme import Theme, ThemeManager, current_theme
@@ -356,8 +358,29 @@ class CalibrationWindow(QWidget):
         ev.addWidget(eh, 1)
         ev.addWidget(self.op_label)
         ev.addWidget(self.limits)
+        self.who = QLineEdit()
+        self.who.setPlaceholderText("Who")
+        self.who.setToolTip("Your name in the calibration history (kept for the next time)")
+        self.who.setMaximumWidth(140)
+        self.why = QLineEdit()
+        self.why.setPlaceholderText("Why: the reason for the next changes (kept in the history)")
+        self.history_btn = QPushButton("History…")
+        self.history_btn.setToolTip("Every change of this ECU's calibration: who, when, from what to what, why; and "
+                                    "going back to before one")  # fmt: skip
+        self.history_btn.clicked.connect(lambda: self.show_history())
+        reason_row = QHBoxLayout()
+        reason_row.addWidget(self.who)
+        reason_row.addWidget(self.why, 1)
+        reason_row.addWidget(self.history_btn)
+        ev.addLayout(reason_row)
         ev.addWidget(QLabel("<b>Write log</b>"))
         ev.addWidget(self.writes)
+        self.history: ChangeHistory = ChangeHistory()
+        """The calibration history of the ECU (its A2L file); in memory only until an A2L file is loaded."""
+        self.history_folder: Path = _history_folder()
+        self._settings = getattr(main, "qsettings", None) or QSettings("Nervus", "Nervus")
+        self.who.setText(str(self._settings.value("calibration/who", "")) or who_am_i())
+        self.who.editingFinished.connect(lambda: self._settings.setValue("calibration/who", self.who.text().strip()))
 
         self.dashboard = DashboardWidget()
         self.views = QTabWidget()
@@ -474,6 +497,7 @@ class CalibrationWindow(QWidget):
             QMessageBox.warning(self, "A2L file", f"Could not read {path}:\n{exc}")
             return False
         self.a2l_path = str(Path(path).resolve())
+        self.history = ChangeHistory.for_a2l(self.a2l_path, self.history_folder)
         self.a2l_label.setText(f"{Path(path).name}: {len(self.a2l.measurements)} measurements, "
                                f"{len(self.a2l.characteristics)} characteristics")  # fmt: skip
         if self.a2l.xcp_ip and self.target.currentIndex() == 1:
@@ -682,6 +706,7 @@ class CalibrationWindow(QWidget):
         self.vecu = VirtualEcu(target, seed_key=self.seed_key)
         self.vecu.start(udp_port=0)
         self.a2l = self.vecu.a2l
+        self.history = ChangeHistory.for_a2l(self.vecu.a2l_path, self.history_folder)
         self.a2l_label.setText(f"{self.vecu.a2l_path.name} (generated): {len(self.a2l.measurements)} measurements, "
                                f"{len(self.a2l.characteristics)} characteristics")  # fmt: skip
         self._fill_tree()
@@ -1454,7 +1479,7 @@ class CalibrationWindow(QWidget):
         else:
             new[column] = value
         where = f"[{row}][{column}]" if c.type == "MAP" else f"[{column}]" if c.type != "VALUE" else ""
-        return self.write_values(name, new, f"{name}{where}: {old:.6g} → {value:.6g}", force)
+        return self.write_values(name, new, f"{name}{where}: {old:.6g} → {value:.6g}", force, cell=where)
 
     def _read_values(self, c: Characteristic) -> list[Any] | None:
         assert self.a2l is not None
@@ -1464,7 +1489,7 @@ class CalibrationWindow(QWidget):
         return list(c.decode(self.master.upload(c.address, c.size(self.a2l)), self.a2l, com)["values"])
 
     def write_values(self, name: str, values: list[Any], what: str = "", force: bool | None = None,
-                     undoable: bool = True) -> bool:  # fmt: skip
+                     undoable: bool = True, source: str = "editor", cell: str = "") -> bool:  # fmt: skip
         """Write all values of a characteristic (a list, or the rows of a map) to the ECU: only the bytes that
         change. The same checks as :meth:`write_value`, for every value: *Allow writes*, the A2L limits, and a
         question for the largest step if it is more than a quarter of the range. Logged as *what*, and undoable
@@ -1507,6 +1532,7 @@ class CalibrationWindow(QWidget):
             QMessageBox.warning(self, "Calibration", f"Could not write {name}: {exc}")
         else:
             self._log(what or f"{name}: {sum(1 for st in steps if st)} values")
+            self._remember(name, old, values, source, cell)
             if undoable:
                 self.undo_stack.append((name, old, what or name))
             written = True
@@ -1519,7 +1545,7 @@ class CalibrationWindow(QWidget):
         if not self.undo_stack:
             return False
         name, old, what = self.undo_stack.pop()
-        ok = self.write_values(name, old, f"undo: {what}", force=True, undoable=False)
+        ok = self.write_values(name, old, f"undo: {what}", force=True, undoable=False, source="undo")
         if not ok:
             self.undo_stack.append((name, old, what))
         self.undo_btn.setEnabled(bool(self.undo_stack))
@@ -1647,7 +1673,9 @@ class CalibrationWindow(QWidget):
         from nervus.datasets import write_data_file
 
         data = self.data_set()
-        write_data_file(data, path, f"read from the ECU by Nervus, {time.strftime('%Y-%m-%d %H:%M')}")
+        comment = f"read from the ECU by Nervus, {time.strftime('%Y-%m-%d %H:%M')}"
+        changes = self.history.as_comment(set(data))
+        write_data_file(data, path, comment + ("\n" + changes if changes else ""))
         self._log(f"data set saved: {Path(path).name} ({len(data)} characteristics)")
         return len(data)
 
@@ -1674,6 +1702,8 @@ class CalibrationWindow(QWidget):
         res = apply(_EcuMemory(self), self.a2l, wanted, [d.name for d in diffs])
         for name in res.written:
             self._log(f"{name}: from {Path(path).name}")
+            self._remember(name, now[name].values if name in now else None, wanted[name].values,
+                           f"data set {Path(path).name}")  # fmt: skip
         problems = [f"{n}: outside the A2L limits" for n in res.outside] + [f"{n}: {why}" for n, why in res.failed]
         problems += [f"{n}: not in the A2L file" for n in res.unknown]
         problems += [f"{n}: written, but its axis points were kept" for n in res.axes_kept]
@@ -1698,6 +1728,33 @@ class CalibrationWindow(QWidget):
                 self.load_data_set(path)
             except Exception as exc:  # a broken file, or the ECU stopped answering
                 QMessageBox.warning(self, "Load data set", str(exc))
+
+    def _remember(self, name: str, old: Any, new: Any, source: str, cell: str = "") -> None:
+        """A write in the calibration history: who (the Who field), why (the Why field), from where."""
+        ecu = Path(self.a2l_path).name if self.a2l_path else "virtual ECU" if self.vecu is not None else ""
+        self.history.record(name, old, new, self.who.text().strip() or who_am_i(), self.why.text().strip(), source,
+                            cell, ecu)  # fmt: skip
+
+    def show_history(self) -> Any:
+        """The history window: every change, the newest first; *Go back to before this* undoes a change and the
+        ones after it."""
+        dlg = HistoryDialog(self)
+        dlg.show()
+        self._history_dialog = dlg
+        return dlg
+
+    def go_back(self, change: Any) -> list[str]:
+        """Write every characteristic changed since *change* (included) back to its values before it. Returns the
+        names written; the history gets these writes too (source *back to …*)."""
+        done = []
+        for name, old in self.history.state_before(change).items():
+            if self.a2l is None or name not in self.a2l.characteristics or old is None:
+                continue
+            values = old if isinstance(old, list) else [old]
+            if self.write_values(name, values, f"{name}: back to before {change.when}", force=True,
+                                 source=f"back to before {change.when}"):  # fmt: skip
+                done.append(name)
+        return done
 
     def _log(self, text: str) -> None:
         line = f"{time.strftime('%H:%M:%S')}  {text}"
@@ -1777,3 +1834,76 @@ class ImageMaster:
 
     def disconnect(self) -> None:
         pass
+
+
+def _history_folder() -> Path:
+    """Where calibration histories are kept: Documents/Nervus/calibration (in tests, Qt's test folder)."""
+    from PySide6.QtCore import QStandardPaths
+
+    docs = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
+    return Path(docs) / "Nervus" / "calibration" if docs else DEFAULT_HISTORY_FOLDER.expanduser()
+
+
+class HistoryDialog(QWidget):
+    """The calibration history of the window's ECU: who changed what, when, from what to what and why."""
+
+    def __init__(self, window: CalibrationWindow) -> None:
+        super().__init__(window, Qt.WindowType.Window)
+        self.window_ = window
+        self.setWindowTitle("Calibration history")
+        self.resize(900, 460)
+        self.filter = QLineEdit()
+        self.filter.setPlaceholderText("Show only: a characteristic, a name, a word of the reason …")
+        self.filter.setClearButtonEnabled(True)
+        self.filter.textChanged.connect(lambda _t: self.refresh())
+        self.table = QTableWidget(0, 5)
+        self.table.setHorizontalHeaderLabels(["When", "Who", "Change", "Why", "From"])
+        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.verticalHeader().setVisible(False)
+        self.back_btn = QPushButton("Go back to before this…")
+        self.back_btn.setToolTip("Write the values from before the selected change: for its characteristic and every "
+                                 "one changed after it (the history keeps both)")  # fmt: skip
+        self.back_btn.clicked.connect(lambda: self.go_back())
+        self.where = QLabel("")
+        self.where.setObjectName("muted")
+        self.where.setWordWrap(True)
+        bottom = QHBoxLayout()
+        bottom.addWidget(self.where, 1)
+        bottom.addWidget(self.back_btn)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.filter)
+        layout.addWidget(self.table, 1)
+        layout.addLayout(bottom)
+        self.shown: list[Any] = []
+        self.refresh()
+
+    def refresh(self) -> None:
+        history = self.window_.history
+        words = self.filter.text().lower().split()
+        self.shown = [c for c in reversed(history.changes)
+                      if all(w in f"{c.name} {c.who} {c.why} {c.source}".lower() for w in words)]  # fmt: skip
+        self.table.setRowCount(len(self.shown))
+        for r, c in enumerate(self.shown):
+            for col, text in enumerate((c.when, c.who, c.summary(), c.why, c.source)):
+                self.table.setItem(r, col, QTableWidgetItem(text))
+        self.back_btn.setEnabled(bool(self.shown) and self.window_.master is not None)
+        path = history.path
+        self.where.setText(f"{len(history)} changes, kept in {path}" if path is not None else
+                           f"{len(history)} changes (load an A2L file to keep them in a file)")  # fmt: skip
+
+    def go_back(self, row: int | None = None, confirm: bool = True) -> list[str]:
+        r = self.table.currentRow() if row is None else row
+        if not 0 <= r < len(self.shown):
+            return []
+        change = self.shown[r]
+        names = list(self.window_.history.state_before(change))
+        if confirm and QMessageBox.question(
+            self, "Go back", f"Write back the values from before {change.when} ({change.summary()})?\n\n"
+            f"Characteristics: {', '.join(names)}") != QMessageBox.StandardButton.Yes:  # fmt: skip
+            return []
+        done = self.window_.go_back(change)
+        self.refresh()
+        return done
