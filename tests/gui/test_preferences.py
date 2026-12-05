@@ -58,7 +58,7 @@ def test_command_palette_updates_and_crash_log(window, tmp_path, monkeypatch) ->
 
     palette = window.show_palette()
     palette.query.setText("can mon")
-    assert palette.list.count() == 1 and "CAN Monitor" in palette.list.item(0).text()
+    assert palette.list.count() == 2 and "CAN Monitor" in palette.list.item(0).text()  # and: search the help
     assert palette.run().endswith("CAN Monitor…") and window._can_monitor.isVisible()
     window._can_monitor.close()
     newer = window.check_updates(fetch=lambda: {"info": {"version": "99.0.0"}})

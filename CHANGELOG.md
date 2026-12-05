@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Search the help from the editor's toolbar**: the box at the top right (type *PID*, *trigger*, *seed key*,
+  Enter) opens the Help window on what it found, and **Find a Command (⌘K)** ends with "Search the help for …".
+  A block's own page now comes first (*PID* → PID Controller).
 - Data Inspector: right-click a signal ▸ **Smoothed copy**: a moving average over 0.5 to 5 s (or any time), a
   moving median or a low-pass filter, as a computed signal beside the original.
 - macOS: **`nervus --mac-app`** makes `~/Applications/Nervus.app`, which starts Nervus from your checkout and

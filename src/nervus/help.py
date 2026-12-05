@@ -299,7 +299,12 @@ def search_help(pages: dict[str, tuple[str, str]], query: str, limit: int = 60) 
                     score += 6 * (w in low_heading)
                     if re.search(rf"\b{re.escape(w)}\b", low_heading):
                         score += 3  # a whole word in the heading: "CAN" rather than "scan"
-            if not heading:
+            named = all(re.search(rf"\b{re.escape(w)}\b", low_title) for w in words)
+            if named and (
+                not heading or low_heading == low_title
+            ):  # "PID": the PID Controller's own page first, the shorter title before
+                score += 24 - 3 * min(len(low_title.split()), 6)
+            elif not heading:
                 score -= 2  # the top of a page: its sections say more
             first = min((low_text.find(w) for w in words if w in low_text), default=0)
             start = max(0, first - 60)

@@ -1,6 +1,10 @@
-"""The command palette (⌘K / Ctrl+K): type a few letters of any menu command and press Enter to run it."""
+"""The command palette (⌘K / Ctrl+K): type a few letters of any menu command and press Enter to run it, or search
+the help for them (the last line)."""
 
 from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeyEvent
@@ -31,9 +35,15 @@ def matches(text: str, query: str) -> bool:
 
 
 class CommandPalette(QDialog):
-    def __init__(self, actions: list[tuple[str, QAction]], parent: QWidget | None = None) -> None:
+    HELP = "help:"
+    """Data of a help result: the query follows."""
+
+    def __init__(self, actions: list[tuple[str, QAction]], parent: QWidget | None = None,
+                 help_search: Callable[[str], Any] | None = None) -> None:  # fmt: skip
+        """*help_search(query)* opens the help on a query: the list then ends with "Search the help for …"."""
         super().__init__(parent, Qt.WindowType.Popup)
         self.actions_ = actions
+        self.help_search = help_search
         self.resize(560, 380)
         self.query = QLineEdit()
         self.query.setPlaceholderText("Type a command: record, inspector, can monitor, preferences …")
@@ -54,6 +64,10 @@ class CommandPalette(QDialog):
                                                  else ""))  # fmt: skip
                 item.setData(Qt.ItemDataRole.UserRole, title)
                 self.list.addItem(item)
+        if self.help_search is not None and text.strip():
+            item = QListWidgetItem(f"🔍 Search the help for “{text.strip()}”")
+            item.setData(Qt.ItemDataRole.UserRole, self.HELP + text.strip())
+            self.list.addItem(item)
         if self.list.count():
             self.list.setCurrentRow(0)
 
@@ -74,6 +88,10 @@ class CommandPalette(QDialog):
         if item is None:
             return ""
         title = str(item.data(Qt.ItemDataRole.UserRole))
+        if title.startswith(self.HELP) and self.help_search is not None:
+            self.accept()
+            self.help_search(title.removeprefix(self.HELP))
+            return title
         action = next(a for t, a in self.actions_ if t == title)
         self.accept()
         action.trigger()

@@ -57,6 +57,32 @@ def test_searching_the_help(window) -> None:  # type: ignore[no-untyped-def]
     browser.close()
 
 
+def test_the_help_search_is_in_the_toolbar_and_the_command_palette(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    """Searching for a block's name finds its own page first, from the main window's toolbar or from ⌘K."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    field = window.help_search
+    assert field.isVisible()
+    QTest.keyClicks(field, "PID")
+    QTest.keyClick(field, Qt.Key.Key_Return)
+    browser = window._help
+    assert browser is not None and browser.isVisible() and browser.search.text() == "PID"
+    assert browser.hits[0].page in ("PID Controller", "Discrete PID Controller")
+    assert browser.hits[0].page == "PID Controller", "the shorter, exact title first"
+    assert window.search_help("gain").hits[0].page == "Gain"
+    browser.close()
+
+    palette = window.show_palette()
+    QTest.keyClicks(palette.query, "integrator")
+    last = palette.list.item(palette.list.count() - 1)
+    assert "Search the help" in last.text()
+    palette.list.setCurrentRow(palette.list.count() - 1)
+    assert palette.run().endswith("integrator")
+    assert window._help.isVisible() and window._help.hits[0].page == "Integrator"
+    window._help.close()
+
+
 def test_every_guide_is_in_the_help_and_found_by_the_search(qtbot) -> None:  # type: ignore[no-untyped-def]
     """Each page of the docs has its page in the app (except the site's index and the roadmap), and the newest
     features are found by the help's search."""

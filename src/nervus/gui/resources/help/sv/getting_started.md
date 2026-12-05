@@ -45,7 +45,8 @@ Blocknamnen (*Step*, *Gain*, *Scope*) och blockreferensen är på engelska, som 
 
 ## Vad Nervus kan
 
-Varje funktion har en sida i det här hjälpfönstret (listan till vänster). Skriv i **sökfältet** ovanför listan
+Sök i hjälpen från rutan **Search help** längst upp till höger i editorn: skriv *PID*, *trigger* eller *seed key*
+och tryck Enter (ett blocks egen sida kommer först). Varje funktion har en sida i det här hjälpfönstret (listan till vänster). Skriv i **sökfältet** ovanför listan
 för att slå upp något (⌘F / Ctrl+F); sökningen gäller den engelska texten: *CAN*, *trigger*, *seed and key*, *map*.
 
 | Område | Funktioner | Hjälpsida |

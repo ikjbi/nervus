@@ -498,6 +498,13 @@ class MainWindow(QMainWindow):
         spacer = QWidget()
         spacer.setSizePolicy(spacer.sizePolicy().horizontalPolicy().Expanding, spacer.sizePolicy().verticalPolicy())
         tb.addWidget(spacer)
+        self.help_search = QLineEdit()  # always in sight: "PID", "trigger", "seed key" opens the help on it
+        self.help_search.setPlaceholderText("🔍 Search help: PID, CAN…")
+        self.help_search.setClearButtonEnabled(True)
+        self.help_search.setFixedWidth(200)
+        self.help_search.setToolTip("Search the help, the tutorials and every block's page (Enter)")
+        self.help_search.returnPressed.connect(lambda: self.search_help(self.help_search.text().strip()))
+        tb.addWidget(self.help_search)
         tb.addAction(self.act_help)
         self.toolbar = tb
         self._sync_settings_widgets()
@@ -1179,7 +1186,8 @@ class MainWindow(QMainWindow):
         from nervus.gui.views.command_palette import CommandPalette, menu_actions
 
         menus = [a.menu() for a in self.menuBar().actions() if a.menu() is not None]
-        dlg = CommandPalette([(t, a) for t, a in menu_actions(menus) if a is not self.act_palette], self)  # type: ignore[arg-type]
+        dlg = CommandPalette([(t, a) for t, a in menu_actions(menus) if a is not self.act_palette], self,  # type: ignore[arg-type]
+                             help_search=self.search_help)  # fmt: skip
         dlg.move(self.mapToGlobal(self.rect().center()) - dlg.rect().center())
         dlg.show()
         dlg.query.setFocus()

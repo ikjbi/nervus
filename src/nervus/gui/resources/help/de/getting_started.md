@@ -10,7 +10,9 @@ Willkommen** bietet das erste Tutorial an (ein Tempomat, Schritt für Schritt au
 Einsteiger, jedes mit seinem Tutorial. Wegen Ihres Autos oder eines Steuergeräts gekommen? **Ihr Auto und
 Steuergerät** im Willkommensfenster führt direkt zum Aufzeichnen einer Fahrt ([OBD-II](obd.md)), zum Öffnen
 eines Fahrtlogs, zum CAN-Monitor und zum [Applikationsfenster](calibration.md).
-**Hilfe ▸ Befehl suchen…** (⌘K / Strg+K) führt jeden Menübefehl über ein paar Buchstaben seines Namens aus.
+Die Hilfe durchsuchen Sie im Feld **Search help** oben rechts im Editor: *PID*, *trigger* oder *seed key* eingeben
+und Enter drücken (die eigene Seite eines Blocks kommt zuerst). **Hilfe ▸ Befehl suchen…** (⌘K / Strg+K) führt
+jeden Menübefehl über ein paar Buchstaben seines Namens aus oder durchsucht die Hilfe (die letzte Zeile).
 **Hilfe ▸ Absturzprotokoll anzeigen** öffnet den Ordner des Absturzprotokolls, für einen Fehlerbericht; **Hilfe ▸
 Nach Updates suchen…** fragt PyPI nach der neuesten Version (nur wenn Sie es wählen).
 **Ansicht ▸ Einstellungen…** (⌘, / Strg+,) legt Design, Einheiten, Zeitachse und Zahlenformat in CSV-Dateien fest.
