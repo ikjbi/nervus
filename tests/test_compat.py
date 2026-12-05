@@ -19,7 +19,18 @@ import pytest
 
 COMPAT = Path(__file__).parent / "compat"
 MANIFEST: dict[str, dict[str, Any]] = json.loads((COMPAT / "manifest.json").read_text(encoding="utf-8"))
-KINDS = (".nervus", ".nervlib", ".nervcal", ".nervtest", ".nervres", ".nervdash", ".nervexp", ".nervpid", ".nervplot")
+KINDS = (
+    ".nervus",
+    ".nervlib",
+    ".nervcal",
+    ".nervtest",
+    ".nervres",
+    ".nervdash",
+    ".nervexp",
+    ".nervpid",
+    ".nervplot",
+    ".nervcar",
+)
 """Nervus's own file formats: each needs files from the releases that wrote it."""
 
 
@@ -131,7 +142,7 @@ def _load_other(path: Path) -> object:
     raise AssertionError(f"no loader for {suffix}")
 
 
-NEWER_KINDS = (".nervcar",)
+NEWER_KINDS: tuple[str, ...] = ()
 """Kinds that no release has saved yet: tested from the first release that does (then they go into KINDS)."""
 OTHERS = [n for n in MANIFEST if Path(n).suffix in KINDS + NEWER_KINDS and not n.endswith(".nervus")]
 

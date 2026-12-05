@@ -1,0 +1,38 @@
+{
+  "format": "nervus-car",
+  "schema_version": 1,
+  "name": "Made-up car 1.6 diesel",
+  "make": "Madeup",
+  "model": "",
+  "years": "2016",
+  "engine": "",
+  "notes": "",
+  "pids": [
+    {
+      "name": "oil_temp",
+      "mode": 34,
+      "pid": 257,
+      "formula": "C-45",
+      "unit": "°C",
+      "header": "7E0",
+      "lo": 0.0,
+      "hi": 100.0,
+      "description": ""
+    }
+  ],
+  "dbc": "VERSION \"\"\n\nBO_ 1001 MSG_3E9: 8 CAR\n SG_ brake_switch : 20|1@1+ (1,0) [0|0] \"\" CAR\n",
+  "car": {
+    "name": "My car",
+    "fuel": "petrol",
+    "displacement": 1.6,
+    "volumetric_efficiency": 0.85,
+    "mass": 1400.0,
+    "tank": 50.0,
+    "price": 0.0,
+    "drag_area": 0.65,
+    "rolling": 0.012
+  },
+  "sources": {
+    "oil_temp": "made up"
+  }
+}
