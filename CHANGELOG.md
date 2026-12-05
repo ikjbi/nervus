@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-05
+
+Search the help from the editor's toolbar; smoothed copies of signals in the Data Inspector; a macOS app for
+Bluetooth from a checkout; files of every earlier release and the tutorials tested in the editor, and the
+crash, CAN bit rate and example bugs that this found.
+
 ### Added
 - **Search the help from the editor's toolbar**: the box at the top right (type *PID*, *trigger*, *seed key*,
   Enter) opens the Help window on what it found, and **Find a Command (⌘K)** ends with "Search the help for …".

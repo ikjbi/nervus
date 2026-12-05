@@ -50,7 +50,9 @@ def test_every_release_is_in_the_collection() -> None:
     if shutil.which("git") is None or not (COMPAT.parents[1] / ".git").exists():
         pytest.skip("not a git checkout")
     tags = subprocess.run(["git", "tag", "--list", "v*"], cwd=COMPAT, capture_output=True, text=True).stdout.split()
-    saved = {v for e in MANIFEST.values() for v in e["versions"]}
+    from nervus import __version__
+
+    saved = {v for e in MANIFEST.values() for v in e["versions"]} | {f"v{__version__}"}  # saved after its release
     assert set(tags) <= saved, f"files of {sorted(set(tags) - saved)} are missing: run scripts/compat_files.py"
 
 
