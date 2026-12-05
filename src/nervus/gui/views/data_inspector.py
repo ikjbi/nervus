@@ -81,6 +81,7 @@ from nervus.gui.views.inspector_widgets import (
     _Axis,
     _FlowLayout,
     _PlotArea,
+    _SignalList,
     _TimeAxis,
     clock,
     elapsed,
@@ -137,7 +138,7 @@ class DataInspector(_RunsMixin, _PlotsMixin, _MarksMixin, _DrawingMixin, _SideMi
         self.runs = QListWidget()
         self.runs.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.runs.customContextMenuRequested.connect(self._run_menu)
-        self.signals = QListWidget()
+        self.signals = _SignalList()  # drag signals onto a plot
         self.signals.setSortingEnabled(True)
         self.signals.setEditTriggers(QAbstractItemView.EditTrigger.EditKeyPressed
                                      | QAbstractItemView.EditTrigger.DoubleClicked)  # fmt: skip

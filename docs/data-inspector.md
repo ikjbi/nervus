@@ -66,6 +66,9 @@ In a narrow window the groups wrap onto a second line.
 ## Several plots
 
 Signals you tick go to the **active plot**, the one with the blue frame. Click a plot to make it active.
+**Drag** signals from the list onto a plot (several with ⇧ or ⌘/Ctrl held) and a small menu asks where they
+go, as in INCA's MDA: *Add to this plot*, *New plot above*, *New plot below* or *Add on this plot's right axis*.
+Dropped below the last plot, they get a new plot of their own; a signal already shown elsewhere moves.
 **+ Plot** adds an empty plot below and makes it active, **− Plot** removes the active plot, ▲ ▼ move it. Under
 **Arrange**: all plotted signals in one plot, one plot per signal, or one plot per unit (rpm in one, km/h in
 another, °C in a third). **Normalise** scales the signals of the active plot from 0 (its minimum) to 1 (its

@@ -154,6 +154,7 @@ SHARED_PAGES = {
     "calibration.md": "calibration.md",
     "concepts.md": "concepts.md",
     "dashboard.md": "dashboard.md",
+    "glossary.md": "glossary.md",
     "hardware.md": "hardware.md",
     "data-inspector.md": "data_inspector.md",
     "coming-from-simulink.md": "coming_from_simulink.md",
@@ -277,6 +278,10 @@ def sections(markdown: str) -> list[tuple[str, str]]:
     return [(h, "\n".join(body)) for h, body in out if h or "".join(body).strip()]
 
 
+GLOSSARY = "page:glossary"
+"""The help page whose sections explain one word each: a search for the word shows its section first."""
+
+
 def search_help(pages: dict[str, tuple[str, str]], query: str, limit: int = 60) -> list[SearchHit]:
     """The sections of *pages* (key -> (title, markdown)) that have every word of *query* (ignoring case), the
     best first: words in the page title count most, then in the heading, then how often they occur."""
@@ -289,7 +294,12 @@ def search_help(pages: dict[str, tuple[str, str]], query: str, limit: int = 60) 
         for heading, body in sections(markdown):
             text = plain_text(body)
             low_heading, low_text = heading.lower(), text.lower()
-            if not all(w in low_title or w in low_heading or w in low_text for w in words):
+            names = low_heading
+            if key == GLOSSARY:  # a word's other names count as its heading: "Also called *bitrate*"
+                names += " " + " ".join(re.findall(r"also called ([^.]+)\.", low_text))
+            stems = [w.removesuffix("s") if len(w) > 3 else w for w in words]  # "DBC files" finds "DBC file"
+            if not all(w in low_title or w in names or w in low_text or st in low_text
+                       for w, st in zip(words, stems, strict=True)):  # fmt: skip
                 continue
             score = 4.0 if key.startswith("page:") else 0.0  # the guide explains; the block reference is terse
             own_heading = low_heading != low_title and not low_heading.startswith(("tutorial: ", low_title))
@@ -299,6 +309,10 @@ def search_help(pages: dict[str, tuple[str, str]], query: str, limit: int = 60) 
                     score += 6 * (w in low_heading)
                     if re.search(rf"\b{re.escape(w)}\b", low_heading):
                         score += 3  # a whole word in the heading: "CAN" rather than "scan"
+            if (
+                key == GLOSSARY and heading and all(re.search(rf"\b{re.escape(st)}", names) for st in stems)
+            ):  # the word's explanation before every place it is used ("DBC files" finds "DBC file" too)
+                score += 1000 - len(low_heading)
             named = all(re.search(rf"\b{re.escape(w)}\b", low_title) for w in words)
             if named and (
                 not heading or low_heading == low_title

@@ -8,7 +8,7 @@ first tutorial (a cruise control, built step by step) and the beginner examples,
 Came for your car or an ECU? The welcome window's **Your car and ECU** goes straight to recording a drive
 ([OBD-II](obd.md)), opening a drive log, the CAN Monitor and the [Calibration window](calibration.md).
 **Search the help** in the box at the top right of the editor: type *PID*, *trigger* or *seed key* and press
-Enter (a block's own page comes first). **Help ▸ Find a Command…** (⌘K / Ctrl+K) runs any menu command by a few
+Enter: what the word means comes first (the **Glossary**: *DBC file*, *J1939*, *DLC* …), then where it is used. **Help ▸ Find a Command…** (⌘K / Ctrl+K) runs any menu command by a few
 letters of its name, or searches the help (its last line). **Help ▸ Show the
 Crash Log** opens the folder of the crash log, for a bug report; **Help ▸ Check for Updates…** asks PyPI for the
 newest version (only when you choose it).

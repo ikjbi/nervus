@@ -68,8 +68,10 @@ def test_the_help_search_is_in_the_toolbar_and_the_command_palette(window, qtbot
     QTest.keyClick(field, Qt.Key.Key_Return)
     browser = window._help
     assert browser is not None and browser.isVisible() and browser.search.text() == "PID"
-    assert browser.hits[0].page in ("PID Controller", "Discrete PID Controller")
-    assert browser.hits[0].page == "PID Controller", "the shorter, exact title first"
+    pages = [h.page for h in browser.hits]
+    assert pages[0] == "Glossary", "what the word means first"
+    blocks = [p for p in pages if p.endswith("PID Controller")]
+    assert blocks[0] == "PID Controller", "then the block, the shorter, exact title first"
     assert window.search_help("gain").hits[0].page == "Gain"
     browser.close()
 
@@ -101,3 +103,18 @@ def test_every_guide_is_in_the_help_and_found_by_the_search(qtbot) -> None:  # t
     for query in ("K-line", "TLS certificates", "timeline", "one per signal", "values on the video", "STIM",
                   "program the flash", "KKL cable"):  # fmt: skip
         assert browser.search_for(query), query
+
+
+def test_every_word_in_the_can_monitor_is_explained_first(qtbot) -> None:  # type: ignore[no-untyped-def]
+    """A new user who opens the CAN Monitor and searches the help for what they see there gets the word's
+    explanation (the Glossary) as the first hit, then the places it is used."""
+    from nervus.gui.views.help_browser import HelpBrowser
+
+    browser = HelpBrowser()
+    qtbot.addWidget(browser)
+    words = ["Interface", "Channel", "Bit rate", "Bitrate", "CAN FD", "Listen only", "J1939", "DBC file", "DBC files",
+             "Monitor", "Trace", "Signal", "Dashboard", "Transmit", "Reverse", "ID", "Message", "DLC", "Count",
+             "Cycle", "Pause", "Filter", "Record", "PID", "OBD-II", "ELM327", "frame", "error frame", "bus load"]  # fmt: skip
+    wrong = {w: f"{h[0].page} › {h[0].heading}" if h else "nothing"
+             for w in words if not (h := browser.search_for(w)) or h[0].page != "Glossary"}  # fmt: skip
+    assert not wrong, wrong

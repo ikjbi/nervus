@@ -73,15 +73,27 @@ class User:
                 return
         action.trigger()  # a menu-only command
 
-    def in_dialog(self, fill: Any) -> None:
-        """Run ``fill(dialog)`` on the next modal dialog when it opens (the dialog's own event loop is running)."""
+    def in_dialog(self, fill: Any, kind: type | None = None, wait: float = 5.0) -> None:
+        """Run ``fill(dialog)`` on the next dialog (of class *kind*) when it opens; its own event loop is running
+        then. If none shows up within *wait* seconds, every modal dialog is closed, so the test fails instead of
+        waiting for ever."""
+        import time
+
+        from PySide6.QtWidgets import QDialog
+
+        end = time.monotonic() + wait
 
         def later() -> None:
-            dialog = QApplication.activeModalWidget()
-            if dialog is None:
+            found = [w for w in QApplication.topLevelWidgets()
+                     if isinstance(w, kind or QDialog) and w.isVisible()]  # fmt: skip
+            if found:
+                fill(found[0])
+            elif time.monotonic() < end:
                 QTimer.singleShot(20, later)
-                return
-            fill(dialog)
+            else:
+                for w in QApplication.topLevelWidgets():
+                    if isinstance(w, QDialog) and w.isVisible():
+                        w.reject()
 
         QTimer.singleShot(0, later)
 

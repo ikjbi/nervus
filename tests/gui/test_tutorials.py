@@ -150,7 +150,9 @@ def test_first_model_tutorial(user: User, window, tmp_path: Path, monkeypatch) -
         checks.item(0, 2).setText("upper=101")
         dialog._accept()  # type: ignore[attr-defined]  # OK
 
-    user.in_dialog(fill)
+    from nervus.gui.views.test_manager import TestCaseDialog
+
+    user.in_dialog(fill, TestCaseDialog)
     user.click(new)
     assert [c.name for c in window.diagram_model.root.tests] == ["test"]
     user.click(panel.buttons["run_all"])

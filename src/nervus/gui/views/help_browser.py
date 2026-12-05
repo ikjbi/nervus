@@ -68,6 +68,7 @@ _TUTORIALS_PAGE = ("tutorials", "Tutorials")
 HELP_PAGES = [
     ("getting_started", "Getting started"),
     ("concepts", "Concepts"),
+    ("glossary", "Glossary"),
     ("editor", "Using the editor"),
     ("simulation", "Running simulations"),
     ("workspace", "Workspace and calibrations"),

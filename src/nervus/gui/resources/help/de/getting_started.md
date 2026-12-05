@@ -11,7 +11,7 @@ Einsteiger, jedes mit seinem Tutorial. Wegen Ihres Autos oder eines Steuergerät
 Steuergerät** im Willkommensfenster führt direkt zum Aufzeichnen einer Fahrt ([OBD-II](obd.md)), zum Öffnen
 eines Fahrtlogs, zum CAN-Monitor und zum [Applikationsfenster](calibration.md).
 Die Hilfe durchsuchen Sie im Feld **Search help** oben rechts im Editor: *PID*, *trigger* oder *seed key* eingeben
-und Enter drücken (die eigene Seite eines Blocks kommt zuerst). **Hilfe ▸ Befehl suchen…** (⌘K / Strg+K) führt
+und Enter drücken: was das Wort bedeutet, kommt zuerst (das **Glossary**: *DBC file*, *J1939* …), dann wo es vorkommt. **Hilfe ▸ Befehl suchen…** (⌘K / Strg+K) führt
 jeden Menübefehl über ein paar Buchstaben seines Namens aus oder durchsucht die Hilfe (die letzte Zeile).
 **Hilfe ▸ Absturzprotokoll anzeigen** öffnet den Ordner des Absturzprotokolls, für einen Fehlerbericht; **Hilfe ▸
 Nach Updates suchen…** fragt PyPI nach der neuesten Version (nur wenn Sie es wählen).

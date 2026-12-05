@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.10] - 2026-12-05
+
+0.3.9 and more: a glossary first in the help search, drag-and-drop in the Data Inspector, and the CAN Monitor
+for sniffing a car with an OBD adapter, with a practice car and a tutorial.
+
 ### Added
 - Tutorial **Sniffing a car's CAN bus**: every part of the CAN Monitor on a **practice car** (interface
   `practice`: a made-up car with an accelerator, brake, cruise control, seat heating and lights), finding the
@@ -17,6 +22,11 @@ All notable changes to this project are documented here. The format follows
   one adapter. One identifier in the filter before Connect makes the adapter pass only that one (none lost);
   *buffer full* shows in the status line.
 - Reverse tab: a bit found by *Find an action* can be kept as an on/off signal in the DBC file.
+- Data Inspector: **drag signals onto a plot**; a small menu asks where (this plot, a new plot above or below,
+  the right axis), as in INCA's MDA. Dropped under the plots, they get a new plot.
+- A **Glossary** in the help: what the words mean (DBC file, J1939, DLC, listen only, cycle time, bit rate,
+  ELM327, PID …: every word in the CAN Monitor and the common ones elsewhere). A search for a word shows its
+  explanation first, then where it is used; other names (*bitrate*, *baud rate*) and plurals find it too.
 - Help search: each hit is a card with its page and section in bold and a line between hits.
 
 ### Fixed
@@ -26,7 +36,9 @@ All notable changes to this project are documented here. The format follows
   which a gear change bent; it now compares each answer with the frame nearest to it. An action at the very
   start of its stretch was missed.
 
-## [0.3.9] - 2026-12-05
+## [0.3.9] - 2026-12-05 (not published)
+
+*Its release stopped on a test; everything in it is in 0.3.10.*
 
 Search the help from the editor's toolbar; smoothed copies of signals in the Data Inspector; a macOS app for
 Bluetooth from a checkout; files of every earlier release and the tutorials tested in the editor, and the

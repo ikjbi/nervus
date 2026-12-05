@@ -10,10 +10,13 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QAction, QNativeGestureEvent, QWheelEvent
+from PySide6.QtCore import QEvent, QMimeData, QPoint, QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtGui import QAction, QDragEnterEvent, QDragMoveEvent, QDropEvent, QNativeGestureEvent, QWheelEvent
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QLayout,
+    QListWidget,
+    QListWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -258,6 +261,36 @@ def clock(seconds: float, fraction: bool = False) -> str:
     return f"{h:02d}:{m:02d}:{s % 60:04.1f}" if fraction else f"{h:02d}:{m:02d}:{int(s % 60):02d}"
 
 
+SIGNALS_MIME = "application/x-nervus-signals"
+"""Signals dragged from the signal list: their names, one per line."""
+
+
+class _SignalList(QListWidget):
+    """The signal list. Signals can be dragged onto a plot (several with ⇧ or ⌘/Ctrl held)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setDragEnabled(True)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+
+    def mimeTypes(self) -> list[str]:
+        return [SIGNALS_MIME, "text/plain"]
+
+    def mimeData(self, items: Any) -> QMimeData:
+        names = [str(i.data(Qt.ItemDataRole.UserRole)) for i in items if isinstance(i, QListWidgetItem)]
+        data = QMimeData()
+        data.setData(SIGNALS_MIME, "\n".join(names).encode("utf-8"))
+        data.setText(", ".join(names))
+        return data
+
+
+def dropped_signals(mime: QMimeData) -> list[str]:
+    if not mime.hasFormat(SIGNALS_MIME):
+        return []
+    return [n for n in bytes(mime.data(SIGNALS_MIME).data()).decode("utf-8").split("\n") if n]
+
+
 class _PlotArea(pg.GraphicsLayoutWidget):  # type: ignore[misc]
     """The plots. The wheel scrolls the page; it zooms with ⌘/Ctrl held or *wheel_zooms* on. A sideways swipe
     pans along the time; a pinch zooms."""
@@ -267,6 +300,29 @@ class _PlotArea(pg.GraphicsLayoutWidget):  # type: ignore[misc]
         self.inspector = inspector
         self.wheel_zooms = False
         self.grabGesture(Qt.GestureType.PinchGesture)
+        self.setAcceptDrops(True)
+
+    def dragEnterEvent(self, ev: QDragEnterEvent) -> None:
+        if dropped_signals(ev.mimeData()):
+            ev.acceptProposedAction()
+        else:
+            ev.ignore()
+
+    def dragMoveEvent(self, ev: QDragMoveEvent) -> None:
+        if dropped_signals(ev.mimeData()):
+            ev.acceptProposedAction()
+            self.inspector.drag_over(self.mapToScene(ev.position().toPoint()))
+        else:
+            ev.ignore()
+
+    def dropEvent(self, ev: QDropEvent) -> None:
+        names = dropped_signals(ev.mimeData())
+        if not names:
+            ev.ignore()
+            return
+        ev.acceptProposedAction()
+        pos = ev.position().toPoint()
+        self.inspector.signals_dropped(names, self.mapToScene(pos), self.mapToGlobal(pos))
 
     def wheelEvent(self, ev: QWheelEvent) -> None:
         """Vertical wheel: the page scrolls; with ⌘/Ctrl, the time zooms. Horizontal wheel (a second wheel, or a

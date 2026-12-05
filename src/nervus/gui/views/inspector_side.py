@@ -504,7 +504,8 @@ class _SideMixin(InspectorPart):
                 return f"{a.label} vs {b.label} — " + ", ".join(parts)
         if not runs:
             return "Tick one or more runs. Every simulation and test result appears here; Load… opens logs."
-        return ("Tick signals to plot them in the active plot (click a plot to make it active). Right-click a "
+        return ("Tick signals to plot them in the active plot (click a plot to make it active), or drag them onto a "
+                "plot. Right-click a "
                 "signal or a plot for more. Right-drag (trackpad: ⌥ + drag) zooms into a rectangle, ⌘/Ctrl + scroll "
                 "zooms the time, double-click an axis or F fits.")  # fmt: skip
 

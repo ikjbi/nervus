@@ -197,9 +197,9 @@ def fit_signal(frames: Sequence[Frame], can_id: int, ref_t: np.ndarray, ref_v: n
     if len(rt) >= 5 and len(rt) < inside.sum() / 2:
         # a sparse reference (OBD answers once a second): each answer against the frame nearest to it, not a
         # line drawn between answers (which a gear change between two of them would bend)
-        k = np.clip(np.searchsorted(times, rt), 1, len(times) - 1)
-        k = np.where(np.abs(times[k - 1] - rt) <= np.abs(times[k] - rt), k - 1, k)
-        rows, y = raw[k], rv
+        after = np.clip(np.searchsorted(times, rt), 1, len(times) - 1)
+        nearest = np.where(np.abs(times[after - 1] - rt) <= np.abs(times[after] - rt), after - 1, after)
+        rows, y = raw[nearest], rv
     else:
         rows, y = raw[inside], np.interp(times[inside], rt, rv)
     fits = []

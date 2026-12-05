@@ -1210,3 +1210,48 @@ def test_a_smoothed_copy_of_a_signal(insp) -> None:  # type: ignore[no-untyped-d
     assert insp.smoothed_copy("Motor RPM", "median", 1.0) == "Motor RPM (median 1 s)"
     assert insp.smoothed_copy("Motor RPM", "lowpass", 2.0) == "Motor RPM (low-pass 2 s)"
     assert insp.smoothed_copy("No such signal", "average", 1.0) is None
+
+
+def test_dragging_signals_onto_a_plot(insp, qtbot) -> None:  # type: ignore[no-untyped-def]
+    """Drag signals from the list onto a plot: a menu asks where (this plot, a new plot above or below, the right
+    axis), as INCA's MDA does; dropped below the plots they get a new plot of their own."""
+    from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
+    from PySide6.QtGui import QDropEvent
+
+    from nervus.gui.views.inspector_widgets import dropped_signals
+
+    _check(insp, "Motor RPM")
+    items = insp.signals.findItems("Fordonshastighet", Qt.MatchFlag.MatchExactly)
+    mime = insp.signals.mimeData(items)
+    assert dropped_signals(mime) == ["Fordonshastighet"]
+
+    insp.drop_signals(["Fordonshastighet"], 0, "same")
+    assert [p.signals for p in insp.project.plots] == [["Motor RPM", "Fordonshastighet"]]
+    ticked = insp.signals.findItems("Fordonshastighet", Qt.MatchFlag.MatchExactly)[0]  # the list is new
+    assert ticked.checkState() == Qt.CheckState.Checked
+    insp.drop_signals(["Kylvätsketemperatur"], 0, "above")
+    assert [p.signals for p in insp.project.plots] == [["Kylvätsketemperatur"], ["Motor RPM", "Fordonshastighet"]]
+    insp.drop_signals(["Fordonshastighet"], 1, "below")  # moved out of plot 1 into a new plot under it
+    assert [p.signals for p in insp.project.plots] == [["Kylvätsketemperatur"], ["Motor RPM"], ["Fordonshastighet"]]
+    insp.drop_signals(["Kylvätsketemperatur"], 1, "right")  # plot 0 is left empty: it goes
+    assert [p.signals for p in insp.project.plots] == [["Motor RPM", "Kylvätsketemperatur"], ["Fordonshastighet"]]
+    assert insp.project.plots[0].right == ["Kylvätsketemperatur"]
+
+    # a real drop on the first plot opens the menu; its "New plot below" puts the signal there
+    insp.refresh()
+    qtbot.wait(50)
+    rect = insp.plot_items[0].sceneBoundingRect()
+    pos = insp.area.mapFromScene(rect.center())
+    data = QMimeData()
+    data.setData("application/x-nervus-signals", b"Motor RPM x1000")
+    event = QDropEvent(QPointF(pos), Qt.DropAction.CopyAction, data, Qt.MouseButton.LeftButton,
+                       Qt.KeyboardModifier.NoModifier)  # fmt: skip
+    insp.area.dropEvent(event)
+    menu = insp._drop_menu
+    labels = [a.text() for a in menu.actions() if a.text()]
+    assert labels[-4:] == ["Add to this plot", "New plot above", "New plot below", "Add on this plot's right axis"]
+    next(a for a in menu.actions() if a.text() == "New plot below").trigger()
+    menu.close()
+    assert insp.project.plots[1].signals == ["Motor RPM x1000"]
+    assert insp.signals_dropped(["Fordonshastighet"], QPointF(-10, 1e6), QPoint()) is None  # under every plot
+    assert insp.project.plots[-1].signals == ["Fordonshastighet"]

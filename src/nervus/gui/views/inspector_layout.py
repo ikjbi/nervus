@@ -104,6 +104,65 @@ class _PlotsMixin(InspectorPart):
             self._mark_active()
             self._sync_buttons()
 
+    # ------------------------------------------------------------------ dropping signals on a plot
+
+    DROP_CHOICES: ClassVar[tuple[tuple[str, str], ...]] = (
+        ("same", "Add to this plot"), ("above", "New plot above"), ("below", "New plot below"),
+        ("right", "Add on this plot's right axis"))  # fmt: skip
+
+    def plot_at(self, scene_pos: QPointF) -> int | None:
+        """The plot at a point of the plot area (None: below or beside them all)."""
+        for k, item in enumerate(self.plot_items):
+            if item.sceneBoundingRect().contains(scene_pos):
+                return k
+        return None
+
+    def drag_over(self, scene_pos: QPointF) -> None:
+        """Signals are dragged over the plots: the plot under them is marked as the one they would go to."""
+        k = self.plot_at(scene_pos)
+        if k is not None:
+            self.set_active(k)
+
+    def signals_dropped(self, names: list[str], scene_pos: QPointF, global_pos: Any) -> QMenu | None:
+        """Signals dropped on a plot: a small menu asks where they go (as INCA's MDA does). Below the plots: a new
+        plot at the end, without asking."""
+        k = self.plot_at(scene_pos)
+        if k is None:
+            self.drop_signals(names, len(self.project.plots), "same")
+            return None
+        menu = QMenu(self)
+        menu.setToolTipsVisible(True)
+        title = names[0] if len(names) == 1 else f"{len(names)} signals"
+        menu.addSection(title)
+        for where, label in self.DROP_CHOICES:
+            action = menu.addAction(label)
+            action.triggered.connect(lambda _c=False, where=where: self.drop_signals(names, k, where))
+        menu.popup(global_pos)
+        self._drop_menu = menu
+        return menu
+
+    def drop_signals(self, names: list[str], plot: int, where: str = "same") -> None:
+        """Show *names* in plot *plot* (``same``, its ``right`` axis), or in a new plot just ``above`` or ``below``
+        it (moved there from another plot, if one showed them). *plot* = the number of plots: a new one at the
+        end."""
+        plots = self.project.plots
+        if where in ("above", "below"):
+            plots.insert(plot + (where == "below"), Plot())
+            plot += where == "below"
+        while plot >= len(plots):
+            plots.append(Plot())
+        target = plots[plot]
+        for name in names:
+            self.project.add_signal(name, plots.index(target))
+            if where == "right" and name not in target.right:
+                target.right.append(name)
+        emptied = [p for p in plots if not p.signals and p is not target]  # a plot whose signals all moved away
+        if emptied and len(plots) > 1:
+            self.project.plots = [p for p in plots if p not in emptied] or [target]
+        self.active = self.project.plots.index(target)
+        self._runs_changed()
+        self.projectChanged.emit()
+
     def _scene_clicked(self, event: Any) -> None:
         for k, item in enumerate(self.plot_items):
             if item.sceneBoundingRect().contains(event.scenePos()):

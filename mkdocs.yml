@@ -31,6 +31,7 @@ nav:
   - Home: index.md
   - Roadmap to 1.0: roadmap.md
   - Hardware: hardware.md
+  - Glossary: glossary.md
   - User guide:
       - Getting started: getting-started.md
       - The editor: editor.md
@@ -54,6 +55,7 @@ nav:
       - In-app help pages:
           - Getting started (app): app-help/getting_started.md
           - Concepts (app): app-help/concepts.md
+          - Glossary (app): app-help/glossary.md
           - Using the editor: app-help/editor.md
           - Running simulations: app-help/simulation.md
           - Workspace and calibrations: app-help/workspace.md

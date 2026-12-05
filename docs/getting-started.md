@@ -54,7 +54,8 @@ Came for your car or an ECU rather than a model? Under **Your car and ECU** the 
 ([measurement and calibration](calibration.md)).
 
 **Search the help** in the box at the top right of the editor: type `PID`, `trigger` or `seed key` and press
-Enter; the Help window opens on what it found, a block's own page first. **Help ▸ Find a Command…** (⌘K /
+Enter; the Help window opens on what it found: what the word means first (the [Glossary](glossary.md): *DBC
+file*, *J1939*, *DLC* …), then where it is used, a block's own page first. **Help ▸ Find a Command…** (⌘K /
 Ctrl+K) finds any menu command by a few letters of its name (`can mon`,
 `record`, `prefer`) and runs it with Enter; its last line searches the help for what you typed. If something goes wrong, the error is written to a crash log:
 **Help ▸ Show the Crash Log** opens its folder, to attach it to a bug report. **Help ▸ Check for Updates…** asks
