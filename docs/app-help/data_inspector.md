@@ -227,6 +227,11 @@ project.
 
 ## Computed signals
 
+**A smoother copy of a signal**: right-click it ▸ *Smoothed copy* ▸ an average over 0.5, 1, 2 or 5 s (or
+*Average over…* any time), a median over 1 s (removes single misread spikes) or a low-pass filter. The copy is a
+computed signal (*Engine RPM (average 1 s)*), drawn in the same plot as the original, so both can be compared;
+edit or delete it like any computed signal. A longer time is smoother but follows changes later.
+
 **Compute…** makes a new signal from others, for every ticked run that has them. Write signal names in braces
 (`{Engine RPM}`), or plainly when a name has no spaces. Examples for a drive:
 

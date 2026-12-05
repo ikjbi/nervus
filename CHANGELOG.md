@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Data Inspector: right-click a signal ▸ **Smoothed copy**: a moving average over 0.5 to 5 s (or any time), a
+  moving median or a low-pass filter, as a computed signal beside the original.
 - macOS: **`nervus --mac-app`** makes `~/Applications/Nervus.app`, which starts Nervus from your checkout and
   may use Bluetooth (OBD adapters): Terminal, Warp and most editors cannot ask macOS for Bluetooth, so Nervus
   started from them could not scan.

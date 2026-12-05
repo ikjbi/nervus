@@ -5,7 +5,7 @@ from __future__ import annotations
 import contextlib
 import itertools
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 from PySide6.QtCore import QPoint, Qt, QTimer
@@ -412,6 +412,19 @@ class _RunsMixin(InspectorPart):
             act.setCheckable(True)
             act.setChecked(on_right)
             act.triggered.connect(lambda on: self.set_right_axis(name, on))
+        smooth = menu.addMenu("Smoothed copy")
+        for seconds in (0.5, 1.0, 2.0, 5.0):
+            smooth.addAction(f"Average over {seconds:g} s").triggered.connect(
+                lambda _c=False, s=seconds: self.smoothed_copy(name, "average", s)
+            )
+        smooth.addAction("Average over…").triggered.connect(lambda: self._ask_smoothing(name))
+        smooth.addSeparator()
+        smooth.addAction("Median over 1 s (removes single spikes)").triggered.connect(
+            lambda: self.smoothed_copy(name, "median", 1.0)
+        )
+        smooth.addAction("Low-pass filter, τ = 1 s (no delay at the start)").triggered.connect(
+            lambda: self.smoothed_copy(name, "lowpass", 1.0)
+        )
         menu.addAction("Style…").triggered.connect(lambda: self.style_dialog(name))
         menu.addAction("Rename…").triggered.connect(lambda: self.signals.editItem(item))
         d = self.project.derived_named(name)
@@ -420,6 +433,34 @@ class _RunsMixin(InspectorPart):
             menu.addAction("Delete computed signal").triggered.connect(lambda: self.remove_derived(name))
         menu.addAction("Use as x axis of the active plot").triggered.connect(lambda: self.set_x_signal(name))
         menu.exec(self.signals.mapToGlobal(pos))
+
+    SMOOTHING: ClassVar[dict[str, tuple[str, str]]] = {
+        "average": ("smooth", "average"),
+        "median": ("median", "median"),
+        "lowpass": ("lowpass", "low-pass"),
+    }
+    """Smoothing -> (the function of a computed signal, the word in the new signal's name)."""
+
+    def smoothed_copy(self, name: str, how: str = "average", seconds: float = 1.0) -> str | None:
+        """A computed signal that is *name* smoothed (``average``: a moving average over *seconds*; ``median``: a
+        moving median; ``lowpass``: a first-order filter with that time constant), plotted beside *name*. Returns
+        its name, or None if it cannot be computed."""
+        function, word = self.SMOOTHING[how]
+        new = f"{name} ({word} {seconds:g} s)"
+        if self.project.derived_named(new) is None and not self.add_derived(
+                new, f"{function}({{{name}}}, {seconds:g})", plot=False):  # fmt: skip
+            return None
+        where = self.project.plot_of(name)
+        if self.project.plot_of(new) is None:
+            self.project.add_signal(new, where if where is not None else min(self.active, len(self.project.plots) - 1))
+            self.names_changed()
+        return new
+
+    def _ask_smoothing(self, name: str) -> None:
+        seconds, ok = QInputDialog.getDouble(self, "Smoothed copy", f"Average {name} over how many seconds?", 3.0,
+                                             0.01, 3600.0, 2)  # fmt: skip
+        if ok:
+            self.smoothed_copy(name, "average", seconds)
 
     def move_signal(self, name: str, plot: int) -> None:
         self.project.add_signal(name, plot)

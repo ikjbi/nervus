@@ -1192,3 +1192,21 @@ def test_axes_and_height_in_the_plot_settings(insp) -> None:  # type: ignore[no-
     dlg.accept()
     assert insp.project.plots[0].axes == "unit" and insp.project.plots[0].size == 1.5
     assert len(insp._axis_boxes[id(insp.plot_items[0])][1]) == 1
+
+
+def test_a_smoothed_copy_of_a_signal(insp) -> None:  # type: ignore[no-untyped-def]
+    _check(insp, "Motor RPM")
+    insp.add_plot()
+    _check(insp, "Fordonshastighet")
+    new = insp.smoothed_copy("Motor RPM", "average", 1.0)
+    assert new == "Motor RPM (average 1 s)"
+    assert insp.project.plot_of(new) == insp.project.plot_of("Motor RPM") == 0  # beside the original
+    d = insp.project.derived_named(new)
+    assert d is not None and d.expression == "smooth({Motor RPM}, 1)" and d.unit == "rpm"
+    run = insp.checked_runs()[0]
+    y = insp.values(run, new)
+    assert y is not None and abs(float(y[-1]) - 1800.0) < 1.0  # the mean of the last second's samples
+    assert insp.smoothed_copy("Motor RPM", "average", 1.0) == new and len(insp.project.derived) == 1  # once
+    assert insp.smoothed_copy("Motor RPM", "median", 1.0) == "Motor RPM (median 1 s)"
+    assert insp.smoothed_copy("Motor RPM", "lowpass", 2.0) == "Motor RPM (low-pass 2 s)"
+    assert insp.smoothed_copy("No such signal", "average", 1.0) is None
