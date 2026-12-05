@@ -108,6 +108,7 @@ nav:
               - "An NTC temperature sensor interface": app-help/tutorial_ntc_sensor.md
               - "The injector driver power stage": app-help/tutorial_injector_driver.md
               - "A vehicle network (CAN)": app-help/tutorial_can_network.md
+              - "Sniffing a car's CAN bus: find the brake, the gear and the cruise control": app-help/tutorial_can_sniffing.md
               - "Live calibration over XCP": app-help/tutorial_xcp_calibration.md
               - "Calibrating an ECU and keeping its data sets": app-help/tutorial_calibration_data_sets.md
               - "On-board diagnostics and trouble codes": app-help/tutorial_obd_diagnostics.md
@@ -175,6 +176,7 @@ nav:
       - ECU software, communication and diagnostics:
           - Vehicle networks:
               - "A vehicle network (CAN)": tutorials/can-network.md
+              - "Sniffing a car's CAN bus: find the brake, the gear and the cruise control": tutorials/can-sniffing.md
               - "Live calibration over XCP": tutorials/xcp-calibration.md
               - "Calibrating an ECU and keeping its data sets": tutorials/calibration-data-sets.md
           - Diagnostics:

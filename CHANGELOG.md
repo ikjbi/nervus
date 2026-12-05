@@ -5,6 +5,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Tutorial **Sniffing a car's CAN bus**: every part of the CAN Monitor on a **practice car** (interface
+  `practice`: a made-up car with an accelerator, brake, cruise control, seat heating and lights), finding the
+  brake switch, the gear, the cruise control and engine speed, saving them as a DBC file; then the same on your
+  own car with an OBD adapter.
+- CAN Monitor: **Find…** lists the adapters (Bluetooth LE OBD adapters, serial ports, the Wi-Fi adapter; the
+  channels python-can finds for other interfaces), so `ble:vLinker` need not be typed. Bit rates are written
+  with their unit (*500 kbit/s*), and an OBD adapter's **Auto** asks the car which bus it is on. **Ask the car**
+  asks for engine speed and speed once a second while listening, so the Reverse tab can fit messages with only
+  one adapter. One identifier in the filter before Connect makes the adapter pass only that one (none lost);
+  *buffer full* shows in the status line.
+- Reverse tab: a bit found by *Find an action* can be kept as an on/off signal in the DBC file.
+- Help search: each hit is a card with its page and section in bold and a line between hits.
+
+### Fixed
+- An OBD adapter listening at 250 kbit/s, or to 29-bit identifiers at 500 kbit/s, was set to the wrong ELM327
+  protocol (7 and 8 were swapped).
+- The Reverse tab's fit to OBD answers (once a second) compared each frame with a line drawn between answers,
+  which a gear change bent; it now compares each answer with the frame nearest to it. An action at the very
+  start of its stretch was missed.
+
 ## [0.3.9] - 2026-12-05
 
 Search the help from the editor's toolbar; smoothed copies of signals in the Data Inspector; a macOS app for

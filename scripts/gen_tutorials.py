@@ -30,6 +30,8 @@ def _box(t: Tutorial) -> str:
     if t.slug == "first-model":
         before = "nothing: start here (the editor needs `uv sync --extra gui`)"
         follow = "build the model yourself, step by step below; the finished model is `examples/cruise_control.nervus`"
+    elif t.follow:
+        follow = t.follow
     elif all(m.endswith(".nervplot") for m in t.models):
         opens = ", ".join(f"`examples/{m}`" for m in t.models)
         follow = (f"start the editor (`uv run nervus`), open the **Data Inspector** (⌘I / Ctrl+I) and **Open "

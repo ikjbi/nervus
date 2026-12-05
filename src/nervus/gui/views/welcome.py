@@ -48,7 +48,7 @@ def beginner_examples() -> list[tuple[str, str, Path, str]]:
     folder = examples_dir()
     out = []
     for t in ordered():
-        if t.level != "beginner" or t.slug == FIRST_TUTORIAL:
+        if t.level != "beginner" or t.slug == FIRST_TUTORIAL or not t.models:  # (no model: it opens a tool)
             continue
         model = folder / t.models[0]
         if model.exists():

@@ -58,4 +58,4 @@ To try one: change the value in the **Model Workspace** tab (double-click it), o
 
 ## Next
 
-Next in this topic: [Live calibration over XCP](tutorial_xcp_calibration.md). Or pick another one from the [tutorial overview](tutorials.md).
+Next in this topic: [Sniffing a car's CAN bus: find the brake, the gear and the cruise control](tutorial_can_sniffing.md). Or pick another one from the [tutorial overview](tutorials.md).

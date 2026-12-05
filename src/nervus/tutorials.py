@@ -25,6 +25,8 @@ class Tutorial:
     """A guide page to read first, as a docs link, e.g. ``[Physical modelling](../physical.md)``."""
     app_page: str = ""
     """Name of the in-app help page (default: ``tutorial_<slug with _>``)."""
+    follow: str = ""
+    """What to open to follow along, for a tutorial without a model (the box says it)."""
 
     @property
     def help_page(self) -> str:
@@ -213,6 +215,14 @@ TUTORIALS: list[Tutorial] = [
              "ECUs on simulated CAN buses: DBC files, arbitration and bus load, a gateway, rest-bus simulation, "
              "E2E protection, fault injection and timeouts, the bus trace", ("can_network.nervus",),
              ("first-model",), "[CAN communication](../can.md)"),
+    Tutorial("can-sniffing", "Sniffing a car's CAN bus: find the brake, the gear and the cruise control", _ECU,
+             "Vehicle networks", "beginner", 40,
+             "every part of the CAN Monitor on a practice car: the monitor, cycle times, changing bytes, the filter, "
+             "the trace and OBD requests, finding a switch (the brake, the cruise control, the seat heating) and a "
+             "value (engine speed) with the Reverse tab, saving them as a DBC file, plotting and recording them; then "
+             "the same on your own car with an OBD adapter", (), ("first-model",), "[CAN communication](../can.md)",
+             follow="start the editor (`uv run nervus`), **Tools ▸ CAN Monitor…**, interface **practice**, **Connect**:"
+             " a made-up car with its controls, no adapter needed; the figures below come from it"),
     Tutorial("xcp-calibration", "Live calibration over XCP", _ECU, "Vehicle networks", "intermediate", 35,
              "how calibration tools work: XCP on CAN, A2L files, measuring and changing values in a running ECU, "
              "a command-line calibration tool, real-time simulation", ("xcp_calibration.nervus",),

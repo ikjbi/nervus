@@ -1,6 +1,6 @@
 # Tutorials
 
-43 tutorials, grouped by topic. Each one uses a finished model in `examples/`: open it in the editor, run it, read why it behaves as it does, then change it. They are built around problems from the automotive industry and the classic experiments of engineering lab courses.
+44 tutorials, grouped by topic. Each one uses a finished model in `examples/`: open it in the editor, run it, read why it behaves as it does, then change it. They are built around problems from the automotive industry and the classic experiments of engineering lab courses.
 
 Every tutorial has the same parts:
 
@@ -119,6 +119,7 @@ What happens inside and between ECUs: networks, calibration, diagnostics and the
 | Tutorial | Level | Time | You will learn |
 |---|---|---|---|
 | [A vehicle network (CAN)](tutorial_can_network.md) | advanced | 40 min | ECUs on simulated CAN buses: DBC files, arbitration and bus load, a gateway, rest-bus simulation, E2E protection, fault injection and timeouts, the bus trace |
+| [Sniffing a car's CAN bus: find the brake, the gear and the cruise control](tutorial_can_sniffing.md) | beginner | 40 min | every part of the CAN Monitor on a practice car: the monitor, cycle times, changing bytes, the filter, the trace and OBD requests, finding a switch (the brake, the cruise control, the seat heating) and a value (engine speed) with the Reverse tab, saving them as a DBC file, plotting and recording them; then the same on your own car with an OBD adapter |
 | [Live calibration over XCP](tutorial_xcp_calibration.md) | intermediate | 35 min | how calibration tools work: XCP on CAN, A2L files, measuring and changing values in a running ECU, a command-line calibration tool, real-time simulation |
 | [Calibrating an ECU and keeping its data sets](tutorial_calibration_data_sets.md) | intermediate | 35 min | the Calibration window against a virtual ECU made from a model's C code: measuring with DAQ, changing values within their limits, the reference page, recording; saving the calibration as a DCM data set, comparing and loading one; flash images (Intel HEX, S-records) |
 

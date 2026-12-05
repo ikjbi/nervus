@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import html
 import re
 from importlib import resources
 from typing import Any
 
-from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QImage, QKeySequence, QShortcut, QTextCursor, QTextDocument
+from PySide6.QtCore import QSize, Qt, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QImage, QKeySequence, QPen, QShortcut, QTextCursor, QTextDocument
 from PySide6.QtWidgets import (
+    QApplication,
     QDialog,
     QHBoxLayout,
     QLabel,
@@ -17,6 +19,8 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QSplitter,
     QStackedWidget,
+    QStyle,
+    QStyledItemDelegate,
     QTextBrowser,
     QTreeWidget,
     QTreeWidgetItem,
@@ -137,6 +141,44 @@ def _slug(text: str) -> str:
     return re.sub(r"[\s]+", "-", text)
 
 
+class _HitDelegate(QStyledItemDelegate):
+    """A search hit as a card: the page and section in bold, the text found under it, a line between hits."""
+
+    PAD = 6
+
+    def _doc(self, index: Any, width: int, selected: bool = False) -> QTextDocument:
+        t = current_theme()
+        where, _nl, snippet = str(index.data()).partition("\n")
+        snippet = re.sub(r"\$\$.*?(\$\$|$)|\$[^$]+\$", "[equation]", snippet)  # TeX reads badly as text
+        muted = QApplication.palette().highlightedText().color().name() if selected else t.text_secondary
+        title = f"color:{muted};" if selected else ""
+        doc = QTextDocument()
+        doc.setDefaultFont(QApplication.font())
+        doc.setHtml(f"<div style='font-weight:600;{title}'>{html.escape(where)}</div>"
+                    f"<div style='color:{muted}'>{html.escape(snippet)}</div>")  # fmt: skip
+        doc.setTextWidth(max(50, width - 2 * self.PAD))
+        return doc
+
+    def paint(self, painter: Any, option: Any, index: Any) -> None:
+        t = current_theme()
+        painter.save()
+        if option.state & QStyle.StateFlag.State_Selected:
+            painter.fillRect(option.rect, option.palette.highlight())
+        doc = self._doc(index, option.rect.width(), bool(option.state & QStyle.StateFlag.State_Selected))
+        painter.translate(option.rect.left() + self.PAD, option.rect.top() + self.PAD)
+        doc.drawContents(painter)
+        painter.restore()
+        painter.save()
+        painter.setPen(QPen(QColor(t.plot_grid), 1))
+        painter.drawLine(option.rect.left(), option.rect.bottom(), option.rect.right(), option.rect.bottom())
+        painter.restore()
+
+    def sizeHint(self, option: Any, index: Any) -> QSize:
+        width = option.rect.width() or 260
+        doc = self._doc(index, width)
+        return QSize(width, int(doc.size().height()) + 2 * self.PAD + 1)
+
+
 class HelpBrowser(QDialog):
     """The Help window: the guide, the tutorials and the block reference in a tree on the left (the tutorials and
     the block categories fold away), the page on the right. Links between pages open in the window."""
@@ -160,6 +202,8 @@ class HelpBrowser(QDialog):
         self.results = QListWidget()
         self.results.setWordWrap(True)
         self.results.setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.results.setItemDelegate(_HitDelegate(self.results))
+        self.results.setSpacing(0)
         self.results.currentRowChanged.connect(lambda r: self.open_hit(r) if r >= 0 else None)
         self.no_results = QLabel("")
         self.no_results.setWordWrap(True)

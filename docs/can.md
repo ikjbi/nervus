@@ -164,7 +164,7 @@ See the [vehicle network tutorial](tutorials/can-network.md).
 
 **Tools → CAN Monitor…** shows a real CAN bus live, like PCAN-View, CanKing or SavvyCAN. Choose the interface
 (python-can: `socketcan`, `pcan`, `kvaser`, `vector`, `slcan`, `gs_usb` for candleLight and CANable, …), the
-channel and the bitrate (most cars 500 kbit/s; trucks 250), and press **Connect**. A **DBC file…** decodes the
+channel (**Find…** lists them) and the **bit rate** (most cars 500 kbit/s; trucks 250), and press **Connect**. A **DBC file…** decodes the
 frames.
 
 | Tab | What it shows |
@@ -191,11 +191,22 @@ is dropped and the status line says so.
 is wrong and how: *SPN 110 FMI 0* is the coolant temperature above its normal range). In Python, `nervus.j1939`
 splits identifiers, joins transport messages, reads DM1 and sends BAM messages and requests.
 
-**With an OBD adapter.** No CAN interface? Choose the interface **elm327** and as the channel the adapter's
-serial port, `ble:vLinker` (part of a Bluetooth LE name) or `wifi:192.168.0.10:35000`: the adapter's *monitor
-all* mode (`AT MA`) shows every frame on the OBD port's CAN. It only listens, and a cheap adapter's buffer
-overflows on a busy bus (frames in between are lost; OBDLink adapters, which Nervus puts in their own monitor mode `STMA`, keep up far better). Many cars put only the
-diagnostic answers on the OBD port; others show their own traffic there too.
+**With an OBD adapter.** No CAN interface? Choose the interface **elm327** and press **Find…**: it lists the
+Bluetooth LE adapters near you (OBD-like names first), the serial ports and the Wi-Fi adapter, and fills in the
+channel (`ble:vLinker …`, a serial port, or `wifi:192.168.0.10:35000`). **Bit rate** *Auto (ask the car)* lets
+the adapter ask the car one OBD question and use the bus it answered on (the status line says which: *500 kbit/s,
+found by asking the car*); a car without CAN on its OBD port (K-line, before about 2008) is told so. The adapter's
+*monitor all* mode (`AT MA`) then shows every frame on the OBD port's CAN. It only listens. A cheap adapter's
+buffer overflows on a busy bus (the status line says *buffer full* in red: frames in between are lost); one
+identifier in the filter before **Connect** (`3E9`) makes the adapter pass only that one, so none are lost.
+OBDLink adapters, which Nervus puts in their own monitor mode `STMA`, keep up far better. **Ask the car** asks for
+engine speed and speed once a second while listening (missing some 0.1 s of frames each time), so the Reverse
+tab can fit the car's own messages to them with only one adapter. Many cars put only the diagnostic answers on
+the OBD port (behind a gateway); others show their own traffic there too.
+
+**A practice car.** The interface **practice** is a made-up car with controls (accelerator, brake, cruise
+control, seat heating, lights) on a simulated bus: the [CAN sniffing tutorial](tutorials/can-sniffing.md) finds
+its messages step by step, to learn every part of this window before a real car.
 
 In the **Trace**, diagnostic frames (7DF and 7E0–7EF) are named: `OBD live data engine speed`, `answer: … = 2000
 rpm`, `read data F190 (VIN)`, a refusal with its reason; a message split over several frames is joined
@@ -234,7 +245,8 @@ A car maker's own CAN messages are rarely documented. The **Reverse** tab finds 
    answers in the capture (record with the OBD recorder while capturing) or a DBC signal. **Fit** tries every
    8- and 16-bit field (both byte orders, signed or not) and shows the ones that follow it best, with the
    factor and offset (R² 1: exactly).
-5. **Keep as a signal…** and **Save DBC…**: the signals found go into a DBC file, which the monitor loads at once;
+5. **Keep as a signal…** (under the bits found, or under the fits) and **Save DBC…**: the switches and values
+   found go into a DBC file, which the monitor loads at once;
    the Data Inspector decodes logs with it too.
 
 ![The Reverse tab: the brake switch found (byte 2, bit 4 of 3E9) and engine speed fitted to the OBD answers (0C9, bytes 1-2, 0.25 rpm per bit)](images/can-reverse.png)

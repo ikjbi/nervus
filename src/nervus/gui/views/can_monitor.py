@@ -5,6 +5,7 @@ a log replayed onto the bus; and the bus recorded to BLF, ASC or MF4. It only li
 from __future__ import annotations
 
 import contextlib
+import re
 import threading
 import time
 from pathlib import Path
@@ -53,10 +54,37 @@ from nervus.gui.theme import current_theme
 from nervus.gui.views.dashboard import DashboardWidget
 from nervus.j1939 import J1939
 
-INTERFACES = ("socketcan", "pcan", "kvaser", "vector", "slcan", "gs_usb", "ixxat", "elm327", "virtual")
+INTERFACES = ("socketcan", "pcan", "kvaser", "vector", "slcan", "gs_usb", "ixxat", "elm327", "virtual", "practice")
+PRACTICE = "practice"
+"""A made-up car on a simulated bus, with controls to drive it (the CAN sniffing tutorial)."""
+ASK_PIDS = (0x0C, 0x0D)
+"""Engine speed and speed: what an OBD adapter asks the car while listening, as a reference for the Reverse tab."""
 ELM = "elm327"
 """An ELM327 or OBDLink adapter as a listener (its monitor mode); the channel says how it is reached."""
-BITRATES = ("125000", "250000", "500000", "1000000")
+AUTO = "Auto (ask the car)"
+"""An OBD adapter asks the car its bit rate (one OBD request); other interfaces need it chosen."""
+BITRATES = ("125 kbit/s", "250 kbit/s", "500 kbit/s", "1 Mbit/s")
+
+
+def parse_bitrate(text: str) -> int | None:
+    """Bit/s from ``500 kbit/s``, ``500k``, ``1 Mbit/s`` or ``500000``; None for Auto (or nothing readable)."""
+    t = text.strip().lower().replace(" ", "").removesuffix("/s").removesuffix("bit").removesuffix("bps")
+    factor = 1
+    if t.endswith("k"):
+        t, factor = t[:-1], 1000
+    elif t.endswith("m"):
+        t, factor = t[:-1], 1_000_000
+    try:
+        value = float(t) * factor
+    except ValueError:
+        return None
+    return int(value) if value > 0 else None
+
+
+def bitrate_text(bitrate: int) -> str:
+    return f"{bitrate / 1e6:g} Mbit/s" if bitrate >= 1_000_000 else f"{bitrate / 1000:g} kbit/s"
+
+
 BYTES = 8
 """Data byte columns in the monitor (CAN FD frames show their first 8 bytes there, all in the trace)."""
 CHANGED = 1.0
@@ -98,20 +126,36 @@ class CanMonitorWindow(QWidget):
         self.interface = QComboBox()
         self.interface.setEditable(True)
         self.interface.addItems(INTERFACES)
+        self.interface.currentTextChanged.connect(self._interface_changed)
         self.channel = QLineEdit("can0")
         self.channel.setToolTip("can0 (SocketCAN), PCAN_USBBUS1 (PEAK), 0 (Kvaser, Vector), /dev/ttyACM0 (slcan); "
                                 "elm327: a serial port, ble:vLinker or wifi:192.168.0.10:35000")  # fmt: skip
         self.bitrate = QComboBox()
         self.bitrate.setEditable(True)
         self.bitrate.addItems(BITRATES)
-        self.bitrate.setCurrentText("500000")
-        self.bitrate.setToolTip("Most cars: 500 kbit/s on the OBD port's CAN; trucks (J1939): 250 kbit/s")
+        self.bitrate.setCurrentText("500 kbit/s")
+        self.bitrate.setMinimumContentsLength(16)  # "Auto (ask the car)" and "500 kbit/s" in full
+        self.bitrate.setToolTip("Cars since 2008: 500 kbit/s on the OBD port's CAN; trucks (J1939): 250 kbit/s. With an "
+                                "OBD adapter (elm327), Auto asks the car: the adapter sends one OBD request, as any "
+                                "scan tool does, and the status line says what it found.")  # fmt: skip
+        self.find_btn = QPushButton("Find…")
+        self.find_btn.setToolTip("List the adapters on this computer: Bluetooth LE OBD adapters and serial ports for "
+                                 "elm327, the channels python-can finds for the others")  # fmt: skip
+        self.find_btn.clicked.connect(self.find_adapters)
+        self.found: list[tuple[str, str]] = []
+        """(label, channel) of what Find… found."""
+        self._finder: Any = None
         self.fd = QCheckBox("CAN FD")
         self.listen_only = QCheckBox("Listen only")
         self.listen_only.setChecked(True)
         self.listen_only.setToolTip("Never send a frame (and ask the interface not to acknowledge, where it can). "
                                     "Untick to send or replay: only on a bench or with the car standing still.")  # fmt: skip
         self.listen_only.toggled.connect(self._listen_changed)
+        self.ask_car = QCheckBox("Ask the car")
+        self.ask_car.setToolTip("An OBD adapter (elm327): ask the car for engine speed and speed once a second while "
+                            "listening (some 0.1 s of frames are lost each time), so the Reverse tab can fit the car's "
+                            "own messages to them with only this one adapter")  # fmt: skip
+        self.ask_car.hide()
         self.j1939 = QCheckBox("J1939")
         self.j1939.setToolTip("Trucks, buses, tractors, machines: name the 29-bit frames by their parameter group, "
                               "join transport messages (BAM, RTS/CTS) and show DM1 trouble codes in the trace")  # fmt: skip
@@ -129,8 +173,8 @@ class CanMonitorWindow(QWidget):
         self.dbc_label = QLabel("no DBC file: raw frames")
         self.dbc_label.setObjectName("muted")
         top = QHBoxLayout()
-        for w in (QLabel("Interface"), self.interface, QLabel("Channel"), self.channel, QLabel("Bitrate"),
-                  self.bitrate, self.fd, self.listen_only, self.j1939, self.connect_btn, dbc_btn, edit_btn, self.dbc_label):  # fmt: skip
+        for w in (QLabel("Interface"), self.interface, QLabel("Channel"), self.channel, self.find_btn, QLabel("Bit rate"),
+                  self.bitrate, self.fd, self.listen_only, self.ask_car, self.j1939, self.connect_btn, dbc_btn, edit_btn, self.dbc_label):  # fmt: skip
             top.addWidget(w)
         top.addStretch(1)
 
@@ -257,6 +301,10 @@ class CanMonitorWindow(QWidget):
 
         layout = QVBoxLayout(self)
         layout.addLayout(top)
+        from nervus.gui.views.practice_car_panel import PracticeCarPanel
+
+        self.practice = PracticeCarPanel(self)
+        layout.addWidget(self.practice)
         layout.addWidget(self.tabs, 1)
         layout.addLayout(bottom)
 
@@ -283,11 +331,17 @@ class CanMonitorWindow(QWidget):
         try:
             if bus is None and self.interface.currentText().strip() == ELM:
                 bus = self._elm_bus()
+            if bus is None and self.interface.currentText().strip() == PRACTICE:
+                bus = self.practice.start()
             if bus is None:
                 kwargs: dict[str, Any] = {"interface": self.interface.currentText().strip(),
                                           "channel": self.channel.text().strip() or None}  # fmt: skip
                 if kwargs["interface"] != "virtual":
-                    kwargs["bitrate"] = int(self.bitrate.currentText())
+                    rate = parse_bitrate(self.bitrate.currentText())
+                    if rate is None:
+                        raise ValueError("choose the bit rate (Auto works with an OBD adapter, elm327); most cars use "
+                                         "500 kbit/s")  # fmt: skip
+                    kwargs["bitrate"] = rate
                     if self.fd.isChecked():
                         kwargs["fd"] = True
                 bus = can.Bus(**kwargs)
@@ -298,13 +352,18 @@ class CanMonitorWindow(QWidget):
             self.stats.setText(f"<span style='color:{current_theme().error}'>Cannot open the interface: {exc}</span>")
             return False
         self.bus = bus
-        self.monitor.bitrate = int(self.bitrate.currentText()) if self.bitrate.currentText().isdigit() else 500000
+        found = getattr(bus, "bitrate", None)  # an OBD adapter on Auto: what the car said
+        self.monitor.bitrate = (
+            (found if isinstance(found, int) else None) or parse_bitrate(self.bitrate.currentText()) or 500_000
+        )
         self.reader = can.BufferedReader()
         self.notifier = can.Notifier(bus, [self.reader], timeout=0.1)
         self.t0 = None
         self._send_confirmed = False
         self.connect_btn.setText("Disconnect")
-        self.stats.setText("Connected: listening")
+        self.stats.setText("Connected: listening" + (f" at {bitrate_text(found)}, found by asking the car"
+                                                     if isinstance(found, int) and self.bitrate.currentText() == AUTO
+                                                     else ""))  # fmt: skip
         self.timer.start()
         return True
 
@@ -321,8 +380,102 @@ class CanMonitorWindow(QWidget):
         else:
             transport = open_transport(port=channel)
         self.listen_only.setChecked(True)  # an adapter in monitor mode only listens
-        bitrate = int(self.bitrate.currentText()) if self.bitrate.currentText().isdigit() else 500_000
-        return ElmBus(transport, bitrate)
+        one = self.filter.text().strip()  # one identifier in the filter: the adapter itself passes only that one,
+        only = int(one, 16) if re.fullmatch(r"[0-9A-Fa-f]{3}|[0-9A-Fa-f]{8}", one) else None  # so none are lost
+        return ElmBus(transport, parse_bitrate(self.bitrate.currentText()),  # None: Auto, ask the car
+                      extended=only is not None and len(one) == 8, filter_id=only,
+                      ask=ASK_PIDS if self.ask_car.isChecked() and only is None else ())  # fmt: skip
+
+    def _interface_changed(self, name: str) -> None:
+        """An OBD adapter can ask the car its bit rate: offer Auto, and choose it; other interfaces cannot."""
+        k = self.bitrate.findText(AUTO)
+        self.ask_car.setVisible(name.strip() == ELM)
+        if name.strip() == PRACTICE:
+            self.channel.setText("")
+            self.channel.setPlaceholderText("a made-up car: no channel needed")
+        if name.strip() == ELM:
+            if k < 0:
+                self.bitrate.insertItem(0, AUTO)
+            self.bitrate.setCurrentText(AUTO)
+            if self.channel.text().strip() in ("", "can0"):
+                self.channel.setPlaceholderText("press Find… (ble:vLinker, a serial port, wifi:192.168.0.10:35000)")
+                self.channel.clear()
+        elif k >= 0:
+            was_auto = self.bitrate.currentText() == AUTO
+            self.bitrate.removeItem(k)
+            if was_auto:
+                self.bitrate.setCurrentText("500 kbit/s")
+        self.bitrate.setMinimumContentsLength(16)  # "Auto (ask the car)" and "500 kbit/s" in full
+
+    def find_adapters(self) -> None:
+        """Look for adapters (Bluetooth LE takes a few seconds, in a thread); the results open as a list to pick from
+        (:meth:`choose_found`)."""
+        self.found = []
+        name = self.interface.currentText().strip()
+        if name == PRACTICE:
+            self.stats.setText("The practice car needs no adapter: press Connect")
+            return
+        if name != ELM:
+            try:
+                import can
+
+                configs = can.detect_available_configs(interfaces=[name])
+            except Exception as exc:  # no driver for it
+                self.stats.setText(f"Nothing found for {name}: {exc}")
+                return
+            self._show_found([(f"{c.get('channel')}", str(c.get("channel"))) for c in configs])
+            return
+        from nervus.gui.views.obd_dialog import serial_ports
+
+        self.found = [(f"Serial port {p}", p) for p in serial_ports()]
+        self.find_btn.setEnabled(False)
+        self.stats.setText("Looking for Bluetooth LE OBD adapters (5 s)… Plug the adapter in, ignition on.")
+        from PySide6.QtCore import QThread
+
+        from nervus.gui.views.obd_dialog import _Scanner
+
+        thread = QThread(self)
+        worker = _Scanner()
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.done.connect(self._scanned)
+        worker.done.connect(thread.quit, Qt.ConnectionType.DirectConnection)
+        thread.finished.connect(worker.deleteLater)
+        self._finder = (thread, worker)
+        thread.start()
+
+    def _scanned(self, devices: Any) -> None:
+        from nervus.obd_link import WIFI_HOST, WIFI_PORT
+
+        self.find_btn.setEnabled(True)
+        ble: list[tuple[str, str]] = []
+        if isinstance(devices, str):  # Bluetooth is off, or not allowed (macOS)
+            self.stats.setText(f"<span style='color:{current_theme().error}'>{devices}</span>")
+        else:
+            devices = sorted(devices, key=lambda d: not d.looks_like_obd)
+            ble = [(f"Bluetooth: {d}", f"ble:{d.name or d.address}") for d in devices]
+        wifi = [(f"Wi-Fi adapter ({WIFI_HOST}:{WIFI_PORT}): join its network first", f"wifi:{WIFI_HOST}:{WIFI_PORT}")]
+        self._show_found(ble + self.found + wifi)
+
+    def _show_found(self, found: list[tuple[str, str]]) -> None:
+        from PySide6.QtWidgets import QMenu
+
+        self.found = found
+        if not found:
+            self.stats.setText("No adapter found. Is it plugged in (and not connected to a phone)?")
+            return
+        self.stats.setText(f"Found {len(found)}: choose one from the list")
+        menu = QMenu(self)
+        for k, (label, _channel) in enumerate(found):
+            action = menu.addAction(label)
+            action.triggered.connect(lambda _c=False, k=k: self.choose_found(k))
+        menu.popup(self.find_btn.mapToGlobal(self.find_btn.rect().bottomLeft()))
+        self._found_menu = menu
+
+    def choose_found(self, k: int) -> None:
+        label, channel = self.found[k]
+        self.channel.setText(channel)
+        self.stats.setText(f"{label}: press Connect")
 
     def disconnect_bus(self) -> None:
         self.timer.stop()
@@ -335,6 +488,7 @@ class CanMonitorWindow(QWidget):
             with contextlib.suppress(Exception):
                 self.bus.shutdown()
         self.bus = self.notifier = self.reader = None
+        self.practice.stop()
         self.connect_btn.setText("Connect")
         self.stats.setText("Not connected")
 
@@ -504,8 +658,11 @@ class CanMonitorWindow(QWidget):
         self.dashboard.set_values({n: v for n, (_t, v) in self.monitor.values.items()})
         mode = "listening" if self.listen_only.isChecked() else "sending allowed"
         rec = f" · recording {Path(self.record_path).name}" if self.logger is not None else ""
+        full = getattr(self.bus, "overflows", 0)  # an OBD adapter that could not pass every frame
+        lost = (f" · <span style='color:{current_theme().error}'>buffer full {full}×: frames lost, filter "
+                "the IDs you need</span>") if isinstance(full, int) and full else ""  # fmt: skip
         self.stats.setText(f"{self.monitor.rate():.0f} frames/s · load {self.monitor.load():.0%} · "
-                           f"{self.monitor.errors} error frames · {len(rows)} IDs · {mode}{rec}"
+                           f"{self.monitor.errors} error frames · {len(rows)} IDs · {mode}{rec}{lost}"
                            + self._error_text())  # fmt: skip
 
     def _error_text(self) -> str:

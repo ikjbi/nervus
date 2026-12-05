@@ -106,6 +106,7 @@ class ReversePanel(QWidget):
         self.found_table = QTableWidget(0, 3)
         self.found_table.setHorizontalHeaderLabels(["Bit", "Changes", "Note"])
         self.found_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self.found_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         self.found_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.found_table.verticalHeader().setVisible(False)
         self.found_table.itemDoubleClicked.connect(lambda item: self._show_candidate(item.row()))
@@ -120,8 +121,12 @@ class ReversePanel(QWidget):
             row.addWidget(b)
             row.addWidget(mark)
             av.addLayout(row)
+        keep_bit = QPushButton("Keep as a signal…")
+        keep_bit.setToolTip("The selected bit as an on/off signal in the DBC file (brake_switch, cruise_active)")
+        keep_bit.clicked.connect(lambda: self.keep_bit())
         av.addWidget(find)
         av.addWidget(self.found_table, 1)
+        av.addWidget(keep_bit)
 
         # fit a field to a value
         self.fit_id = QLineEdit()
@@ -321,6 +326,21 @@ class ReversePanel(QWidget):
             ref = self._reference()
             unit = ref[2] if ref is not None else ""
         found = FoundSignal(name.strip().replace(" ", "_"), self.fits[r], unit)
+        self.found.append(found)
+        self.kept.setText("Kept: " + ", ".join(f"{s.name} ({s.fit.can_id:X})" for s in self.found))
+        return found
+
+    def keep_bit(self, name: str | None = None) -> FoundSignal | None:
+        """The bit selected in *Find an action* as a one-bit signal."""
+        r = self.found_table.currentRow()
+        if not 0 <= r < len(self.candidates):
+            self.info.setText("Select a bit in the list first.")
+            return None
+        if name is None:
+            name, ok = QInputDialog.getText(self, "Keep as a signal", "Name of the signal (no spaces):")
+            if not ok or not name.strip():
+                return None
+        found = FoundSignal(name.strip().replace(" ", "_"), Fit.switch(self.candidates[r]))
         self.found.append(found)
         self.kept.setText("Kept: " + ", ".join(f"{s.name} ({s.fit.can_id:X})" for s in self.found))
         return found

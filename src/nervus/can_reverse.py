@@ -110,7 +110,7 @@ def find_action(frames: Sequence[Frame], quiet: tuple[float, float],
     first (a lamp switch changes a bit twice)."""
     out = []
     for (can_id, ext), (t, bits) in _by_id(frames).items():
-        q = (t >= quiet[0]) & (t <= quiet[1])
+        q = (t >= quiet[0]) & (t < quiet[1]) & ~((t >= action[0]) & (t <= action[1]))  # no frame in both
         a = (t >= action[0]) & (t <= action[1])
         if q.sum() < 2 or a.sum() < 2:
             continue
@@ -141,9 +141,18 @@ class Fit:
     offset: float
     r2: float
     """How well it follows the reference (1: exactly)."""
+    bit: int = 0
+    """For a field shorter than a byte (a switch): its lowest bit within the byte."""
+
+    @classmethod
+    def switch(cls, c: Candidate) -> Fit:
+        """A one-bit signal (0 off, 1 on) from a bit that *find_action* found."""
+        return cls(c.can_id, c.extended, c.bit // 8, 1, True, False, 1.0, 0.0, 1.0, c.bit % 8)
 
     def dbc_start(self) -> int:
         """The start bit as a DBC file writes it (Intel: the LSB; Motorola: the MSB)."""
+        if self.length < 8:
+            return 8 * self.start + self.bit
         return 8 * self.start if self.little_endian or self.length == 8 else 8 * self.start + 7
 
 
@@ -163,7 +172,8 @@ def _fields(raw: np.ndarray) -> Iterable[tuple[int, int, bool, bool, np.ndarray]
 def fit_signal(frames: Sequence[Frame], can_id: int, ref_t: np.ndarray, ref_v: np.ndarray,
                extended: bool = False, top: int = 5) -> list[Fit]:  # fmt: skip
     """The fields of identifier *can_id* that follow the reference (*ref_t*, *ref_v*) best (a straight-line fit of
-    the reference at the frames' times on each field), the best first."""
+    the reference on each field: at the frames' times, or at the reference's own times when it is sparse, as OBD
+    answers are), the best first."""
     ts, ds = [], []
     for t, cid, ext, data in frames:
         if cid == can_id and ext == extended:
@@ -184,9 +194,16 @@ def fit_signal(frames: Sequence[Frame], can_id: int, ref_t: np.ndarray, ref_v: n
     inside = (times >= rt[0]) & (times <= rt[-1])
     if inside.sum() < 5:
         return []
-    y = np.interp(times[inside], rt, rv)
+    if len(rt) >= 5 and len(rt) < inside.sum() / 2:
+        # a sparse reference (OBD answers once a second): each answer against the frame nearest to it, not a
+        # line drawn between answers (which a gear change between two of them would bend)
+        k = np.clip(np.searchsorted(times, rt), 1, len(times) - 1)
+        k = np.where(np.abs(times[k - 1] - rt) <= np.abs(times[k] - rt), k - 1, k)
+        rows, y = raw[k], rv
+    else:
+        rows, y = raw[inside], np.interp(times[inside], rt, rv)
     fits = []
-    for start, length, le, signed, x in _fields(raw[inside]):
+    for start, length, le, signed, x in _fields(rows):
         xv = x.astype(float)
         if np.ptp(xv) == 0:
             continue

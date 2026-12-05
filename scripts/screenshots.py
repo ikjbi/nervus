@@ -1204,6 +1204,98 @@ def report_shot(pdf: str, name: str) -> None:
     print("wrote", OUT / name)
 
 
+def sniffing_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """The CAN sniffing tutorial on the practice car (made up): the monitor, the Reverse tab, the found signals."""
+    from nervus.can_reverse import obd_references
+    from nervus.practice_car import PracticeCar
+
+    figures = ROOT / "src" / "nervus" / "gui" / "resources" / "figures"
+
+    def wait(seconds: float) -> None:
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            QApplication.processEvents()
+            time.sleep(0.02)
+
+    mon = win.show_can_monitor()
+    mon.resize(1400, 720)
+    mon.interface.setCurrentText("practice")
+    assert mon.connect_bus()
+    mon.practice.pedal.setValue(35)
+    wait(4.0)
+    mon.table.selectRow(0)
+    grab(mon, "sniff-monitor.png")
+    mon.disconnect_bus()
+
+    car, frames, t = PracticeCar(), [], 0.0
+
+    def drive(seconds: float) -> None:
+        nonlocal t
+        for _ in range(int(seconds / 0.01)):
+            car.step(0.01)
+            frames.extend((t, cid, False, data) for cid, data in car.frames())
+            t += 0.01
+
+    car.pedal = 45.0
+    drive(14.0)
+    car.pedal = 0.0
+    car.press_brake(True)
+    drive(8.0)
+    car.press_brake(False)
+    quiet = t
+    drive(5.0)
+    action = t
+    car.press_brake(True)
+    drive(2.0)
+    car.press_brake(False)
+    drive(3.0)
+    rev = mon.reverse
+    rev.frames, rev.capturing = frames, False
+    rev._refresh()
+    rev.ident.setCurrentText("3E9")
+    rev.quiet_from.setValue(quiet)
+    rev.quiet_to.setValue(quiet + 5)
+    rev.action_from.setValue(action)
+    rev.action_to.setValue(action + 5)
+    rev.find_bits()
+    rev.found_table.selectRow(0)
+    rev.keep_bit("brake_switch")
+    rev.fit_id.setText("110")
+    rev.reference.clear()
+    rev.reference.addItems(list(obd_references(frames)))
+    rev.reference.setCurrentText("rpm")
+    rev.fit()
+    rev.keep("engine_speed", "rpm")
+    mon.tabs.setCurrentWidget(rev)
+    grab(mon, "sniff-reverse.png")
+
+    dbc = Path(tempfile.mkdtemp()) / "practice_car.dbc"
+    rev.save_dbc(str(dbc))
+    assert mon.connect_bus()
+    mon.practice.pedal.setValue(50)
+    mon.tabs.setCurrentIndex(2)
+    for k in range(mon.signal_list.count()):
+        if "engine_speed" in mon.signal_list.item(k).text():
+            mon.signal_list.item(k).setCheckState(Qt.CheckState.Checked)
+    wait(5.0)
+    mon.practice.brake.setChecked(True)
+    mon.practice.pedal.setValue(0)
+    wait(3.0)
+    mon.tabs.setCurrentIndex(0)
+    for r in range(mon.table.rowCount()):
+        if mon.table.item(r, 0).text() == "3E9":
+            mon.table.selectRow(r)
+    wait(0.5)
+    grab(mon, "sniff-decoded.png")
+    mon.tabs.setCurrentIndex(2)
+    wait(0.3)
+    grab(mon, "sniff-signals.png")
+    mon.disconnect_bus()
+    mon.close()
+    for name in ("sniff-monitor.png", "sniff-reverse.png", "sniff-signals.png", "sniff-decoded.png"):
+        shutil.copy(OUT / name, figures / name)
+
+
 def grab(widget: QWidget, name: str) -> None:
     QApplication.processEvents()
     widget.grab().save(str(OUT / name))
@@ -1246,6 +1338,7 @@ def main() -> None:
         ["axes"],
         ["video"],
         ["engines"],
+        ["sniffing"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -1262,7 +1355,7 @@ def main() -> None:
                  "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots,
                  "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots, "autocal": autocal_shots, "swedish": swedish_shots,
                  "orders": orders_shots, "axes": axes_shots,
-                 "video": video_shots, "engines": engine_shots}  # fmt: skip
+                 "video": video_shots, "engines": engine_shots, "sniffing": sniffing_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

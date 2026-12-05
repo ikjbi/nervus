@@ -1,5 +1,7 @@
 """Tools → CAN Monitor on python-can's virtual bus."""
 
+from pathlib import Path
+
 import pytest
 
 can = pytest.importorskip("can")
@@ -196,4 +198,80 @@ def test_j1939_in_the_trace(window, qtbot) -> None:  # type: ignore[no-untyped-d
     finally:
         mon.disconnect_bus()
         truck.shutdown()
+    mon.close()
+
+
+def test_bit_rates_are_written_with_their_unit() -> None:
+    from nervus.gui.views.can_monitor import AUTO, bitrate_text, parse_bitrate
+
+    assert [parse_bitrate(t) for t in ("500 kbit/s", "500k", "500000", "1 Mbit/s", "250 kbps", AUTO, "")] == [
+        500_000, 500_000, 500_000, 1_000_000, 250_000, None, None]  # fmt: skip
+    assert bitrate_text(500_000) == "500 kbit/s" and bitrate_text(1_000_000) == "1 Mbit/s"
+
+
+def test_an_obd_adapter_is_found_and_asks_the_car_its_bit_rate(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """elm327: Find… lists Bluetooth adapters (OBD-like names first), serial ports and the Wi-Fi adapter, so the
+    channel need not be typed; Auto asks the car its bit rate and says what it found."""
+    import sys
+    from pathlib import Path
+
+    from nervus.gui.views import can_monitor as cm
+    from nervus.obd_link import BleDevice
+
+    sys.path.insert(0, str(Path(__file__).parents[1]))
+    from test_can_elm import _Monitor
+
+    mon = window.show_can_monitor()
+    mon.interface.setCurrentText("elm327")
+    assert mon.bitrate.currentText() == cm.AUTO and mon.channel.text() == ""
+    monkeypatch.setattr("nervus.gui.views.obd_dialog.serial_ports", lambda: ["/dev/cu.usbserial-1"])
+    monkeypatch.setattr(cm.CanMonitorWindow, "find_adapters", lambda self: (  # the scan's thread, without a radio
+        setattr(self, "found", [("Serial port /dev/cu.usbserial-1", "/dev/cu.usbserial-1")]),
+        self._scanned([BleDevice("Headphones", "AA"), BleDevice("vLinker MC-IOS", "BB")])))  # fmt: skip
+    mon.find_btn.click()
+    labels = [label for label, _c in mon.found]
+    assert labels[0].startswith("Bluetooth: vLinker") and any("usbserial" in x for x in labels)
+    assert labels[-1].startswith("Wi-Fi adapter")
+    mon.choose_found(0)
+    assert mon.channel.text() == "ble:vLinker MC-IOS"
+
+    adapter = _Monitor(["3E9 12 34 10 00 00 00 00 00"])
+    adapter.answers[b"ATDPN\r"] = b"A6"
+    monkeypatch.setattr("nervus.obd_link.open_transport", lambda **kw: adapter)
+    assert mon.connect_bus()
+    try:
+        assert "500 kbit/s, found by asking the car" in mon.stats.text()
+        assert mon.monitor.bitrate == 500_000
+    finally:
+        mon.disconnect_bus()
+    mon.interface.setCurrentText("pcan")  # a CAN interface cannot ask: Auto goes away
+    assert mon.bitrate.findText(cm.AUTO) < 0 and mon.bitrate.currentText() == "500 kbit/s"
+    mon.close()
+
+
+def test_the_practice_car(window, qtbot, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Interface practice: a made-up car with controls; its brake bit is found and kept as a signal in a DBC."""
+    mon = window.show_can_monitor()
+    mon.interface.setCurrentText("practice")
+    assert mon.connect_bus() and mon.practice.isVisible()
+    rev = mon.reverse
+    rev.capture_btn.setChecked(True)
+    qtbot.wait(1200)
+    rev.quiet_from.setValue(0.1)
+    rev.quiet_to.setValue(rev.now())
+    mon.practice.brake.setChecked(True)
+    start = rev.now()
+    qtbot.wait(700)
+    rev.action_from.setValue(start)
+    rev.action_to.setValue(rev.now())
+    rev.capture_btn.setChecked(False)
+    found = rev.find_bits()
+    assert found and found[0].label == "3E9 byte 2 bit 4", [c.label for c in found[:4]]
+    rev.found_table.selectRow(0)
+    assert rev.keep_bit("brake_switch") is not None
+    dbc = rev.save_dbc(str(tmp_path / "my_car.dbc"))
+    assert "SG_ brake_switch : 20|1@1+ (1,0)" in Path(dbc).read_text()
+    assert mon.table.rowCount() >= 8  # the car's messages in the monitor
+    mon.disconnect_bus()
+    assert mon.practice.runner is None and not mon.practice.isVisible()
     mon.close()

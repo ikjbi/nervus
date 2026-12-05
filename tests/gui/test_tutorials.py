@@ -175,7 +175,13 @@ def test_tutorial_model_in_the_editor(user: User, window, monkeypatch, slug: str
     path = EXAMPLES / Path(model).name
     assert path.is_file(), f"tutorial {slug} names {model}, which is not in examples/"
     monkeypatch.setattr("PySide6.QtWidgets.QFileDialog.getOpenFileName", lambda *a, **k: (str(path), ""))
+    errors: list[str] = []
+    monkeypatch.setattr("PySide6.QtWidgets.QMessageBox.warning", lambda _p, _t, text, *a: errors.append(text))
     window.act_open.trigger()
+    if errors and any(w in errors[0] for w in ("install", "uv sync", "needs", "FMU not found")):
+        pytest.skip(f"{model} needs something not here (an optional package, or the FMU its tutorial builds first): "
+                    f"{errors[0]}")  # fmt: skip
+    assert not errors, errors
     root = window.diagram_model.root
     assert window.diagram_model.file_path is not None and Path(window.diagram_model.file_path) == path
     if not any(b.type_id == "sinks.scope" or getattr(b, "system", None) is not None for b in root.blocks):
