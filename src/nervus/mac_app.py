@@ -90,8 +90,9 @@ def info_plist() -> dict[str, object]:
 def make_app(dest: str | Path | None = None, python: str | None = None, sign: bool = True) -> Path:
     """Make (or remake) the app at *dest* (default ``~/Applications/Nervus.app``) that starts Nervus with *python*
     (default: this Python). Needs ``clang`` (``xcode-select --install``)."""
-    if sys.platform != "darwin" and dest is None:
-        raise MacAppError("the Nervus app is for macOS")
+    if sys.platform != "darwin":
+        raise MacAppError("--mac-app is for macOS only. On Windows and Linux no app is needed: Nervus started from a "
+                          "terminal may use Bluetooth (on Linux the user may need to be in the bluetooth group)")  # fmt: skip
     app = Path(dest).expanduser() if dest is not None else Path.home() / "Applications" / "Nervus.app"
     if app.suffix != ".app":
         app = app / "Nervus.app"

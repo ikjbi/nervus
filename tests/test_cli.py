@@ -60,3 +60,13 @@ def test_mac_app_starts_this_nervus(tmp_path) -> None:  # type: ignore[no-untype
     (tmp_path / "Other.app").mkdir()
     with pytest.raises(MacAppError, match="not an app made by Nervus"):
         make_app(tmp_path / "Other.app")
+
+
+def test_mac_app_is_for_macos_only(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.mac_app import MacAppError, make_app
+
+    for platform in ("linux", "win32"):
+        monkeypatch.setattr(sys, "platform", platform)
+        with pytest.raises(MacAppError, match="no app is needed"):
+            make_app(tmp_path / "Apps")
+    assert not (tmp_path / "Apps").exists()
