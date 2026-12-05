@@ -2854,6 +2854,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../app-help/tutorial_can_sniffing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sniffing a car's CAN bus: find the brake, the gear and the cruise control
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../app-help/tutorial_xcp_calibration/" class="md-nav__link">
         
   
@@ -5225,6 +5253,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../tutorials/can-sniffing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sniffing a car's CAN bus: find the brake, the gear and the cruise control
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../tutorials/xcp-calibration/" class="md-nav__link">
         
   
@@ -6841,7 +6897,7 @@ out on the interface, and frames from it reach the CAN Receive blocks. With real
 <h2 id="a-real-bus-the-can-monitor">A real bus: the CAN Monitor<a class="headerlink" href="#a-real-bus-the-can-monitor" title="Permanent link">&para;</a></h2>
 <p><strong>Tools → CAN Monitor…</strong> shows a real CAN bus live, like PCAN-View, CanKing or SavvyCAN. Choose the interface
 (python-can: <code>socketcan</code>, <code>pcan</code>, <code>kvaser</code>, <code>vector</code>, <code>slcan</code>, <code>gs_usb</code> for candleLight and CANable, …), the
-channel and the bitrate (most cars 500 kbit/s; trucks 250), and press <strong>Connect</strong>. A <strong>DBC file…</strong> decodes the
+channel (<strong>Find…</strong> lists them) and the <strong>bit rate</strong> (most cars 500 kbit/s; trucks 250), and press <strong>Connect</strong>. A <strong>DBC file…</strong> decodes the
 frames.</p>
 <table>
 <thead>
@@ -6886,11 +6942,21 @@ is dropped and the status line says so.</p>
 (BAM broadcasts and RTS/CTS connections), and shows the active trouble codes of DM1 messages as SPN and FMI (what
 is wrong and how: <em>SPN 110 FMI 0</em> is the coolant temperature above its normal range). In Python, <code>nervus.j1939</code>
 splits identifiers, joins transport messages, reads DM1 and sends BAM messages and requests.</p>
-<p><strong>With an OBD adapter.</strong> No CAN interface? Choose the interface <strong>elm327</strong> and as the channel the adapter's
-serial port, <code>ble:vLinker</code> (part of a Bluetooth LE name) or <code>wifi:192.168.0.10:35000</code>: the adapter's <em>monitor
-all</em> mode (<code>AT MA</code>) shows every frame on the OBD port's CAN. It only listens, and a cheap adapter's buffer
-overflows on a busy bus (frames in between are lost; OBDLink adapters, which Nervus puts in their own monitor mode <code>STMA</code>, keep up far better). Many cars put only the
-diagnostic answers on the OBD port; others show their own traffic there too.</p>
+<p><strong>With an OBD adapter.</strong> No CAN interface? Choose the interface <strong>elm327</strong> and press <strong>Find…</strong>: it lists the
+Bluetooth LE adapters near you (OBD-like names first), the serial ports and the Wi-Fi adapter, and fills in the
+channel (<code>ble:vLinker …</code>, a serial port, or <code>wifi:192.168.0.10:35000</code>). <strong>Bit rate</strong> <em>Auto (ask the car)</em> lets
+the adapter ask the car one OBD question and use the bus it answered on (the status line says which: <em>500 kbit/s,
+found by asking the car</em>); a car without CAN on its OBD port (K-line, before about 2008) is told so. The adapter's
+<em>monitor all</em> mode (<code>AT MA</code>) then shows every frame on the OBD port's CAN. It only listens. A cheap adapter's
+buffer overflows on a busy bus (the status line says <em>buffer full</em> in red: frames in between are lost); one
+identifier in the filter before <strong>Connect</strong> (<code>3E9</code>) makes the adapter pass only that one, so none are lost.
+OBDLink adapters, which Nervus puts in their own monitor mode <code>STMA</code>, keep up far better. <strong>Ask the car</strong> asks for
+engine speed and speed once a second while listening (missing some 0.1 s of frames each time), so the Reverse
+tab can fit the car's own messages to them with only one adapter. Many cars put only the diagnostic answers on
+the OBD port (behind a gateway); others show their own traffic there too.</p>
+<p><strong>A practice car.</strong> The interface <strong>practice</strong> is a made-up car with controls (accelerator, brake, cruise
+control, seat heating, lights) on a simulated bus: the <a href="../tutorials/can-sniffing/">CAN sniffing tutorial</a> finds
+its messages step by step, to learn every part of this window before a real car.</p>
 <p>In the <strong>Trace</strong>, diagnostic frames (7DF and 7E0–7EF) are named: <code>OBD live data engine speed</code>, <code>answer: … = 2000
 rpm</code>, <code>read data F190 (VIN)</code>, a refusal with its reason; a message split over several frames is joined
 (first frame, consecutive frames, flow control) and named when it is complete.</p>
@@ -6922,7 +6988,8 @@ bench or with the vehicle standing still, never while driving.</p>
    answers in the capture (record with the OBD recorder while capturing) or a DBC signal. <strong>Fit</strong> tries every
    8- and 16-bit field (both byte orders, signed or not) and shows the ones that follow it best, with the
    factor and offset (R² 1: exactly).</li>
-<li><strong>Keep as a signal…</strong> and <strong>Save DBC…</strong>: the signals found go into a DBC file, which the monitor loads at once;
+<li><strong>Keep as a signal…</strong> (under the bits found, or under the fits) and <strong>Save DBC…</strong>: the switches and values
+   found go into a DBC file, which the monitor loads at once;
    the Data Inspector decodes logs with it too.</li>
 </ol>
 <p><img alt="The Reverse tab: the brake switch found (byte 2, bit 4 of 3E9) and engine speed fitted to the OBD answers (0C9, bytes 1-2, 0.25 rpm per bit)" src="../images/can-reverse.png" /></p>
