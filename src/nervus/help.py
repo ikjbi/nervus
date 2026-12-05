@@ -155,6 +155,8 @@ SHARED_PAGES = {
     "concepts.md": "concepts.md",
     "dashboard.md": "dashboard.md",
     "glossary.md": "glossary.md",
+    "python-api.md": "python_api.md",
+    "api-reference.md": "api_reference.md",
     "hardware.md": "hardware.md",
     "data-inspector.md": "data_inspector.md",
     "coming-from-simulink.md": "coming_from_simulink.md",

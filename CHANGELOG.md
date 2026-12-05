@@ -10,6 +10,9 @@ All notable changes to this project are documented here. The format follows
   fuel rail pressure, boost target and actual, EGR, turbo and VGT, exhaust, catalyst and DPF temperatures, DPF
   pressure, torque, NOx and the odometer. A PID that holds several values is asked once and recorded as each. After
   **Connect** only the values the car reports are listed, with a search field.
+- **The public Python API**: the modules scripts may rely on (`nervus.api`), recorded with their signatures and
+  checked in every test run, old names kept working with a warning before they go (`nervus.deprecation`); a
+  *Python API* guide and a reference made from the docstrings, in the help and on the website.
 - Help: **Where the values come from: asking and listening** (OBD-II page, also in Swedish and German): standard
   values, the maker's own values and sniffing, and what a car profile is; glossary entries for them.
 

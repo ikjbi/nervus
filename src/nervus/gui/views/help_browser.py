@@ -89,6 +89,8 @@ HELP_PAGES = [
     ("testing", "Test cases and results"),
     ("data_inspector", "Data Inspector: plots and logs"),
     ("verification", "Coverage, requirements, Model Advisor"),
+    ("python_api", "Python API"),
+    ("api_reference", "Python API reference"),
     _TUTORIALS_PAGE,
     ("coming_from_simulink", "Coming from Simulink"),
     ("model_files", "Model files"),

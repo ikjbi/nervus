@@ -1,6 +1,7 @@
 """Regenerate generated documentation. Run: uv run python scripts/gen_block_reference.py
 
 - docs/blocks/: the block reference, from the block docstrings and parameter declarations
+- docs/api-reference.md: the Python API reference, from the public modules' docstrings
 - docs/app-help/: copies of the in-app help pages (single source: src/nervus/gui/resources/help)
 """
 
@@ -32,6 +33,9 @@ def main() -> None:
     for name, text in reference_pages().items():
         (OUT / name).write_text(text.rstrip() + "\n", encoding="utf-8")
     print(f"wrote {len(list(OUT.glob('*.md')))} pages to {OUT}")
+    from nervus.api import reference_markdown
+
+    (ROOT / "docs" / "api-reference.md").write_text(reference_markdown(), encoding="utf-8")  # from the docstrings
     import gen_tutorials
 
     gen_tutorials.main()  # tutorial boxes, overview and navigation, from nervus.tutorials

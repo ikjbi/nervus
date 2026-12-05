@@ -415,6 +415,8 @@ Nervus 1.0 is released when:
    later 1.x release. *Checked from 0.3.9:* the files saved by every release since 0.1.0 (models with their
    results, and every other kind of Nervus file) are opened, and the models simulated, in every test run.
 3. **The Python API is stable**: it follows semantic versioning, so scripts written for 1.0 keep working in 1.x.
+   *Since 0.3.11:* the public modules are listed, their API is recorded and checked in every test run, old names
+   are deprecated before they go ([Python API](python-api.md)), and a reference is made from the docstrings.
 4. **Everything is documented** in the user guide and the in-app help, with tutorials from the first model to the
    calibrated ECU on a bench. *Checked from 0.3.9:* the first tutorial is done in the editor by the tests, click by
    click, and every tutorial's model is opened, run and tested there.

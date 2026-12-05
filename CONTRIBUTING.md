@@ -50,6 +50,15 @@ Run `scripts/check.sh` before every push: it is the full check. CI (`.github/wor
 Python 3.11 and 3.13 when code changes, for pull requests, every Monday and on demand (Actions → CI → *Run
 workflow*); a newer push cancels the run of an older one. Put `[skip ci]` in a commit message to skip it.
 
+## The public Python API
+
+`nervus.api.PUBLIC_MODULES` lists the modules scripts may rely on; `tests/api/public_api.txt` records their
+names and signatures, and `tests/test_public_api.py` compares. A new public name: accept it with
+`uv run python scripts/api_snapshot.py`. Removing or changing one: deprecate it first with
+`nervus.deprecation.deprecated` (it keeps working, with a warning, for at least one minor release), write it in
+the changelog under *Deprecated*, and accept the change. See [docs/python-api.md](docs/python-api.md). The
+reference page `docs/api-reference.md` is made from the docstrings by `scripts/gen_block_reference.py`.
+
 ## Tests that follow the user
 
 - `tests/gui/test_tutorials.py` does the tutorials in the editor as a user does (`tests/gui/user.py` types into

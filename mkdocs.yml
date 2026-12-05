@@ -52,10 +52,14 @@ nav:
       - Test cases and results: testing.md
       - "Data Inspector: plots and logs": data-inspector.md
       - Coverage, requirements and Model Advisor: verification.md
+      - Python API: python-api.md
+      - Python API reference: api-reference.md
       - In-app help pages:
           - Getting started (app): app-help/getting_started.md
           - Concepts (app): app-help/concepts.md
           - Glossary (app): app-help/glossary.md
+          - Python API (app): app-help/python_api.md
+          - Python API reference (app): app-help/api_reference.md
           - Using the editor: app-help/editor.md
           - Running simulations: app-help/simulation.md
           - Workspace and calibrations: app-help/workspace.md

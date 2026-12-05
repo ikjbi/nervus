@@ -1,0 +1,2496 @@
+nervus.Block(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.Block.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.Block.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.Block.condition_values(self, u: 'Sequence[Array]') -> 'list[tuple[bool, ...]]'
+nervus.Block.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.Block.coverage_conditions(self) -> 'tuple[str, int] | None'
+nervus.Block.coverage_hits(self, t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.Block.coverage_outcomes(self) -> 'list[str]'
+nervus.Block.derivatives(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.Block.direct_feedthrough(self) -> 'bool'
+nervus.Block.feedthrough_ports(self) -> 'list[int]'
+nervus.Block.in_port(self, index: 'int' = 0) -> 'InPort'
+nervus.Block.initial_continuous_state(self) -> 'Array'
+nervus.Block.initial_discrete_state(self) -> 'Array'
+nervus.Block.input_names(self) -> 'list[str]'
+nervus.Block.major_step(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.Block.num_inputs(self) -> 'int'
+nervus.Block.num_outputs(self) -> 'int'
+nervus.Block.out_port(self, index: 'int' = 0) -> 'OutPort'
+nervus.Block.output_names(self) -> 'list[str]'
+nervus.Block.output_sample_time(self) -> 'SampleTime | None'
+nervus.Block.output_types(self, in_types: 'list[Any]') -> 'list[Any]'
+nervus.Block.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.Block.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.Block.param_source(self, name: 'str') -> 'Any'
+nervus.Block.param_spec(cls, name: 'str') -> 'Param' [classmethod]
+nervus.Block.params_jsonable(self) -> 'dict[str, Any]'
+nervus.Block.period(self) -> 'float'
+nervus.Block.physical_ports(self) -> 'list[tuple[str, str]]'
+nervus.Block.quantization(self) -> 'tuple[str, str]'
+nervus.Block.resolve(self, namespace: 'dict[str, Any]') -> 'None'
+nervus.Block.result_aliases(self) -> 'dict[str, int]'
+nervus.Block.sample_time(self) -> 'SampleTime'
+nervus.Block.set_param(self, name: 'str', value: 'Any') -> 'None'
+nervus.Block.set_params(self, values: 'dict[str, Any]') -> 'None'
+nervus.Block.suggestions(self, param: 'str') -> 'list[str]'
+nervus.Block.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.Block.validate_params(self) -> 'None'
+nervus.Block.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.Diagram(name: 'str' = 'untitled') -> 'None' [class]
+nervus.Diagram.add(self, block: 'B', name: 'str | None' = None) -> 'B'
+nervus.Diagram.block(self, name: 'str') -> 'Block'
+nervus.Diagram.blocks: property
+nervus.Diagram.chain(self, *blocks: 'Block') -> 'list[Connection]'
+nervus.Diagram.check(self) -> 'list[Issue]'
+nervus.Diagram.connect(self, src: 'SourceLike', dst: 'DestLike') -> 'Connection'
+nervus.Diagram.connections: property
+nervus.Diagram.disconnect(self, conn: 'Connection') -> 'None'
+nervus.Diagram.driver(self, block: 'Block', in_port: 'int') -> 'Connection | None'
+nervus.Diagram.fanout(self, block: 'Block', out_port: 'int') -> 'list[Connection]'
+nervus.Diagram.link(self, a: 'tuple[Block, str]', b: 'tuple[Block, str]') -> 'Link'
+nervus.Diagram.links: property
+nervus.Diagram.name_signal(self, block: 'Block | str', port: 'int', name: 'str | None') -> 'None'
+nervus.Diagram.namespace(self, overrides: 'dict[str, Any] | None' = None) -> 'dict[str, Any]'
+nervus.Diagram.path: property
+nervus.Diagram.reconnect(self, conn: 'Connection') -> 'Connection'
+nervus.Diagram.relink(self, link: 'Link') -> 'Link'
+nervus.Diagram.remove(self, block: 'Block | str') -> 'list[Connection]'
+nervus.Diagram.rename(self, block: 'Block | str', new_name: 'str') -> 'None'
+nervus.Diagram.resolve_parameters(self, overrides: 'dict[str, Any] | None' = None) -> 'None'
+nervus.Diagram.root: property
+nervus.Diagram.subsystems(self) -> 'list[Block]'
+nervus.Diagram.unique_name(self, base: 'str') -> 'str'
+nervus.Diagram.unlink(self, link: 'Link') -> 'None'
+nervus.Diagram.usages(self, name: 'str') -> 'list[tuple[str, str]]'
+nervus.Diagram.walk(self) -> 'Iterator[tuple[str, Block]]'
+nervus.Diagram.walk_namespaces(self, overrides: 'dict[str, Any] | None' = None, prefix: 'str' = '') -> 'Iterator[tuple[str, Block, dict[str, Any]]]'
+nervus.ModelError(message: 'str', blocks: 'tuple[str, ...]' = ()) -> 'None' [class]
+nervus.ParameterError(…) [class]
+nervus.ParameterSet(name: 'str', values: 'dict[str, Any]', description: 'str' = '') -> None [class]
+nervus.ParameterSet.description: str
+nervus.ParameterSet.from_workspace(cls, ws: 'Workspace', name: 'str', names: 'list[str] | None' = None) -> 'ParameterSet' [classmethod]
+nervus.ParameterSet.load(cls, path: 'str | Path') -> 'ParameterSet' [classmethod]
+nervus.ParameterSet.name: str
+nervus.ParameterSet.save(self, path: 'str | Path') -> 'Path'
+nervus.ParameterSet.values: dict[str, Any]
+nervus.SimResult(t: 'Array', signals: 'dict[str, Array]', input_keys: 'dict[str, list[str]]' = <factory>, aliases: 'dict[str, str]' = <factory>, stats: 'SimStats | None' = None, units: 'dict[str, str]' = <factory>, start_of_day: 'float | None' = None, sample_times: 'dict[str, Array]' = <factory>) -> None [class]
+nervus.SimResult.aliases: dict[str, str]
+nervus.SimResult.from_channels(cls, channels: 'dict[str, tuple[Array, Array]]', raster: 'float | None' = None, units: 'dict[str, str] | None' = None, gaps: 'bool' = False) -> 'SimResult' [classmethod]
+nervus.SimResult.input_keys: dict[str, list[str]]
+nervus.SimResult.inputs(self, block: 'str') -> 'list[Array]'
+nervus.SimResult.load(cls, path: 'str | Path') -> 'SimResult' [classmethod]
+nervus.SimResult.measured_times(self, name: 'str') -> 'Array | None'
+nervus.SimResult.names(self) -> 'list[str]'
+nervus.SimResult.part(self, first: 'int', last: 'int') -> 'SimResult'
+nervus.SimResult.sample_times: dict[str, Array]
+nervus.SimResult.save(self, path: 'str | Path') -> 'Path'
+nervus.SimResult.signal(self, block: 'str', port: 'int' = 0) -> 'Array'
+nervus.SimResult.signals: dict[str, Array]
+nervus.SimResult.start_of_day: float | None
+nervus.SimResult.stats: SimStats | None
+nervus.SimResult.t: Array
+nervus.SimResult.to_csv(self, path: 'str | Path') -> 'None'
+nervus.SimResult.to_dataframe(self) -> 'Any'
+nervus.SimResult.to_dict(self) -> 'dict[str, Any]'
+nervus.SimResult.to_mat(self, path: 'str | Path') -> 'None'
+nervus.SimResult.unit(self, name: 'str') -> 'str'
+nervus.SimResult.units: dict[str, str]
+nervus.SimulationError(message: 'str', blocks: 'tuple[str, ...]' = ()) -> 'None' [class]
+nervus.SimulationSettings(t_start: 'float' = 0.0, t_final: 'float' = 10.0, solver: 'str' = 'auto', step: 'float | None' = None, max_step: 'float | None' = None, rtol: 'float' = 1e-06, atol: 'float' = 1e-08, zero_crossing: 'bool' = True, algebraic_loops: 'str' = 'error', pacing: 'float' = 0.0, mode: 'str' = 'normal') -> None [class]
+nervus.SimulationSettings.algebraic_loops: str
+nervus.SimulationSettings.atol: float
+nervus.SimulationSettings.from_dict(cls, data: 'dict[str, Any]') -> 'SimulationSettings' [classmethod]
+nervus.SimulationSettings.is_fixed_step: property
+nervus.SimulationSettings.max_step: float | None
+nervus.SimulationSettings.method: property
+nervus.SimulationSettings.mode: str
+nervus.SimulationSettings.pacing: float
+nervus.SimulationSettings.rtol: float
+nervus.SimulationSettings.solver: str
+nervus.SimulationSettings.step: float | None
+nervus.SimulationSettings.t_final: float
+nervus.SimulationSettings.t_start: float
+nervus.SimulationSettings.to_dict(self) -> 'dict[str, Any]'
+nervus.SimulationSettings.validate(self) -> 'None'
+nervus.SimulationSettings.zero_crossing: bool
+nervus.Workspace(_vars: 'dict[str, Variable]' = <factory>) -> None [class]
+nervus.Workspace.add(self, var: 'Variable') -> 'Variable'
+nervus.Workspace.apply(self, values: 'Mapping[str, Any]', create_missing: 'bool' = False) -> 'None'
+nervus.Workspace.check_ranges(self, ns: 'Mapping[str, Any] | None' = None) -> 'list[str]'
+nervus.Workspace.copy(self) -> 'Workspace'
+nervus.Workspace.from_list(cls, items: 'Sequence[Mapping[str, Any]]') -> 'Workspace' [classmethod]
+nervus.Workspace.insert(self, index: 'int', var: 'Variable') -> 'None'
+nervus.Workspace.namespace(self, overrides: 'Mapping[str, Any] | None' = None, base: 'Mapping[str, Any] | None' = None, strict: 'bool' = True) -> 'dict[str, Any]'
+nervus.Workspace.rename(self, old: 'str', new: 'str') -> 'None'
+nervus.Workspace.replace(self, old_name: 'str', var: 'Variable') -> 'None'
+nervus.Workspace.to_list(self) -> 'list[dict[str, Any]]'
+nervus.Workspace.values(self) -> 'dict[str, Any]'
+nervus.Workspace.variable(self, name: 'str') -> 'Variable'
+nervus.Workspace.variables: property
+nervus.__version__: str
+nervus.a2l.A2lError(…) [class]
+nervus.a2l.A2lFile(name: 'str' = '', byte_order: 'str' = 'MSB_LAST', alignments: 'dict[str, int]' = <factory>, measurements: 'dict[str, Measurement]' = <factory>, characteristics: 'dict[str, Characteristic]' = <factory>, axis_pts: 'dict[str, AxisPts]' = <factory>, compu_methods: 'dict[str, CompuMethod]' = <factory>, record_layouts: 'dict[str, RecordLayout]' = <factory>, memory_segments: 'list[MemorySegment]' = <factory>, xcp_can: 'XcpOnCan | None' = None, xcp_ip: 'list[XcpOnIp]' = <factory>, epk: 'str' = '', epk_address: 'int | None' = None, variant_criteria: 'dict[str, list[str]]' = <factory>, variant_selectors: 'dict[str, str]' = <factory>, variant_characteristics: 'dict[str, tuple[list[str], list[int]]]' = <factory>, variant_forbidden: 'list[dict[str, str]]' = <factory>) -> None [class]
+nervus.a2l.A2lFile.alignment(self, datatype: 'str', layout: 'RecordLayout | None' = None) -> 'int'
+nervus.a2l.A2lFile.alignments: dict[str, int]
+nervus.a2l.A2lFile.axis_pts: dict[str, AxisPts]
+nervus.a2l.A2lFile.byte_order: str
+nervus.a2l.A2lFile.characteristics: dict[str, Characteristic]
+nervus.a2l.A2lFile.choose_variant(self, chosen: 'dict[str, str]') -> 'list[str]'
+nervus.a2l.A2lFile.compu(self, name: 'str') -> 'CompuMethod'
+nervus.a2l.A2lFile.compu_methods: dict[str, CompuMethod]
+nervus.a2l.A2lFile.epk: str
+nervus.a2l.A2lFile.epk_address: int | None
+nervus.a2l.A2lFile.format(self, datatype: 'str', byte_order: 'str | None' = None) -> 'str'
+nervus.a2l.A2lFile.measurements: dict[str, Measurement]
+nervus.a2l.A2lFile.memory_segments: list[MemorySegment]
+nervus.a2l.A2lFile.name: str
+nervus.a2l.A2lFile.record_layout(self, name: 'str') -> 'RecordLayout'
+nervus.a2l.A2lFile.record_layouts: dict[str, RecordLayout]
+nervus.a2l.A2lFile.unit(self, conversion: 'str') -> 'str'
+nervus.a2l.A2lFile.variant_address(self, characteristic: 'str', chosen: 'dict[str, str]') -> 'int'
+nervus.a2l.A2lFile.variant_characteristics: dict[str, tuple[list[str], list[int]]]
+nervus.a2l.A2lFile.variant_criteria: dict[str, list[str]]
+nervus.a2l.A2lFile.variant_forbidden: list[dict[str, str]]
+nervus.a2l.A2lFile.variant_selectors: dict[str, str]
+nervus.a2l.A2lFile.virtual_value(self, name: 'str', value_of: 'Any') -> 'float'
+nervus.a2l.A2lFile.writable(self, address: 'int', size: 'int') -> 'bool'
+nervus.a2l.A2lFile.xcp_can: XcpOnCan | None
+nervus.a2l.A2lFile.xcp_ip: list[XcpOnIp]
+nervus.a2l.Axis(attribute: 'str', input_quantity: 'str', conversion: 'str', max_points: 'int', lower: 'float', upper: 'float', fixed: 'list[float] | None' = None, reference: 'str' = '') -> None [class]
+nervus.a2l.Axis.attribute: str
+nervus.a2l.Axis.conversion: str
+nervus.a2l.Axis.fixed: list[float] | None
+nervus.a2l.Axis.input_quantity: str
+nervus.a2l.Axis.lower: float
+nervus.a2l.Axis.max_points: int
+nervus.a2l.Axis.reference: str
+nervus.a2l.Axis.upper: float
+nervus.a2l.AxisPts(name: 'str', description: 'str', address: 'int', input_quantity: 'str', deposit: 'str', conversion: 'str', max_points: 'int', lower: 'float', upper: 'float', byte_order: 'str | None' = None) -> None [class]
+nervus.a2l.AxisPts.address: int
+nervus.a2l.AxisPts.byte_order: str | None
+nervus.a2l.AxisPts.conversion: str
+nervus.a2l.AxisPts.decode(self, raw: 'bytes', a2l: 'A2lFile') -> 'list[float]'
+nervus.a2l.AxisPts.deposit: str
+nervus.a2l.AxisPts.description: str
+nervus.a2l.AxisPts.input_quantity: str
+nervus.a2l.AxisPts.lower: float
+nervus.a2l.AxisPts.max_points: int
+nervus.a2l.AxisPts.name: str
+nervus.a2l.AxisPts.size(self, a2l: 'A2lFile') -> 'int'
+nervus.a2l.AxisPts.upper: float
+nervus.a2l.Characteristic(name: 'str', description: 'str', type: 'str', address: 'int', deposit: 'str', conversion: 'str', lower: 'float', upper: 'float', axes: 'list[Axis]' = <factory>, count: 'int' = 1, byte_order: 'str | None' = None, bit_mask: 'int | None' = None, extended_limits: 'tuple[float, float] | None' = None, unit: 'str' = '') -> None [class]
+nervus.a2l.Characteristic.address: int
+nervus.a2l.Characteristic.axes: list[Axis]
+nervus.a2l.Characteristic.bit_mask: int | None
+nervus.a2l.Characteristic.byte_order: str | None
+nervus.a2l.Characteristic.conversion: str
+nervus.a2l.Characteristic.count: int
+nervus.a2l.Characteristic.counts_from(self, raw: 'bytes', a2l: 'A2lFile') -> 'list[int]'
+nervus.a2l.Characteristic.decode(self, raw: 'bytes', a2l: 'A2lFile', com_axes: 'dict[str, list[float]] | None' = None, counts: 'list[int] | None' = None) -> 'dict[str, Any]'
+nervus.a2l.Characteristic.deposit: str
+nervus.a2l.Characteristic.description: str
+nervus.a2l.Characteristic.encode(self, values: 'list[Any]', a2l: 'A2lFile', raw: 'bytes') -> 'bytes'
+nervus.a2l.Characteristic.extended_limits: tuple[float, float] | None
+nervus.a2l.Characteristic.lower: float
+nervus.a2l.Characteristic.name: str
+nervus.a2l.Characteristic.shape(self, a2l: 'A2lFile', counts: 'list[int] | None' = None) -> 'list[int]'
+nervus.a2l.Characteristic.size(self, a2l: 'A2lFile', counts: 'list[int] | None' = None) -> 'int'
+nervus.a2l.Characteristic.type: str
+nervus.a2l.Characteristic.unit: str
+nervus.a2l.Characteristic.upper: float
+nervus.a2l.CompuMethod(name: 'str', kind: 'str' = 'IDENTICAL', format: 'str' = '', unit: 'str' = '', coeffs: 'tuple[float, ...]' = (), table: 'list[tuple[float, float]]' = <factory>, labels: 'dict[int, str]' = <factory>, ranges: 'list[tuple[float, float, str]]' = <factory>, default_text: 'str' = '', formula: 'str' = '', formula_inv: 'str' = '') -> None [class]
+nervus.a2l.CompuMethod.coeffs: tuple[float, ...]
+nervus.a2l.CompuMethod.default_text: str
+nervus.a2l.CompuMethod.format: str
+nervus.a2l.CompuMethod.formula: str
+nervus.a2l.CompuMethod.formula_inv: str
+nervus.a2l.CompuMethod.kind: str
+nervus.a2l.CompuMethod.label(self, raw: 'float') -> 'str'
+nervus.a2l.CompuMethod.labels: dict[int, str]
+nervus.a2l.CompuMethod.name: str
+nervus.a2l.CompuMethod.ranges: list[tuple[float, float, str]]
+nervus.a2l.CompuMethod.table: list[tuple[float, float]]
+nervus.a2l.CompuMethod.to_physical(self, raw: 'float') -> 'float'
+nervus.a2l.CompuMethod.to_raw(self, phys: 'float') -> 'float'
+nervus.a2l.CompuMethod.unit: str
+nervus.a2l.DATATYPES: dict
+nervus.a2l.IDENTICAL: CompuMethod
+nervus.a2l.Measurement(name: 'str', description: 'str', datatype: 'str', conversion: 'str', lower: 'float', upper: 'float', address: 'int' = 0, count: 'int' = 1, byte_order: 'str | None' = None, bit_mask: 'int | None' = None, unit: 'str' = '', virtual: 'list[str]' = <factory>) -> None [class]
+nervus.a2l.Measurement.address: int
+nervus.a2l.Measurement.bit_mask: int | None
+nervus.a2l.Measurement.byte_order: str | None
+nervus.a2l.Measurement.conversion: str
+nervus.a2l.Measurement.count: int
+nervus.a2l.Measurement.datatype: str
+nervus.a2l.Measurement.decode(self, raw: 'bytes', a2l: 'A2lFile') -> 'list[float]'
+nervus.a2l.Measurement.description: str
+nervus.a2l.Measurement.lower: float
+nervus.a2l.Measurement.name: str
+nervus.a2l.Measurement.size(self, a2l: 'A2lFile | None' = None) -> 'int'
+nervus.a2l.Measurement.unit: str
+nervus.a2l.Measurement.upper: float
+nervus.a2l.Measurement.virtual: list[str]
+nervus.a2l.MemorySegment(name: 'str', kind: 'str', memory: 'str', address: 'int', size: 'int') -> None [class]
+nervus.a2l.MemorySegment.address: int
+nervus.a2l.MemorySegment.kind: str
+nervus.a2l.MemorySegment.memory: str
+nervus.a2l.MemorySegment.name: str
+nervus.a2l.MemorySegment.size: int
+nervus.a2l.Node(tag: 'str', args: 'list[str]' = <factory>, children: 'list[Node]' = <factory>) -> None [class]
+nervus.a2l.Node.all(self, tag: 'str') -> 'list[Node]'
+nervus.a2l.Node.args: list[str]
+nervus.a2l.Node.children: list[Node]
+nervus.a2l.Node.first(self, tag: 'str') -> 'Node | None'
+nervus.a2l.Node.keyword(self, key: 'str', n: 'int' = 1) -> 'list[str] | None'
+nervus.a2l.Node.tag: str
+nervus.a2l.Node.walk(self) -> 'list[Node]'
+nervus.a2l.RecordLayout(name: 'str', items: 'list[tuple[int, str, str, list[str]]]' = <factory>, alignment: 'dict[str, int]' = <factory>, static: 'bool' = False) -> None [class]
+nervus.a2l.RecordLayout.alignment: dict[str, int]
+nervus.a2l.RecordLayout.fnc_type: property
+nervus.a2l.RecordLayout.item(self, keyword: 'str') -> 'tuple[int, str, str, list[str]] | None'
+nervus.a2l.RecordLayout.items: list[tuple[int, str, str, list[str]]]
+nervus.a2l.RecordLayout.name: str
+nervus.a2l.RecordLayout.static: bool
+nervus.a2l.XcpOnCan(request_id: 'int', response_id: 'int', baudrate: 'int | None' = None, fd: 'bool' = False) -> None [class]
+nervus.a2l.XcpOnCan.baudrate: int | None
+nervus.a2l.XcpOnCan.fd: bool
+nervus.a2l.XcpOnCan.request_id: int
+nervus.a2l.XcpOnCan.response_id: int
+nervus.a2l.XcpOnIp(protocol: 'str', port: 'int', host: 'str' = '') -> None [class]
+nervus.a2l.XcpOnIp.host: str
+nervus.a2l.XcpOnIp.port: int
+nervus.a2l.XcpOnIp.protocol: str
+nervus.a2l.load_a2l(path: 'str | Path') -> 'A2lFile'
+nervus.a2l.parse(text: 'str') -> 'Node'
+nervus.a2l.parse_a2l(text: 'str') -> 'A2lFile'
+nervus.analysis.LinearModel(A: 'Array', B: 'Array', C: 'Array', D: 'Array', inputs: 'list[str]', outputs: 'list[str]', states: 'list[str]' = <factory>) -> None [class]
+nervus.analysis.LinearModel.A: Array
+nervus.analysis.LinearModel.B: Array
+nervus.analysis.LinearModel.C: Array
+nervus.analysis.LinearModel.D: Array
+nervus.analysis.LinearModel.bode(self, w: 'Array | None' = None, input: 'int' = 0, output: 'int' = 0) -> 'tuple[Array, Array, Array]'
+nervus.analysis.LinearModel.closed_loop(self, input: 'int' = 0, output: 'int' = 0) -> 'tuple[Array, Array]'
+nervus.analysis.LinearModel.dc_gain(self, input: 'int' = 0, output: 'int' = 0) -> 'float'
+nervus.analysis.LinearModel.default_frequencies(self) -> 'Array'
+nervus.analysis.LinearModel.frequency_response(self, w: 'Array', input: 'int' = 0, output: 'int' = 0) -> 'Array'
+nervus.analysis.LinearModel.inputs: list[str]
+nervus.analysis.LinearModel.is_stable(self) -> 'bool'
+nervus.analysis.LinearModel.margins(self, input: 'int' = 0, output: 'int' = 0) -> 'Margins'
+nervus.analysis.LinearModel.nyquist(self, w: 'Array | None' = None, input: 'int' = 0, output: 'int' = 0) -> 'tuple[Array, Array]'
+nervus.analysis.LinearModel.outputs: list[str]
+nervus.analysis.LinearModel.poles(self) -> 'npt.NDArray[np.complex128]'
+nervus.analysis.LinearModel.root_locus(self, gains: 'Array | None' = None, input: 'int' = 0, output: 'int' = 0) -> 'tuple[Array, npt.NDArray[np.complex128]]'
+nervus.analysis.LinearModel.states: list[str]
+nervus.analysis.LinearModel.step_response(self, t: 'Array | None' = None, input: 'int' = 0, output: 'int' = 0) -> 'tuple[Array, Array]'
+nervus.analysis.LinearModel.transfer_function(self, input: 'int' = 0, output: 'int' = 0) -> 'tuple[Array, Array]'
+nervus.analysis.LinearModel.zeros(self, input: 'int' = 0, output: 'int' = 0) -> 'npt.NDArray[np.complex128]'
+nervus.analysis.Margins(gain_margin_db: 'float', phase_margin_deg: 'float', gain_crossover: 'float', phase_crossover: 'float') -> None [class]
+nervus.analysis.Margins.gain_crossover: float
+nervus.analysis.Margins.gain_margin_db: float
+nervus.analysis.Margins.phase_crossover: float
+nervus.analysis.Margins.phase_margin_deg: float
+nervus.analysis.OperatingPoint(x: 'Array', u: 'dict[str, float]', residual: 'float') -> None [class]
+nervus.analysis.OperatingPoint.residual: float
+nervus.analysis.OperatingPoint.u: dict[str, float]
+nervus.analysis.OperatingPoint.x: Array
+nervus.analysis.PIDGains(P: 'float', I: 'float', D: 'float', N: 'float', crossover: 'float', phase_margin: 'float', gain_margin_db: 'float') -> None [class]
+nervus.analysis.PIDGains.D: float
+nervus.analysis.PIDGains.I: float
+nervus.analysis.PIDGains.N: float
+nervus.analysis.PIDGains.P: float
+nervus.analysis.PIDGains.as_params(self) -> 'dict[str, float]'
+nervus.analysis.PIDGains.crossover: float
+nervus.analysis.PIDGains.gain_margin_db: float
+nervus.analysis.PIDGains.phase_margin: float
+nervus.analysis.feedback(num: 'Array', den: 'Array') -> 'tuple[Array, Array]'
+nervus.analysis.linearize(diagram: 'Diagram', x0: 'Array | None' = None, u0: 'dict[str, Any] | None' = None, t: 'float' = 0.0, eps: 'float' = 1e-06) -> 'LinearModel'
+nervus.analysis.minreal(num: 'Array', den: 'Array', tol: 'float' = 1e-06) -> 'tuple[Array, Array]'
+nervus.analysis.phase_deg(num: 'Array', den: 'Array', w: 'Array') -> 'Array'
+nervus.analysis.pid_transfer(kp: 'float', ki: 'float', kd: 'float' = 0.0, n: 'float' = 100.0) -> 'tuple[Array, Array]'
+nervus.analysis.plant_at(diagram: 'Diagram', block: 'str', t: 'float' = 0.0, eps: 'float' = 1e-06, u0: 'float | None' = 0.0) -> 'LinearModel'
+nervus.analysis.root_locus(num: 'Array', den: 'Array', gains: 'Array | None' = None) -> 'tuple[Array, npt.NDArray[np.complex128]]'
+nervus.analysis.tf_margins(num: 'Array', den: 'Array') -> 'Margins'
+nervus.analysis.trim(diagram: 'Diagram', u0: 'dict[str, Any] | None' = None, x_guess: 'Array | None' = None, t: 'float' = 0.0) -> 'OperatingPoint'
+nervus.analysis.tune_pid(plant: 'LinearModel', form: 'str' = 'PI', phase_margin: 'float' = 60.0, max_crossover: 'float | None' = None, min_gain_margin_db: 'float' = 6.0) -> 'PIDGains'
+nervus.blocks [module]
+nervus.blocks.Abs(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Abs.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Abs.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Abs.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.ActuatorModel(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ActuatorModel.initial_discrete_state(self) -> 'Array'
+nervus.blocks.ActuatorModel.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.ActuatorModel.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.ActuatorModel.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.AdaptiveMap(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.AdaptiveMap.feedthrough_ports(self) -> 'list[int]'
+nervus.blocks.AdaptiveMap.initial_discrete_state(self) -> 'Array'
+nervus.blocks.AdaptiveMap.input_names(self) -> 'list[str]'
+nervus.blocks.AdaptiveMap.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.AdaptiveMap.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.AdaptiveMap.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.AdaptiveMap.validate_params(self) -> 'None'
+nervus.blocks.AdaptiveMap.weights(self, x: 'float', y: 'float') -> 'tuple[int, int, float, float]'
+nervus.blocks.Alternator(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Alternator.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.Alternator.physical_states(self) -> 'Array'
+nervus.blocks.Alternator.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
+nervus.blocks.Alternator.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.Alternator.validate_params(self) -> 'None'
+nervus.blocks.AngleSensor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.AngleSensor.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.AngleSensor.physical_states(self) -> 'Array'
+nervus.blocks.AngleSensor.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
+nervus.blocks.Assertion(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Assertion.check_major(self, t: 'float', u: 'Sequence[Array]') -> 'str | None'
+nervus.blocks.BJT(name: 'str' = '', **params: 'object') -> 'None' [class]
+nervus.blocks.BJT.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.BJT.validate_params(self) -> 'None'
+nervus.blocks.Battery(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Battery.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.Battery.physical_states(self) -> 'Array'
+nervus.blocks.Battery.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
+nervus.blocks.Battery.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.Battery.validate_params(self) -> 'None'
+nervus.blocks.Bias(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Bias.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Bias.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CanBusSetup(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.CanBusSetup.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.CanBusSetup.initial_discrete_state(self) -> 'Array'
+nervus.blocks.CanBusSetup.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.CanBusSetup.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CanBusSetup.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.CanGateway(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.CanGateway.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.CanGateway.initial_discrete_state(self) -> 'Array'
+nervus.blocks.CanGateway.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.CanGateway.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CanGateway.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.CanGateway.validate_params(self) -> 'None'
+nervus.blocks.CanPack(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.CanPack.num_inputs(self) -> 'int'
+nervus.blocks.CanPack.output_types(self, in_types: 'list[Any]') -> 'list[Any]'
+nervus.blocks.CanPack.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.CanPack.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CanReceive(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.CanReceive.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.CanReceive.initial_discrete_state(self) -> 'Array'
+nervus.blocks.CanReceive.num_outputs(self) -> 'int'
+nervus.blocks.CanReceive.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.CanReceive.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CanReceive.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.CanRestBus(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.CanRestBus.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.CanRestBus.initial_discrete_state(self) -> 'Array'
+nervus.blocks.CanRestBus.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.CanRestBus.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CanRestBus.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.CanTransmit(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.CanTransmit.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.CanTransmit.initial_discrete_state(self) -> 'Array'
+nervus.blocks.CanTransmit.input_names(self) -> 'list[str]'
+nervus.blocks.CanTransmit.num_inputs(self) -> 'int'
+nervus.blocks.CanTransmit.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.CanTransmit.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CanTransmit.sample_time(self) -> 'SampleTime'
+nervus.blocks.CanTransmit.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.CanUnpack(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.CanUnpack.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.CanUnpack.initial_discrete_state(self) -> 'Array'
+nervus.blocks.CanUnpack.num_outputs(self) -> 'int'
+nervus.blocks.CanUnpack.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.CanUnpack.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CanUnpack.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.Capacitor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Capacitor.physical_states(self) -> 'Array'
+nervus.blocks.Capacitor.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
+nervus.blocks.Capacitor.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.Capacitor.validate_params(self) -> 'None'
+nervus.blocks.Clock(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Clock.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CompareToConstant(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.CompareToConstant.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.CompareToConstant.coverage_hits(self: 'Block', t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.CompareToConstant.coverage_outcomes(self: 'Block') -> 'list[str]'
+nervus.blocks.CompareToConstant.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CompareToConstant.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.ConnectionPort(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ConnectionPort.physical_ports(self) -> 'list[tuple[str, str]]'
+nervus.blocks.Constant(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Constant.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Constant.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Counter(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Counter.initial_discrete_state(self) -> 'Array'
+nervus.blocks.Counter.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Counter.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Counter.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.CurrentSensor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.CurrentSensor.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.CurrentSensor.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.CurrentSource(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.CurrentSource.input_names(self) -> 'list[str]'
+nervus.blocks.CurrentSource.num_inputs(self) -> 'int'
+nervus.blocks.CurrentSource.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.DCMotor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.DCMotor.physical_states(self) -> 'Array'
+nervus.blocks.DCMotor.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
+nervus.blocks.DCMotor.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.DCMotor.validate_params(self) -> 'None'
+nervus.blocks.DataTypeConversion(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.DataTypeConversion.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.DeadZone(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.DeadZone.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.DeadZone.coverage_hits(self: 'Block', t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.DeadZone.coverage_outcomes(self: 'Block') -> 'list[str]'
+nervus.blocks.DeadZone.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.DeadZone.validate_params(self) -> 'None'
+nervus.blocks.DeadZone.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Debounce(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Debounce.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.Debounce.initial_discrete_state(self) -> 'Array'
+nervus.blocks.Debounce.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Debounce.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Debounce.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.Demux(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Demux.num_outputs(self) -> 'int'
+nervus.blocks.Demux.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Demux.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Derivative(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Derivative.derivatives(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.Derivative.initial_continuous_state(self) -> 'Array'
+nervus.blocks.Derivative.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Derivative.validate_params(self) -> 'None'
+nervus.blocks.DiagnosticMonitor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.DiagnosticMonitor.initial_discrete_state(self) -> 'Array'
+nervus.blocks.DiagnosticMonitor.input_names(self) -> 'list[str]'
+nervus.blocks.DiagnosticMonitor.num_inputs(self) -> 'int'
+nervus.blocks.DiagnosticMonitor.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.DiagnosticMonitor.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.DiagnosticMonitor.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.DiagnosticMonitor.validate_params(self) -> 'None'
+nervus.blocks.Diode(name: 'str' = '', **params: 'object') -> 'None' [class]
+nervus.blocks.Diode.mode_events(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.Diode.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.Diode.update_mode(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]') -> 'bool'
+nervus.blocks.Diode.validate_params(self) -> 'None'
+nervus.blocks.DiscreteFilter(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.DiscreteFilter.initial_discrete_state(self) -> 'Array'
+nervus.blocks.DiscreteFilter.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.DiscreteFilter.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.DiscreteFilter.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.DiscreteIntegrator(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.DiscreteIntegrator.direct_feedthrough(self) -> 'bool'
+nervus.blocks.DiscreteIntegrator.initial_discrete_state(self) -> 'Array'
+nervus.blocks.DiscreteIntegrator.input_names(self) -> 'list[str]'
+nervus.blocks.DiscreteIntegrator.num_inputs(self) -> 'int'
+nervus.blocks.DiscreteIntegrator.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.DiscreteIntegrator.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.DiscreteIntegrator.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.DiscreteIntegrator.validate_params(self) -> 'None'
+nervus.blocks.DiscretePID(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.DiscretePID.coverage_hits(self: 'Block', t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.DiscretePID.coverage_outcomes(self: 'Block') -> 'list[str]'
+nervus.blocks.DiscretePID.initial_discrete_state(self) -> 'Array'
+nervus.blocks.DiscretePID.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.DiscretePID.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.DiscretePID.validate_params(self) -> 'None'
+nervus.blocks.DiscreteTransferFunction(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.DiscreteTransferFunction.matrices(self) -> 'tuple[Array, Array, Array, Array]'
+nervus.blocks.DiscreteTransferFunction.validate_params(self) -> 'None'
+nervus.blocks.DriveCycle(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.DriveCycle.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.blocks.DriveCycle.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.DriveCycle.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.DriveCycle.validate_params(self) -> 'None'
+nervus.blocks.E2ECheck(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.E2ECheck.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.E2ECheck.initial_discrete_state(self) -> 'Array'
+nervus.blocks.E2ECheck.input_names(self) -> 'list[str]'
+nervus.blocks.E2ECheck.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.E2ECheck.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.E2ECheck.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.E2EProtect(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.E2EProtect.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.E2EProtect.initial_discrete_state(self) -> 'Array'
+nervus.blocks.E2EProtect.output_types(self, in_types: 'list[Any]') -> 'list[Any]'
+nervus.blocks.E2EProtect.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.E2EProtect.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.E2EProtect.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.EdgeDetect(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.EdgeDetect.initial_discrete_state(self) -> 'Array'
+nervus.blocks.EdgeDetect.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.EdgeDetect.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.EdgeDetect.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.ElectricalReference(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ElectricalSwitch(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ElectricalSwitch.input_names(self) -> 'list[str]'
+nervus.blocks.ElectricalSwitch.mode_events(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.ElectricalSwitch.num_inputs(self) -> 'int'
+nervus.blocks.ElectricalSwitch.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.ElectricalSwitch.validate_params(self) -> 'None'
+nervus.blocks.FMU(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.FMU.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.FMU.description(self) -> 'Any'
+nervus.blocks.FMU.initial_discrete_state(self) -> 'Array'
+nervus.blocks.FMU.input_names(self) -> 'list[str]'
+nervus.blocks.FMU.num_inputs(self) -> 'int'
+nervus.blocks.FMU.num_outputs(self) -> 'int'
+nervus.blocks.FMU.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.FMU.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.FMU.sample_time(self) -> 'SampleTime'
+nervus.blocks.FMU.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.FMU.validate_params(self) -> 'None'
+nervus.blocks.FlowSensor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.FlowSensor.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.FlowSensor.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.FlowSource(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.FlowSource.input_names(self) -> 'list[str]'
+nervus.blocks.FlowSource.num_inputs(self) -> 'int'
+nervus.blocks.FlowSource.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.FromWorkspace(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.FromWorkspace.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.blocks.FromWorkspace.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.FromWorkspace.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.FromWorkspace.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.FromWorkspace.validate_params(self) -> 'None'
+nervus.blocks.FuelInjector(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.FuelInjector.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.Gain(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Gain.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.Gain.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Gain.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Gain.validate_params(self) -> 'None'
+nervus.blocks.GlowPlug(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.GlowPlug.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.GlowPlug.physical_states(self) -> 'Array'
+nervus.blocks.GlowPlug.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
+nervus.blocks.GlowPlug.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.GlowPlug.validate_params(self) -> 'None'
+nervus.blocks.Ground(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Ground.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.HBridge(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.HBridge.input_names(self) -> 'list[str]'
+nervus.blocks.HBridge.num_inputs(self) -> 'int'
+nervus.blocks.HBridge.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.HeatFlowSensor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.HeatFlowSensor.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.HeatFlowSensor.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.HeatSource(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.HeatSource.input_names(self) -> 'list[str]'
+nervus.blocks.HeatSource.num_inputs(self) -> 'int'
+nervus.blocks.HeatSource.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.HydraulicReference(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.HydraulicVolume(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.HydraulicVolume.physical_states(self) -> 'Array'
+nervus.blocks.HydraulicVolume.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
+nervus.blocks.HydraulicVolume.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.HydraulicVolume.validate_params(self) -> 'None'
+nervus.blocks.IdealGear(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.IdealGear.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.IdealGear.validate_params(self) -> 'None'
+nervus.blocks.Inductor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Inductor.physical_states(self) -> 'Array'
+nervus.blocks.Inductor.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
+nervus.blocks.Inductor.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.Inductor.validate_params(self) -> 'None'
+nervus.blocks.Inertia(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Inertia.physical_states(self) -> 'Array'
+nervus.blocks.Inertia.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
+nervus.blocks.Inertia.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.Inertia.validate_params(self) -> 'None'
+nervus.blocks.InitialCondition(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.InitialCondition.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.InitialCondition.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Inport(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Inport.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.blocks.Inport.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Inport.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Inport.sample_time(self) -> 'Any'
+nervus.blocks.IntegerDelay(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.IntegerDelay.initial_discrete_state(self) -> 'Array'
+nervus.blocks.IntegerDelay.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.IntegerDelay.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.IntegerDelay.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.Integrator(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Integrator.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Integrator.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.Integrator.coverage_hits(self, t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.Integrator.coverage_outcomes(self) -> 'list[str]'
+nervus.blocks.Integrator.derivatives(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.Integrator.feedthrough_ports(self) -> 'list[int]'
+nervus.blocks.Integrator.initial_continuous_state(self) -> 'Array'
+nervus.blocks.Integrator.input_names(self) -> 'list[str]'
+nervus.blocks.Integrator.major_step(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Integrator.num_inputs(self) -> 'int'
+nervus.blocks.Integrator.num_outputs(self) -> 'int'
+nervus.blocks.Integrator.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Integrator.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Integrator.validate_params(self) -> 'None'
+nervus.blocks.Integrator.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Interpolation(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Interpolation.input_names(self) -> 'list[str]'
+nervus.blocks.Interpolation.num_inputs(self) -> 'int'
+nervus.blocks.Interpolation.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Interpolation.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Interpolation.validate_params(self) -> 'None'
+nervus.blocks.LogicalOperator(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.LogicalOperator.condition_values(self, u: 'Sequence[Array]') -> 'list[tuple[bool, ...]]'
+nervus.blocks.LogicalOperator.coverage_conditions(self) -> 'tuple[str, int] | None'
+nervus.blocks.LogicalOperator.coverage_hits(self: 'Block', t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.LogicalOperator.coverage_outcomes(self: 'Block') -> 'list[str]'
+nervus.blocks.LogicalOperator.num_inputs(self) -> 'int'
+nervus.blocks.LogicalOperator.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.LogicalOperator.validate_params(self) -> 'None'
+nervus.blocks.Lookup1D(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Lookup1D.coverage_hits(self, t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.Lookup1D.coverage_outcomes(self) -> 'list[str]'
+nervus.blocks.Lookup1D.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Lookup1D.validate_params(self) -> 'None'
+nervus.blocks.Lookup2D(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Lookup2D.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Lookup2D.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Lookup2D.validate_params(self) -> 'None'
+nervus.blocks.MOSFET(name: 'str' = '', **params: 'object') -> 'None' [class]
+nervus.blocks.MOSFET.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.MOSFET.validate_params(self) -> 'None'
+nervus.blocks.MathFunction(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.MathFunction.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.MathFunction.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.MathFunction.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.MinMax(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.MinMax.num_inputs(self) -> 'int'
+nervus.blocks.MinMax.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.MinMax.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.MovingAverage(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.MovingAverage.initial_discrete_state(self) -> 'Array'
+nervus.blocks.MovingAverage.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.MovingAverage.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.MovingAverage.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.Mux(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Mux.num_inputs(self) -> 'int'
+nervus.blocks.Mux.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Mux.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.ObdResponder(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ObdResponder.initial_discrete_state(self) -> 'Array'
+nervus.blocks.ObdResponder.input_names(self) -> 'list[str]'
+nervus.blocks.ObdResponder.num_inputs(self) -> 'int'
+nervus.blocks.ObdResponder.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.ObdResponder.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.ObdResponder.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.ObdResponder.validate_params(self) -> 'None'
+nervus.blocks.OpAmp(name: 'str' = '', **params: 'object') -> 'None' [class]
+nervus.blocks.OpAmp.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.OpAmp.validate_params(self) -> 'None'
+nervus.blocks.Orifice(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Orifice.flow(self, dp: 'float', opening: 'float' = 1.0) -> 'tuple[float, float]'
+nervus.blocks.Orifice.input_names(self) -> 'list[str]'
+nervus.blocks.Orifice.num_inputs(self) -> 'int'
+nervus.blocks.Orifice.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.Orifice.validate_params(self) -> 'None'
+nervus.blocks.Outport(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Outport.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Outport.result_aliases(self) -> 'dict[str, int]'
+nervus.blocks.PID(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.PID.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.PID.coverage_hits(self: 'Block', t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.PID.coverage_outcomes(self: 'Block') -> 'list[str]'
+nervus.blocks.PID.derivatives(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.PID.initial_continuous_state(self) -> 'Array'
+nervus.blocks.PID.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.PID.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Prelookup(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Prelookup.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Prelookup.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Prelookup.validate_params(self) -> 'None'
+nervus.blocks.PressureSensor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.PressureSensor.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.PressureSource(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.PressureSource.input_names(self) -> 'list[str]'
+nervus.blocks.PressureSource.num_inputs(self) -> 'int'
+nervus.blocks.PressureSource.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.Product(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Product.num_inputs(self) -> 'int'
+nervus.blocks.Product.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Product.validate_params(self) -> 'None'
+nervus.blocks.Pulse(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Pulse.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.blocks.Pulse.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Pulse.validate_params(self) -> 'None'
+nervus.blocks.PythonFunction(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.PythonFunction.num_inputs(self) -> 'int'
+nervus.blocks.PythonFunction.num_outputs(self) -> 'int'
+nervus.blocks.PythonFunction.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.PythonFunction.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.PythonFunction.validate_params(self) -> 'None'
+nervus.blocks.Quantizer(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Quantizer.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Quantizer.validate_params(self) -> 'None'
+nervus.blocks.Ramp(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Ramp.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.blocks.Ramp.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.RateLimiter(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.RateLimiter.coverage_hits(self: 'Block', t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.RateLimiter.coverage_outcomes(self: 'Block') -> 'list[str]'
+nervus.blocks.RateLimiter.initial_discrete_state(self) -> 'Array'
+nervus.blocks.RateLimiter.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.RateLimiter.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.RateLimiter.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.RateTransition(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.RateTransition.direct_feedthrough(self) -> 'bool'
+nervus.blocks.RateTransition.initial_discrete_state(self) -> 'Array'
+nervus.blocks.RateTransition.output_sample_time(self) -> 'SampleTime | None'
+nervus.blocks.RateTransition.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.RateTransition.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.RateTransition.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.RateTransition.validate_params(self) -> 'None'
+nervus.blocks.RelationalOperator(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.RelationalOperator.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.RelationalOperator.coverage_hits(self: 'Block', t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.RelationalOperator.coverage_outcomes(self: 'Block') -> 'list[str]'
+nervus.blocks.RelationalOperator.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.RelationalOperator.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Relay(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Relay.coverage_hits(self: 'Block', t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.Relay.coverage_outcomes(self: 'Block') -> 'list[str]'
+nervus.blocks.Relay.initial_discrete_state(self) -> 'Array'
+nervus.blocks.Relay.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Relay.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.Relay.validate_params(self) -> 'None'
+nervus.blocks.RelayContact(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.RelayContact.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.RelayContact.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.ReliefValve(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ReliefValve.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.RepeatingSequence(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.RepeatingSequence.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.blocks.RepeatingSequence.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.RepeatingSequence.validate_params(self) -> 'None'
+nervus.blocks.Resistor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Resistor.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.Resistor.validate_params(self) -> 'None'
+nervus.blocks.RotationalDamper(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.RotationalDamper.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.RotationalDamper.validate_params(self) -> 'None'
+nervus.blocks.RotationalReference(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.RotationalSpring(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.RotationalSpring.physical_states(self) -> 'Array'
+nervus.blocks.RotationalSpring.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
+nervus.blocks.RotationalSpring.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.RotationalSpring.validate_params(self) -> 'None'
+nervus.blocks.Saturation(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Saturation.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Saturation.coverage_hits(self, t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.Saturation.coverage_outcomes(self) -> 'list[str]'
+nervus.blocks.Saturation.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Saturation.validate_params(self) -> 'None'
+nervus.blocks.Saturation.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Scope(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Scope.num_inputs(self) -> 'int'
+nervus.blocks.SemiconductorDiode(name: 'str' = '', **params: 'object') -> 'None' [class]
+nervus.blocks.SemiconductorDiode.current(self, v: 'float') -> 'tuple[float, float]'
+nervus.blocks.SemiconductorDiode.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.SemiconductorDiode.validate_params(self) -> 'None'
+nervus.blocks.SensorModel(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.SensorModel.initial_discrete_state(self) -> 'Array'
+nervus.blocks.SensorModel.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.SensorModel.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.SensorModel.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.SensorModel.validate_params(self) -> 'None'
+nervus.blocks.SignalBuilder(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.SignalBuilder.active_group(self) -> 'SignalGroup'
+nervus.blocks.SignalBuilder.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.blocks.SignalBuilder.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.SignalBuilder.groups(self) -> 'list[SignalGroup]'
+nervus.blocks.SignalBuilder.num_outputs(self) -> 'int'
+nervus.blocks.SignalBuilder.output_names(self) -> 'list[str]'
+nervus.blocks.SignalBuilder.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.SignalBuilder.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.SignalBuilder.signal_names(self) -> 'list[str]'
+nervus.blocks.SignalBuilder.suggestions(self, param: 'str') -> 'list[str]'
+nervus.blocks.SignalBuilder.validate_params(self) -> 'None'
+nervus.blocks.Sine(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Sine.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Solenoid(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Solenoid.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.SpeedSensor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.SpeedSensor.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.SpeedSource(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.SpeedSource.input_names(self) -> 'list[str]'
+nervus.blocks.SpeedSource.num_inputs(self) -> 'int'
+nervus.blocks.SpeedSource.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.StateChart(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.StateChart.active_state(self, xd: 'Array') -> 'int'
+nervus.blocks.StateChart.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.StateChart.coverage_decisions(self) -> 'list[tuple[str, str, int, Any]]'
+nervus.blocks.StateChart.coverage_hits(self, t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.StateChart.coverage_outcomes(self) -> 'list[str]'
+nervus.blocks.StateChart.decision_values(self) -> 'list[tuple[str, tuple[bool, ...]]]'
+nervus.blocks.StateChart.initial_discrete_state(self) -> 'Array'
+nervus.blocks.StateChart.num_inputs(self) -> 'int'
+nervus.blocks.StateChart.num_outputs(self) -> 'int'
+nervus.blocks.StateChart.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.StateChart.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.StateChart.resolve(self, namespace: 'dict[str, Any]') -> 'None'
+nervus.blocks.StateChart.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.StateChart.validate_params(self) -> 'None'
+nervus.blocks.StateSpace(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.StateSpace.initial_state_param(self) -> 'Array'
+nervus.blocks.StateSpace.matrices(self) -> 'tuple[Array, Array, Array, Array]'
+nervus.blocks.StateSpace.validate_params(self) -> 'None'
+nervus.blocks.Step(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Step.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.blocks.Step.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.Step.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Step.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.StopSimulation(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.StopSimulation.check_major(self, t: 'float', u: 'Sequence[Array]') -> 'str | None'
+nervus.blocks.Subsystem(name: 'str' = '', system: 'Diagram | None' = None, **params: 'Any') -> 'None' [class]
+nervus.blocks.Subsystem.activate(self, name: 'str') -> 'None'
+nervus.blocks.Subsystem.add_variant(self, name: 'str', system: 'Diagram | None' = None, condition: 'str' = '') -> 'Diagram'
+nervus.blocks.Subsystem.connection_ports(self) -> 'list[Block]'
+nervus.blocks.Subsystem.enable_index: property
+nervus.blocks.Subsystem.has_enable: property
+nervus.blocks.Subsystem.has_trigger: property
+nervus.blocks.Subsystem.has_variants: property
+nervus.blocks.Subsystem.inports(self) -> 'list[Block]'
+nervus.blocks.Subsystem.is_masked: property
+nervus.blocks.Subsystem.num_inputs(self) -> 'int'
+nervus.blocks.Subsystem.num_outputs(self) -> 'int'
+nervus.blocks.Subsystem.outports(self) -> 'list[Block]'
+nervus.blocks.Subsystem.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Subsystem.physical_ports(self) -> 'list[tuple[str, str]]'
+nervus.blocks.Subsystem.remove_variant(self, name: 'str') -> 'None'
+nervus.blocks.Subsystem.resolve(self, namespace: 'dict[str, Any]') -> 'None'
+nervus.blocks.Subsystem.select_variant(self, namespace: 'dict[str, Any]') -> 'str'
+nervus.blocks.Subsystem.trigger_index: property
+nervus.blocks.Subsystem.validate_ports(self) -> 'None'
+nervus.blocks.Sum(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Sum.num_inputs(self) -> 'int'
+nervus.blocks.Sum.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Sum.validate_params(self) -> 'None'
+nervus.blocks.Switch(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Switch.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Switch.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.Switch.coverage_hits(self, t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.blocks.Switch.coverage_outcomes(self) -> 'list[str]'
+nervus.blocks.Switch.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Switch.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Switch.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.TemperatureSensor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.TemperatureSensor.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.TemperatureSource(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.TemperatureSource.input_names(self) -> 'list[str]'
+nervus.blocks.TemperatureSource.num_inputs(self) -> 'int'
+nervus.blocks.TemperatureSource.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.Terminator(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ThermalMass(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ThermalMass.physical_states(self) -> 'Array'
+nervus.blocks.ThermalMass.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
+nervus.blocks.ThermalMass.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.ThermalMass.validate_params(self) -> 'None'
+nervus.blocks.ThermalResistance(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ThermalResistance.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.ThermalResistance.validate_params(self) -> 'None'
+nervus.blocks.Thermistor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Thermistor.input_names(self) -> 'list[str]'
+nervus.blocks.Thermistor.num_inputs(self) -> 'int'
+nervus.blocks.Thermistor.resistance(self, temp_c: 'float') -> 'float'
+nervus.blocks.Thermistor.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.Thermistor.validate_params(self) -> 'None'
+nervus.blocks.ToWorkspace(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ToWorkspace.result_aliases(self) -> 'dict[str, int]'
+nervus.blocks.ToWorkspace.validate_params(self) -> 'None'
+nervus.blocks.TorqueSensor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.TorqueSensor.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.TorqueSensor.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.TorqueSource(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.TorqueSource.input_names(self) -> 'list[str]'
+nervus.blocks.TorqueSource.num_inputs(self) -> 'int'
+nervus.blocks.TorqueSource.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.TransferFunction(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.TransferFunction.matrices(self) -> 'tuple[Array, Array, Array, Array]'
+nervus.blocks.TransferFunction.validate_params(self) -> 'None'
+nervus.blocks.UnitDelay(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.UnitDelay.initial_discrete_state(self) -> 'Array'
+nervus.blocks.UnitDelay.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.UnitDelay.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.UnitDelay.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.VCCS(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.VCCS.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.VCVS(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.VCVS.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.VariableResistor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.VariableResistor.input_names(self) -> 'list[str]'
+nervus.blocks.VariableResistor.num_inputs(self) -> 'int'
+nervus.blocks.VariableResistor.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.VariableResistor.validate_params(self) -> 'None'
+nervus.blocks.VoltageSensor(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.VoltageSensor.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
+nervus.blocks.VoltageSource(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.VoltageSource.input_names(self) -> 'list[str]'
+nervus.blocks.VoltageSource.num_inputs(self) -> 'int'
+nervus.blocks.VoltageSource.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.XcpSlave(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.XcpSlave.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.XcpSlave.initial_discrete_state(self) -> 'Array'
+nervus.blocks.XcpSlave.input_names(self) -> 'list[str]'
+nervus.blocks.XcpSlave.memory(self, u: 'Sequence[Array]', cal: 'np.ndarray') -> 'Any'
+nervus.blocks.XcpSlave.num_inputs(self) -> 'int'
+nervus.blocks.XcpSlave.num_outputs(self) -> 'int'
+nervus.blocks.XcpSlave.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.XcpSlave.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.XcpSlave.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.XcpSlave.validate_params(self) -> 'None'
+nervus.blocks.XcpSlave.write_a2l(self, path: 'str | Path', name: 'str' = 'nervus_xcp') -> 'Path'
+nervus.blocks.ZeroOrderHold(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ZeroOrderHold.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.block_types() -> 'dict[str, type[Block]]'
+nervus.blocks.categories() -> 'dict[str, list[type[Block]]]'
+nervus.blocks.create_block(type_id: 'str', name: 'str' = '', **params: 'Any') -> 'Block'
+nervus.blocks.get_block_class(type_id: 'str') -> 'type[Block]'
+nervus.blocks.register(cls: 'T') -> 'T'
+nervus.can.CanMessage(name: 'str', frame_id: 'int', length: 'int', signals: 'tuple[CanSignal, ...]', comment: 'str' = '', sender: 'str' = '', cycle_time: 'float | None' = None, is_fd: 'bool' = False, is_extended: 'bool' = False) -> None [class]
+nervus.can.CanMessage.comment: str
+nervus.can.CanMessage.cycle_time: float | None
+nervus.can.CanMessage.frame_id: int
+nervus.can.CanMessage.is_extended: bool
+nervus.can.CanMessage.is_fd: bool
+nervus.can.CanMessage.length: int
+nervus.can.CanMessage.multiplexer: property
+nervus.can.CanMessage.name: str
+nervus.can.CanMessage.sender: str
+nervus.can.CanMessage.signal(self, name: 'str') -> 'CanSignal'
+nervus.can.CanMessage.signals: tuple[CanSignal, ...]
+nervus.can.CanSignal(name: 'str', start: 'int', length: 'int', little_endian: 'bool', signed: 'bool', factor: 'float', offset: 'float', minimum: 'float | None' = None, maximum: 'float | None' = None, unit: 'str' = '', comment: 'str' = '', mux_ids: 'tuple[int, ...] | None' = None, is_multiplexer: 'bool' = False, choices: 'tuple[tuple[int, str], ...]' = (), initial: 'float' = 0.0) -> None [class]
+nervus.can.CanSignal.bits(self) -> 'list[int]'
+nervus.can.CanSignal.choices: tuple[tuple[int, str], ...]
+nervus.can.CanSignal.comment: str
+nervus.can.CanSignal.factor: float
+nervus.can.CanSignal.initial: float
+nervus.can.CanSignal.is_multiplexer: bool
+nervus.can.CanSignal.label(self, raw: 'int') -> 'str'
+nervus.can.CanSignal.length: int
+nervus.can.CanSignal.little_endian: bool
+nervus.can.CanSignal.mask: property
+nervus.can.CanSignal.maximum: float | None
+nervus.can.CanSignal.minimum: float | None
+nervus.can.CanSignal.mux_ids: tuple[int, ...] | None
+nervus.can.CanSignal.name: str
+nervus.can.CanSignal.offset: float
+nervus.can.CanSignal.segments(self) -> 'list[tuple[int, int, int, int]]'
+nervus.can.CanSignal.signed: bool
+nervus.can.CanSignal.start: int
+nervus.can.CanSignal.unit: str
+nervus.can.FD_LENGTHS: tuple
+nervus.can.dbc_text(messages: 'Iterable[CanMessage]', node: 'str' = 'ECU') -> 'str'
+nervus.can.dbc_variables(path: 'str | Path', signals: 'bool' = True, value_tables: 'bool' = True) -> 'list[Any]'
+nervus.can.load_dbc(path: 'str | Path') -> 'dict[str, CanMessage]'
+nervus.can.pack(message: 'CanMessage', values: 'dict[str, float]') -> 'Array'
+nervus.can.present(sig: 'CanSignal', mux_value: 'int | None') -> 'bool'
+nervus.can.raw_value(sig: 'CanSignal', value: 'float') -> 'int'
+nervus.can.unpack(sig: 'CanSignal', data: 'Array') -> 'float'
+nervus.can.unpack_raw(sig: 'CanSignal', data: 'Array') -> 'int'
+nervus.can.write_dbc(messages: 'Iterable[CanMessage]', path: 'str | Path', node: 'str' = 'ECU') -> 'Path'
+nervus.can_elm.CAN_PROTOCOLS: dict
+nervus.can_elm.ElmBus(transport: 'Any', bitrate: 'int | None' = 500000, extended: 'bool' = False, filter_id: 'int | None' = None, mask: 'int | None' = None, ask: 'Sequence[int]' = (), ask_every: 'float' = 1.0, **kwargs: 'Any') -> 'None' [class]
+nervus.can_elm.ElmBus.detect(self) -> 'tuple[int, bool]'
+nervus.can_elm.ElmBus.send(self, msg: 'can.Message', timeout: 'float | None' = None) -> 'None'
+nervus.can_elm.ElmBus.shutdown(self) -> 'None'
+nervus.can_elm.PROTOCOLS: dict
+nervus.can_elm.parse_line(line: 'str') -> 'tuple[int, bool, bytes] | None'
+nervus.can_monitor.BusMonitor(dbc: 'Mapping[str, CanMessage] | None' = None, bitrate: 'int' = 500000, trace_size: 'int' = 5000) -> 'None' [class]
+nervus.can_monitor.BusMonitor.clear(self) -> 'None'
+nervus.can_monitor.BusMonitor.decode(self, can_id: 'int', extended: 'bool', data: 'bytes') -> 'dict[str, tuple[float, str, str]]'
+nervus.can_monitor.BusMonitor.feed(self, t: 'float', can_id: 'int', extended: 'bool', data: 'bytes', error: 'bool' = False, direction: 'str' = 'rx') -> 'None'
+nervus.can_monitor.BusMonitor.load(self) -> 'float'
+nervus.can_monitor.BusMonitor.rate(self) -> 'float'
+nervus.can_monitor.BusMonitor.rows(self, keep: 'Callable[[int], bool] | None' = None) -> 'list[FrameStats]'
+nervus.can_monitor.BusMonitor.set_dbc(self, dbc: 'Mapping[str, CanMessage] | None') -> 'None'
+nervus.can_monitor.BusMonitor.signal_name(self, message: 'CanMessage', signal: 'str') -> 'str'
+nervus.can_monitor.BusMonitor.signals(self) -> 'list[tuple[str, str]]'
+nervus.can_monitor.BusMonitor.watch(self, names: 'Iterable[str]') -> 'None'
+nervus.can_monitor.ErrorState(state: 'str' = 'active', tx: 'int | None' = None, rx: 'int | None' = None, last: 'str' = '') -> None [class]
+nervus.can_monitor.ErrorState.last: str
+nervus.can_monitor.ErrorState.rx: int | None
+nervus.can_monitor.ErrorState.state: str
+nervus.can_monitor.ErrorState.text(self) -> 'str'
+nervus.can_monitor.ErrorState.tx: int | None
+nervus.can_monitor.FrameStats(can_id: 'int', extended: 'bool', name: 'str' = '', count: 'int' = 0, first: 'float' = 0.0, last: 'float' = 0.0, data: 'bytes' = b'', changed: 'list[float]' = <factory>, cycle: 'float | None' = None, direction: 'str' = 'rx') -> None [class]
+nervus.can_monitor.FrameStats.can_id: int
+nervus.can_monitor.FrameStats.changed: list[float]
+nervus.can_monitor.FrameStats.count: int
+nervus.can_monitor.FrameStats.cycle: float | None
+nervus.can_monitor.FrameStats.data: bytes
+nervus.can_monitor.FrameStats.direction: str
+nervus.can_monitor.FrameStats.extended: bool
+nervus.can_monitor.FrameStats.first: float
+nervus.can_monitor.FrameStats.label: property
+nervus.can_monitor.FrameStats.last: float
+nervus.can_monitor.FrameStats.name: str
+nervus.can_monitor.HISTORY: int
+nervus.can_monitor.IsoTp() -> 'None' [class]
+nervus.can_monitor.IsoTp.feed(self, can_id: 'int', data: 'bytes') -> 'tuple[str, bytes | None]'
+nervus.can_monitor.RECORD_SUFFIXES: tuple
+nervus.can_monitor.SERVICES: dict
+nervus.can_monitor.TRACE: int
+nervus.can_monitor.Transmit(can_id: 'int', data: 'bytes', extended: 'bool' = False, period: 'float' = 0.0, message: 'str' = '', values: 'dict[str, float]' = <factory>) -> None [class]
+nervus.can_monitor.Transmit.can_id: int
+nervus.can_monitor.Transmit.data: bytes
+nervus.can_monitor.Transmit.extended: bool
+nervus.can_monitor.Transmit.frame(self) -> 'Any'
+nervus.can_monitor.Transmit.message: str
+nervus.can_monitor.Transmit.period: float
+nervus.can_monitor.Transmit.values: dict[str, float]
+nervus.can_monitor.bus_state(bus: 'Any') -> 'str | None'
+nervus.can_monitor.describe_frame(can_id: 'int', data: 'bytes', isotp: 'IsoTp') -> 'str'
+nervus.can_monitor.describe_payload(payload: 'bytes') -> 'str'
+nervus.can_monitor.frame_bits(n_bytes: 'int', extended: 'bool') -> 'int'
+nervus.can_monitor.parse_data(text: 'str') -> 'bytes'
+nervus.can_monitor.parse_filter(text: 'str') -> 'Callable[[int], bool]'
+nervus.can_monitor.read_error_frame(can_id: 'int', data: 'bytes', state: 'ErrorState | None' = None) -> 'ErrorState'
+nervus.can_monitor.replay(bus: 'Any', path: 'str | Path', stop: 'threading.Event', speed: 'float' = 1.0, on_frame: 'Callable[[Any], None] | None' = None) -> 'int'
+nervus.can_reverse.Candidate(can_id: 'int', extended: 'bool', bit: 'int', changes: 'int', busy_neighbours: 'bool' = False) -> None [class]
+nervus.can_reverse.Candidate.bit: int
+nervus.can_reverse.Candidate.busy_neighbours: bool
+nervus.can_reverse.Candidate.can_id: int
+nervus.can_reverse.Candidate.changes: int
+nervus.can_reverse.Candidate.extended: bool
+nervus.can_reverse.Candidate.label: property
+nervus.can_reverse.Fit(can_id: 'int', extended: 'bool', start: 'int', length: 'int', little_endian: 'bool', signed: 'bool', factor: 'float', offset: 'float', r2: 'float', bit: 'int' = 0) -> None [class]
+nervus.can_reverse.Fit.bit: int
+nervus.can_reverse.Fit.can_id: int
+nervus.can_reverse.Fit.dbc_start(self) -> 'int'
+nervus.can_reverse.Fit.extended: bool
+nervus.can_reverse.Fit.factor: float
+nervus.can_reverse.Fit.length: int
+nervus.can_reverse.Fit.little_endian: bool
+nervus.can_reverse.Fit.offset: float
+nervus.can_reverse.Fit.r2: float
+nervus.can_reverse.Fit.signed: bool
+nervus.can_reverse.Fit.start: int
+nervus.can_reverse.Fit.switch(cls, c: 'Candidate') -> 'Fit' [classmethod]
+nervus.can_reverse.FoundSignal(name: 'str', fit: 'Fit', unit: 'str' = '') -> None [class]
+nervus.can_reverse.FoundSignal.fit: Fit
+nervus.can_reverse.FoundSignal.name: str
+nervus.can_reverse.FoundSignal.unit: str
+nervus.can_reverse.bit_activity(frames: 'Iterable[Frame]') -> 'dict[tuple[int, bool], np.ndarray]'
+nervus.can_reverse.example_capture() -> 'list[Frame]'
+nervus.can_reverse.find_action(frames: 'Sequence[Frame]', quiet: 'tuple[float, float]', action: 'tuple[float, float]') -> 'list[Candidate]'
+nervus.can_reverse.fit_signal(frames: 'Sequence[Frame]', can_id: 'int', ref_t: 'np.ndarray', ref_v: 'np.ndarray', extended: 'bool' = False, top: 'int' = 5) -> 'list[Fit]'
+nervus.can_reverse.obd_references(frames: 'Sequence[Frame]') -> 'dict[str, tuple[np.ndarray, np.ndarray, str]]'
+nervus.can_reverse.read_frames(path: 'str | Path') -> 'list[Frame]'
+nervus.can_reverse.write_dbc(signals: 'Sequence[FoundSignal]', path: 'str | Path', lengths: 'dict[tuple[int, bool], int] | None' = None) -> 'Path'
+nervus.canbus.CanBus(name: 'str', bitrate: 'float' = 500000.0, data_bitrate: 'float' = 2000000.0, trace: 'list[Frame]' = <factory>, hardware: 'Any' = None, _queue: 'list[_Pending]' = <factory>, _seq: 'int' = 0, _busy_until: 'float' = 0.0, _last_t: 'float' = -1.0, _delivered: 'dict[int, list[Frame]]' = <factory>, _faults: 'dict[int, dict[str, Any]]' = <factory>) -> None [class]
+nervus.canbus.CanBus.bitrate: float
+nervus.canbus.CanBus.connect_hardware(self, interface: 'str', channel: 'str', bitrate: 'float | None' = None) -> 'None'
+nervus.canbus.CanBus.data_bitrate: float
+nervus.canbus.CanBus.delivered_between(self, t0: 'float', t1: 'float') -> 'list[Frame]'
+nervus.canbus.CanBus.disconnect_hardware(self) -> 'None'
+nervus.canbus.CanBus.hardware: Any
+nervus.canbus.CanBus.latency(self, can_id: 'int') -> 'list[float]'
+nervus.canbus.CanBus.load(self, t0: 'float', t1: 'float') -> 'float'
+nervus.canbus.CanBus.name: str
+nervus.canbus.CanBus.receive(self, t: 'float', can_id: 'int') -> 'Frame | None'
+nervus.canbus.CanBus.reset(self) -> 'None'
+nervus.canbus.CanBus.send(self, t: 'float', can_id: 'int', data: 'bytes', sender: 'str' = '', fd: 'bool' = False, extended: 'bool | None' = None) -> 'None'
+nervus.canbus.CanBus.set_fault(self, can_id: 'int', **fault: 'Any') -> 'None'
+nervus.canbus.CanBus.trace: list[Frame]
+nervus.canbus.CanBus.write_asc(self, path: 'str | Path', channel: 'int' = 1) -> 'Path'
+nervus.canbus.CanBus.write_blf(self, path: 'str | Path', channel: 'int' = 0) -> 'Path'
+nervus.canbus.Frame(can_id: 'int', data: 'bytes', queued: 'float', start: 'float', end: 'float', sender: 'str' = '', lost: 'bool' = False, fd: 'bool' = False, extended: 'bool' = False) -> None [class]
+nervus.canbus.Frame.can_id: int
+nervus.canbus.Frame.data: bytes
+nervus.canbus.Frame.end: float
+nervus.canbus.Frame.extended: bool
+nervus.canbus.Frame.fd: bool
+nervus.canbus.Frame.lost: bool
+nervus.canbus.Frame.queued: float
+nervus.canbus.Frame.sender: str
+nervus.canbus.Frame.start: float
+nervus.canbus.bus(name: 'str' = 'can0') -> 'CanBus'
+nervus.canbus.crc15(bits: 'list[int]') -> 'int'
+nervus.canbus.crc8_j1850(data: 'bytes', crc: 'int' = 255) -> 'int'
+nervus.canbus.default_settings() -> 'None'
+nervus.canbus.e2e_crc(data: 'bytes', data_id: 'int', crc_byte: 'int' = 0) -> 'int'
+nervus.canbus.fd_frame_time(can_id: 'int', data: 'bytes', bitrate: 'float', data_bitrate: 'float') -> 'float'
+nervus.canbus.frame_bits(can_id: 'int', data: 'bytes', extended: 'bool | None' = None) -> 'int'
+nervus.ccp.CONNECT: int
+nervus.ccp.CcpError(message: 'str', code: 'int | None' = None) -> 'None' [class]
+nervus.ccp.CcpMaster(bus: 'Any', cro_id: 'int' = 2032, dto_id: 'int' = 2033, station: 'int' = 0, timeout: 'float' = 0.5, byte_order: 'str' = 'big', extended: 'bool | None' = None) -> 'None' [class]
+nervus.ccp.CcpMaster.connect(self) -> 'dict[str, int]'
+nervus.ccp.CcpMaster.disconnect(self) -> 'None'
+nervus.ccp.CcpMaster.download(self, address: 'int', data: 'bytes') -> 'None'
+nervus.ccp.CcpMaster.read_daq(self, timeout: 'float' = 0.05) -> 'dict[str, list[tuple[float, float]]]'
+nervus.ccp.CcpMaster.set_page(self, *_args: 'Any') -> 'None'
+nervus.ccp.CcpMaster.start_daq_lists(self, lists: 'list[tuple[list[Any], int, int]]', timestamps: 'bool' = True) -> 'None'
+nervus.ccp.CcpMaster.stop_daq(self) -> 'None'
+nervus.ccp.CcpMaster.unlock(self, seed_key: 'Callable[[bytes], bytes]', resources: 'int' = 3) -> 'None'
+nervus.ccp.CcpMaster.upload(self, address: 'int', n: 'int') -> 'bytes'
+nervus.ccp.CcpSlave(bus: 'Any', memory: 'Any', cro_id: 'int' = 2032, dto_id: 'int' = 2033, station: 'int' = 0, seed_key: 'Callable[[bytes], bytes] | None' = None, byte_order: 'str' = 'big') -> 'None' [class]
+nervus.ccp.CcpSlave.close(self) -> 'None'
+nervus.ccp.DISCONNECT: int
+nervus.ccp.DNLOAD: int
+nervus.ccp.ERRORS: dict
+nervus.ccp.EXCHANGE_ID: int
+nervus.ccp.GET_CCP_VERSION: int
+nervus.ccp.GET_DAQ_SIZE: int
+nervus.ccp.GET_SEED: int
+nervus.ccp.RESOURCE_CAL: int
+nervus.ccp.RESOURCE_DAQ: int
+nervus.ccp.RESOURCE_PGM: int
+nervus.ccp.SET_DAQ_PTR: int
+nervus.ccp.SET_MTA: int
+nervus.ccp.SHORT_UP: int
+nervus.ccp.START_STOP: int
+nervus.ccp.START_STOP_ALL: int
+nervus.ccp.UNLOCK: int
+nervus.ccp.UPLOAD: int
+nervus.ccp.WRITE_DAQ: int
+nervus.circuit.DcSweep(values: 'Array', signals: 'dict[str, Array]') -> None [class]
+nervus.circuit.DcSweep.signals: dict[str, Array]
+nervus.circuit.DcSweep.values: Array
+nervus.circuit.OperatingPointResult(nodes: 'dict[str, float]' = <factory>, signals: 'dict[str, float]' = <factory>, residual: 'float' = 0.0) -> None [class]
+nervus.circuit.OperatingPointResult.nodes: dict[str, float]
+nervus.circuit.OperatingPointResult.residual: float
+nervus.circuit.OperatingPointResult.signals: dict[str, float]
+nervus.circuit.OperatingPointResult.table(self) -> 'str'
+nervus.circuit.dc_sweep(diagram: 'Diagram', block: 'str', param: 'str', values: 'Sequence[float]', measure: 'Sequence[str]') -> 'DcSweep'
+nervus.circuit.operating_point(diagram: 'Diagram', x_guess: 'Array | None' = None) -> 'OperatingPointResult'
+nervus.codegen.BlockCode(outputs: 'list[str]' = <factory>, update: 'list[str]' = <factory>) -> None [class]
+nervus.codegen.BlockCode.outputs: list[str]
+nervus.codegen.BlockCode.update: list[str]
+nervus.codegen.CodegenError(message: 'str', blocks: 'tuple[str, ...]' = ()) -> 'None' [class]
+nervus.codegen.Emitter(gen: 'CGenerator', index: 'int') -> 'None' [class]
+nervus.codegen.Emitter.at(self, field_expr: 'str', ix: 'str') -> 'str'
+nervus.codegen.Emitter.each(self, width: 'int', body: 'Callable[[str], list[str]]') -> 'list[str]'
+nervus.codegen.Emitter.named_param(self, name: 'str', value: 'float') -> 'str'
+nervus.codegen.Emitter.p(self, pname: 'str', ix: 'str' = 'i', value: 'Any' = None) -> 'str'
+nervus.codegen.Emitter.param(self, pname: 'str', value: 'Any' = None, typed: 'bool' = False) -> 'str'
+nervus.codegen.Emitter.period: property
+nervus.codegen.Emitter.state(self, sname: 'str', init: 'Iterable[float]', comment: 'str' = '', dtype: 'DataType' = DataType(kind='double', signed=True, bits=64, slope=1.0, bias=0.0)) -> 'str'
+nervus.codegen.Emitter.u(self, port: 'int', ix: 'str' = 'i') -> 'str'
+nervus.codegen.Emitter.u_var(self, port: 'int') -> 'str'
+nervus.codegen.Emitter.w(self, port: 'int' = 0) -> 'int'
+nervus.codegen.Emitter.y(self, port: 'int' = 0, ix: 'str' = 'i') -> 'str'
+nervus.codegen.GeneratedCode(name: 'str', files: 'dict[str, str]', base_period: 'float', rates: 'list[float]', inputs: 'list[tuple[str, int]]', outputs: 'list[tuple[str, int]]', params: 'dict[str, list[float]]', model: 'CompiledModel', tasks: 'list[str]' = <factory>, tunables: 'list[tuple[str, int, list[float], str, str]]' = <factory>, integer_only: 'bool' = False, extra_sources: 'list[str]' = <factory>, io_types: 'dict[str, DataType]' = <factory>) -> None [class]
+nervus.codegen.GeneratedCode.base_period: float
+nervus.codegen.GeneratedCode.c_files: property
+nervus.codegen.GeneratedCode.extra_sources: list[str]
+nervus.codegen.GeneratedCode.files: dict[str, str]
+nervus.codegen.GeneratedCode.inputs: list[tuple[str, int]]
+nervus.codegen.GeneratedCode.integer_only: bool
+nervus.codegen.GeneratedCode.io_types: dict[str, DataType]
+nervus.codegen.GeneratedCode.model: CompiledModel
+nervus.codegen.GeneratedCode.name: str
+nervus.codegen.GeneratedCode.outputs: list[tuple[str, int]]
+nervus.codegen.GeneratedCode.params: dict[str, list[float]]
+nervus.codegen.GeneratedCode.rates: list[float]
+nervus.codegen.GeneratedCode.tasks: list[str]
+nervus.codegen.GeneratedCode.tunables: list[tuple[str, int, list[float], str, str]]
+nervus.codegen.GeneratedCode.write(self, folder: 'str | Path') -> 'list[Path]'
+nervus.codegen.TEMPLATES: dict
+nervus.codegen.c_identifier(name: 'str') -> 'str'
+nervus.codegen.generate_c(target: 'Diagram | Block', name: 'str | None' = None, tasks: 'bool' = False, integer_only: 'bool' = False) -> 'GeneratedCode'
+nervus.codegen.template(*type_ids: 'str') -> 'Callable[[Template], Template]'
+nervus.compile_diagram(diagram: 'Diagram', params: 'dict[str, Any] | None' = None, default_rate: 'SampleTime | None' = None, algebraic_loops: 'str | None' = None) -> 'CompiledModel'
+nervus.core.AlgebraicLoopError(message: 'str', blocks: 'tuple[str, ...]' = ()) -> 'None' [class]
+nervus.core.Block(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.core.Block.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.core.Block.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.core.Block.condition_values(self, u: 'Sequence[Array]') -> 'list[tuple[bool, ...]]'
+nervus.core.Block.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.core.Block.coverage_conditions(self) -> 'tuple[str, int] | None'
+nervus.core.Block.coverage_hits(self, t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
+nervus.core.Block.coverage_outcomes(self) -> 'list[str]'
+nervus.core.Block.derivatives(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.core.Block.direct_feedthrough(self) -> 'bool'
+nervus.core.Block.feedthrough_ports(self) -> 'list[int]'
+nervus.core.Block.in_port(self, index: 'int' = 0) -> 'InPort'
+nervus.core.Block.initial_continuous_state(self) -> 'Array'
+nervus.core.Block.initial_discrete_state(self) -> 'Array'
+nervus.core.Block.input_names(self) -> 'list[str]'
+nervus.core.Block.major_step(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.core.Block.num_inputs(self) -> 'int'
+nervus.core.Block.num_outputs(self) -> 'int'
+nervus.core.Block.out_port(self, index: 'int' = 0) -> 'OutPort'
+nervus.core.Block.output_names(self) -> 'list[str]'
+nervus.core.Block.output_sample_time(self) -> 'SampleTime | None'
+nervus.core.Block.output_types(self, in_types: 'list[Any]') -> 'list[Any]'
+nervus.core.Block.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.core.Block.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.core.Block.param_source(self, name: 'str') -> 'Any'
+nervus.core.Block.param_spec(cls, name: 'str') -> 'Param' [classmethod]
+nervus.core.Block.params_jsonable(self) -> 'dict[str, Any]'
+nervus.core.Block.period(self) -> 'float'
+nervus.core.Block.physical_ports(self) -> 'list[tuple[str, str]]'
+nervus.core.Block.quantization(self) -> 'tuple[str, str]'
+nervus.core.Block.resolve(self, namespace: 'dict[str, Any]') -> 'None'
+nervus.core.Block.result_aliases(self) -> 'dict[str, int]'
+nervus.core.Block.sample_time(self) -> 'SampleTime'
+nervus.core.Block.set_param(self, name: 'str', value: 'Any') -> 'None'
+nervus.core.Block.set_params(self, values: 'dict[str, Any]') -> 'None'
+nervus.core.Block.suggestions(self, param: 'str') -> 'list[str]'
+nervus.core.Block.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.core.Block.validate_params(self) -> 'None'
+nervus.core.Block.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.core.CONSTANT: SampleTime
+nervus.core.CONTINUOUS: SampleTime
+nervus.core.Check(kind: 'str', signal: 'str', args: 'dict[str, Any]' = <factory>) -> None [class]
+nervus.core.Check.args: dict[str, Any]
+nervus.core.Check.describe(self) -> 'str'
+nervus.core.Check.from_dict(cls, d: 'dict[str, Any]') -> 'Check' [classmethod]
+nervus.core.Check.kind: str
+nervus.core.Check.signal: str
+nervus.core.Check.to_dict(self) -> 'dict[str, Any]'
+nervus.core.Connection(src: 'Block', src_port: 'int', dst: 'Block', dst_port: 'int', meta: 'dict[str, Any]' = <factory>) -> None [class]
+nervus.core.Connection.dst: Block
+nervus.core.Connection.dst_port: int
+nervus.core.Connection.meta: dict[str, Any]
+nervus.core.Connection.src: Block
+nervus.core.Connection.src_port: int
+nervus.core.Diagram(name: 'str' = 'untitled') -> 'None' [class]
+nervus.core.Diagram.add(self, block: 'B', name: 'str | None' = None) -> 'B'
+nervus.core.Diagram.block(self, name: 'str') -> 'Block'
+nervus.core.Diagram.blocks: property
+nervus.core.Diagram.chain(self, *blocks: 'Block') -> 'list[Connection]'
+nervus.core.Diagram.check(self) -> 'list[Issue]'
+nervus.core.Diagram.connect(self, src: 'SourceLike', dst: 'DestLike') -> 'Connection'
+nervus.core.Diagram.connections: property
+nervus.core.Diagram.disconnect(self, conn: 'Connection') -> 'None'
+nervus.core.Diagram.driver(self, block: 'Block', in_port: 'int') -> 'Connection | None'
+nervus.core.Diagram.fanout(self, block: 'Block', out_port: 'int') -> 'list[Connection]'
+nervus.core.Diagram.link(self, a: 'tuple[Block, str]', b: 'tuple[Block, str]') -> 'Link'
+nervus.core.Diagram.links: property
+nervus.core.Diagram.name_signal(self, block: 'Block | str', port: 'int', name: 'str | None') -> 'None'
+nervus.core.Diagram.namespace(self, overrides: 'dict[str, Any] | None' = None) -> 'dict[str, Any]'
+nervus.core.Diagram.path: property
+nervus.core.Diagram.reconnect(self, conn: 'Connection') -> 'Connection'
+nervus.core.Diagram.relink(self, link: 'Link') -> 'Link'
+nervus.core.Diagram.remove(self, block: 'Block | str') -> 'list[Connection]'
+nervus.core.Diagram.rename(self, block: 'Block | str', new_name: 'str') -> 'None'
+nervus.core.Diagram.resolve_parameters(self, overrides: 'dict[str, Any] | None' = None) -> 'None'
+nervus.core.Diagram.root: property
+nervus.core.Diagram.subsystems(self) -> 'list[Block]'
+nervus.core.Diagram.unique_name(self, base: 'str') -> 'str'
+nervus.core.Diagram.unlink(self, link: 'Link') -> 'None'
+nervus.core.Diagram.usages(self, name: 'str') -> 'list[tuple[str, str]]'
+nervus.core.Diagram.walk(self) -> 'Iterator[tuple[str, Block]]'
+nervus.core.Diagram.walk_namespaces(self, overrides: 'dict[str, Any] | None' = None, prefix: 'str' = '') -> 'Iterator[tuple[str, Block, dict[str, Any]]]'
+nervus.core.INHERITED: SampleTime
+nervus.core.InPort(block: 'Block', index: 'int') -> None [class]
+nervus.core.InPort.block: Block
+nervus.core.InPort.index: int
+nervus.core.Issue(severity: 'Severity', message: 'str', blocks: 'tuple[str, ...]' = ()) -> None [class]
+nervus.core.Issue.blocks: tuple[str, ...]
+nervus.core.Issue.message: str
+nervus.core.Issue.severity: Severity
+nervus.core.Link(a: 'Block', a_port: 'str', b: 'Block', b_port: 'str', meta: 'dict[str, Any]' = <factory>) -> None [class]
+nervus.core.Link.a: Block
+nervus.core.Link.a_port: str
+nervus.core.Link.b: Block
+nervus.core.Link.b_port: str
+nervus.core.Link.meta: dict[str, Any]
+nervus.core.ModelError(message: 'str', blocks: 'tuple[str, ...]' = ()) -> 'None' [class]
+nervus.core.NervusError(…) [class]
+nervus.core.OutPort(block: 'Block', index: 'int') -> None [class]
+nervus.core.OutPort.block: Block
+nervus.core.OutPort.index: int
+nervus.core.Param(name: 'str', default: 'Any', kind: 'ParamKind' = <ParamKind.FLOAT: 'float'>, description: 'str' = '', unit: 'str' = '', choices: 'tuple[str, ...]' = (), min: 'float | None' = None, max: 'float | None' = None, hint: 'str' = '') -> None [class]
+nervus.core.Param.choices: tuple[str, ...]
+nervus.core.Param.coerce(self, value: 'Any') -> 'Any'
+nervus.core.Param.default: Any
+nervus.core.Param.description: str
+nervus.core.Param.help_text(self) -> 'str'
+nervus.core.Param.hint: str
+nervus.core.Param.kind: ParamKind
+nervus.core.Param.max: float | None
+nervus.core.Param.min: float | None
+nervus.core.Param.name: str
+nervus.core.Param.unit: str
+nervus.core.ParamKind [enum]
+nervus.core.ParamKind.ARRAY = 'array'
+nervus.core.ParamKind.BOOL = 'bool'
+nervus.core.ParamKind.CHOICE = 'choice'
+nervus.core.ParamKind.CODE = 'code'
+nervus.core.ParamKind.DATATYPE = 'datatype'
+nervus.core.ParamKind.FLOAT = 'float'
+nervus.core.ParamKind.INT = 'int'
+nervus.core.ParamKind.SAMPLE_TIME = 'sample_time'
+nervus.core.ParamKind.STR = 'str'
+nervus.core.ParameterError(…) [class]
+nervus.core.ParameterSet(name: 'str', values: 'dict[str, Any]', description: 'str' = '') -> None [class]
+nervus.core.ParameterSet.description: str
+nervus.core.ParameterSet.from_workspace(cls, ws: 'Workspace', name: 'str', names: 'list[str] | None' = None) -> 'ParameterSet' [classmethod]
+nervus.core.ParameterSet.load(cls, path: 'str | Path') -> 'ParameterSet' [classmethod]
+nervus.core.ParameterSet.name: str
+nervus.core.ParameterSet.save(self, path: 'str | Path') -> 'Path'
+nervus.core.ParameterSet.values: dict[str, Any]
+nervus.core.SampleTime(period: 'float', offset: 'float' = 0.0) -> None [class]
+nervus.core.SampleTime.from_value(cls, value: 'float | Sequence[float] | SampleTime') -> 'SampleTime' [classmethod]
+nervus.core.SampleTime.is_constant: property
+nervus.core.SampleTime.is_continuous: property
+nervus.core.SampleTime.is_discrete: property
+nervus.core.SampleTime.is_inherited: property
+nervus.core.SampleTime.offset: float
+nervus.core.SampleTime.period: float
+nervus.core.Severity [enum]
+nervus.core.Severity.ERROR = 'error'
+nervus.core.Severity.WARNING = 'warning'
+nervus.core.Signal(time: 'Array', values: 'Array', interpolation: 'str' = 'hold') -> None [class]
+nervus.core.Signal.breakpoints(self) -> 'list[float]'
+nervus.core.Signal.coerce(cls, value: 'Any') -> 'Signal' [classmethod]
+nervus.core.Signal.constant(cls, value: 'float | Sequence[float]') -> 'Signal' [classmethod]
+nervus.core.Signal.from_csv(cls, path: 'str | Path', column: 'int | str' = 1, interpolation: 'str' = 'linear') -> 'Signal' [classmethod]
+nervus.core.Signal.from_dict(cls, d: 'dict[str, Any]') -> 'Signal' [classmethod]
+nervus.core.Signal.interpolation: str
+nervus.core.Signal.ramps(cls, points: 'Sequence[tuple[float, Any]]') -> 'Signal' [classmethod]
+nervus.core.Signal.steps(cls, points: 'Sequence[tuple[float, Any]]') -> 'Signal' [classmethod]
+nervus.core.Signal.time: Array
+nervus.core.Signal.to_dict(self) -> 'dict[str, Any]'
+nervus.core.Signal.values: Array
+nervus.core.Signal.width: property
+nervus.core.SimulationError(message: 'str', blocks: 'tuple[str, ...]' = ()) -> 'None' [class]
+nervus.core.SimulationSettings(t_start: 'float' = 0.0, t_final: 'float' = 10.0, solver: 'str' = 'auto', step: 'float | None' = None, max_step: 'float | None' = None, rtol: 'float' = 1e-06, atol: 'float' = 1e-08, zero_crossing: 'bool' = True, algebraic_loops: 'str' = 'error', pacing: 'float' = 0.0, mode: 'str' = 'normal') -> None [class]
+nervus.core.SimulationSettings.algebraic_loops: str
+nervus.core.SimulationSettings.atol: float
+nervus.core.SimulationSettings.from_dict(cls, data: 'dict[str, Any]') -> 'SimulationSettings' [classmethod]
+nervus.core.SimulationSettings.is_fixed_step: property
+nervus.core.SimulationSettings.max_step: float | None
+nervus.core.SimulationSettings.method: property
+nervus.core.SimulationSettings.mode: str
+nervus.core.SimulationSettings.pacing: float
+nervus.core.SimulationSettings.rtol: float
+nervus.core.SimulationSettings.solver: str
+nervus.core.SimulationSettings.step: float | None
+nervus.core.SimulationSettings.t_final: float
+nervus.core.SimulationSettings.t_start: float
+nervus.core.SimulationSettings.to_dict(self) -> 'dict[str, Any]'
+nervus.core.SimulationSettings.validate(self) -> 'None'
+nervus.core.SimulationSettings.zero_crossing: bool
+nervus.core.TestCase(name: 'str', description: 'str' = '', inputs: 'dict[str, Signal]' = <factory>, parameters: 'dict[str, Any]' = <factory>, parameter_set: 'str' = '', stop_time: 'float | None' = None, checks: 'list[Check]' = <factory>, requirements: 'list[str]' = <factory>) -> None [class]
+nervus.core.TestCase.checks: list[Check]
+nervus.core.TestCase.description: str
+nervus.core.TestCase.from_dict(cls, d: 'dict[str, Any]') -> 'TestCase' [classmethod]
+nervus.core.TestCase.inputs: dict[str, Signal]
+nervus.core.TestCase.name: str
+nervus.core.TestCase.parameter_set: str
+nervus.core.TestCase.parameters: dict[str, Any]
+nervus.core.TestCase.requirements: list[str]
+nervus.core.TestCase.stop_time: float | None
+nervus.core.TestCase.to_dict(self) -> 'dict[str, Any]'
+nervus.core.Variable(name: 'str', value: 'Any', description: 'str' = '', unit: 'str' = '', min: 'float | None' = None, max: 'float | None' = None, data_type: 'str' = 'double', calibratable: 'bool' = True) -> None [class]
+nervus.core.Variable.calibratable: bool
+nervus.core.Variable.data_type: str
+nervus.core.Variable.description: str
+nervus.core.Variable.display_value: property
+nervus.core.Variable.from_dict(cls, d: 'Mapping[str, Any]') -> 'Variable' [classmethod]
+nervus.core.Variable.max: float | None
+nervus.core.Variable.min: float | None
+nervus.core.Variable.name: str
+nervus.core.Variable.quantize(self, value: 'Any') -> 'Any'
+nervus.core.Variable.to_dict(self) -> 'dict[str, Any]'
+nervus.core.Variable.unit: str
+nervus.core.Variable.value: Any
+nervus.core.Workspace(_vars: 'dict[str, Variable]' = <factory>) -> None [class]
+nervus.core.Workspace.add(self, var: 'Variable') -> 'Variable'
+nervus.core.Workspace.apply(self, values: 'Mapping[str, Any]', create_missing: 'bool' = False) -> 'None'
+nervus.core.Workspace.check_ranges(self, ns: 'Mapping[str, Any] | None' = None) -> 'list[str]'
+nervus.core.Workspace.copy(self) -> 'Workspace'
+nervus.core.Workspace.from_list(cls, items: 'Sequence[Mapping[str, Any]]') -> 'Workspace' [classmethod]
+nervus.core.Workspace.insert(self, index: 'int', var: 'Variable') -> 'None'
+nervus.core.Workspace.namespace(self, overrides: 'Mapping[str, Any] | None' = None, base: 'Mapping[str, Any] | None' = None, strict: 'bool' = True) -> 'dict[str, Any]'
+nervus.core.Workspace.rename(self, old: 'str', new: 'str') -> 'None'
+nervus.core.Workspace.replace(self, old_name: 'str', var: 'Variable') -> 'None'
+nervus.core.Workspace.to_list(self) -> 'list[dict[str, Any]]'
+nervus.core.Workspace.values(self) -> 'dict[str, Any]'
+nervus.core.Workspace.variable(self, name: 'str') -> 'Variable'
+nervus.core.Workspace.variables: property
+nervus.coverage.BlockCoverage(path: 'str', block_type: 'str', counts: 'dict[str, int]') -> None [class]
+nervus.coverage.BlockCoverage.block_type: str
+nervus.coverage.BlockCoverage.counts: dict[str, int]
+nervus.coverage.BlockCoverage.covered: property
+nervus.coverage.BlockCoverage.missed: property
+nervus.coverage.BlockCoverage.path: str
+nervus.coverage.BlockCoverage.total: property
+nervus.coverage.ConditionCoverage(path: 'str', operator: 'str', n: 'int', seen: 'dict[tuple[bool, ...], bool]' = <factory>, evaluate: 'Any' = None) -> None [class]
+nervus.coverage.ConditionCoverage.condition_outcomes(self) -> 'tuple[int, int]'
+nervus.coverage.ConditionCoverage.evaluate: Any
+nervus.coverage.ConditionCoverage.independent(self, i: 'int') -> 'bool'
+nervus.coverage.ConditionCoverage.mcdc(self) -> 'tuple[int, int]'
+nervus.coverage.ConditionCoverage.n: int
+nervus.coverage.ConditionCoverage.needed(self, i: 'int') -> 'str'
+nervus.coverage.ConditionCoverage.operator: str
+nervus.coverage.ConditionCoverage.outcome(self, conds: 'tuple[bool, ...]') -> 'bool'
+nervus.coverage.ConditionCoverage.path: str
+nervus.coverage.ConditionCoverage.record(self, conds: 'tuple[bool, ...]') -> 'None'
+nervus.coverage.ConditionCoverage.seen: dict[tuple[bool, ...], bool]
+nervus.coverage.Coverage(blocks: 'dict[str, BlockCoverage]' = <factory>, runs: 'int' = 0, conditions: 'dict[str, ConditionCoverage]' = <factory>) -> None [class]
+nervus.coverage.Coverage.blocks: dict[str, BlockCoverage]
+nervus.coverage.Coverage.condition_percent: property
+nervus.coverage.Coverage.conditions: dict[str, ConditionCoverage]
+nervus.coverage.Coverage.covered: property
+nervus.coverage.Coverage.hit(self, path: 'str', outcomes: 'list[str]') -> 'None'
+nervus.coverage.Coverage.mcdc_missing(self) -> 'dict[str, list[str]]'
+nervus.coverage.Coverage.mcdc_percent: property
+nervus.coverage.Coverage.missed(self) -> 'dict[str, list[str]]'
+nervus.coverage.Coverage.percent: property
+nervus.coverage.Coverage.record_conditions(self, path: 'str', evaluations: 'list[tuple[bool, ...]]') -> 'None'
+nervus.coverage.Coverage.register(self, path: 'str', block_type: 'str', outcomes: 'list[str]') -> 'BlockCoverage'
+nervus.coverage.Coverage.register_conditions(self, path: 'str', operator: 'str', n: 'int', evaluate: 'Any' = None) -> 'None'
+nervus.coverage.Coverage.runs: int
+nervus.coverage.Coverage.save_html(self, path: 'str | Path', title: 'str' = 'Model coverage') -> 'Path'
+nervus.coverage.Coverage.summary(self) -> 'str'
+nervus.coverage.Coverage.to_html(self, title: 'str' = 'Model coverage') -> 'str'
+nervus.coverage.Coverage.total: property
+nervus.cycles.CYCLES: dict
+nervus.cycles.DATA: PosixPath
+nervus.cycles.ECE15: list
+nervus.cycles.cycle_stats(name: 'str') -> 'dict[str, float]'
+nervus.dashboard.ALARM: str
+nervus.dashboard.Dashboard(title: 'str' = 'Dashboard', instruments: 'list[Instrument]' = <factory>, columns: 'int' = 3) -> None [class]
+nervus.dashboard.Dashboard.columns: int
+nervus.dashboard.Dashboard.from_dict(cls, data: 'Mapping[str, Any]') -> 'Dashboard' [classmethod]
+nervus.dashboard.Dashboard.instruments: list[Instrument]
+nervus.dashboard.Dashboard.load(cls, path: 'str | Path') -> 'Dashboard' [classmethod]
+nervus.dashboard.Dashboard.save(self, path: 'str | Path') -> 'Path'
+nervus.dashboard.Dashboard.signals(self) -> 'list[str]'
+nervus.dashboard.Dashboard.title: str
+nervus.dashboard.Dashboard.to_dict(self) -> 'dict[str, Any]'
+nervus.dashboard.Instrument(signal: 'str', kind: 'str' = 'gauge', title: 'str' = '', unit: 'str' = '', lo: 'float' = 0.0, hi: 'float' = 100.0, warn: 'float | None' = None, alarm: 'float | None' = None, decimals: 'int' = 0, states: 'dict[int, str]' = <factory>) -> None [class]
+nervus.dashboard.Instrument.alarm: float | None
+nervus.dashboard.Instrument.decimals: int
+nervus.dashboard.Instrument.fraction(self, value: 'float | None') -> 'float'
+nervus.dashboard.Instrument.from_dict(cls, data: 'Mapping[str, Any]') -> 'Instrument' [classmethod]
+nervus.dashboard.Instrument.hi: float
+nervus.dashboard.Instrument.kind: str
+nervus.dashboard.Instrument.label: property
+nervus.dashboard.Instrument.level(self, value: 'float | None') -> 'str'
+nervus.dashboard.Instrument.lo: float
+nervus.dashboard.Instrument.signal: str
+nervus.dashboard.Instrument.states: dict[int, str]
+nervus.dashboard.Instrument.text(self, value: 'float | None') -> 'str'
+nervus.dashboard.Instrument.title: str
+nervus.dashboard.Instrument.to_dict(self) -> 'dict[str, Any]'
+nervus.dashboard.Instrument.unit: str
+nervus.dashboard.Instrument.warn: float | None
+nervus.dashboard.KINDS: tuple
+nervus.dashboard.KIND_NAMES: dict
+nervus.dashboard.NORMAL: str
+nervus.dashboard.SUFFIX: str
+nervus.dashboard.WARNING: str
+nervus.dashboard.suggest(name: 'str', unit: 'str' = '', lo: 'float | None' = None, hi: 'float | None' = None) -> 'Instrument'
+nervus.dashboard.suggest_dashboard(signals: 'Iterable[tuple[str, str]]', title: 'str' = 'Dashboard') -> 'Dashboard'
+nervus.datasets.Applied(written: 'list[str]' = <factory>, unknown: 'list[str]' = <factory>, outside: 'list[str]' = <factory>, failed: 'list[tuple[str, str]]' = <factory>, axes_kept: 'list[str]' = <factory>) -> None [class]
+nervus.datasets.Applied.axes_kept: list[str]
+nervus.datasets.Applied.failed: list[tuple[str, str]]
+nervus.datasets.Applied.outside: list[str]
+nervus.datasets.Applied.unknown: list[str]
+nervus.datasets.Applied.written: list[str]
+nervus.datasets.BIN_SUFFIXES: tuple
+nervus.datasets.CDF_SUFFIXES: tuple
+nervus.datasets.DataSetError(…) [class]
+nervus.datasets.Difference(name: 'str', what: 'str', max_delta: 'float' = 0.0, changed: 'int' = 0) -> None [class]
+nervus.datasets.Difference.changed: int
+nervus.datasets.Difference.max_delta: float
+nervus.datasets.Difference.name: str
+nervus.datasets.Difference.what: str
+nervus.datasets.HEX_SUFFIXES: tuple
+nervus.datasets.MemoryImage(segments: 'Iterable[tuple[int, bytes]]' = (), start: 'int | None' = None) -> 'None' [class]
+nervus.datasets.MemoryImage.covers(self, address: 'int', n: 'int') -> 'bool'
+nervus.datasets.MemoryImage.differences(self, other: 'MemoryImage') -> 'list[tuple[int, int]]'
+nervus.datasets.MemoryImage.from_hex(cls, text: 'str') -> 'MemoryImage' [classmethod]
+nervus.datasets.MemoryImage.from_srec(cls, text: 'str') -> 'MemoryImage' [classmethod]
+nervus.datasets.MemoryImage.load(cls, path: 'str | Path') -> 'MemoryImage' [classmethod]
+nervus.datasets.MemoryImage.read(self, address: 'int', n: 'int') -> 'bytes'
+nervus.datasets.MemoryImage.save(self, path: 'str | Path') -> 'Path'
+nervus.datasets.MemoryImage.segments: property
+nervus.datasets.MemoryImage.size: property
+nervus.datasets.MemoryImage.to_bin(self, fill: 'int' = 255) -> 'bytes'
+nervus.datasets.MemoryImage.to_hex(self, width: 'int' = 16) -> 'str'
+nervus.datasets.MemoryImage.to_srec(self, width: 'int' = 16, header: 'str' = 'nervus') -> 'str'
+nervus.datasets.MemoryImage.write(self, address: 'int', data: 'bytes', extend: 'bool' = False) -> 'None'
+nervus.datasets.MemoryLike(*args, **kwargs) [class]
+nervus.datasets.MemoryLike.read(self, address: 'int', n: 'int') -> 'bytes'
+nervus.datasets.MemoryLike.write(self, address: 'int', data: 'bytes', extend: 'bool' = False) -> 'None'
+nervus.datasets.SREC_SUFFIXES: tuple
+nervus.datasets.Value(kind: 'str', values: 'Any', axes: 'list[list[float]]' = <factory>, unit: 'str' = '', axis_units: 'list[str]' = <factory>, description: 'str' = '', text: 'str | None' = None) -> None [class]
+nervus.datasets.Value.axes: list[list[float]]
+nervus.datasets.Value.axis_units: list[str]
+nervus.datasets.Value.description: str
+nervus.datasets.Value.flat(self) -> 'list[float]'
+nervus.datasets.Value.kind: str
+nervus.datasets.Value.text: str | None
+nervus.datasets.Value.unit: str
+nervus.datasets.Value.values: Any
+nervus.datasets.apply(image: 'MemoryLike', a2l: 'Any', data: 'DataSet', names: 'Iterable[str] | None' = None) -> 'Applied'
+nervus.datasets.cdf_text(data: 'DataSet', name: 'str' = 'nervus') -> 'str'
+nervus.datasets.compare(a: 'DataSet', b: 'DataSet', tolerance: 'float' = 0.0) -> 'list[Difference]'
+nervus.datasets.dcm_text(data: 'DataSet', comment: 'str' = 'written by Nervus') -> 'str'
+nervus.datasets.from_image(image: 'MemoryLike', a2l: 'Any', names: 'Iterable[str] | None' = None) -> 'DataSet'
+nervus.datasets.load_data(path: 'str | Path', a2l: 'Any' = None) -> 'DataSet'
+nervus.datasets.merge(base: 'DataSet', other: 'DataSet', names: 'Iterable[str] | None' = None) -> 'DataSet'
+nervus.datasets.parse_cdf(xml: 'str | bytes') -> 'DataSet'
+nervus.datasets.parse_dcm(text: 'str') -> 'DataSet'
+nervus.datasets.read_cdf(path: 'str | Path') -> 'DataSet'
+nervus.datasets.read_data_file(path: 'str | Path') -> 'DataSet'
+nervus.datasets.read_dcm(path: 'str | Path') -> 'DataSet'
+nervus.datasets.write_cdf(data: 'DataSet', path: 'str | Path', name: 'str' = 'nervus') -> 'Path'
+nervus.datasets.write_data_file(data: 'DataSet', path: 'str | Path', comment: 'str' = 'written by Nervus') -> 'Path'
+nervus.datasets.write_dcm(data: 'DataSet', path: 'str | Path', comment: 'str' = 'written by Nervus') -> 'Path'
+nervus.deprecation.deprecated(new: 'T', old_name: 'str', since: 'str', remove_in: 'str') -> 'T'
+nervus.deprecation.moved(names: 'dict[str, tuple[str, str, str, str]]') -> 'Callable[[str], Any]'
+nervus.doip.ALIVE_REQUEST: int
+nervus.doip.ALIVE_RESPONSE: int
+nervus.doip.DIAGNOSTIC: int
+nervus.doip.DIAGNOSTIC_ACK: int
+nervus.doip.DIAGNOSTIC_NACK: int
+nervus.doip.DoipServer(server: 'UdsServer', vin: 'str' = 'NERVUS0SIMULATED', address: 'int' = 4097, host: 'str' = '127.0.0.1', port: 'int' = 13400, tls_cert: 'str' = '', tls_key: 'str' = '', tls_ca: 'str' = '', tls_port: 'int' = 3496, tls_only: 'bool' = False) -> 'None' [class]
+nervus.doip.DoipServer.announcement(self) -> 'bytes'
+nervus.doip.DoipServer.close(self) -> 'None'
+nervus.doip.DoipTransport(host: 'str', target: 'int' = 4097, tester: 'int' = 3584, port: 'int | None' = None, timeout: 'float' = 2.0, activation: 'int' = 0, tls: 'TlsOptions | None' = None) -> 'None' [class]
+nervus.doip.DoipTransport.close(self) -> 'None'
+nervus.doip.DoipTransport.receive(self, timeout: 'float') -> 'bytes | None'
+nervus.doip.DoipTransport.request(self, payload: 'bytes', timeout: 'float') -> 'bytes | None'
+nervus.doip.DoipTransport.send(self, kind: 'int', payload: 'bytes') -> 'None'
+nervus.doip.GENERIC_NACK: int
+nervus.doip.NACK_CODES: dict
+nervus.doip.PORT: int
+nervus.doip.ROUTING_CODES: dict
+nervus.doip.ROUTING_REQUEST: int
+nervus.doip.ROUTING_RESPONSE: int
+nervus.doip.TLS_PORT: int
+nervus.doip.TlsOptions(ca: 'str' = '', cert: 'str' = '', key: 'str' = '', verify: 'bool' = True, alpn: 'list[str]' = <factory>) -> None [class]
+nervus.doip.TlsOptions.alpn: list[str]
+nervus.doip.TlsOptions.ca: str
+nervus.doip.TlsOptions.cert: str
+nervus.doip.TlsOptions.client_context(self) -> 'ssl.SSLContext'
+nervus.doip.TlsOptions.key: str
+nervus.doip.TlsOptions.verify: bool
+nervus.doip.VEHICLE_ANNOUNCEMENT: int
+nervus.doip.VEHICLE_ID_REQUEST: int
+nervus.doip.VERSION: int
+nervus.doip.Vehicle(ip: 'str', vin: 'str', address: 'int', eid: 'str', gid: 'str') -> None [class]
+nervus.doip.Vehicle.address: int
+nervus.doip.Vehicle.eid: str
+nervus.doip.Vehicle.gid: str
+nervus.doip.Vehicle.ip: str
+nervus.doip.Vehicle.vin: str
+nervus.doip.discover(timeout: 'float' = 1.0, broadcast: 'str' = '255.255.255.255', port: 'int' = 13400) -> 'list[Vehicle]'
+nervus.doip.message(kind: 'int', payload: 'bytes' = b'', version: 'int' = 2) -> 'bytes'
+nervus.doip.parse_announcement(ip: 'str', payload: 'bytes') -> 'Vehicle'
+nervus.doip.parse_header(header: 'bytes') -> 'tuple[int, int]'
+nervus.doip.tls_description(sock: 'Any') -> 'str'
+nervus.experiment.Experiment(target: 'str' = 'Virtual ECU of this model', subsystem: 'str' = '', address: 'str' = '', a2l: 'str' = '', seed_key: 'str' = '', measurements: 'list[str]' = <factory>, characteristic: 'str' = '', dashboard: 'Dashboard' = <factory>, trigger: 'Trigger' = <factory>, rates: 'dict[str, int]' = <factory>) -> None [class]
+nervus.experiment.Experiment.a2l: str
+nervus.experiment.Experiment.address: str
+nervus.experiment.Experiment.characteristic: str
+nervus.experiment.Experiment.dashboard: Dashboard
+nervus.experiment.Experiment.from_dict(cls, data: 'dict[str, Any]', folder: 'Path | None' = None) -> 'Experiment' [classmethod]
+nervus.experiment.Experiment.load(cls, path: 'str | Path') -> 'Experiment' [classmethod]
+nervus.experiment.Experiment.measurements: list[str]
+nervus.experiment.Experiment.rates: dict[str, int]
+nervus.experiment.Experiment.save(self, path: 'str | Path') -> 'Path'
+nervus.experiment.Experiment.seed_key: str
+nervus.experiment.Experiment.subsystem: str
+nervus.experiment.Experiment.target: str
+nervus.experiment.Experiment.to_dict(self, folder: 'Path | None' = None) -> 'dict[str, Any]'
+nervus.experiment.Experiment.trigger: Trigger
+nervus.experiment.SUFFIX: str
+nervus.experiment.read_lab(path: 'str | Path') -> 'tuple[list[str], list[str]]'
+nervus.experiment.write_lab(path: 'str | Path', measurements: 'list[str]', characteristics: 'list[str]') -> 'Path'
+nervus.flashing.FlashHistory(folder: 'str | Path') -> 'None' [class]
+nervus.flashing.FlashHistory.entries(self) -> 'list[dict[str, str]]'
+nervus.flashing.FlashHistory.keep(self, image: 'Any', name: 'str') -> 'Path'
+nervus.flashing.FlashHistory.last_good(self, ecu: 'str') -> 'Path | None'
+nervus.flashing.FlashHistory.log(self, ecu: 'str', image: 'str', crc: 'str', before: 'str', after: 'str', result: 'str') -> 'None'
+nervus.flashing.FlashResult(ok: 'bool', message: 'str', before: 'dict[str, str]' = <factory>, after: 'dict[str, str]' = <factory>, backup: 'Path | None' = None, restored: 'bool' = False) -> None [class]
+nervus.flashing.FlashResult.after: dict[str, str]
+nervus.flashing.FlashResult.backup: Path | None
+nervus.flashing.FlashResult.before: dict[str, str]
+nervus.flashing.FlashResult.message: str
+nervus.flashing.FlashResult.ok: bool
+nervus.flashing.FlashResult.restored: bool
+nervus.flashing.UdsError(message: 'str', code: 'int | None' = None) -> 'None' [class]
+nervus.flashing.flash_safely(client: 'Any', image: 'Any', history: 'FlashHistory | None' = None, seed_key: 'Callable[[bytes], bytes] | None' = None, level: 'int' = 17, progress: 'Callable[[int, int], None] | None' = None, restore: 'bool' = True, name: 'str' = 'image') -> 'FlashResult'
+nervus.flashing.identification(client: 'Any') -> 'dict[str, str]'
+nervus.flashing.image_crc(image: 'Any') -> 'str'
+nervus.inspector_project.AIR_DENSITY: float
+nervus.inspector_project.AXES: tuple
+nervus.inspector_project.Bookmark(name: 'str', start: 'float', end: 'float', plots: 'list[list[str]] | None' = None, note: 'str' = '') -> None [class]
+nervus.inspector_project.Bookmark.end: float
+nervus.inspector_project.Bookmark.name: str
+nervus.inspector_project.Bookmark.note: str
+nervus.inspector_project.Bookmark.plots: list[list[str]] | None
+nervus.inspector_project.Bookmark.start: float
+nervus.inspector_project.Derived(name: 'str', expression: 'str', unit: 'str' = '') -> None [class]
+nervus.inspector_project.Derived.expression: str
+nervus.inspector_project.Derived.name: str
+nervus.inspector_project.Derived.unit: str
+nervus.inspector_project.FUNCTIONS: tuple
+nervus.inspector_project.InspectorProject(sources: 'list[Source]' = <factory>, shown_runs: 'list[str]' = <factory>, renames: 'dict[str, dict[str, str]]' = <factory>, plots: 'list[Plot]' = <factory>, xlabel: 'str' = '', difference: 'bool' = False, lines: 'list[RefLine]' = <factory>, zones: 'list[Zone]' = <factory>, styles: 'dict[str, Style]' = <factory>, derived: 'list[Derived]' = <factory>, xrange: 'tuple[float, float] | None' = None, offsets: 'dict[str, float]' = <factory>, video: 'dict[str, Any]' = <factory>, bookmarks: 'list[Bookmark]' = <factory>) -> None [class]
+nervus.inspector_project.InspectorProject.add_line(self, line: 'RefLine', plot: 'int | None' = None) -> 'RefLine'
+nervus.inspector_project.InspectorProject.add_signal(self, signal: 'str', plot: 'int') -> 'None'
+nervus.inspector_project.InspectorProject.add_zone(self, zone: 'Zone', plot: 'int | None' = None) -> 'Zone'
+nervus.inspector_project.InspectorProject.bookmarks: list[Bookmark]
+nervus.inspector_project.InspectorProject.derived: list[Derived]
+nervus.inspector_project.InspectorProject.derived_named(self, name: 'str') -> 'Derived | None'
+nervus.inspector_project.InspectorProject.difference: bool
+nervus.inspector_project.InspectorProject.from_dict(cls, data: 'dict[str, Any]', folder: 'Path | None' = None) -> 'InspectorProject' [classmethod]
+nervus.inspector_project.InspectorProject.group(self, key: 'dict[str, str]') -> 'None'
+nervus.inspector_project.InspectorProject.lines: list[RefLine]
+nervus.inspector_project.InspectorProject.load(cls, path: 'str | Path') -> 'InspectorProject' [classmethod]
+nervus.inspector_project.InspectorProject.move_plot(self, index: 'int', to: 'int') -> 'int'
+nervus.inspector_project.InspectorProject.offsets: dict[str, float]
+nervus.inspector_project.InspectorProject.one_plot(self) -> 'None'
+nervus.inspector_project.InspectorProject.original_name(self, run: 'str', shown: 'str') -> 'str'
+nervus.inspector_project.InspectorProject.plot_of(self, signal: 'str') -> 'int | None'
+nervus.inspector_project.InspectorProject.plots: list[Plot]
+nervus.inspector_project.InspectorProject.remove_item(self, item: 'RefLine | Zone | Note') -> 'bool'
+nervus.inspector_project.InspectorProject.remove_signal(self, signal: 'str', prune: 'bool' = True) -> 'None'
+nervus.inspector_project.InspectorProject.rename(self, run: 'str', original: 'str', new: 'str') -> 'None'
+nervus.inspector_project.InspectorProject.renames: dict[str, dict[str, str]]
+nervus.inspector_project.InspectorProject.reset_names(self, run: 'str | None' = None) -> 'None'
+nervus.inspector_project.InspectorProject.save(self, path: 'str | Path') -> 'Path'
+nervus.inspector_project.InspectorProject.shown_name(self, run: 'str', name: 'str') -> 'str'
+nervus.inspector_project.InspectorProject.shown_runs: list[str]
+nervus.inspector_project.InspectorProject.shown_signals(self) -> 'list[str]'
+nervus.inspector_project.InspectorProject.sources: list[Source]
+nervus.inspector_project.InspectorProject.split(self) -> 'None'
+nervus.inspector_project.InspectorProject.styles: dict[str, Style]
+nervus.inspector_project.InspectorProject.to_dict(self, folder: 'Path | None' = None) -> 'dict[str, Any]'
+nervus.inspector_project.InspectorProject.video: dict[str, Any]
+nervus.inspector_project.InspectorProject.xlabel: str
+nervus.inspector_project.InspectorProject.xrange: tuple[float, float] | None
+nervus.inspector_project.InspectorProject.zones: list[Zone]
+nervus.inspector_project.LINE_STYLES: tuple
+nervus.inspector_project.MAX_SIZE: float
+nervus.inspector_project.MIN_SIZE: float
+nervus.inspector_project.Note(x: 'float', y: 'float', text: 'str') -> None [class]
+nervus.inspector_project.Note.text: str
+nervus.inspector_project.Note.x: float
+nervus.inspector_project.Note.y: float
+nervus.inspector_project.OPERATING_STATS: tuple
+nervus.inspector_project.Performance(what: 'str', start: 'float', end: 'float', value: 'float', unit: 'str') -> None [class]
+nervus.inspector_project.Performance.end: float
+nervus.inspector_project.Performance.start: float
+nervus.inspector_project.Performance.unit: str
+nervus.inspector_project.Performance.value: float
+nervus.inspector_project.Performance.what: str
+nervus.inspector_project.Plot(signals: 'list[str]' = <factory>, title: 'str' = '', ylabel: 'str' = '', ymin: 'float | None' = None, ymax: 'float | None' = None, lines: 'list[RefLine]' = <factory>, zones: 'list[Zone]' = <factory>, notes: 'list[Note]' = <factory>, x_signal: 'str' = '', normalized: 'bool' = False, log_y: 'bool' = False, histogram: 'int' = 0, spectrum: 'bool' = False, xy_mode: 'str' = 'line', color_by: 'str' = '', xy_bins: 'int' = 20, right: 'list[str]' = <factory>, axes: 'str' = 'shared', size: 'float' = 1.0) -> None [class]
+nervus.inspector_project.Plot.axes: str
+nervus.inspector_project.Plot.color_by: str
+nervus.inspector_project.Plot.histogram: int
+nervus.inspector_project.Plot.lines: list[RefLine]
+nervus.inspector_project.Plot.log_y: bool
+nervus.inspector_project.Plot.normalized: bool
+nervus.inspector_project.Plot.notes: list[Note]
+nervus.inspector_project.Plot.over_time: property
+nervus.inspector_project.Plot.right: list[str]
+nervus.inspector_project.Plot.signals: list[str]
+nervus.inspector_project.Plot.size: float
+nervus.inspector_project.Plot.spectrum: bool
+nervus.inspector_project.Plot.title: str
+nervus.inspector_project.Plot.x_signal: str
+nervus.inspector_project.Plot.xy_bins: int
+nervus.inspector_project.Plot.xy_mode: str
+nervus.inspector_project.Plot.ylabel: str
+nervus.inspector_project.Plot.ymax: float | None
+nervus.inspector_project.Plot.ymin: float | None
+nervus.inspector_project.Plot.zones: list[Zone]
+nervus.inspector_project.RefLine(vertical: 'bool', value: 'float', label: 'str' = '', style: 'str' = 'dash', color: 'str' = '', width: 'float' = 1.5) -> None [class]
+nervus.inspector_project.RefLine.color: str
+nervus.inspector_project.RefLine.label: str
+nervus.inspector_project.RefLine.style: str
+nervus.inspector_project.RefLine.value: float
+nervus.inspector_project.RefLine.vertical: bool
+nervus.inspector_project.RefLine.width: float
+nervus.inspector_project.SUFFIX: str
+nervus.inspector_project.Source(label: 'str', path: 'str', dbc: 'str | None' = None) -> None [class]
+nervus.inspector_project.Source.dbc: str | None
+nervus.inspector_project.Source.label: str
+nervus.inspector_project.Source.path: str
+nervus.inspector_project.Style(color: 'str' = '', width: 'float' = 2.0, line: 'str' = 'solid', markers: 'bool' = False) -> None [class]
+nervus.inspector_project.Style.color: str
+nervus.inspector_project.Style.line: str
+nervus.inspector_project.Style.markers: bool
+nervus.inspector_project.Style.width: float
+nervus.inspector_project.VERSION: int
+nervus.inspector_project.Zone(vertical: 'bool', start: 'float', end: 'float', label: 'str' = '', color: 'str' = '', opacity: 'float' = 0.15) -> None [class]
+nervus.inspector_project.Zone.color: str
+nervus.inspector_project.Zone.end: float
+nervus.inspector_project.Zone.label: str
+nervus.inspector_project.Zone.opacity: float
+nervus.inspector_project.Zone.start: float
+nervus.inspector_project.Zone.vertical: bool
+nervus.inspector_project.amplitude_spectrum(t: 'np.ndarray', y: 'np.ndarray') -> 'tuple[np.ndarray, np.ndarray]'
+nervus.inspector_project.binned_mean(x: 'np.ndarray', y: 'np.ndarray', bins: 'int' = 20) -> 'tuple[np.ndarray, np.ndarray, np.ndarray]'
+nervus.inspector_project.clashes(names: 'Iterable[str]', changes: 'dict[str, str]') -> 'list[str]'
+nervus.inspector_project.estimate_gears(rpm: 'np.ndarray', speed: 'np.ndarray', max_gears: 'int' = 8) -> 'np.ndarray'
+nervus.inspector_project.evaluate(expression: 'str', t: 'np.ndarray', signal: 'Callable[[str], np.ndarray | None]') -> 'np.ndarray'
+nervus.inspector_project.expression_names(expression: 'str') -> 'list[str]'
+nervus.inspector_project.expression_unit(expression: 'str', unit_of: 'Callable[[str], str]') -> 'tuple[str, list[str]]'
+nervus.inspector_project.lap_passes(t: 'np.ndarray', lat: 'np.ndarray', lon: 'np.ndarray', lat0: 'float', lon0: 'float', radius: 'float' = 25.0, min_lap: 'float' = 20.0) -> 'list[int]'
+nervus.inspector_project.nice_breakpoints(values: 'np.ndarray', n: 'int' = 8) -> 'list[float]'
+nervus.inspector_project.operating_map(t: 'np.ndarray', x: 'np.ndarray', y: 'np.ndarray', z: 'np.ndarray | None', xb: 'list[float]', yb: 'list[float]', stat: 'str' = 'mean') -> 'tuple[np.ndarray, np.ndarray]'
+nervus.inspector_project.order_map(t: 'np.ndarray', y: 'np.ndarray', rpm: 'np.ndarray', max_order: 'float' = 12.0, order_step: 'float' = 0.5, window: 'float' = 0.5, rpm_step: 'float' = 100.0) -> 'tuple[np.ndarray, np.ndarray, np.ndarray]'
+nervus.inspector_project.performance(t: 'np.ndarray', speed_kmh: 'np.ndarray', mass: 'float | None' = None) -> 'list[Performance]'
+nervus.inspector_project.read_table(path: 'str') -> 'tuple[np.ndarray, np.ndarray]'
+nervus.inspector_project.replace_names(names: 'Iterable[str]', find: 'str', replace: 'str', regex: 'bool' = False, match_case: 'bool' = False) -> 'dict[str, str]'
+nervus.inspector_project.split_trips(t: 'np.ndarray', speed: 'np.ndarray | None' = None, gap: 'float' = 60.0, standstill: 'float' = 300.0) -> 'list[tuple[int, int]]'
+nervus.inspector_project.stretches(t: 'np.ndarray', condition: 'np.ndarray', min_duration: 'float' = 0.0) -> 'list[tuple[float, float]]'
+nervus.inspector_project.time_histogram(t: 'np.ndarray', y: 'np.ndarray', bins: 'int' = 30, lo: 'float | None' = None, hi: 'float | None' = None) -> 'tuple[np.ndarray, np.ndarray]'
+nervus.inspector_project.wheel_power(t: 'np.ndarray', speed_kmh: 'np.ndarray', mass: 'float' = 1400.0, cda: 'float' = 0.65, rolling: 'float' = 0.012, smooth: 'float' = 1.0) -> 'np.ndarray'
+nervus.io.FILE_EXTENSION: str
+nervus.io.SCHEMA_VERSION: int
+nervus.io.dumps(diagram: 'Diagram') -> 'str'
+nervus.io.from_dict(data: 'dict[str, Any]') -> 'Diagram'
+nervus.io.load(path: 'str | Path') -> 'Diagram'
+nervus.io.loads(text: 'str') -> 'Diagram'
+nervus.io.save(diagram: 'Diagram', path: 'str | Path') -> 'Path'
+nervus.io.to_dict(diagram: 'Diagram') -> 'dict[str, Any]'
+nervus.j1939.ABORT: int
+nervus.j1939.BAM: int
+nervus.j1939.CTS: int
+nervus.j1939.DM1: int
+nervus.j1939.DM2: int
+nervus.j1939.Dm1(lamps: 'dict[str, bool]', codes: 'list[Dm1Code]') -> None [class]
+nervus.j1939.Dm1.codes: list[Dm1Code]
+nervus.j1939.Dm1.lamps: dict[str, bool]
+nervus.j1939.Dm1Code(spn: 'int', fmi: 'int', occurrences: 'int') -> None [class]
+nervus.j1939.Dm1Code.fmi: int
+nervus.j1939.Dm1Code.occurrences: int
+nervus.j1939.Dm1Code.spn: int
+nervus.j1939.EOM_ACK: int
+nervus.j1939.FMI: dict
+nervus.j1939.GLOBAL: int
+nervus.j1939.Identifier(priority: 'int', pgn: 'int', source: 'int', destination: 'int') -> None [class]
+nervus.j1939.Identifier.destination: int
+nervus.j1939.Identifier.pgn: int
+nervus.j1939.Identifier.priority: int
+nervus.j1939.Identifier.source: int
+nervus.j1939.J1939() -> 'None' [class]
+nervus.j1939.J1939.describe(self, can_id: 'int', data: 'bytes') -> 'str'
+nervus.j1939.J1939.feed(self, can_id: 'int', data: 'bytes') -> 'Message | None'
+nervus.j1939.Message(pgn: 'int', source: 'int', destination: 'int', data: 'bytes') -> None [class]
+nervus.j1939.Message.data: bytes
+nervus.j1939.Message.destination: int
+nervus.j1939.Message.pgn: int
+nervus.j1939.Message.source: int
+nervus.j1939.PGN_NAMES: dict
+nervus.j1939.REQUEST: int
+nervus.j1939.RTS: int
+nervus.j1939.TP_CM: int
+nervus.j1939.TP_DT: int
+nervus.j1939.dm1_bytes(codes: 'list[Dm1Code]', amber: 'bool' = False, malfunction: 'bool' = False) -> 'bytes'
+nervus.j1939.frames(pgn: 'int', data: 'bytes', source: 'int', destination: 'int' = 255) -> 'list[tuple[int, bytes]]'
+nervus.j1939.make_id(pgn: 'int', source: 'int', destination: 'int' = 255, priority: 'int' = 6) -> 'int'
+nervus.j1939.parse_dm1(data: 'bytes') -> 'Dm1'
+nervus.j1939.pgn_name(pgn: 'int') -> 'str'
+nervus.j1939.request(bus: 'Any', pgn: 'int', source: 'int' = 249, destination: 'int' = 255) -> 'None'
+nervus.j1939.send_bam(bus: 'Any', pgn: 'int', data: 'bytes', source: 'int', gap: 'float' = 0.05) -> 'None'
+nervus.j1939.split_id(can_id: 'int') -> 'Identifier'
+nervus.kline.BAUD: int
+nervus.kline.KLineTransport(port: 'str | Any', target: 'int' = 1, source: 'int' = 241, init: 'str' = 'fast', timeout: 'float' = 1.0, byte_gap: 'float' = 0.0) -> 'None' [class]
+nervus.kline.KLineTransport.close(self) -> 'None'
+nervus.kline.KLineTransport.fast_init(self) -> 'bytes'
+nervus.kline.KLineTransport.receive(self, timeout: 'float') -> 'bytes | None'
+nervus.kline.KLineTransport.request(self, payload: 'bytes', timeout: 'float') -> 'bytes | None'
+nervus.kline.KLineTransport.slow_init(self) -> 'bytes'
+nervus.kline.START_COMMUNICATION: int
+nervus.kline.SimulatedKLine(server: 'Any', address: 'int' = 1, key_bytes: 'bytes' = b'\xef\x8f') -> 'None' [class]
+nervus.kline.SimulatedKLine.break_condition: property
+nervus.kline.SimulatedKLine.close(self) -> 'None'
+nervus.kline.SimulatedKLine.read(self, n: 'int' = 1) -> 'bytes'
+nervus.kline.SimulatedKLine.reset_input_buffer(self) -> 'None'
+nervus.kline.SimulatedKLine.write(self, data: 'bytes') -> 'int'
+nervus.kline.TESTER: int
+nervus.kline.checksum(data: 'bytes') -> 'int'
+nervus.kline.frame(target: 'int', source: 'int', data: 'bytes', functional: 'bool' = False) -> 'bytes'
+nervus.kline.parse(message: 'bytes') -> 'tuple[int, int, bytes]'
+nervus.kwp.KwpClient(transport: 'Transport', timeout: 'float' = 1.0, pending_timeout: 'float' = 5.0) -> 'None' [class]
+nervus.kwp.KwpClient.clear_dtcs(self, group: 'int' = 65280) -> 'None'
+nervus.kwp.KwpClient.dtcs(self, mask: 'int' = 255) -> 'list[KwpDtc]'
+nervus.kwp.KwpClient.flash(self, *_args: 'Any', **_kwargs: 'Any') -> 'Any'
+nervus.kwp.KwpClient.read_did(self, did: 'int') -> 'bytes'
+nervus.kwp.KwpClient.request(self, payload: 'bytes') -> 'bytes'
+nervus.kwp.KwpClient.reset(self, kind: 'int' = 1) -> 'None'
+nervus.kwp.KwpClient.session(self, kind: 'int' = 1) -> 'dict[str, float]'
+nervus.kwp.KwpClient.tester_present(self) -> 'None'
+nervus.kwp.KwpClient.unlock(self, seed_key: 'Callable[[bytes], bytes]', level: 'int' = 1) -> 'None'
+nervus.kwp.KwpClient.vin(self) -> 'str'
+nervus.kwp.KwpClient.write_did(self, did: 'int', data: 'bytes') -> 'None'
+nervus.kwp.KwpDtc(raw: 'int', status: 'int') -> None [class]
+nervus.kwp.KwpDtc.code: property
+nervus.kwp.KwpDtc.flags: property
+nervus.kwp.KwpDtc.raw: int
+nervus.kwp.KwpDtc.status: int
+nervus.kwp.KwpServer(ecu: 'Any' = None, identification: 'dict[int, bytes]' = <factory>, local: 'dict[int, bytes]' = <factory>, session: 'int' = 129) -> None [class]
+nervus.kwp.KwpServer.ecu: Any
+nervus.kwp.KwpServer.handle(self, req: 'bytes') -> 'bytes | None'
+nervus.kwp.KwpServer.identification: dict[int, bytes]
+nervus.kwp.KwpServer.local: dict[int, bytes]
+nervus.kwp.KwpServer.session: int
+nervus.kwp.NRC: dict
+nervus.library.LIBRARY_EXTENSION: str
+nervus.library.LibraryLink(library: 'str', component: 'str') -> None [class]
+nervus.library.LibraryLink.component: str
+nervus.library.LibraryLink.library: str
+nervus.library.LibraryLink.resolve(self, base_dir: 'str | Path | None') -> 'Path'
+nervus.library.components(library: 'Diagram') -> 'list[Any]'
+nervus.library.instantiate(library: 'str | Path', component: 'str', base_dir: 'str | Path | None' = None) -> 'Any'
+nervus.library.linked_subsystems(diagram: 'Diagram') -> 'list[tuple[str, Any]]'
+nervus.library.load_library(path: 'str | Path') -> 'Diagram'
+nervus.library.locked_by(diagram: 'Diagram | None') -> 'Any'
+nervus.library.refresh_links(diagram: 'Diagram', base_dir: 'str | Path | None' = None) -> 'list[str]'
+nervus.library.save_to_library(subsystem: 'Any', library: 'str | Path', name: 'str | None' = None) -> 'Path'
+nervus.lin.DIAGNOSTIC_IDS: tuple
+nervus.lin.Encoding(name: 'str', physical: 'list[tuple[int, int, float, float, str]]' = <factory>, logical: 'dict[int, str]' = <factory>) -> None [class]
+nervus.lin.Encoding.logical: dict[int, str]
+nervus.lin.Encoding.name: str
+nervus.lin.Encoding.physical: list[tuple[int, int, float, float, str]]
+nervus.lin.Encoding.raw(self, value: 'float | str') -> 'int'
+nervus.lin.Encoding.text(self, raw: 'int') -> 'str'
+nervus.lin.Encoding.unit: property
+nervus.lin.Encoding.value(self, raw: 'int') -> 'float'
+nervus.lin.Frame(name: 'str', frame_id: 'int', publisher: 'str', length: 'int', signals: 'list[tuple[int, Signal]]') -> None [class]
+nervus.lin.Frame.decode(self, data: 'bytes') -> 'dict[str, float]'
+nervus.lin.Frame.encode(self, values: 'Mapping[str, float | str] | None' = None) -> 'bytes'
+nervus.lin.Frame.frame_id: int
+nervus.lin.Frame.length: int
+nervus.lin.Frame.name: str
+nervus.lin.Frame.publisher: str
+nervus.lin.Frame.signals: list[tuple[int, Signal]]
+nervus.lin.Frame.unpack(self, data: 'bytes') -> 'dict[str, int]'
+nervus.lin.Ldf(protocol: 'str' = '', bitrate: 'float' = 19200.0, master: 'str' = '', time_base: 'float' = 0.005, slaves: 'list[str]' = <factory>, signals: 'dict[str, Signal]' = <factory>, frames: 'dict[str, Frame]' = <factory>, schedules: 'dict[str, list[tuple[str, float]]]' = <factory>, encodings: 'dict[str, Encoding]' = <factory>) -> None [class]
+nervus.lin.Ldf.bitrate: float
+nervus.lin.Ldf.encodings: dict[str, Encoding]
+nervus.lin.Ldf.enhanced: property
+nervus.lin.Ldf.frame_by_id(self, frame_id: 'int') -> 'Frame | None'
+nervus.lin.Ldf.frames: dict[str, Frame]
+nervus.lin.Ldf.master: str
+nervus.lin.Ldf.protocol: str
+nervus.lin.Ldf.schedules: dict[str, list[tuple[str, float]]]
+nervus.lin.Ldf.signals: dict[str, Signal]
+nervus.lin.Ldf.slaves: list[str]
+nervus.lin.Ldf.time_base: float
+nervus.lin.LinError(…) [class]
+nervus.lin.LinFrame(t: 'float', frame_id: 'int', data: 'bytes', checksum: 'int | None' = None) -> None [class]
+nervus.lin.LinFrame.checksum: int | None
+nervus.lin.LinFrame.data: bytes
+nervus.lin.LinFrame.frame_id: int
+nervus.lin.LinFrame.t: float
+nervus.lin.LinFrame.valid(self, enhanced: 'bool' = True) -> 'bool'
+nervus.lin.Signal(name: 'str', size: 'int', init: 'int', publisher: 'str', subscribers: 'list[str]', encoding: 'Encoding | None' = None) -> None [class]
+nervus.lin.Signal.encoding: Encoding | None
+nervus.lin.Signal.init: int
+nervus.lin.Signal.name: str
+nervus.lin.Signal.publisher: str
+nervus.lin.Signal.size: int
+nervus.lin.Signal.subscribers: list[str]
+nervus.lin.Signal.unit: property
+nervus.lin.check_schedule(ldf: 'Ldf', table: 'str | None' = None) -> 'list[str]'
+nervus.lin.checksum(frame_id: 'int', data: 'bytes', enhanced: 'bool' = True) -> 'int'
+nervus.lin.decode(ldf: 'Ldf', frames: 'Sequence[LinFrame]') -> 'dict[str, tuple[np.ndarray, np.ndarray, str]]'
+nervus.lin.frame_time(n_bytes: 'int', bitrate: 'float') -> 'tuple[float, float]'
+nervus.lin.is_frame_log(path: 'str | Path') -> 'bool'
+nervus.lin.load_ldf(path: 'str | Path') -> 'Ldf'
+nervus.lin.parse_ldf(text: 'str') -> 'Ldf'
+nervus.lin.protected_id(frame_id: 'int') -> 'int'
+nervus.lin.read_frames(path: 'str | Path') -> 'list[LinFrame]'
+nervus.lin.read_lin_log(path: 'str | Path', ldf: 'str | Path | Ldf') -> 'dict[str, tuple[np.ndarray, np.ndarray, str]]'
+nervus.lin.simulate(ldf: 'Ldf', seconds: 'float', values: 'Mapping[str, float | str | Callable[[float], Any]] | None' = None, table: 'str | None' = None) -> 'list[LinFrame]'
+nervus.lin.write_frames(frames: 'Sequence[LinFrame]', path: 'str | Path') -> 'Path'
+nervus.load(path: 'str | Path') -> 'Diagram'
+nervus.logs.CAN_LOG_SUFFIXES: tuple
+nervus.logs.is_can_log(path: 'str | Path') -> 'bool'
+nervus.logs.log_channels(path: 'str | Path', dbc: 'str | Path | None' = None) -> 'dict[str, str]'
+nervus.logs.read_can_channels(path: 'str | Path', dbc: 'str | Path | None' = None) -> 'Channels'
+nervus.logs.read_csv_channels(path: 'str | Path') -> 'Channels'
+nervus.logs.read_log(path: 'str | Path', channels: 'Iterable[str] | None' = None, raster: 'float | None' = None, dbc: 'str | Path | None' = None, gaps: 'bool' = False) -> 'SimResult'
+nervus.logs.table_channels(rows: 'list[list[str]]', name: 'str' = 'the table') -> 'Channels'
+nervus.mdf.LAZY_BYTES: int
+nervus.mdf.LazyChannels(names: 'Iterable[str]', load: 'Callable[[str], Any]') -> 'None' [class]
+nervus.mdf.LazyChannels.get(self, key: 'str', default: 'Any' = None) -> 'Any'
+nervus.mdf.LazyChannels.read: property
+nervus.mdf.mdf_channels(path: 'str | Path') -> 'dict[str, str]'
+nervus.mdf.open_mdf(path: 'str | Path') -> 'SimResult'
+nervus.mdf.read_mdf(path: 'str | Path', channels: 'Iterable[str] | None' = None, raster: 'float | None' = None) -> 'SimResult'
+nervus.mdf.write_mdf(result: 'SimResult', path: 'str | Path', names: 'Iterable[str] | None' = None, units: 'dict[str, str] | None' = None, comment: 'str' = 'Nervus simulation') -> 'Path'
+nervus.obd.ALL_BY_NUMBER: dict
+nervus.obd.BY_NUMBER: dict
+nervus.obd.DTC_LETTERS: str
+nervus.obd.Diagnosis(readiness: 'Readiness | None', codes: 'dict[str, list[str]]', freeze_code: 'str | None', freeze: 'dict[str, float]', vin: 'str | None', ecus: 'dict[int, str]' = <factory>, codes_by_ecu: 'dict[int, dict[str, list[str]]]' = <factory>, tests: 'list[TestResult]' = <factory>, o2_tests: 'list[O2Test]' = <factory>) -> None [class]
+nervus.obd.Diagnosis.codes: dict[str, list[str]]
+nervus.obd.Diagnosis.codes_by_ecu: dict[int, dict[str, list[str]]]
+nervus.obd.Diagnosis.ecus: dict[int, str]
+nervus.obd.Diagnosis.freeze: dict[str, float]
+nervus.obd.Diagnosis.freeze_code: str | None
+nervus.obd.Diagnosis.o2_tests: list[O2Test]
+nervus.obd.Diagnosis.readiness: Readiness | None
+nervus.obd.Diagnosis.tests: list[TestResult]
+nervus.obd.Diagnosis.vin: str | None
+nervus.obd.ECU_NAMES: dict
+nervus.obd.Elm327(transport: 'Transport') -> 'None' [class]
+nervus.obd.Elm327.clear_codes(self) -> 'bool'
+nervus.obd.Elm327.close(self) -> 'None'
+nervus.obd.Elm327.command(self, cmd: 'str', expect: 'str | None' = None, patience: 'int' = 0) -> 'str'
+nervus.obd.Elm327.ecus(self) -> 'dict[int, str]'
+nervus.obd.Elm327.freeze_frame(self, pid: 'Pid', frame: 'int' = 0) -> 'float | None'
+nervus.obd.Elm327.freeze_frame_code(self, frame: 'int' = 0) -> 'str | None'
+nervus.obd.Elm327.initialize(self) -> 'set[int]'
+nervus.obd.Elm327.monitor_tests(self) -> 'list[TestResult]'
+nervus.obd.Elm327.o2_tests(self) -> 'list[O2Test]'
+nervus.obd.Elm327.read(self, pid: 'Pid') -> 'float | None'
+nervus.obd.Elm327.read_custom(self, pid: 'CustomPid') -> 'float | None'
+nervus.obd.Elm327.read_many(self, pids: 'Sequence[Pid]') -> 'dict[str, float | None]'
+nervus.obd.Elm327.readiness(self) -> 'Readiness | None'
+nervus.obd.Elm327.trouble_codes(self, kind: 'str' = 'stored', ecu: 'int | None' = None) -> 'list[str]'
+nervus.obd.Elm327.vin(self) -> 'str | None'
+nervus.obd.FREEZE_PIDS: tuple
+nervus.obd.MONITORS: dict
+nervus.obd.O2Test(sensor: 'int', tid: 'int', what: 'str', value: 'float', unit: 'str') -> None [class]
+nervus.obd.O2Test.sensor: int
+nervus.obd.O2Test.tid: int
+nervus.obd.O2Test.unit: str
+nervus.obd.O2Test.value: float
+nervus.obd.O2Test.what: str
+nervus.obd.O2_SENSORS: dict
+nervus.obd.O2_TESTS: dict
+nervus.obd.ObdClient(*args, **kwargs) [class]
+nervus.obd.ObdClient.read(self, pid: 'Pid') -> 'float | None'
+nervus.obd.ObdError(…) [class]
+nervus.obd.PIDS: dict
+nervus.obd.Pid(pid: 'int', name: 'str', description: 'str', unit: 'str', n_bytes: 'int', decode: 'Callable[[bytes], float]', scale: 'float' = 1.0, offset: 'float' = 0.0, start: 'int' = 0, width: 'int' = 0) -> None [class]
+nervus.obd.Pid.decode: Callable[[bytes], float]
+nervus.obd.Pid.description: str
+nervus.obd.Pid.encode(self, value: 'float') -> 'bytes'
+nervus.obd.Pid.n_bytes: int
+nervus.obd.Pid.name: str
+nervus.obd.Pid.offset: float
+nervus.obd.Pid.pid: int
+nervus.obd.Pid.request: property
+nervus.obd.Pid.scale: float
+nervus.obd.Pid.start: int
+nervus.obd.Pid.unit: str
+nervus.obd.Pid.width: int
+nervus.obd.RecordingInterruptedError(message: 'str', result: 'SimResult') -> 'None' [class]
+nervus.obd.SLOW_EVERY: int
+nervus.obd.SLOW_PIDS: frozenset
+nervus.obd.STANDARD_PIDS: tuple
+nervus.obd.SerialTransport(port: 'str', baudrate: 'int' = 38400, timeout: 'float' = 5.0) -> 'None' [class]
+nervus.obd.SerialTransport.close(self) -> 'None'
+nervus.obd.SerialTransport.discard(self) -> 'None'
+nervus.obd.SerialTransport.read_until(self, expected: 'bytes') -> 'bytes'
+nervus.obd.SerialTransport.write(self, data: 'bytes') -> 'object'
+nervus.obd.TYPE_CHECKING: bool
+nervus.obd.TestResult(mid: 'int', tid: 'int', uas: 'int', value: 'int', lo: 'int', hi: 'int') -> None [class]
+nervus.obd.TestResult.hi: int
+nervus.obd.TestResult.lo: int
+nervus.obd.TestResult.mid: int
+nervus.obd.TestResult.name: property
+nervus.obd.TestResult.passed: property
+nervus.obd.TestResult.tid: int
+nervus.obd.TestResult.uas: int
+nervus.obd.TestResult.value: int
+nervus.obd.Transport(*args, **kwargs) [class]
+nervus.obd.Transport.read_until(self, expected: 'bytes') -> 'bytes'
+nervus.obd.Transport.write(self, data: 'bytes') -> 'object'
+nervus.obd.VIN_CHARACTERS: frozenset
+nervus.obd.decode_dtc(two_bytes: 'bytes') -> 'str'
+nervus.obd.describe_dtc(code: 'str') -> 'str'
+nervus.obd.diagnose(client: 'Any') -> 'Diagnosis'
+nervus.obd.monitor_name(mid: 'int') -> 'str'
+nervus.obd.parse_dtcs(text: 'str', mode: 'int' = 3) -> 'list[str]'
+nervus.obd.parse_response(text: 'str', mode: 'int', pid: 'int') -> 'bytes | None'
+nervus.obd.parse_tests(body: 'bytes') -> 'list[TestResult]'
+nervus.obd.parse_vin(text: 'str') -> 'str | None'
+nervus.obd.record(elm: 'ObdClient', pids: 'Sequence[str]', duration: 'float', interval: 'float' = 0.0, clock: 'Callable[[], float]' = <built-in function monotonic>, sleep: 'Callable[[float], None]' = <built-in function sleep>, on_sample: 'Callable[[float, dict[str, float]], None] | None' = None, should_stop: 'Callable[[], bool] | None' = None, trigger: 'Trigger | None' = None, custom: 'Sequence[CustomPid]' = (), every: 'dict[str, int] | None' = None, stream: 'str | Path | None' = None, reconnect: 'Callable[[], ObdClient] | None' = None, reconnect_for: 'float' = 60.0, on_status: 'Callable[[str], None] | None' = None, extra: 'Callable[[], dict[str, float]] | None' = None, extra_units: 'dict[str, str] | None' = None) -> 'SimResult'
+nervus.obd.supported_from_bitmask(base: 'int', data: 'bytes') -> 'set[int]'
+nervus.obd.vin_from_bytes(data: 'bytes') -> 'str | None'
+nervus.obd_can.CanObd(bus: 'Any' = None, interface: 'str' = 'socketcan', channel: 'str | None' = None, bitrate: 'int' = 500000, timeout: 'float' = 1.0) -> 'None' [class]
+nervus.obd_can.CanObd.close(self) -> 'None'
+nervus.obd_can.CanObd.freeze_frame(self, pid: 'Pid', frame: 'int' = 0) -> 'float | None'
+nervus.obd_can.CanObd.freeze_frame_code(self, frame: 'int' = 0) -> 'str | None'
+nervus.obd_can.CanObd.initialize(self) -> 'set[int]'
+nervus.obd_can.CanObd.read(self, pid: 'Pid') -> 'float | None'
+nervus.obd_can.CanObd.read_custom(self, pid: 'Any') -> 'float | None'
+nervus.obd_can.CanObd.readiness(self) -> 'Any'
+nervus.obd_can.CanObd.request(self, service: 'bytes', to: 'int | None' = None) -> 'bytes | None'
+nervus.obd_can.CanObd.trouble_codes(self, kind: 'str' = 'stored') -> 'list[str]'
+nervus.obd_can.CanObd.vin(self) -> 'str | None'
+nervus.obd_can.ECU_REQUEST_ID: int
+nervus.obd_can.ECU_RESPONSE_ID: int
+nervus.obd_can.FUNCTIONAL_ID: int
+nervus.obd_can.PAD: int
+nervus.obd_can.segment(payload: 'bytes') -> 'list[bytes]'
+nervus.obd_can.serve_can(sim: 'SimulatedEcu', interface: 'str' = 'virtual', channel: 'str | None' = None, bitrate: 'int' = 500000, bus: 'Any' = None) -> 'Callable[[], None]'
+nervus.obd_custom.CustomPid(name: 'str', mode: 'int', pid: 'int', formula: 'str', unit: 'str' = '', header: 'str' = '', lo: 'float' = 0.0, hi: 'float' = 100.0, description: 'str' = '') -> None [class]
+nervus.obd_custom.CustomPid.decode(self, data: 'bytes') -> 'float'
+nervus.obd_custom.CustomPid.description: str
+nervus.obd_custom.CustomPid.formula: str
+nervus.obd_custom.CustomPid.from_dict(cls, d: 'dict[str, Any]') -> 'CustomPid' [classmethod]
+nervus.obd_custom.CustomPid.header: str
+nervus.obd_custom.CustomPid.hi: float
+nervus.obd_custom.CustomPid.lo: float
+nervus.obd_custom.CustomPid.mode: int
+nervus.obd_custom.CustomPid.name: str
+nervus.obd_custom.CustomPid.pid: int
+nervus.obd_custom.CustomPid.pid_bytes: property
+nervus.obd_custom.CustomPid.reply_prefix: property
+nervus.obd_custom.CustomPid.request: property
+nervus.obd_custom.CustomPid.to_dict(self) -> 'dict[str, Any]'
+nervus.obd_custom.CustomPid.unit: str
+nervus.obd_custom.MODES: tuple
+nervus.obd_custom.SUFFIX: str
+nervus.obd_custom.bytes_needed(formula: 'str') -> 'int'
+nervus.obd_custom.compile_formula(formula: 'str') -> 'Callable[[bytes], float]'
+nervus.obd_custom.export_torque_csv(pids: 'Iterable[CustomPid]', path: 'str | Path') -> 'Path'
+nervus.obd_custom.import_torque_csv(path: 'str | Path') -> 'list[CustomPid]'
+nervus.obd_custom.load_pids(path: 'str | Path') -> 'list[CustomPid]'
+nervus.obd_custom.parse_reply(text: 'str', pid: 'CustomPid') -> 'bytes | None'
+nervus.obd_custom.save_pids(pids: 'Iterable[CustomPid]', path: 'str | Path') -> 'Path'
+nervus.obd_link.BleDevice(name: 'str', address: 'str', rssi: 'int | None' = None) -> None [class]
+nervus.obd_link.BleDevice.address: str
+nervus.obd_link.BleDevice.looks_like_obd: property
+nervus.obd_link.BleDevice.name: str
+nervus.obd_link.BleDevice.rssi: int | None
+nervus.obd_link.BleTransport(device: 'str', timeout: 'float' = 5.0, scan_time: 'float' = 5.0, client_factory: 'Callable[[Any], Any] | None' = None) -> 'None' [class]
+nervus.obd_link.BleTransport.close(self) -> 'None'
+nervus.obd_link.BleTransport.discard(self) -> 'None'
+nervus.obd_link.BleTransport.read_until(self, expected: 'bytes') -> 'bytes'
+nervus.obd_link.BleTransport.write(self, data: 'bytes') -> 'int'
+nervus.obd_link.LinkError(…) [class]
+nervus.obd_link.MACOS_ACCESS_HELP: str
+nervus.obd_link.OBD_NAMES: tuple
+nervus.obd_link.TcpTransport(host: 'str' = '192.168.0.10', port: 'int' = 35000, timeout: 'float' = 5.0) -> 'None' [class]
+nervus.obd_link.TcpTransport.close(self) -> 'None'
+nervus.obd_link.TcpTransport.discard(self) -> 'None'
+nervus.obd_link.TcpTransport.parse(cls, spec: 'str', timeout: 'float' = 5.0) -> 'TcpTransport' [classmethod]
+nervus.obd_link.TcpTransport.read_until(self, expected: 'bytes') -> 'bytes'
+nervus.obd_link.TcpTransport.write(self, data: 'bytes') -> 'int'
+nervus.obd_link.WIFI_HOST: str
+nervus.obd_link.WIFI_PORT: int
+nervus.obd_link.check_bluetooth_access() -> 'None'
+nervus.obd_link.describe(devices: 'Sequence[BleDevice]') -> 'str'
+nervus.obd_link.open_transport(port: 'str | None' = None, ble: 'str | None' = None, wifi: 'str | None' = None) -> 'Any'
+nervus.obd_link.pick_characteristics(services: 'Iterable[Any]') -> 'tuple[Any, Any]'
+nervus.obd_link.scan_ble(timeout: 'float' = 5.0) -> 'list[BleDevice]'
+nervus.obd_sim.ALL_BY_NUMBER: dict
+nervus.obd_sim.BY_NUMBER: dict
+nervus.obd_sim.CONFIRMED: int
+nervus.obd_sim.NOT_COMPLETED_SINCE_CLEAR: int
+nervus.obd_sim.PENDING: int
+nervus.obd_sim.PIDS: dict
+nervus.obd_sim.SimulatedEcu(values: 'Mapping[str, float] | None' = None, dtcs: 'Mapping[str, int] | None' = None, vin: 'str' = 'NERVUS0SIMULATED0') -> 'None' [class]
+nervus.obd_sim.SimulatedEcu.elm327(self, line: 'str') -> 'str'
+nervus.obd_sim.SimulatedEcu.read_until(self, expected: 'bytes' = b'>') -> 'bytes'
+nervus.obd_sim.SimulatedEcu.request(self, service: 'bytes') -> 'bytes | None'
+nervus.obd_sim.SimulatedEcu.update(self, values: 'Mapping[str, float] | None' = None, dtcs: 'Mapping[str, int] | None' = None) -> 'None'
+nervus.obd_sim.SimulatedEcu.write(self, data: 'bytes') -> 'int'
+nervus.obd_sim.WARNING_INDICATOR: int
+nervus.obd_sim.ecu(name: 'str' = 'ecu') -> 'SimulatedEcu'
+nervus.obd_sim.encode_dtc(code: 'str') -> 'bytes'
+nervus.obd_sim.serve_pty(sim: 'SimulatedEcu') -> 'tuple[str, threading.Thread]'
+nervus.obd_sim.serve_tcp(sim: 'SimulatedEcu', port: 'int' = 0, host: 'str' = '127.0.0.1') -> 'tuple[int, Callable[[], None]]'
+nervus.practice_car.CHANNEL: str
+nervus.practice_car.IDLE: float
+nervus.practice_car.PracticeCar(pedal: 'float' = 0.0, brake: 'bool' = False, cruise_main: 'bool' = False, cruise_active: 'bool' = False, set_speed: 'float' = 0.0, low_beam: 'bool' = False, seat_heat: 'int' = 0, speed: 'float' = 0.0, t: 'float' = 0.0, odometer: 'float' = 12345.6, _k: 'int' = 0, _rng: 'Any' = <factory>) -> None [class]
+nervus.practice_car.PracticeCar.brake: bool
+nervus.practice_car.PracticeCar.cruise_active: bool
+nervus.practice_car.PracticeCar.cruise_main: bool
+nervus.practice_car.PracticeCar.cruise_set(self) -> 'None'
+nervus.practice_car.PracticeCar.cruise_switch(self) -> 'None'
+nervus.practice_car.PracticeCar.frames(self) -> 'list[tuple[int, bytes]]'
+nervus.practice_car.PracticeCar.gear: property
+nervus.practice_car.PracticeCar.low_beam: bool
+nervus.practice_car.PracticeCar.odometer: float
+nervus.practice_car.PracticeCar.pedal: float
+nervus.practice_car.PracticeCar.press_brake(self, on: 'bool') -> 'None'
+nervus.practice_car.PracticeCar.rpm: property
+nervus.practice_car.PracticeCar.seat_button(self) -> 'None'
+nervus.practice_car.PracticeCar.seat_heat: int
+nervus.practice_car.PracticeCar.set_speed: float
+nervus.practice_car.PracticeCar.speed: float
+nervus.practice_car.PracticeCar.step(self, dt: 'float') -> 'None'
+nervus.practice_car.PracticeCar.t: float
+nervus.practice_car.PracticeCarRunner(car: 'PracticeCar | None' = None, channel: 'str' = 'nervus_practice_car') -> 'None' [class]
+nervus.practice_car.PracticeCarRunner.stop(self) -> 'None'
+nervus.practice_car.RATIOS: tuple
+nervus.practice_car.UP: tuple
+nervus.save(diagram: 'Diagram', path: 'str | Path') -> 'Path'
+nervus.sim.CompiledModel(diagram: 'Diagram', blocks: 'list[Block]', names: 'list[str]', origin: 'list[Block]', inputs: 'list[list[tuple[int, int]]]', in_widths: 'list[list[int]]', out_widths: 'list[list[int]]', feedthrough: 'list[bool]', sample_times: 'list[SampleTime]', kinds: 'list[Kind]', rates: 'list[SampleTime]', rate_index: 'list[int]', xc_slices: 'list[slice]', xc0: 'Array', xd0: 'list[Array]', out_types: 'list[list[DataType]]' = <factory>, enable: 'list[list[tuple[int, int]]]' = <factory>, reset_on_enable: 'list[bool]' = <factory>, trigger: 'list[list[tuple[int, int, str]]]' = <factory>, loops: 'list[tuple[list[int], list[int]]]' = <factory>, xd: 'list[Array]' = <factory>, y: 'list[list[Array]]' = <factory>, _validated: 'bool' = False) -> None [class]
+nervus.sim.CompiledModel.apply_major_step(self, t: 'float', xc: 'Array', probe: 'float | None' = None) -> 'tuple[Array, bool]'
+nervus.sim.CompiledModel.blocks: list[Block]
+nervus.sim.CompiledModel.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.sim.CompiledModel.check_monitors(self, t: 'float') -> 'bool'
+nervus.sim.CompiledModel.collect_coverage(self, t: 'float', hits: 'frozenset[int] | None') -> 'None'
+nervus.sim.CompiledModel.derivatives(self, t: 'float', xc: 'Array') -> 'Array'
+nervus.sim.CompiledModel.diagram: Diagram
+nervus.sim.CompiledModel.enable: list[list[tuple[int, int]]]
+nervus.sim.CompiledModel.eval_outputs(self, t: 'float', xc: 'Array', hits: 'frozenset[int] | None', init: 'bool' = False) -> 'None'
+nervus.sim.CompiledModel.feedthrough: list[bool]
+nervus.sim.CompiledModel.has_gate_signals: property
+nervus.sim.CompiledModel.has_zero_crossings: property
+nervus.sim.CompiledModel.in_widths: list[list[int]]
+nervus.sim.CompiledModel.index_of(self, block: 'Block | str') -> 'int'
+nervus.sim.CompiledModel.inputs: list[list[tuple[int, int]]]
+nervus.sim.CompiledModel.kinds: list[Kind]
+nervus.sim.CompiledModel.loops: list[tuple[list[int], list[int]]]
+nervus.sim.CompiledModel.n_continuous_states: property
+nervus.sim.CompiledModel.names: list[str]
+nervus.sim.CompiledModel.origin: list[Block]
+nervus.sim.CompiledModel.out_types: list[list[DataType]]
+nervus.sim.CompiledModel.out_widths: list[list[int]]
+nervus.sim.CompiledModel.probe_gates(self, t: 'float', xc: 'Array', probe: 'float') -> 'None'
+nervus.sim.CompiledModel.rate_index: list[int]
+nervus.sim.CompiledModel.rates: list[SampleTime]
+nervus.sim.CompiledModel.reset(self) -> 'None'
+nervus.sim.CompiledModel.reset_on_enable: list[bool]
+nervus.sim.CompiledModel.sample_times: list[SampleTime]
+nervus.sim.CompiledModel.start_coverage(self, cov: 'Any') -> 'None'
+nervus.sim.CompiledModel.trigger: list[list[tuple[int, int, str]]]
+nervus.sim.CompiledModel.update(self, t: 'float', xc: 'Array', hits: 'frozenset[int]') -> 'None'
+nervus.sim.CompiledModel.xc0: Array
+nervus.sim.CompiledModel.xc_slices: list[slice]
+nervus.sim.CompiledModel.xd0: list[Array]
+nervus.sim.CompiledModel.xd: list[Array]
+nervus.sim.CompiledModel.y: list[list[Array]]
+nervus.sim.CompiledModel.zero_crossing_names(self, t: 'float', xc: 'Array') -> 'list[str]'
+nervus.sim.CompiledModel.zero_crossing_values(self, t: 'float', xc: 'Array') -> 'Array'
+nervus.sim.SimResult(t: 'Array', signals: 'dict[str, Array]', input_keys: 'dict[str, list[str]]' = <factory>, aliases: 'dict[str, str]' = <factory>, stats: 'SimStats | None' = None, units: 'dict[str, str]' = <factory>, start_of_day: 'float | None' = None, sample_times: 'dict[str, Array]' = <factory>) -> None [class]
+nervus.sim.SimResult.aliases: dict[str, str]
+nervus.sim.SimResult.from_channels(cls, channels: 'dict[str, tuple[Array, Array]]', raster: 'float | None' = None, units: 'dict[str, str] | None' = None, gaps: 'bool' = False) -> 'SimResult' [classmethod]
+nervus.sim.SimResult.input_keys: dict[str, list[str]]
+nervus.sim.SimResult.inputs(self, block: 'str') -> 'list[Array]'
+nervus.sim.SimResult.load(cls, path: 'str | Path') -> 'SimResult' [classmethod]
+nervus.sim.SimResult.measured_times(self, name: 'str') -> 'Array | None'
+nervus.sim.SimResult.names(self) -> 'list[str]'
+nervus.sim.SimResult.part(self, first: 'int', last: 'int') -> 'SimResult'
+nervus.sim.SimResult.sample_times: dict[str, Array]
+nervus.sim.SimResult.save(self, path: 'str | Path') -> 'Path'
+nervus.sim.SimResult.signal(self, block: 'str', port: 'int' = 0) -> 'Array'
+nervus.sim.SimResult.signals: dict[str, Array]
+nervus.sim.SimResult.start_of_day: float | None
+nervus.sim.SimResult.stats: SimStats | None
+nervus.sim.SimResult.t: Array
+nervus.sim.SimResult.to_csv(self, path: 'str | Path') -> 'None'
+nervus.sim.SimResult.to_dataframe(self) -> 'Any'
+nervus.sim.SimResult.to_dict(self) -> 'dict[str, Any]'
+nervus.sim.SimResult.to_mat(self, path: 'str | Path') -> 'None'
+nervus.sim.SimResult.unit(self, name: 'str') -> 'str'
+nervus.sim.SimResult.units: dict[str, str]
+nervus.sim.SimStats(solver: 'str', step: 'float | None', n_points: 'int', n_major_steps: 'int', wall_time: 'float', stopped_early: 'bool' = False, zero_crossings: 'int' = 0, warnings: 'list[str] | None' = None) -> None [class]
+nervus.sim.SimStats.n_major_steps: int
+nervus.sim.SimStats.n_points: int
+nervus.sim.SimStats.solver: str
+nervus.sim.SimStats.step: float | None
+nervus.sim.SimStats.stopped_early: bool
+nervus.sim.SimStats.wall_time: float
+nervus.sim.SimStats.warnings: list[str] | None
+nervus.sim.SimStats.zero_crossings: int
+nervus.sim.compile_diagram(diagram: 'Diagram', params: 'dict[str, Any] | None' = None, default_rate: 'SampleTime | None' = None, algebraic_loops: 'str | None' = None) -> 'CompiledModel'
+nervus.sim.simulate(diagram: 'Diagram | CompiledModel', t_final: 'float | None' = None, *, t_start: 'float | None' = None, solver: 'str | None' = None, step: 'float | None' = None, max_step: 'float | None' = None, rtol: 'float | None' = None, atol: 'float | None' = None, settings: 'SimulationSettings | None' = None, params: 'dict[str, Any] | None' = None, inputs: 'dict[str, Any] | None' = None, coverage: 'Any' = None, progress: 'Callable[[float], None] | None' = None, should_stop: 'Callable[[], bool] | None' = None, live: 'Callable[[SimResult], None] | None' = None) -> 'SimResult'
+nervus.simulate(diagram: 'Diagram | CompiledModel', t_final: 'float | None' = None, *, t_start: 'float | None' = None, solver: 'str | None' = None, step: 'float | None' = None, max_step: 'float | None' = None, rtol: 'float | None' = None, atol: 'float | None' = None, settings: 'SimulationSettings | None' = None, params: 'dict[str, Any] | None' = None, inputs: 'dict[str, Any] | None' = None, coverage: 'Any' = None, progress: 'Callable[[float], None] | None' = None, should_stop: 'Callable[[], bool] | None' = None, live: 'Callable[[SimResult], None] | None' = None) -> 'SimResult'
+nervus.someip.MESSAGE_TYPES: dict
+nervus.someip.Message(t: 'float', src: 'str', dst: 'str', transport: 'str', service: 'int', method: 'int', client: 'int', session: 'int', interface_version: 'int', message_type: 'int', return_code: 'int', payload: 'bytes') -> None [class]
+nervus.someip.Message.client: int
+nervus.someip.Message.dst: str
+nervus.someip.Message.interface_version: int
+nervus.someip.Message.is_event: property
+nervus.someip.Message.key: property
+nervus.someip.Message.message_type: int
+nervus.someip.Message.method: int
+nervus.someip.Message.payload: bytes
+nervus.someip.Message.return_code: int
+nervus.someip.Message.service: int
+nervus.someip.Message.session: int
+nervus.someip.Message.src: str
+nervus.someip.Message.t: float
+nervus.someip.Message.transport: str
+nervus.someip.RETURN_CODES: dict
+nervus.someip.SD_METHOD: int
+nervus.someip.SD_SERVICE: int
+nervus.someip.SD_TYPES: dict
+nervus.someip.SdEntry(t: 'float', sender: 'str', kind: 'str', service: 'int', instance: 'int', major: 'int', ttl: 'int', eventgroup: 'int | None' = None, endpoints: 'list[str]' = <factory>) -> None [class]
+nervus.someip.SdEntry.endpoints: list[str]
+nervus.someip.SdEntry.eventgroup: int | None
+nervus.someip.SdEntry.instance: int
+nervus.someip.SdEntry.kind: str
+nervus.someip.SdEntry.major: int
+nervus.someip.SdEntry.sender: str
+nervus.someip.SdEntry.service: int
+nervus.someip.SdEntry.t: float
+nervus.someip.SdEntry.ttl: int
+nervus.someip.SomeIpError(…) [class]
+nervus.someip.TYPES: dict
+nervus.someip.decode(messages: 'Sequence[Message]', layout: 'Mapping[str, Sequence[tuple[str, int, str, float, str]]]') -> 'dict[str, tuple[np.ndarray, np.ndarray, str]]'
+nervus.someip.message_bytes(service: 'int', method: 'int', payload: 'bytes', message_type: 'int' = 2, client: 'int' = 0, session: 'int' = 1, interface_version: 'int' = 1, return_code: 'int' = 0) -> 'bytes'
+nervus.someip.parse_messages(t: 'float', src: 'str', dst: 'str', transport: 'str', payload: 'bytes') -> 'list[Message]'
+nervus.someip.read_capture(path: 'str | Path') -> 'list[Message]'
+nervus.someip.sd_entries(messages: 'Sequence[Message]') -> 'list[SdEntry]'
+nervus.someip.summary(messages: 'Sequence[Message]') -> 'str'
+nervus.someip.write_pcap(path: 'str | Path', datagrams: 'Sequence[tuple[float, str, str, bytes]]') -> 'Path'
+nervus.spice.SUFFIXES: dict
+nervus.spice.format_number(v: 'float') -> 'str'
+nervus.spice.parse_number(text: 'str', params: 'dict[str, float] | None' = None) -> 'float'
+nervus.spice.read_netlist(source: 'str | Path', name: 'str | None' = None) -> 'Diagram'
+nervus.spice.write_netlist(diagram: 'Diagram', path: 'str | Path | None' = None) -> 'str'
+nervus.sweep.STATISTICS: dict
+nervus.sweep.SweepTable(parameters: 'list[str]', metrics: 'list[str]', rows: 'list[dict[str, Any]]' = <factory>) -> None [class]
+nervus.sweep.SweepTable.column(self, name: 'str') -> 'np.ndarray'
+nervus.sweep.SweepTable.failed: property
+nervus.sweep.SweepTable.metrics: list[str]
+nervus.sweep.SweepTable.parameters: list[str]
+nervus.sweep.SweepTable.rows: list[dict[str, Any]]
+nervus.sweep.SweepTable.summary(self) -> 'str'
+nervus.sweep.SweepTable.to_csv(self, path: 'str | Path') -> 'Path'
+nervus.sweep.grid_points(grid: 'Mapping[str, Sequence[Any]]') -> 'list[dict[str, Any]]'
+nervus.sweep.metric(signal: 'str', statistic: 'str') -> 'Metric'
+nervus.sweep.monte_carlo(diagram: 'Diagram', distributions: 'Mapping[str, tuple[Any, ...]]', runs: 'int' = 100, metrics: 'Mapping[str, Metric] | None' = None, t_final: 'float | None' = None, seed: 'int | None' = None, keep_results: 'bool' = False) -> 'SweepTable'
+nervus.sweep.random_points(distributions: 'Mapping[str, tuple[Any, ...]]', runs: 'int', seed: 'int | None' = None) -> 'list[dict[str, Any]]'
+nervus.sweep.run_points(diagram: 'Diagram', points: 'Sequence[dict[str, Any]]', metrics: 'Mapping[str, Metric] | None' = None, t_final: 'float | None' = None, keep_results: 'bool' = False, on_result: 'Callable[[int, dict[str, Any], SimResult | None], None] | None' = None, should_stop: 'Callable[[], bool] | None' = None) -> 'SweepTable'
+nervus.sweep.sweep(diagram: 'Diagram', grid: 'Mapping[str, Sequence[Any]]', metrics: 'Mapping[str, Metric] | None' = None, t_final: 'float | None' = None, keep_results: 'bool' = False) -> 'SweepTable'
+nervus.testing.CheckResult(check: 'Check', passed: 'bool', message: 'str') -> None [class]
+nervus.testing.CheckResult.check: Check
+nervus.testing.CheckResult.message: str
+nervus.testing.CheckResult.passed: bool
+nervus.testing.SUITE_EXTENSION: str
+nervus.testing.SUITE_FORMAT: str
+nervus.testing.TestResult(case: 'TestCase', passed: 'bool', checks: 'list[CheckResult]' = <factory>, result: 'SimResult | None' = None, error: 'str' = '') -> None [class]
+nervus.testing.TestResult.case: TestCase
+nervus.testing.TestResult.checks: list[CheckResult]
+nervus.testing.TestResult.error: str
+nervus.testing.TestResult.passed: bool
+nervus.testing.TestResult.result: SimResult | None
+nervus.testing.TestResult.summary(self) -> 'str'
+nervus.testing.compare_results(a: 'SimResult', b: 'SimResult', signals: 'list[str] | None' = None) -> 'dict[str, float]'
+nervus.testing.evaluate_check(check: 'Check', res: 'SimResult', base_dir: 'Path | None' = None) -> 'CheckResult'
+nervus.testing.html_report(results: 'list[TestResult]', title: 'str' = 'Test report', coverage: 'Any' = None) -> 'str'
+nervus.testing.load_suite(path: 'str | Path') -> 'list[TestCase]'
+nervus.testing.run_test(diagram: 'Diagram', case: 'TestCase', base_dir: 'str | Path | None' = None, coverage: 'Any' = None) -> 'TestResult'
+nervus.testing.run_tests(diagram: 'Diagram', cases: 'list[TestCase] | None' = None, base_dir: 'str | Path | None' = None, coverage: 'Any' = None) -> 'list[TestResult]'
+nervus.testing.save_html_report(results: 'list[TestResult]', path: 'str | Path', title: 'str' = 'Test report', coverage: 'Any' = None) -> 'Path'
+nervus.testing.save_suite(tests: 'list[TestCase]', path: 'str | Path') -> 'Path'
+nervus.triggers.DONE: str
+nervus.triggers.RECORDING: str
+nervus.triggers.STOPPING: str
+nervus.triggers.Trigger(start: 'str' = '', stop: 'str' = '', before: 'float' = 0.0, after: 'float' = 0.0) -> None [class]
+nervus.triggers.Trigger.active: property
+nervus.triggers.Trigger.after: float
+nervus.triggers.Trigger.before: float
+nervus.triggers.Trigger.check(self, names: 'Iterable[str]') -> 'None'
+nervus.triggers.Trigger.describe(self) -> 'str'
+nervus.triggers.Trigger.from_dict(cls, data: 'Mapping[str, Any]') -> 'Trigger' [classmethod]
+nervus.triggers.Trigger.start: str
+nervus.triggers.Trigger.stop: str
+nervus.triggers.Trigger.to_dict(self) -> 'dict[str, Any]'
+nervus.triggers.TriggerGate(trigger: 'Trigger | None' = None) -> 'None' [class]
+nervus.triggers.TriggerGate.done: property
+nervus.triggers.TriggerGate.feed(self, t: 'float', values: 'Mapping[str, float]', item: 'Any' = None) -> 'list[tuple[float, Any]]'
+nervus.triggers.TriggerGate.finish(self) -> 'None'
+nervus.triggers.TriggerGate.waiting: property
+nervus.triggers.WAITING: str
+nervus.triggers.holds(condition: 'str', t: 'float', values: 'Mapping[str, float]') -> 'bool'
+nervus.uds.ADJUST: int
+nervus.uds.CHECK_DEPENDENCIES: int
+nervus.uds.CHECK_MEMORY: int
+nervus.uds.CLEAR_DTC: int
+nervus.uds.CanTransport(bus: 'Any', tx_id: 'int' = 2016, rx_id: 'int' = 2024, padding: 'int' = 204) -> 'None' [class]
+nervus.uds.CanTransport.request(self, payload: 'bytes', timeout: 'float') -> 'bytes | None'
+nervus.uds.DEFAULT: int
+nervus.uds.DIDS: dict
+nervus.uds.DirectTransport(server: 'UdsServer') -> 'None' [class]
+nervus.uds.DirectTransport.request(self, payload: 'bytes', timeout: 'float') -> 'bytes | None'
+nervus.uds.Dtc(raw: 'int', status: 'int') -> None [class]
+nervus.uds.Dtc.code: property
+nervus.uds.Dtc.flags: property
+nervus.uds.Dtc.raw: int
+nervus.uds.Dtc.status: int
+nervus.uds.ECU_RESET: int
+nervus.uds.ERASE_MEMORY: int
+nervus.uds.EXTENDED: int
+nervus.uds.FREEZE: int
+nervus.uds.IO_CONTROL: int
+nervus.uds.IO_PARAMETERS: dict
+nervus.uds.NRC: dict
+nervus.uds.PROGRAMMING: int
+nervus.uds.READ_DID: int
+nervus.uds.READ_DTC: int
+nervus.uds.READ_MEMORY: int
+nervus.uds.REQUEST_DOWNLOAD: int
+nervus.uds.RESET_TO_DEFAULT: int
+nervus.uds.RETURN_CONTROL: int
+nervus.uds.ROUTINE_CONTROL: int
+nervus.uds.SECURITY_ACCESS: int
+nervus.uds.SESSIONS: dict
+nervus.uds.SESSION_CONTROL: int
+nervus.uds.STATUS_BITS: tuple
+nervus.uds.TESTER_PRESENT: int
+nervus.uds.TRANSFER_DATA: int
+nervus.uds.TRANSFER_EXIT: int
+nervus.uds.Transport(*args, **kwargs) [class]
+nervus.uds.Transport.request(self, payload: 'bytes', timeout: 'float') -> 'bytes | None'
+nervus.uds.UdsClient(transport: 'Transport', timeout: 'float' = 1.0, pending_timeout: 'float' = 5.0) -> 'None' [class]
+nervus.uds.UdsClient.clear_dtcs(self, group: 'int' = 16777215) -> 'None'
+nervus.uds.UdsClient.dtc_count(self, mask: 'int' = 255) -> 'int'
+nervus.uds.UdsClient.dtcs(self, mask: 'int' = 255) -> 'list[Dtc]'
+nervus.uds.UdsClient.flash(self, image: 'Any', seed_key: 'Callable[[bytes], bytes] | None' = None, level: 'int' = 17, progress: 'Callable[[int, int], None] | None' = None, reset: 'bool' = True) -> 'list[tuple[int, int]]'
+nervus.uds.UdsClient.io_control(self, did: 'int', parameter: 'int' = 3, state: 'bytes' = b'', mask: 'bytes' = b'') -> 'bytes'
+nervus.uds.UdsClient.read_did(self, did: 'int') -> 'bytes'
+nervus.uds.UdsClient.read_memory(self, address: 'int', length: 'int', chunk: 'int' = 1024, progress: 'Callable[[int, int], None] | None' = None) -> 'bytes'
+nervus.uds.UdsClient.request(self, payload: 'bytes') -> 'bytes'
+nervus.uds.UdsClient.reset(self, kind: 'int' = 1) -> 'None'
+nervus.uds.UdsClient.routine(self, rid: 'int', control: 'int' = 1, data: 'bytes' = b'') -> 'bytes'
+nervus.uds.UdsClient.session(self, kind: 'int' = 1) -> 'dict[str, float]'
+nervus.uds.UdsClient.snapshot(self, dtc: 'Dtc', record: 'int' = 255) -> 'list[tuple[int, dict[int, bytes]]]'
+nervus.uds.UdsClient.tester_present(self) -> 'None'
+nervus.uds.UdsClient.unlock(self, seed_key: 'Callable[[bytes], bytes]', level: 'int' = 1) -> 'None'
+nervus.uds.UdsClient.vin(self) -> 'str'
+nervus.uds.UdsClient.write_did(self, did: 'int', data: 'bytes') -> 'None'
+nervus.uds.UdsError(message: 'str', code: 'int | None' = None) -> 'None' [class]
+nervus.uds.UdsServer(ecu: 'Any' = None, dids: 'dict[int, bytes | Callable[[], bytes]]' = <factory>, writable: 'set[int]' = <factory>, routines: 'dict[int, Callable[[bytes], bytes]]' = <factory>, outputs: 'dict[int, bytes]' = <factory>, controlled: 'dict[int, bytes]' = <factory>, seed_key: 'Callable[[bytes], bytes] | None' = None, session: 'int' = 1, unlocked: 'bool' = False, resets: 'int' = 0, flash_memory: 'Any' = None, block_size: 'int' = 1026, _seed: 'bytes' = b'', _attempts: 'int' = 0, _download: 'list[int]' = <factory>, _last: 'tuple[int, int] | None' = None) -> None [class]
+nervus.uds.UdsServer.block_size: int
+nervus.uds.UdsServer.controlled: dict[int, bytes]
+nervus.uds.UdsServer.dids: dict[int, bytes | Callable[[], bytes]]
+nervus.uds.UdsServer.ecu: Any
+nervus.uds.UdsServer.flash_memory: Any
+nervus.uds.UdsServer.handle(self, req: 'bytes') -> 'bytes | None'
+nervus.uds.UdsServer.outputs: dict[int, bytes]
+nervus.uds.UdsServer.resets: int
+nervus.uds.UdsServer.routines: dict[int, Callable[[bytes], bytes]]
+nervus.uds.UdsServer.seed_key: Callable[[bytes], bytes] | None
+nervus.uds.UdsServer.session: int
+nervus.uds.UdsServer.unlocked: bool
+nervus.uds.UdsServer.writable: set[int]
+nervus.uds.WRITE_DID: int
+nervus.uds.receive_isotp(bus: 'Any', rx_id: 'int', fc_id: 'int', timeout: 'float', send: 'Callable[[int, bytes], None]') -> 'bytes | None'
+nervus.uds.send_isotp(bus: 'Any', tx_id: 'int', fc_id: 'int', payload: 'bytes', send: 'Callable[[int, bytes], None]', timeout: 'float' = 1.0) -> 'None'
+nervus.uds.serve_can(server: 'UdsServer', bus: 'Any', rx_id: 'int' = 2016, tx_id: 'int' = 2024, functional_id: 'int' = 2015) -> 'Callable[[], None]'
+nervus.uds.snapshot_values(values: 'dict[int, bytes]') -> 'dict[str, tuple[float, str]]'
+nervus.xcp.A2lObject(name: 'str', address: 'int', datatype: 'str', count: 'int' = 1, kind: 'str' = 'MEASUREMENT', unit: 'str' = '') -> None [class]
+nervus.xcp.A2lObject.address: int
+nervus.xcp.A2lObject.count: int
+nervus.xcp.A2lObject.datatype: str
+nervus.xcp.A2lObject.kind: str
+nervus.xcp.A2lObject.name: str
+nervus.xcp.A2lObject.size: property
+nervus.xcp.A2lObject.unit: str
+nervus.xcp.ALLOC_DAQ: int
+nervus.xcp.ALLOC_ODT: int
+nervus.xcp.ALLOC_ODT_ENTRY: int
+nervus.xcp.BUILD_CHECKSUM: int
+nervus.xcp.CLEAR_DAQ_REQ: int
+nervus.xcp.CONNECT: int
+nervus.xcp.CRC_32: int
+nervus.xcp.CanTransport(bus: 'Any', request_id: 'int' = 2032, response_id: 'int' = 2033, fd: 'bool' = False, extended: 'bool | None' = None) -> 'None' [class]
+nervus.xcp.CanTransport.receive(self, timeout: 'float') -> 'list[tuple[float, bytes]]'
+nervus.xcp.CanTransport.request(self, frame: 'bytes', timeout: 'float') -> 'bytes | None'
+nervus.xcp.CanTransport.send(self, frame: 'bytes') -> 'None'
+nervus.xcp.DIRECTION_STIM: int
+nervus.xcp.DISCONNECT: int
+nervus.xcp.DOWNLOAD: int
+nervus.xcp.DaqSignal(name: 'str', address: 'int', size: 'int', decode: 'Callable[[bytes], float]', encode: 'Callable[[float], bytes] | None' = None) -> None [class]
+nervus.xcp.DaqSignal.address: int
+nervus.xcp.DaqSignal.decode: Callable[[bytes], float]
+nervus.xcp.DaqSignal.encode: Callable[[float], bytes] | None
+nervus.xcp.DaqSignal.name: str
+nervus.xcp.DaqSignal.size: int
+nervus.xcp.DirectTransport(server: 'XcpServer') -> 'None' [class]
+nervus.xcp.DirectTransport.event(self, channel: 'int' = 0, timestamp: 'float | None' = None) -> 'None'
+nervus.xcp.DirectTransport.receive(self, timeout: 'float') -> 'list[tuple[float, bytes]]'
+nervus.xcp.DirectTransport.request(self, frame: 'bytes', timeout: 'float') -> 'bytes | None'
+nervus.xcp.DirectTransport.send(self, frame: 'bytes') -> 'None'
+nervus.xcp.ERR: int
+nervus.xcp.ERRORS: dict
+nervus.xcp.ERR_ACCESS_DENIED: int
+nervus.xcp.ERR_ACCESS_LOCKED: int
+nervus.xcp.ERR_CMD_UNKNOWN: int
+nervus.xcp.ERR_DAQ_ACTIVE: int
+nervus.xcp.ERR_GENERIC: int
+nervus.xcp.ERR_MEMORY_OVERFLOW: int
+nervus.xcp.ERR_OUT_OF_RANGE: int
+nervus.xcp.ERR_PAGE_NOT_VALID: int
+nervus.xcp.ERR_PGM_ACTIVE: int
+nervus.xcp.ERR_SEQUENCE: int
+nervus.xcp.ERR_VERIFY: int
+nervus.xcp.ERR_WRITE_PROTECTED: int
+nervus.xcp.FREE_DAQ: int
+nervus.xcp.GET_CAL_PAGE: int
+nervus.xcp.GET_DAQ_PROCESSOR_INFO: int
+nervus.xcp.GET_SEED: int
+nervus.xcp.GET_STATUS: int
+nervus.xcp.MAX_CTO: int
+nervus.xcp.Memory(regions: 'list[Region] | None' = None) -> 'None' [class]
+nervus.xcp.Memory.read(self, address: 'int', n: 'int') -> 'bytes'
+nervus.xcp.Memory.write(self, address: 'int', data: 'bytes') -> 'None'
+nervus.xcp.OK: int
+nervus.xcp.PROGRAM: int
+nervus.xcp.PROGRAM_CLEAR: int
+nervus.xcp.PROGRAM_MAX: int
+nervus.xcp.PROGRAM_RESET: int
+nervus.xcp.PROGRAM_START: int
+nervus.xcp.REFERENCE_PAGE: int
+nervus.xcp.RESOURCE_CAL_PAG: int
+nervus.xcp.RESOURCE_DAQ: int
+nervus.xcp.RESOURCE_PGM: int
+nervus.xcp.RESOURCE_STIM: int
+nervus.xcp.Region(address: 'int', size: 'int', read: 'Callable[[], bytes]', write: 'Callable[[int, bytes], None] | None' = None) -> None [class]
+nervus.xcp.Region.address: int
+nervus.xcp.Region.read: Callable[[], bytes]
+nervus.xcp.Region.size: int
+nervus.xcp.Region.write: Callable[[int, bytes], None] | None
+nervus.xcp.SESSION_DAQ_RUNNING: int
+nervus.xcp.SESSION_RESUME: int
+nervus.xcp.SET_CAL_PAGE: int
+nervus.xcp.SET_DAQ_LIST_MODE: int
+nervus.xcp.SET_DAQ_PTR: int
+nervus.xcp.SET_MTA: int
+nervus.xcp.SET_REQUEST: int
+nervus.xcp.SHORT_DOWNLOAD: int
+nervus.xcp.SHORT_UPLOAD: int
+nervus.xcp.START_STOP_DAQ_LIST: int
+nervus.xcp.START_STOP_SYNCH: int
+nervus.xcp.STORE_DAQ_REQ_RESUME: int
+nervus.xcp.TcpTransport(host: 'str', port: 'int' = 5555) -> 'None' [class]
+nervus.xcp.TcpTransport.close(self) -> 'None'
+nervus.xcp.Transport(*args, **kwargs) [class]
+nervus.xcp.Transport.request(self, frame: 'bytes', timeout: 'float') -> 'bytes | None'
+nervus.xcp.Transport.send(self, frame: 'bytes') -> 'None'
+nervus.xcp.UNLOCK: int
+nervus.xcp.UPLOAD: int
+nervus.xcp.UdpTransport(host: 'str', port: 'int' = 5555) -> 'None' [class]
+nervus.xcp.UdpTransport.close(self) -> 'None'
+nervus.xcp.WORKING_PAGE: int
+nervus.xcp.WRITE_DAQ: int
+nervus.xcp.XcpError(…) [class]
+nervus.xcp.XcpMaster(transport: 'Transport', a2l: 'str | Path | dict[str, A2lObject] | None' = None, timeout: 'float' = 0.1) -> 'None' [class]
+nervus.xcp.XcpMaster.checksum(self, address: 'int', size: 'int') -> 'tuple[int, int]'
+nervus.xcp.XcpMaster.clear_resume(self) -> 'None'
+nervus.xcp.XcpMaster.connect(self) -> 'dict[str, int]'
+nervus.xcp.XcpMaster.disconnect(self) -> 'None'
+nervus.xcp.XcpMaster.download(self, address: 'int', data: 'bytes') -> 'None'
+nervus.xcp.XcpMaster.page(self) -> 'int'
+nervus.xcp.XcpMaster.program(self, segments: 'list[tuple[int, bytes]]', progress: 'Callable[[float], None] | None' = None, reset: 'bool' = True) -> 'list[tuple[int, int]]'
+nervus.xcp.XcpMaster.read(self, name: 'str') -> 'float | list[float]'
+nervus.xcp.XcpMaster.read_daq(self, timeout: 'float' = 0.05) -> 'dict[str, list[tuple[float, float]]]'
+nervus.xcp.XcpMaster.resume(self, plan: 'dict[str, Any]') -> 'bool'
+nervus.xcp.XcpMaster.set_page(self, page: 'int') -> 'None'
+nervus.xcp.XcpMaster.start_daq(self, signals: 'list[str | DaqSignal]', event: 'int' = 0, prescaler: 'int' = 1, timestamps: 'bool' = True) -> 'None'
+nervus.xcp.XcpMaster.start_daq_lists(self, lists: 'list[tuple[list[str | DaqSignal], int, int]]', timestamps: 'bool' = True, stim: 'tuple[list[str | DaqSignal], int] | None' = None) -> 'None'
+nervus.xcp.XcpMaster.status(self) -> 'dict[str, int]'
+nervus.xcp.XcpMaster.stim(self, values: 'dict[str, float]') -> 'int'
+nervus.xcp.XcpMaster.stop_daq(self) -> 'None'
+nervus.xcp.XcpMaster.store_resume(self, session_id: 'int') -> 'dict[str, Any]'
+nervus.xcp.XcpMaster.unlock(self, seed_key: 'Callable[[bytes], bytes]', resources: 'int' = 5) -> 'None'
+nervus.xcp.XcpMaster.upload(self, address: 'int', n: 'int') -> 'bytes'
+nervus.xcp.XcpMaster.write(self, name: 'str', value: 'float | list[float]') -> 'None'
+nervus.xcp.XcpServer(memory: 'Memory', seed_key: 'Callable[[bytes], bytes] | None' = None, cal_regions: 'list[tuple[int, int]] | None' = None, max_cto: 'int' = 8, max_dto: 'int | None' = None, flash_regions: 'list[tuple[int, int]] | None' = None) -> 'None' [class]
+nervus.xcp.XcpServer.event(self, channel: 'int' = 0, timestamp: 'float | None' = None) -> 'list[bytes]'
+nervus.xcp.XcpServer.handle(self, req: 'bytes') -> 'bytes'
+nervus.xcp.XcpServer.restart(self) -> 'None'
+nervus.xcp.XcpServer.set_page(self, page: 'int') -> 'None'
+nervus.xcp.read_a2l(path: 'str | Path') -> 'dict[str, A2lObject]'
+nervus.xcp.serve_can(server: 'XcpServer', bus: 'Any', request_id: 'int' = 2032, response_id: 'int' = 2033, stop: 'threading.Event | None' = None, fd: 'bool' = False) -> 'threading.Thread'
+nervus.xcp.serve_udp(server: 'XcpServer', port: 'int' = 5555, host: 'str' = '127.0.0.1', stop: 'threading.Event | None' = None) -> 'threading.Thread'
