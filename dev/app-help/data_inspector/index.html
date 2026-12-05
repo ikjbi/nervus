@@ -7103,6 +7103,10 @@ is (time, or a signal), and its lines, zones and notes.</p>
 or none) and a dot at every sample, which shows how often a value was logged. The style is saved with the
 project.</p>
 <h2 id="computed-signals">Computed signals<a class="headerlink" href="#computed-signals" title="Permanent link">&para;</a></h2>
+<p><strong>A smoother copy of a signal</strong>: right-click it ▸ <em>Smoothed copy</em> ▸ an average over 0.5, 1, 2 or 5 s (or
+<em>Average over…</em> any time), a median over 1 s (removes single misread spikes) or a low-pass filter. The copy is a
+computed signal (<em>Engine RPM (average 1 s)</em>), drawn in the same plot as the original, so both can be compared;
+edit or delete it like any computed signal. A longer time is smoother but follows changes later.</p>
 <p><strong>Compute…</strong> makes a new signal from others, for every ticked run that has them. Write signal names in braces
 (<code>{Engine RPM}</code>), or plainly when a name has no spaces. Examples for a drive:</p>
 <table>
