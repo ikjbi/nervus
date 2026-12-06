@@ -6982,7 +6982,8 @@ Turn the ignition on (or start the engine) before connecting.</p>
 adapter (by its serial port, by a Bluetooth LE scan, or by its WiFi address, see
 <a href="#connecting-the-adapter">above</a>), a <strong>CAN interface</strong> (python-can: SocketCAN, PEAK, Kvaser, Vector, ...) or a
 <strong>simulated ECU</strong> (a model with an OBD Responder running in Nervus, see below). Press <strong>Connect</strong>: PIDs that
-the car does not report are greyed out. Tick the PIDs, set a duration (or record until <strong>Stop</strong>) and an
+the car does not report are greyed out. Tick the PIDs (<strong>Tick all</strong> ticks every one the list shows: all the car
+reports, or those the search finds), set a duration (or record until <strong>Stop</strong>) and an
 interval, and press <strong>Record</strong>. Each PID gets its own plot while it records. Afterwards, <strong>Save…</strong> writes a
 <code>.nervres</code> or <code>.csv</code> file and <strong>Open in Data Inspector</strong> adds the drive as a run, to compare with a simulation.</p>
 <p>The <strong>Dashboard</strong> tab shows the values as gauges, bars, numbers, lamps and texts, with warning and alarm limits,
@@ -7004,6 +7005,21 @@ example <em>GPS2IP</em> on an iPhone or <em>Share GPS</em> on Android: put the p
 the app's TCP server and write <code>tcp:&lt;the phone's address&gt;:&lt;port&gt;</code>). The recording then gets <em>Latitude</em>,
 <em>Longitude</em> and <em>Speed (GPS)</em>, the <strong>Map</strong> tab shows the route as you drive (following the car; untick
 <em>Follow the car</em> to look around), and the Data Inspector's map shows the drive afterwards.</p>
+<p><strong>Your iPhone as the GPS, on its Personal Hotspot.</strong> The simplest in a car: the laptop is on the phone's hotspot,
+so they are on the same network wherever you drive.</p>
+<ol>
+<li>On the iPhone, install <strong>GPS2IP</strong> (the free <em>GPS2IP Lite</em> works too) and open it. In its settings, keep the
+   <em>Socket mode</em> (TCP server) on port <strong>11123</strong>, and switch on <em>Operate in background</em> (or keep the app open), so
+   it keeps sending when the screen locks.</li>
+<li>Switch on <strong>Personal Hotspot</strong> on the iPhone and join it from the laptop's WiFi.</li>
+<li>In GPS2IP, switch it <strong>on</strong>. In the recorder, write <strong><code>hotspot</code></strong> under <strong>GPS</strong> (it means
+   <code>tcp:172.20.10.1:11123</code>: an iPhone always has that address on its own hotspot) and press <strong>Record</strong>.</li>
+</ol>
+<p>While it records, the status line says <em>GPS: no position yet</em> until the phone has a fix (outdoors, a few
+seconds), and <em>the GPS link dropped: connecting again…</em> if the phone stops sending for a moment: Nervus connects
+again by itself, and the samples in between have no position. Another network: <code>tcp:&lt;the phone's address&gt;:11123</code>
+(GPS2IP shows it). If the app sends to the laptop instead (GPS2IP's <em>UDP push</em> to the laptop's address), write
+<code>udp:11123</code>. The position stays in the recording file: share recordings with care.</p>
 <p><strong>Nothing is lost.</strong> Every recording is also written, sample by sample, to a CSV file in
 <code>Documents/Nervus/recordings</code> (the status names it), so a crash or a flat battery in the adapter keeps the drive.
 If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
@@ -7510,6 +7526,12 @@ second …). A value whose bit is not set stays empty instead of showing a made-
 among them, answer such a PID shorter than the standard says: the support byte, then only the sensors that are
 there. Nervus reads both, and asks these PIDs one at a time: in a request of several PIDs, a short answer would make
 the next PID's number be read as data (before 0.3.12 this gave constant nonsense such as a boost of 912 kPa).</p>
+<p>Many cars also announce PIDs of sensors they do not have and answer them with only a support byte of 0
+(<code>41 70 00</code>: no boost sensor). <strong>Connect</strong> asks each of these once and hides the values that come back empty; the
+status line says how many. A 2016 Kia Ceed diesel announces some 30 and answers all but two empty: the MAF and the
+DPF differential pressure, which it sends with a support byte of 0 all the same (<code>41 7A 00 00 BE</code>: 1.9 kPa). Nervus
+reads such data in order. Its boost and exhaust temperatures are not in standard OBD at all: they are manufacturer
+PIDs, for the <a href="#finding-manufacturer-pids-the-pid-finder">PID finder</a>.</p>
 <p>When a value still looks wrong, connect, then <strong>Car profile ▾ ▸ Copy the car's answers</strong>: Nervus asks for every
 value the car reports, each alone, and copies the adapter's replies as text (<code>0170 -&gt; 41 70 03 0C 80 0D 00</code>).
 Paste them into a message or an issue to find out what the car really sends. They hold only live values: no VIN,
