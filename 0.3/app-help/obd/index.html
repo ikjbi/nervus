@@ -7013,11 +7013,17 @@ so they are on the same network wherever you drive.</p>
    it keeps sending when the screen locks.</li>
 <li>Switch on <strong>Personal Hotspot</strong> on the iPhone and join it from the laptop's WiFi.</li>
 <li>In GPS2IP, switch it <strong>on</strong>. In the recorder, write <strong><code>hotspot</code></strong> under <strong>GPS</strong> (it means
-   <code>tcp:172.20.10.1:11123</code>: an iPhone always has that address on its own hotspot) and press <strong>Record</strong>.</li>
+   <code>tcp:172.20.10.1:11123</code>: an iPhone always has that address on its own hotspot) and press <strong>Test</strong>: the status
+   line shows the position, or says what to check.</li>
+<li><strong>On a Mac, the first time:</strong> macOS lets an app reach devices on the local network only when allowed. If <em>Test</em>
+   says <em>cannot reach 172.20.10.1 (No route to host)</em> although the Mac is on the hotspot, open <strong>System Settings ▸
+   Privacy &amp; Security ▸ Local Network</strong> and switch on the app that runs Nervus (<em>Terminal</em>, <em>iTerm</em>, <em>Visual Studio
+   Code</em>, or <em>Nervus</em>), then quit and start it again.</li>
 </ol>
-<p>While it records, the status line says <em>GPS: no position yet</em> until the phone has a fix (outdoors, a few
-seconds), and <em>the GPS link dropped: connecting again…</em> if the phone stops sending for a moment: Nervus connects
-again by itself, and the samples in between have no position. Another network: <code>tcp:&lt;the phone's address&gt;:11123</code>
+<p>A recording starts also when the phone is not ready yet: the status line says what is wrong (<em>GPS: … (trying
+again)</em>), and the position comes as soon as the phone answers. <em>GPS: no position yet</em> means connected but no fix
+(outdoors, a few seconds); <em>the GPS link dropped: connecting again…</em> that the phone stopped sending for a moment.
+Nervus connects again by itself, and the samples in between have no position. Another network: <code>tcp:&lt;the phone's address&gt;:11123</code>
 (GPS2IP shows it). If the app sends to the laptop instead (GPS2IP's <em>UDP push</em> to the laptop's address), write
 <code>udp:11123</code>. The position stays in the recording file: share recordings with care.</p>
 <p><strong>Nothing is lost.</strong> Every recording is also written, sample by sample, to a CSV file in
