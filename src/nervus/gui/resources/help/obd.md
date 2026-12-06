@@ -460,6 +460,19 @@ once. Diesel examples:
 
 Not every car reports every PID; `supported` asks the car which ones it has, and the recorder lists only those.
 
+### Sensors, and a value that looks wrong
+
+A PID of several values starts with a byte that says which sensors the car has (bit 0 the first value, bit 1 the
+second …). A value whose bit is not set stays empty instead of showing a made-up number. Some cars, Kia and Hyundai
+among them, answer such a PID shorter than the standard says: the support byte, then only the sensors that are
+there. Nervus reads both, and asks these PIDs one at a time: in a request of several PIDs, a short answer would make
+the next PID's number be read as data (before 0.3.12 this gave constant nonsense such as a boost of 912 kPa).
+
+When a value still looks wrong, connect, then **Car profile ▾ ▸ Copy the car's answers**: Nervus asks for every
+value the car reports, each alone, and copies the adapter's replies as text (`0170 -> 41 70 03 0C 80 0D 00`).
+Paste them into a message or an issue to find out what the car really sends. They hold only live values: no VIN,
+no position.
+
 ## In Python
 
 ```python

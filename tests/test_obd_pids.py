@@ -56,3 +56,81 @@ def test_a_diesel_reports_its_air_path_and_exhaust() -> None:
     assert got["fuel_rail_pressure"] == pytest.approx(90000.0) and got["dpf_dp_b1"] == pytest.approx(4.5)
     sent = [r for r, _a in car.log if r[:1] == b"\x01" and len(r) > 2]
     assert all(len(set(r[1:])) == len(r) - 1 for r in sent), "a PID asked twice in one request"
+
+
+def test_a_sensor_value_needs_its_support_bit() -> None:
+    from nervus.obd import part_values
+
+    full = bytes([0x01, 0, 0x0D, 0x67, 0x00])  # MAF: only sensor A (bit 0); B's bytes are whatever
+    assert part_values(0x66, full) == {"maf_a": 13 / 32, "maf_b": None}
+    assert PIDS["maf_b"].value(full) is None
+    assert part_values(0x66, bytes([0x00])) == {"maf_a": None, "maf_b": None}  # no sensors at all
+
+
+def test_a_short_answer_holds_only_the_sensors_that_are_there() -> None:
+    from nervus.obd import part_values
+
+    # Kia answers boost with the support byte and the commanded and actual pressure only (5 bytes, not 10)
+    assert part_values(0x70, bytes([0x03, 0x0C, 0x80, 0x0D, 0x00])) == {"boost_cmd": 100.0, "boost": 104.0}
+    # and the exhaust temperatures with sensor 1 alone; an answer too short for a sensor it has gives None
+    egt = part_values(0x78, bytes([0x01, 0x0B, 0x2C]))
+    assert egt["egt_b1s1"] == pytest.approx(246.0) and egt["egt_b1s2"] is None
+    assert part_values(0x78, bytes([0x01, 0x0B]))["egt_b1s1"] is None
+
+
+class KiaAdapter:
+    """An ELM327 on a car that answers PIDs of sensors shorter than the standard, as a 2016 Kia Ceed diesel does:
+    in a request of several PIDs they run into each other."""
+
+    def __init__(self) -> None:
+        self.buffer = b""
+        self.asked: list[str] = []
+
+    def write(self, data: bytes) -> int:
+        cmd = data.decode().strip().upper()
+        self.asked.append(cmd)
+        alone = {
+            "010C": "41 0C 1A F8",
+            "010D": "41 0D 32",
+            "0166": "41 66 01 00 0D",  # MAF sensor A only
+            "0170": "41 70 03 0C 80 0D 00",  # boost: commanded and actual only
+            "0178": "00B\r0: 41 78 01 0B 2C 00\r1: 00 00 00 00 00 00 00",  # a full answer, in two frames
+        }
+        if cmd.startswith("AT") or cmd == "STI":
+            reply = "OK" if cmd != "STI" else "?"
+        elif cmd in alone:
+            reply = alone[cmd]
+        elif cmd.startswith("01") and len(cmd) > 4:  # several PIDs: each answered, the sensor PIDs short
+            parts = {"0C": "0C 1A F8", "0D": "0D 32", "66": "66 01 00 0D", "70": "70 03", "78": "78 01 90"}
+            reply = "41 " + " ".join(parts[cmd[k : k + 2]] for k in range(2, len(cmd), 2) if cmd[k : k + 2] in parts)
+        else:
+            reply = "NO DATA"
+        self.buffer += (reply + "\r\r>").encode()
+        return len(data)
+
+    def read_until(self, expected: bytes) -> bytes:
+        k = self.buffer.index(expected) + len(expected)
+        out, self.buffer = self.buffer[:k], self.buffer[k:]
+        return out
+
+
+def test_a_car_that_answers_sensors_short_is_read_right() -> None:
+    adapter = KiaAdapter()
+    elm = Elm327(adapter)
+    elm.supported = {0x0C, 0x0D, 0x66, 0x70, 0x78}
+    names = ["rpm", "speed", "maf_a", "maf_b", "boost_cmd", "boost", "egt_b1s1", "egt_b1s2"]
+    got = elm.read_many([PIDS[n] for n in names])
+    assert got["rpm"] == 1726.0 and got["speed"] == 50.0
+    assert got["maf_a"] == 13 / 32 and got["maf_b"] is None
+    assert got["boost_cmd"] == 100.0 and got["boost"] == 104.0
+    assert got["egt_b1s1"] == pytest.approx(246.0) and got["egt_b1s2"] is None
+    several = [c for c in adapter.asked if c.startswith("01") and len(c) > 4]
+    assert several == ["010C0D"]  # the sensor PIDs were asked alone, each once
+    assert adapter.asked.count("0170") == 1
+
+
+def test_the_simulated_car_says_which_sensors_it_has() -> None:
+    ecu = SimulatedEcu()
+    ecu.values = {"maf_a": 20.0}
+    data = ecu._pid_data(0x66)
+    assert data is not None and data[0] == 0x01 and PIDS["maf_b"].value(data) is None

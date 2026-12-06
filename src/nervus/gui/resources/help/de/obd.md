@@ -248,3 +248,9 @@ $$ n_{\text{Motor}} = \frac{256\,A + B}{4}\ \text{rpm}, \qquad T_{\text{Kühlmit
 Nicht jedes Auto hat jede PID; Nervus fragt das Auto beim Verbinden, welche es hat. Über einen ELM327 dauert jede
 PID etwa 30–100 ms, vier PIDs ergeben also einige Werte pro Sekunde; ein OBDLink, mehrere PIDs pro Anfrage oder eine
 CAN-Schnittstelle sind schneller.
+
+Eine PID mit mehreren Werten (Ladedruck, Abgastemperaturen …) beginnt mit einem Byte, das sagt, welche Sensoren das
+Auto hat; ein Wert ohne gesetztes Bit bleibt leer. Manche Autos, darunter Kia und Hyundai, antworten kürzer als der
+Standard: nur mit den vorhandenen Sensoren. Nervus liest beides und fragt solche PIDs einzeln ab. Sieht ein Wert
+trotzdem falsch aus: verbinden, dann **Car profile ▾ ▸ Copy the car's answers**, das die Antworten des Autos als Text
+kopiert (nur Live-Werte: keine VIN).

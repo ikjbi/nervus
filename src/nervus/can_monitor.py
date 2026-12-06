@@ -397,8 +397,9 @@ def describe_payload(payload: bytes) -> str:
         spec = BY_NUMBER.get(payload[1])
         if spec is not None:
             detail = f" {spec.description.lower()}"
-            if answer and len(payload) >= 2 + spec.n_bytes:
-                detail += f" = {spec.decode(payload[2 : 2 + spec.n_bytes]):g} {spec.unit}"
+            value = spec.value(payload[2:]) if answer else None
+            if value is not None:
+                detail += f" = {value:g} {spec.unit}"
     elif base in (0x22, 0x2E) and len(payload) >= 3:
         did = int.from_bytes(payload[1:3], "big")
         detail = f" {did:04X}" + (f" ({DIDS[did]})" if did in DIDS else "")

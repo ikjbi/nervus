@@ -154,9 +154,7 @@ class CanObd:
 
     def read(self, pid: Pid) -> float | None:
         reply = self.request(bytes([0x01, pid.pid]))
-        if reply is None or len(reply) < 2 + pid.n_bytes:
-            return None
-        return float(pid.decode(reply[2 : 2 + pid.n_bytes]))
+        return None if reply is None or len(reply) < 2 else pid.value(reply[2:])
 
     def read_identifier(self, service: int, identifier: int, header: str = "7E0") -> bytes | None:
         """The data bytes of a manufacturer identifier (service 22 or 21) from the ECU at *header* (11-bit)."""
@@ -190,9 +188,7 @@ class CanObd:
 
     def freeze_frame(self, pid: Pid, frame: int = 0) -> float | None:
         reply = self.request(bytes([0x02, pid.pid, frame]))
-        if reply is None or len(reply) < 3 + pid.n_bytes:
-            return None
-        return float(pid.decode(reply[3 : 3 + pid.n_bytes]))
+        return None if reply is None or len(reply) < 3 else pid.value(reply[3:])
 
     def readiness(self) -> Any:
         """The warning lamp, the number of codes and the emission monitors (mode 01 PID 01)."""

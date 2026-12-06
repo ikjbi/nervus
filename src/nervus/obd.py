@@ -60,6 +60,9 @@ class Pid:
     bytes; *n_bytes* is the length of the whole answer, *width* that of this value."""
     width: int = 0
     """Bytes of this value (0: all *n_bytes*)."""
+    bit: int = -1
+    """For a value of a PID that starts with a sensor-support byte (``start`` ≥ 1): the bit of that byte that says
+    whether the car has this sensor (-1: no support byte)."""
 
     @property
     def request(self) -> str:
@@ -67,16 +70,23 @@ class Pid:
 
     def encode(self, value: float) -> bytes:
         """The data bytes for ``value`` (rounded, limited to what the bytes can hold): for a simulated ECU. A part
-        of a PID with several values fills its own bytes (the others are 0); a sensor-support byte at the start
-        says every sensor is there."""
+        of a PID with several values fills its own bytes (the others are 0), and its bit of the sensor-support
+        byte at the start."""
         width = self.width or self.n_bytes
         top = 256**width - 1
         raw = round((float(value) - self.offset) / self.scale) if np.isfinite(value) else 0
         out = bytearray(self.n_bytes)
         if self.start:
-            out[0] = 0xFF
+            out[0] = 1 << max(self.bit, 0)
         out[self.start : self.start + width] = int(min(max(raw, 0), top)).to_bytes(width, "big")
         return bytes(out)
+
+    def value(self, data: bytes) -> float | None:
+        """This value in the data bytes of its PID's answer; None if they do not hold it (too short, or the
+        support byte says the car has no such sensor). See :func:`part_values`."""
+        if self.bit >= 0:
+            return part_values(self.pid, data).get(self.name)
+        return float(self.decode(data[: self.n_bytes])) if len(data) >= self.n_bytes else None
 
 
 def _a(d: bytes) -> int:
@@ -88,7 +98,7 @@ def _ab(d: bytes) -> int:
 
 
 def _linear(pid: int, name: str, description: str, unit: str, n: int, scale: float, offset: float = 0.0,
-            start: int = 0, width: int = 0, signed: bool = False) -> Pid:  # fmt: skip
+            start: int = 0, width: int = 0, signed: bool = False, bit: int = -1) -> Pid:  # fmt: skip
     """A PID whose value is (raw · scale + offset), raw being its ``n`` data bytes; or, for a PID of several
     values, the *width* bytes from *start* of its ``n``."""
     w = width or n
@@ -96,12 +106,15 @@ def _linear(pid: int, name: str, description: str, unit: str, n: int, scale: flo
     def decode(d: bytes) -> float:
         return int.from_bytes(d[start : start + w], "big", signed=signed) * scale + offset
 
-    return Pid(pid, name, description, unit, n, decode, scale, offset, start, width)
+    return Pid(pid, name, description, unit, n, decode, scale, offset, start, width, bit)
 
 
 def _parts(pid: int, n: int, *values: tuple[str, str, str, int, int, float, float]) -> tuple[Pid, ...]:
-    """The values of a PID that holds several: (name, description, unit, start, width, scale, offset) each."""
-    return tuple(_linear(pid, nm, d, u, n, sc, off, st, w) for nm, d, u, st, w, sc, off in values)
+    """The values of a PID that holds several: (name, description, unit, start, width, scale, offset) each. Its
+    first byte says which sensors the car has: bit 0 the first value, bit 1 the second …"""
+    return tuple(
+        _linear(pid, nm, d, u, n, sc, off, st, w, bit=k) for k, (nm, d, u, st, w, sc, off) in enumerate(values)
+    )
 
 
 _PCT, _TRIM = 100 / 255, 100 / 128
@@ -387,6 +400,37 @@ for _p in STANDARD_PIDS:
     ALL_BY_NUMBER.setdefault(_p.pid, []).append(_p)
 
 
+def part_values(number: int, data: bytes) -> dict[str, float | None]:
+    """The values of a PID of several (boost, exhaust temperatures …) in the data bytes of its answer, by name.
+
+    The first byte says which sensors the car has; a value whose bit is not set is None. A full answer has every
+    value in its place. Some cars (Kia, Hyundai) answer shorter: the support byte, then only the sensors that are
+    there, one after another. Both are read; what an answer is too short for is None.
+    """
+    parts = ALL_BY_NUMBER.get(number, [])
+    if not data or not parts:
+        return {p.name: None for p in parts}
+    have = data[0]
+    full = len(data) >= parts[0].n_bytes
+    out: dict[str, float | None] = {}
+    k = 1
+    for p in parts:
+        w = p.width or p.n_bytes
+        if not have >> p.bit & 1:
+            out[p.name] = None
+            continue
+        if full:
+            out[p.name] = float(p.decode(data[: p.n_bytes]))
+        elif k + w <= len(data):
+            placed = bytearray(p.n_bytes)
+            placed[p.start : p.start + w] = data[k : k + w]
+            out[p.name] = float(p.decode(bytes(placed)))
+        else:
+            out[p.name] = None
+        k += w
+    return out
+
+
 class ObdError(Exception):
     pass
 
@@ -420,6 +464,16 @@ def parse_response(text: str, mode: int, pid: int) -> bytes | None:
             except ValueError:
                 continue
     return None
+
+
+def answer_data(text: str, mode: int, pid: int) -> bytes | None:
+    """The data bytes of the answer to one PID, also when it is a CAN multi-frame message (an exhaust
+    temperature's 9 bytes come in two frames); None for ``NO DATA``."""
+    head = bytes([0x40 + mode, pid])
+    for r in _responses(text):
+        if r[:2] == head:
+            return r[2:]
+    return parse_response(text, mode, pid)
 
 
 def supported_from_bitmask(base: int, data: bytes) -> set[int]:
@@ -536,6 +590,11 @@ def parse_vin(text: str) -> str | None:
     if len(parts) == 1 or parts[0][0] != 1 or len(parts[0][1]) >= 17:  # CAN: one message with every character
         return vin_from_bytes(parts[0][1])
     return vin_from_bytes(b"".join(data for _n, data in parts))
+
+
+def _frames(size: int) -> int:
+    """The CAN frames of an answer of *size* bytes: one up to 7, else a first frame (6) and followers (7 each)."""
+    return 1 if size <= 7 else 1 + -(-(size - 6) // 7)
 
 
 def _multi_values(text: str, pids: Sequence[Pid]) -> dict[str, float]:
@@ -694,11 +753,27 @@ class Elm327:
 
     def read(self, pid: Pid) -> float | None:
         self._set_header("")
-        data = parse_response(self.command(pid.request + ("1" if self.response_count else ""), f"41{pid.pid:02X}"),
-                              1, pid.pid)  # fmt: skip
-        if data is None or len(data) < pid.n_bytes:
-            return None
-        return float(pid.decode(data[: pid.n_bytes]))
+        return self._read_number(pid.pid, [pid])[pid.name]
+
+    def _read_number(self, number: int, parts: Sequence[Pid]) -> dict[str, float | None]:
+        """The values of one PID, asked alone."""
+        request = f"01{number:02X}"
+        if self.response_count and parts[0].bit < 0:  # (a PID of sensors can answer shorter: no frame count)
+            request += str(_frames(2 + parts[0].n_bytes))
+        data = answer_data(self.command(request, f"41{number:02X}"), 1, number)
+        return {p.name: None if data is None else p.value(data) for p in parts}
+
+    def raw_answers(self, numbers: Sequence[int] | None = None) -> str:
+        """What the adapter answers to each standard PID asked alone (every one the car reports, by default), as
+        text: to see what a car really sends when a value looks wrong. Only mode 01, the live values, is asked:
+        nothing that names the car (its VIN is mode 09) is in it."""
+        self._set_header("")
+        adapter = self.adapter.strip().splitlines()[-1] if self.adapter.strip() else "?"
+        lines = [f"Adapter: {adapter}"]
+        for n in sorted(self.supported if numbers is None else numbers):
+            reply = self.command(f"01{n:02X}", f"41{n:02X}")
+            lines.append(f"01{n:02X} -> " + " | ".join(r.strip() for r in reply.splitlines() if r.strip()))
+        return "\n".join(lines)
 
     MULTI = 6
     """PIDs per request in :meth:`read_many` (what CAN cars answer at most)."""
@@ -710,9 +785,16 @@ class Elm327:
         """
         out: dict[str, float | None] = {}
         self._set_header("")
-        if self._multi is False or len(pids) == 1:
-            return {p.name: self.read(p) for p in pids}
         numbers = list(dict.fromkeys(p.pid for p in pids))  # a PID of several values is asked once
+        # A PID of sensors (support byte first) is asked alone: some cars answer it shorter than the standard
+        # says, and in a request of several PIDs the next PID's number would then be read as its data.
+        alone = [n for n in numbers if self._multi is False or any(p.bit >= 0 for p in pids if p.pid == n)]
+        for n in alone:
+            out.update(self._read_number(n, [p for p in pids if p.pid == n]))
+        numbers = [n for n in numbers if n not in alone]
+        if len(numbers) == 1:
+            out.update(self._read_number(numbers[0], [p for p in pids if p.pid == numbers[0]]))
+            return out
         for k in range(0, len(numbers), self.MULTI):
             asked = numbers[k : k + self.MULTI]
             group = [p for p in pids if p.pid in asked]
@@ -720,12 +802,14 @@ class Elm327:
             request = "01" + "".join(f"{n:02X}" for n in asked)
             if self.response_count:  # the CAN frames of the one answer: 1, or a first frame and its followers
                 size = 1 + sum(1 + p.n_bytes for p in first)
-                request += str(1 if size <= 7 else 1 + -(-(size - 6) // 7))
+                request += str(_frames(size))
             found = _multi_values(self.command(request, "41"), group)
             if self._multi is None:  # the first time: does the car answer every PID in one reply?
                 self._multi = len(found) == len(group) or len({p.pid for p in group if p.name in found}) > 1
                 if not self._multi:
-                    return {p.name: self.read(p) for p in pids}
+                    for n in numbers:
+                        out.update(self._read_number(n, [p for p in pids if p.pid == n]))
+                    return out
             for p in group:
                 out[p.name] = found.get(p.name)
         return out

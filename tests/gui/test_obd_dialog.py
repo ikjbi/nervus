@@ -400,3 +400,24 @@ def test_the_pid_finder_and_car_profiles(window, tmp_path) -> None:  # type: ign
     saved = dlg.save_profile(str(tmp_path / "made_up.nervcar"))
     assert saved.car.name == dlg.car().name and len(saved.pids) == len(kept)
     dlg.close()
+
+
+def test_copy_the_cars_answers(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtWidgets import QApplication
+
+    dlg = window.show_obd()
+    dlg.copy_answers()
+    assert "Connect first" in dlg.status.text()
+    assert dlg.connect_car(Elm327(SimulatedEcu({"rpm": 900.0, "boost": 130.0})))
+    QApplication.clipboard().clear()
+    dlg.copy_answers()
+    qtbot.waitUntil(lambda: "Copied" in dlg.status.text(), timeout=10000)
+    text = QApplication.clipboard().text()
+    assert "010C -> 41 0C 0E 10" in text and "0170 -> " in text
+    assert "0902" not in text and "49 02" not in text  # live values only: never the VIN
+
+
+def test_a_new_profile_is_named_after_its_file(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    dlg = window.show_obd()
+    profile = dlg.save_profile(str(tmp_path / "kia_ceed_crdi_2016.nervcar"))
+    assert profile.name == "kia ceed crdi 2016"

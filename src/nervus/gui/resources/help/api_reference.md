@@ -2543,6 +2543,7 @@ Minimal ELM327 client: initialise, ask which PIDs the car supports, and read PID
 - `initialize`
 - `monitor_tests`: The on-board monitoring test results (mode 06, CAN cars): every test the engine ran, with its limits and whether it passed (misfire counts per cylinder among them).
 - `o2_tests`: The oxygen sensor test results (mode 05) of a car before CAN (about 1996-2007): threshold voltages and switch times of each sensor. CAN cars give these in mode 06 instead (an empty list here).
+- `raw_answers`: What the adapter answers to each standard PID asked alone (every one the car reports, by default), as text: to see what a car really sends when a value looks wrong. Only mode 01, the live values, is asked: nothing that names the car (its VIN is mode 09) is in it.
 - `read`
 - `read_custom`: A manufacturer PID (mode 22 or 21, see :mod:`nervus.obd_custom`), from the ECU at its header.
 - `read_identifier`: The data bytes of a manufacturer identifier (service 22: two bytes, 21: one), from the ECU at *header*; None if it does not answer or says no. Only these read services are sent.
@@ -2593,12 +2594,13 @@ Common base class for all non-exit exceptions.
 
 ### Pid
 
-`nervus.obd.Pid(pid: int, name: str, description: str, unit: str, n_bytes: int, decode: Callable[[bytes], float], scale: float = 1.0, offset: float = 0.0, start: int = 0, width: int = 0) -> None`
+`nervus.obd.Pid(pid: int, name: str, description: str, unit: str, n_bytes: int, decode: Callable[[bytes], float], scale: float = 1.0, offset: float = 0.0, start: int = 0, width: int = 0, bit: int = -1) -> None`
 
-Pid(pid: 'int', name: 'str', description: 'str', unit: 'str', n_bytes: 'int', decode: 'Callable[[bytes], float]', scale: 'float' = 1.0, offset: 'float' = 0.0, start: 'int' = 0, width: 'int' = 0)
+Pid(pid: 'int', name: 'str', description: 'str', unit: 'str', n_bytes: 'int', decode: 'Callable[[bytes], float]', scale: 'float' = 1.0, offset: 'float' = 0.0, start: 'int' = 0, width: 'int' = 0, bit: 'int' = -1)
 
-- `encode`: The data bytes for ``value`` (rounded, limited to what the bytes can hold): for a simulated ECU. A part of a PID with several values fills its own bytes (the others are 0); a sensor-support byte at the start says every sensor is there.
+- `encode`: The data bytes for ``value`` (rounded, limited to what the bytes can hold): for a simulated ECU. A part of a PID with several values fills its own bytes (the others are 0), and its bit of the sensor-support byte at the start.
 - `request`
+- `value`: This value in the data bytes of its PID's answer; None if they do not hold it (too short, or the support byte says the car has no such sensor). See :func:`part_values`.
 
 ### RecordingInterruptedError
 
@@ -2655,6 +2657,12 @@ Base class for protocol classes.
 
 `nervus.obd.VIN_CHARACTERS`: frozenset
 
+### answer_data
+
+`nervus.obd.answer_data(text: str, mode: int, pid: int) -> bytes | None`
+
+The data bytes of the answer to one PID, also when it is a CAN multi-frame message (an exhaust temperature's 9 bytes come in two frames); None for ``NO DATA``.
+
 ### decode_dtc
 
 `nervus.obd.decode_dtc(two_bytes: bytes) -> str`
@@ -2702,6 +2710,12 @@ The test records after ``46`` in a mode 06 answer: MID, TID, unit id, value, min
 `nervus.obd.parse_vin(text: str) -> str | None`
 
 The 17-character vehicle identification number in a reply to mode 09 PID 02.
+
+### part_values
+
+`nervus.obd.part_values(number: int, data: bytes) -> dict[str, float | None]`
+
+The values of a PID of several (boost, exhaust temperatures …) in the data bytes of its answer, by name.
 
 ### record
 

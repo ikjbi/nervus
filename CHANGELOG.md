@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- OBD recorder: values of a PID of several sensors (boost, exhaust and intake temperatures, EGR, VGT, MAF B …)
+  were wrong on cars that answer them shorter than the standard says (a 2016 Kia Ceed diesel: a constant boost of
+  912 kPa, exhaust temperatures of 3658 °C). In a request of several PIDs the next PID's number was read as data.
+  These PIDs are now asked one at a time and read with their support byte: a sensor the car does not have stays
+  empty, and a short answer holds only the sensors that are there. The same for OBD over CAN, CAN logs and the CAN
+  Monitor. A long answer (9 bytes, two CAN frames) is read whole.
+
+### Added
+- OBD recorder: **Car profile ▾ ▸ Copy the car's answers**: asks for every value the car reports, each alone, and
+  copies the adapter's replies as text, to check a value that looks wrong. Only live values, no VIN.
+- A new car profile is named after its file when the car has no name of its own.
+
 ## [0.3.11] - 2026-12-06
 
 More values out of a car: every standard OBD-II value, the PID finder and car profiles, with a guide for building

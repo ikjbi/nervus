@@ -120,8 +120,8 @@ class SimulatedEcu:
             enc = spec.encode(self.values[spec.name])
             width = spec.width or spec.n_bytes
             out[spec.start : spec.start + width] = enc[spec.start : spec.start + width]
-            if spec.start:
-                out[0] = enc[0]
+            if spec.start:  # the support byte: this sensor is there
+                out[0] |= 1 << spec.bit
         return bytes(out)
 
     def _answer(self, req: bytes) -> bytes | None:

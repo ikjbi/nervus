@@ -234,3 +234,8 @@ $$ n_{\text{motor}} = \frac{256\,A + B}{4}\ \text{rpm}, \qquad T_{\text{kylväts
 Alla bilar har inte alla PID:er; Nervus frågar bilen vilka den har när den ansluter. Över en ELM327 tar varje PID
 ungefär 30–100 ms, så fyra PID:er ger några sampel per sekund; en OBDLink, flera PID:er per förfrågan eller ett
 CAN-gränssnitt går fortare.
+
+En PID med flera värden (laddtryck, avgastemperaturer …) börjar med en byte som säger vilka givare bilen har; ett
+värde vars bit inte är satt lämnas tomt. Vissa bilar, bland andra Kia och Hyundai, svarar kortare än standarden: bara
+givarna som finns. Nervus läser båda och frågar sådana PID:er en i taget. Ser ett värde ändå fel ut: anslut, sedan
+**Car profile ▾ ▸ Copy the car's answers**, som kopierar bilens svar som text (bara levande värden: inget VIN).

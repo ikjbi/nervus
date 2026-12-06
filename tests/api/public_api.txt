@@ -2010,6 +2010,7 @@ nervus.obd.Elm327.freeze_frame_code(self, frame: 'int' = 0) -> 'str | None'
 nervus.obd.Elm327.initialize(self) -> 'set[int]'
 nervus.obd.Elm327.monitor_tests(self) -> 'list[TestResult]'
 nervus.obd.Elm327.o2_tests(self) -> 'list[O2Test]'
+nervus.obd.Elm327.raw_answers(self, numbers: 'Sequence[int] | None' = None) -> 'str'
 nervus.obd.Elm327.read(self, pid: 'Pid') -> 'float | None'
 nervus.obd.Elm327.read_custom(self, pid: 'CustomPid') -> 'float | None'
 nervus.obd.Elm327.read_identifier(self, service: 'int', identifier: 'int', header: 'str' = '7E0') -> 'bytes | None'
@@ -2031,7 +2032,8 @@ nervus.obd.ObdClient(*args, **kwargs) [class]
 nervus.obd.ObdClient.read(self, pid: 'Pid') -> 'float | None'
 nervus.obd.ObdError(…) [class]
 nervus.obd.PIDS: dict
-nervus.obd.Pid(pid: 'int', name: 'str', description: 'str', unit: 'str', n_bytes: 'int', decode: 'Callable[[bytes], float]', scale: 'float' = 1.0, offset: 'float' = 0.0, start: 'int' = 0, width: 'int' = 0) -> None [class]
+nervus.obd.Pid(pid: 'int', name: 'str', description: 'str', unit: 'str', n_bytes: 'int', decode: 'Callable[[bytes], float]', scale: 'float' = 1.0, offset: 'float' = 0.0, start: 'int' = 0, width: 'int' = 0, bit: 'int' = -1) -> None [class]
+nervus.obd.Pid.bit: int
 nervus.obd.Pid.decode: Callable[[bytes], float]
 nervus.obd.Pid.description: str
 nervus.obd.Pid.encode(self, value: 'float') -> 'bytes'
@@ -2043,6 +2045,7 @@ nervus.obd.Pid.request: property
 nervus.obd.Pid.scale: float
 nervus.obd.Pid.start: int
 nervus.obd.Pid.unit: str
+nervus.obd.Pid.value(self, data: 'bytes') -> 'float | None'
 nervus.obd.Pid.width: int
 nervus.obd.RecordingInterruptedError(message: 'str', result: 'SimResult') -> 'None' [class]
 nervus.obd.SLOW_EVERY: int
@@ -2067,6 +2070,7 @@ nervus.obd.Transport(*args, **kwargs) [class]
 nervus.obd.Transport.read_until(self, expected: 'bytes') -> 'bytes'
 nervus.obd.Transport.write(self, data: 'bytes') -> 'object'
 nervus.obd.VIN_CHARACTERS: frozenset
+nervus.obd.answer_data(text: 'str', mode: 'int', pid: 'int') -> 'bytes | None'
 nervus.obd.decode_dtc(two_bytes: 'bytes') -> 'str'
 nervus.obd.describe_dtc(code: 'str') -> 'str'
 nervus.obd.diagnose(client: 'Any') -> 'Diagnosis'
@@ -2075,6 +2079,7 @@ nervus.obd.parse_dtcs(text: 'str', mode: 'int' = 3) -> 'list[str]'
 nervus.obd.parse_response(text: 'str', mode: 'int', pid: 'int') -> 'bytes | None'
 nervus.obd.parse_tests(body: 'bytes') -> 'list[TestResult]'
 nervus.obd.parse_vin(text: 'str') -> 'str | None'
+nervus.obd.part_values(number: 'int', data: 'bytes') -> 'dict[str, float | None]'
 nervus.obd.record(elm: 'ObdClient', pids: 'Sequence[str]', duration: 'float', interval: 'float' = 0.0, clock: 'Callable[[], float]' = <built-in function monotonic>, sleep: 'Callable[[float], None]' = <built-in function sleep>, on_sample: 'Callable[[float, dict[str, float]], None] | None' = None, should_stop: 'Callable[[], bool] | None' = None, trigger: 'Trigger | None' = None, custom: 'Sequence[CustomPid]' = (), every: 'dict[str, int] | None' = None, stream: 'str | Path | None' = None, reconnect: 'Callable[[], ObdClient] | None' = None, reconnect_for: 'float' = 60.0, on_status: 'Callable[[str], None] | None' = None, extra: 'Callable[[], dict[str, float]] | None' = None, extra_units: 'dict[str, str] | None' = None) -> 'SimResult'
 nervus.obd.supported_from_bitmask(base: 'int', data: 'bytes') -> 'set[int]'
 nervus.obd.vin_from_bytes(data: 'bytes') -> 'str | None'

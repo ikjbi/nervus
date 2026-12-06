@@ -14,6 +14,7 @@ import pyqtgraph as pg
 from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -95,6 +96,12 @@ class _Connector(QObject):
             self.done.emit(None, str(exc) or type(exc).__name__)
         else:
             self.done.emit(client, supported)
+
+
+class _Answers(QObject):
+    """Asks the car for each of its values alone, in a thread (some 80 requests take seconds)."""
+
+    done = Signal(str)
 
 
 def _close(client: Any) -> None:
@@ -266,6 +273,10 @@ class ObdRecordDialog(QDialog):
         profile_menu.addSeparator()
         profile_menu.addAction("Open a car profile…").triggered.connect(lambda: self._open_profile())
         profile_menu.addAction("Save as a car profile…").triggered.connect(lambda: self._save_profile())
+        profile_menu.addSeparator()
+        profile_menu.addAction("Copy the car's answers (when a value looks wrong)").triggered.connect(
+            lambda: self.copy_answers()
+        )
         self.profile_button.setMenu(profile_menu)
         self.profile: Any = None
         """The car profile opened (a :class:`nervus.car_file.CarFile`), if any."""
@@ -619,13 +630,45 @@ class ObdRecordDialog(QDialog):
         from nervus.car_file import CarFile
 
         p = Path(path)
-        profile = CarFile.load(p) if p.exists() else CarFile(name or self.car().name)
+        car_name = self.car().name if self.car().name != "My car" else p.stem.replace("_", " ").strip()
+        profile = CarFile.load(p) if p.exists() else CarFile(name or car_name)
         profile.pids = list(self.custom)
         profile.car = self.car()
         out = profile.save(p)
         self.profile = profile
         self.status.setText(f"Saved {out.name}: {profile.summary()}")
         return profile
+
+    def copy_answers(self) -> Any:
+        """Ask the car for every value it reports, each alone, and copy its answers as text (a value that looks
+        wrong can then be checked against the bytes the car sent). Only live values: no VIN."""
+        ask = getattr(self.client, "raw_answers", None)
+        if not callable(ask) or self.is_recording:
+            self.status.setText("Connect first (and not while recording) to copy the car's answers.")
+            return None
+        self.status.setText("Asking the car for each value alone…")
+        answers = _Answers(self)
+        answers.done.connect(self._answers_copied)
+
+        def run() -> None:
+            try:
+                text = ask()
+            except Exception as exc:  # the link failed: say so instead
+                text = f"! {exc or type(exc).__name__}"
+            answers.done.emit(text)
+
+        thread = threading.Thread(target=run, name="obd-answers", daemon=True)
+        thread.start()
+        return thread
+
+    @Slot(str)
+    def _answers_copied(self, text: str) -> None:
+        if text.startswith("! "):
+            self.status.setText(f"<span style='color:{current_theme().error}'>The car's answers: {text[2:]}</span>")
+            return
+        QApplication.clipboard().setText(text)
+        self.status.setText(f"Copied the car's answers to {len(text.splitlines()) - 1} values: paste them into a "
+                            "message or a text file. They hold no VIN and no position.")  # fmt: skip
 
     def _open_profile(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Car profile", "", "Car profiles (*.nervcar)")

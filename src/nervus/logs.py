@@ -461,12 +461,13 @@ def _decode_obd(frames: list[tuple[float, int, bool, bytes]]) -> Channels:
             continue
         body = data[3 : 1 + n]
         for pid in ALL_BY_NUMBER[data[2]]:  # each value of the PID
-            if len(body) < pid.n_bytes:
-                break
+            value = pid.value(body)
+            if value is None:
+                continue
             name = pid.name if can_id == 0x7E8 else f"{pid.name}@{can_id:X}"  # other ECUs (gearbox, ...)
             ts, vs, _u = samples.setdefault(name, ([], [], pid.unit))
             ts.append(t)
-            vs.append(pid.decode(body))
+            vs.append(value)
     if not samples:
         raise NervusError("no OBD-II answers in the CAN log; give a DBC file to decode its other messages")
     t0 = min((ts[0] for ts, _vs, _u in samples.values()), default=0.0)
