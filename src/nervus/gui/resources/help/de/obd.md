@@ -256,3 +256,5 @@ trotzdem falsch aus: verbinden, dann **Car profile ▾ ▸ Copy the car's answer
 kopiert (nur Live-Werte: keine VIN).
 
 Viele Autos melden auch Sensor-PIDs, die sie nicht haben, und antworten nur `00`; **Connect** fragt jede einmal ab und blendet die leeren Werte aus.
+
+**iPhone als GPS:** den Laptop mit dem persönlichen Hotspot des iPhones verbinden, die App GPS2IP starten (TCP, Port 11123, *Operate in background*) und unter **GPS** `hotspot` eintragen. Bricht die Verbindung ab, verbindet Nervus sich von selbst neu.

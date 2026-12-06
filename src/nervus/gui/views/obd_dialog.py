@@ -303,10 +303,11 @@ class ObdRecordDialog(QDialog):
         self.interval.setSuffix(" s")
         self.gps_source = QLineEdit()
         self.gps_source.setPlaceholderText(
-            "none; a USB GPS (/dev/cu.usbmodem…, COM4) or a phone app: tcp:192.168.1.20:11123"
+            "none; hotspot (an iPhone with GPS2IP), a phone app: tcp:192.168.1.20:11123, a USB GPS: COM4"
         )
         self.gps_source.setToolTip("A GPS that sends NMEA: the recording gets Latitude, Longitude and Speed (GPS), "
-                                   "for the map")  # fmt: skip
+                                   "for the map. hotspot: the laptop is on the iPhone's Personal Hotspot and GPS2IP "
+                                   "runs on it; udp: the app sends to the laptop")  # fmt: skip
         self.slow_less = QCheckBox("Slow values less often")
         self.slow_less.setChecked(True)
         self.slow_less.setToolTip("Read temperatures, the fuel level, the battery voltage and the like only every "
@@ -915,7 +916,16 @@ class ObdRecordDialog(QDialog):
         if self._waiting():
             self.status.setText(f"Waiting until {self._trigger.start.strip()} ({t[-1]:.1f} s) — {latest}")
         else:
-            self.status.setText(f"Recording: {len(t)} samples, {t[-1]:.1f} s — {latest}")
+            self.status.setText(f"Recording: {len(t)} samples, {t[-1]:.1f} s{self._gps_note()} — {latest}")
+
+    def _gps_note(self) -> str:
+        """What the GPS is doing, while it records with one: a dropped link, or no position yet."""
+        gps = getattr(self, "gps", None)
+        if gps is None:
+            return ""
+        if getattr(gps, "problem", ""):
+            return f" (GPS: {gps.problem})"
+        return "" if gps.fix is not None else " (GPS: no position yet)"
 
     @Slot(object)
     def _on_finished(self, result: SimResult) -> None:

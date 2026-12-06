@@ -69,3 +69,78 @@ def test_recording_with_a_position() -> None:
                  extra=lambda: {"Latitude": 59.33, "Longitude": 18.06, "Speed (GPS)": 40.0},
                  extra_units={"Latitude": "°", "Longitude": "°", "Speed (GPS)": "km/h"})  # fmt: skip
     assert set(res["Latitude"]) == {59.33} and res.unit("Speed (GPS)") == "km/h"
+
+
+def test_the_shortcuts_for_a_phone() -> None:
+    from nervus.gps import resolve_source
+
+    assert resolve_source("hotspot") == "tcp:172.20.10.1:11123"  # an iPhone on its own hotspot, GPS2IP
+    assert resolve_source("iPhone:5000") == "tcp:172.20.10.1:5000"
+    assert resolve_source("udp") == "udp:11123"
+    assert resolve_source(" COM4 ") == "COM4"
+
+
+def _wait_for(check, seconds: float = 3.0) -> bool:  # type: ignore[no-untyped-def]
+    deadline = time.monotonic() + seconds
+    while not check() and time.monotonic() < deadline:
+        time.sleep(0.02)
+    return bool(check())
+
+
+def test_a_phone_that_pushes_over_udp() -> None:
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    probe.bind(("127.0.0.1", 0))
+    port = probe.getsockname()[1]
+    probe.close()
+    gps = GpsReader(f"udp:{port}")
+    sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        assert _wait_for(lambda: sender.sendto((RMC + "\r\n").encode(), ("127.0.0.1", port)) and gps.fix is not None)
+        assert gps.values()["Longitude"] == pytest.approx(18.06)
+    finally:
+        sender.close()
+        gps.close()
+
+
+def test_a_dropped_phone_link_is_opened_again() -> None:
+    server = socket.socket()
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server.bind(("127.0.0.1", 0))
+    server.listen(2)
+    port = server.getsockname()[1]
+    second = threading.Event()
+
+    def app() -> None:
+        conn, _ = server.accept()
+        conn.sendall((RMC + "\r\n").encode())
+        time.sleep(0.1)
+        conn.close()  # the phone locks: the link drops
+        conn, _ = server.accept()  # and the reader comes back
+        second.set()
+        try:
+            for _ in range(50):
+                conn.sendall((GGA + "\r\n").encode())
+                time.sleep(0.02)
+        except OSError:
+            pass
+        finally:
+            conn.close()
+
+    threading.Thread(target=app, daemon=True).start()
+    gps = GpsReader(f"tcp:127.0.0.1:{port}")
+    try:
+        assert _wait_for(second.is_set, 5.0)
+        assert _wait_for(lambda: gps.fix is not None and gps.fix.latitude == pytest.approx(59 + 19.9 / 60), 3.0)
+        assert gps.problem == ""
+    finally:
+        gps.close()
+        server.close()
+
+
+def test_nothing_at_the_address_says_what_to_check() -> None:
+    probe = socket.socket()
+    probe.bind(("127.0.0.1", 0))
+    port = probe.getsockname()[1]
+    probe.close()
+    with pytest.raises(OSError, match="GPS app running"):
+        GpsReader(f"tcp:127.0.0.1:{port}")

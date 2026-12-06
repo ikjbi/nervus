@@ -1,21 +1,43 @@
-"""GPS from NMEA sentences: a USB GPS receiver (a serial port) or a phone app that sends NMEA over the network
-(``tcp:192.168.1.20:11123``), so a recording made on a laptop gets a route on the map::
+"""GPS from NMEA sentences: a USB GPS receiver (a serial port) or a phone app that sends NMEA over the network, so
+a recording made on a laptop gets a route on the map::
 
-    gps = GpsReader("tcp:192.168.1.20:11123")
+    gps = GpsReader("tcp:192.168.1.20:11123")   # the app's TCP server (GPS2IP, Share GPS)
+    gps = GpsReader("hotspot")                  # an iPhone whose Personal Hotspot the laptop is on, GPS2IP
+    gps = GpsReader("udp:11123")                # the app sends to the laptop (UDP push)
     gps.fix          # Fix(latitude=59.33, longitude=18.06, speed=42.0, time=...) or None
     gps.close()
+
+A TCP link that drops (the phone locked, the WiFi gone a moment) is opened again by itself.
 
 Only the position and the speed are read (``$..RMC`` and ``$..GGA`` sentences from any satellite system).
 """
 
 from __future__ import annotations
 
+import contextlib
 import math
 import socket
 import threading
 import time
 from dataclasses import dataclass
 from typing import Any
+
+HOTSPOT = "172.20.10.1"
+"""An iPhone's address on its own Personal Hotspot (always this one)."""
+GPS2IP_PORT = 11123
+"""GPS2IP's port (TCP server and UDP push)."""
+
+
+def resolve_source(source: str) -> str:
+    """The GPS source with its shortcuts filled in: ``hotspot`` (or ``iphone``) is GPS2IP on the iPhone whose
+    hotspot the laptop is on, ``hotspot:5000`` the same on another port; ``udp`` alone listens on GPS2IP's port."""
+    text = source.strip()
+    name, _, port = text.partition(":")
+    if name.lower() in ("hotspot", "iphone"):
+        return f"tcp:{HOTSPOT}:{port or GPS2IP_PORT}"
+    if text.lower() == "udp":
+        return f"udp:{GPS2IP_PORT}"
+    return text
 
 
 @dataclass
@@ -72,21 +94,43 @@ def parse_nmea(line: str, received: float | None = None) -> Fix | None:
     return None
 
 
+def _close_quietly(conn: Any) -> None:
+    """Close a socket that may already be closed."""
+    with contextlib.suppress(OSError):
+        conn.close()
+
+
 class GpsReader:
     """Reads NMEA in a thread from a serial port (a USB receiver) or ``tcp:host:port`` (a phone app); the newest
     fix is :attr:`fix` (None until one arrives, or after *stale* seconds without one)."""
 
     def __init__(self, source: str, baudrate: int = 9600, stale: float = 5.0) -> None:
+        source = resolve_source(source)
         self.source = source
         self.stale = stale
         self._fix: Fix | None = None
         self._stop = threading.Event()
         self._conn: Any = None
+        self._address: tuple[str, int] | None = None
+        self.problem = ""
+        """What is wrong with the link now ("" while it works): shown while recording."""
         if source.lower().startswith("tcp:"):
             host, _, port = source[4:].rpartition(":")
-            self._conn = socket.create_connection((host or "127.0.0.1", int(port)), timeout=5.0)
+            self._address = (host or "127.0.0.1", int(port))
+            try:
+                self._conn = socket.create_connection(self._address, timeout=5.0)
+            except OSError as exc:
+                raise OSError(
+                    f"nothing answers at {host}:{port}: is the phone's GPS app running, with its TCP "
+                    "server on, and the laptop on the same network (or the phone's hotspot)?"
+                ) from exc
             self._conn.settimeout(1.0)
             self._read_raw = self._read_socket
+        elif source.lower().startswith("udp:"):
+            self._conn = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            self._conn.bind(("", int(source[4:])))
+            self._conn.settimeout(1.0)
+            self._read_raw = self._read_datagram
         else:
             import serial
 
@@ -97,7 +141,31 @@ class GpsReader:
 
     def _read_socket(self) -> bytes:
         try:
-            return bytes(self._conn.recv(4096))
+            data = bytes(self._conn.recv(4096))
+        except TimeoutError:
+            return b""
+        except OSError:
+            data = b""
+        if not data:  # the phone closed the link: open it again until it answers (or the reader is closed)
+            self._reconnect()
+        return data
+
+    def _reconnect(self) -> None:
+        _close_quietly(self._conn)
+        self.problem = "the GPS link dropped: connecting again…"
+        while not self._stop.is_set():
+            try:
+                assert self._address is not None
+                self._conn = socket.create_connection(self._address, timeout=2.0)
+                self._conn.settimeout(1.0)
+                self.problem = ""
+                return
+            except OSError:
+                self._stop.wait(1.0)
+
+    def _read_datagram(self) -> bytes:
+        try:
+            return bytes(self._conn.recvfrom(4096)[0])
         except TimeoutError:
             return b""
 
@@ -106,7 +174,8 @@ class GpsReader:
         while not self._stop.is_set():
             try:
                 chunk = self._read_raw()
-            except OSError:
+            except OSError as exc:  # a serial GPS unplugged
+                self.problem = f"the GPS stopped: {exc}"
                 return
             if not chunk:
                 continue

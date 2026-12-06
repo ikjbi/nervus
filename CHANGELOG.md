@@ -5,7 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.13] - 2026-12-06
+
+From a real Kia's answers: only the values a car really gives are listed, and the DPF pressure is read; Tick all;
+GPS from an iPhone on its hotspot.
+
 ### Added
+- GPS from an iPhone: write `hotspot` under **GPS** when the laptop is on the iPhone's Personal Hotspot and
+  GPS2IP runs on it (`tcp:172.20.10.1:11123`); `udp:11123` for an app that sends to the laptop. A TCP link that
+  drops (the phone locked) is opened again by itself, and the status line says when the GPS has no position or no
+  link. Help: a step-by-step for the iPhone.
 - OBD recorder: **Tick all** and **Untick all** beside the search: every value the list shows (all the car
   reports, or those the search finds).
 

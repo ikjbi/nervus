@@ -156,6 +156,22 @@ the app's TCP server and write `tcp:<the phone's address>:<port>`). The recordin
 *Longitude* and *Speed (GPS)*, the **Map** tab shows the route as you drive (following the car; untick
 *Follow the car* to look around), and the Data Inspector's map shows the drive afterwards.
 
+**Your iPhone as the GPS, on its Personal Hotspot.** The simplest in a car: the laptop is on the phone's hotspot,
+so they are on the same network wherever you drive.
+
+1. On the iPhone, install **GPS2IP** (the free *GPS2IP Lite* works too) and open it. In its settings, keep the
+   *Socket mode* (TCP server) on port **11123**, and switch on *Operate in background* (or keep the app open), so
+   it keeps sending when the screen locks.
+2. Switch on **Personal Hotspot** on the iPhone and join it from the laptop's WiFi.
+3. In GPS2IP, switch it **on**. In the recorder, write **`hotspot`** under **GPS** (it means
+   `tcp:172.20.10.1:11123`: an iPhone always has that address on its own hotspot) and press **Record**.
+
+While it records, the status line says *GPS: no position yet* until the phone has a fix (outdoors, a few
+seconds), and *the GPS link dropped: connecting again…* if the phone stops sending for a moment: Nervus connects
+again by itself, and the samples in between have no position. Another network: `tcp:<the phone's address>:11123`
+(GPS2IP shows it). If the app sends to the laptop instead (GPS2IP's *UDP push* to the laptop's address), write
+`udp:11123`. The position stays in the recording file: share recordings with care.
+
 **Nothing is lost.** Every recording is also written, sample by sample, to a CSV file in
 `Documents/Nervus/recordings` (the status names it), so a crash or a flat battery in the adapter keeps the drive.
 If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
