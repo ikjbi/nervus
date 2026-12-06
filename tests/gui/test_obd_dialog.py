@@ -423,3 +423,18 @@ def test_a_new_profile_is_named_after_its_file(window, tmp_path) -> None:  # typ
     dlg = window.show_obd()
     profile = dlg.save_profile(str(tmp_path / "kia_ceed_crdi_2016.nervcar"))
     assert profile.name == "kia ceed crdi 2016"
+
+
+def test_tick_all_the_values_the_car_reports(window) -> None:  # type: ignore[no-untyped-def]
+    car = SimulatedEcu({"rpm": 900.0, "speed": 0.0, "coolant_temp": 80.0, "boost": 101.0, "boost_cmd": 101.0})
+    dlg = window.show_obd()
+    assert dlg.connect_car(Elm327(car))
+    dlg.untick_all_button.click()
+    assert dlg.chosen_pids() == []
+    dlg.pid_filter.setText("boost")
+    dlg.tick_all_button.click()
+    assert dlg.chosen_pids() == ["boost_cmd", "boost"]  # only what the search shows
+    dlg.pid_filter.clear()
+    dlg.tick_all_button.click()
+    assert set(dlg.chosen_pids()) == {"rpm", "speed", "coolant_temp", "boost", "boost_cmd"}  # never what it lacks
+    dlg.close()

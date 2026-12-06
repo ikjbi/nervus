@@ -250,6 +250,12 @@ class ObdRecordDialog(QDialog):
         self.pid_filter.setPlaceholderText("Search values: boost, exhaust, rail, dpf …")
         self.pid_filter.setClearButtonEnabled(True)
         self.pid_filter.textChanged.connect(lambda _t: self._filter_pids())
+        self.tick_all_button = QPushButton("Tick all")
+        self.tick_all_button.setToolTip("Tick every value in the list: all the car reports, or those the search shows")
+        self.tick_all_button.clicked.connect(lambda: self.tick_shown(True))
+        self.untick_all_button = QPushButton("Untick all")
+        self.untick_all_button.setToolTip("Untick every value in the list (those the search shows)")
+        self.untick_all_button.clicked.connect(lambda: self.tick_shown(False))
         self.supported: set[int] | None = None
         """The PIDs the car reports (after Connect): the others are hidden."""
         self.empty: set[str] = set()
@@ -364,7 +370,11 @@ class ObdRecordDialog(QDialog):
         conn.addStretch(1)
         top.addRow("", conn)
         pid_box = QVBoxLayout()
-        pid_box.addWidget(self.pid_filter)
+        search_row = QHBoxLayout()
+        search_row.addWidget(self.pid_filter, 1)
+        search_row.addWidget(self.tick_all_button)
+        search_row.addWidget(self.untick_all_button)
+        pid_box.addLayout(search_row)
         pid_box.addWidget(self.pid_list)
         pid_row = QHBoxLayout()
         pid_row.addWidget(self.custom_button)
@@ -744,6 +754,19 @@ class ObdRecordDialog(QDialog):
         client.initialize()
         self.client = client
         return client
+
+    def tick_shown(self, on: bool = True) -> int:
+        """Tick (or untick) every value the list shows: after Connect those the car reports, narrowed by the
+        search. Returns how many changed."""
+        state = Qt.CheckState.Checked if on else Qt.CheckState.Unchecked
+        changed = 0
+        for k in range(self.pid_list.count()):
+            item = self.pid_list.item(k)
+            if item.isHidden() or not item.flags() & Qt.ItemFlag.ItemIsEnabled or item.checkState() == state:
+                continue
+            item.setCheckState(state)
+            changed += 1
+        return changed
 
     def chosen_pids(self) -> list[str]:
         return [

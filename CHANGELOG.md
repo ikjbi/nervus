@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- OBD recorder: **Tick all** and **Untick all** beside the search: every value the list shows (all the car
+  reports, or those the search finds).
+
 ### Fixed
 - OBD recorder: values a car announces but answers empty (a support byte of 0, `41 70 00`) are hidden after
   **Connect**, and the status line counts them. A short answer with a support byte of 0 that holds data anyway is

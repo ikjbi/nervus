@@ -122,7 +122,8 @@ Open `drive.nervres` with **File → Open Result** in the Data Inspector, or sav
 adapter (by its serial port, by a Bluetooth LE scan, or by its WiFi address, see
 [above](#connecting-the-adapter)), a **CAN interface** (python-can: SocketCAN, PEAK, Kvaser, Vector, ...) or a
 **simulated ECU** (a model with an OBD Responder running in Nervus, see below). Press **Connect**: PIDs that
-the car does not report are greyed out. Tick the PIDs, set a duration (or record until **Stop**) and an
+the car does not report are greyed out. Tick the PIDs (**Tick all** ticks every one the list shows: all the car
+reports, or those the search finds), set a duration (or record until **Stop**) and an
 interval, and press **Record**. Each PID gets its own plot while it records. Afterwards, **Save…** writes a
 `.nervres` or `.csv` file and **Open in Data Inspector** adds the drive as a run, to compare with a simulation.
 
