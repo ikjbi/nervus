@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.14] - 2026-12-06
+
+GPS from a phone that is easy to get right: a Test button, errors that say what to check, and a recording that
+starts without waiting for the phone.
+
 ### Added
 - OBD recorder: **Test** beside the GPS field: connects for up to 10 s and shows the position, or what to check.
 
