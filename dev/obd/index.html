@@ -7019,6 +7019,21 @@ example <em>GPS2IP</em> on an iPhone or <em>Share GPS</em> on Android: put the p
 the app's TCP server and write <code>tcp:&lt;the phone's address&gt;:&lt;port&gt;</code>). The recording then gets <em>Latitude</em>,
 <em>Longitude</em> and <em>Speed (GPS)</em>, the <strong>Map</strong> tab shows the route as you drive (following the car; untick
 <em>Follow the car</em> to look around), and the Data Inspector's map shows the drive afterwards.</p>
+<p><strong>Your iPhone as the GPS, on its Personal Hotspot.</strong> The simplest in a car: the laptop is on the phone's hotspot,
+so they are on the same network wherever you drive.</p>
+<ol>
+<li>On the iPhone, install <strong>GPS2IP</strong> (the free <em>GPS2IP Lite</em> works too) and open it. In its settings, keep the
+   <em>Socket mode</em> (TCP server) on port <strong>11123</strong>, and switch on <em>Operate in background</em> (or keep the app open), so
+   it keeps sending when the screen locks.</li>
+<li>Switch on <strong>Personal Hotspot</strong> on the iPhone and join it from the laptop's WiFi.</li>
+<li>In GPS2IP, switch it <strong>on</strong>. In the recorder, write <strong><code>hotspot</code></strong> under <strong>GPS</strong> (it means
+   <code>tcp:172.20.10.1:11123</code>: an iPhone always has that address on its own hotspot) and press <strong>Record</strong>.</li>
+</ol>
+<p>While it records, the status line says <em>GPS: no position yet</em> until the phone has a fix (outdoors, a few
+seconds), and <em>the GPS link dropped: connecting again…</em> if the phone stops sending for a moment: Nervus connects
+again by itself, and the samples in between have no position. Another network: <code>tcp:&lt;the phone's address&gt;:11123</code>
+(GPS2IP shows it). If the app sends to the laptop instead (GPS2IP's <em>UDP push</em> to the laptop's address), write
+<code>udp:11123</code>. The position stays in the recording file: share recordings with care.</p>
 <p><strong>Nothing is lost.</strong> Every recording is also written, sample by sample, to a CSV file in
 <code>Documents/Nervus/recordings</code> (the status names it), so a crash or a flat battery in the adapter keeps the drive.
 If the link drops during a drive (out of Bluetooth range, the adapter restarted), Nervus connects again for up to
