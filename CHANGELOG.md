@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.12] - 2026-12-06
+
+Cars that answer sensor PIDs shorter than the standard (Kia, Hyundai) read right; the car's raw answers can be
+copied.
+
 ### Fixed
 - OBD recorder: values of a PID of several sensors (boost, exhaust and intake temperatures, EGR, VGT, MAF B …)
   were wrong on cars that answer them shorter than the standard says (a 2016 Kia Ceed diesel: a constant boost of
