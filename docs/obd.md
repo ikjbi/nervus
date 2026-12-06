@@ -164,11 +164,17 @@ so they are on the same network wherever you drive.
    it keeps sending when the screen locks.
 2. Switch on **Personal Hotspot** on the iPhone and join it from the laptop's WiFi.
 3. In GPS2IP, switch it **on**. In the recorder, write **`hotspot`** under **GPS** (it means
-   `tcp:172.20.10.1:11123`: an iPhone always has that address on its own hotspot) and press **Record**.
+   `tcp:172.20.10.1:11123`: an iPhone always has that address on its own hotspot) and press **Test**: the status
+   line shows the position, or says what to check.
+4. **On a Mac, the first time:** macOS lets an app reach devices on the local network only when allowed. If *Test*
+   says *cannot reach 172.20.10.1 (No route to host)* although the Mac is on the hotspot, open **System Settings ▸
+   Privacy & Security ▸ Local Network** and switch on the app that runs Nervus (*Terminal*, *iTerm*, *Visual Studio
+   Code*, or *Nervus*), then quit and start it again.
 
-While it records, the status line says *GPS: no position yet* until the phone has a fix (outdoors, a few
-seconds), and *the GPS link dropped: connecting again…* if the phone stops sending for a moment: Nervus connects
-again by itself, and the samples in between have no position. Another network: `tcp:<the phone's address>:11123`
+A recording starts also when the phone is not ready yet: the status line says what is wrong (*GPS: … (trying
+again)*), and the position comes as soon as the phone answers. *GPS: no position yet* means connected but no fix
+(outdoors, a few seconds); *the GPS link dropped: connecting again…* that the phone stopped sending for a moment.
+Nervus connects again by itself, and the samples in between have no position. Another network: `tcp:<the phone's address>:11123`
 (GPS2IP shows it). If the app sends to the laptop instead (GPS2IP's *UDP push* to the laptop's address), write
 `udp:11123`. The position stays in the recording file: share recordings with care.
 

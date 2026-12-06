@@ -142,5 +142,80 @@ def test_nothing_at_the_address_says_what_to_check() -> None:
     probe.bind(("127.0.0.1", 0))
     port = probe.getsockname()[1]
     probe.close()
-    with pytest.raises(OSError, match="GPS app running"):
+    with pytest.raises(OSError, match="nothing listens on port"):
         GpsReader(f"tcp:127.0.0.1:{port}")
+
+
+def test_each_failure_says_what_to_check() -> None:
+    import errno
+
+    from nervus.gps import explain
+
+    assert "Local Network" in explain("172.20.10.1", 11123, OSError(errno.EHOSTUNREACH, "No route to host"))
+    assert "switch the GPS app on" in explain("172.20.10.1", 11123, ConnectionRefusedError(errno.ECONNREFUSED, "x"))
+    assert "same network" in explain("172.20.10.1", 11123, TimeoutError())
+
+
+def _free_port() -> int:
+    probe = socket.socket()
+    probe.bind(("127.0.0.1", 0))
+    port = probe.getsockname()[1]
+    probe.close()
+    return int(port)
+
+
+def test_a_phone_that_comes_later_is_found() -> None:
+    """While recording, the GPS may be switched on after the recording started."""
+    port = _free_port()
+    gps = GpsReader(f"tcp:127.0.0.1:{port}", keep_trying=True)
+    server = socket.socket()
+    try:
+        assert _wait_for(lambda: "nothing listens" in gps.problem) and gps.fix is None
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server.bind(("127.0.0.1", port))
+        server.listen(1)
+
+        def app() -> None:
+            conn, _ = server.accept()
+            try:
+                for _ in range(100):
+                    conn.sendall((RMC + "\r\n").encode())
+                    time.sleep(0.03)
+            except OSError:
+                pass
+            finally:
+                conn.close()
+
+        threading.Thread(target=app, daemon=True).start()
+        assert _wait_for(lambda: gps.fix is not None, 6.0) and gps.problem == ""
+    finally:
+        gps.close()
+        server.close()
+
+
+def test_try_a_source() -> None:
+    from nervus.gps import try_source
+
+    ok, text = try_source(f"tcp:127.0.0.1:{_free_port()}", wait=1.0)
+    assert not ok and "nothing listens" in text
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen(1)
+
+    def app() -> None:
+        conn, _ = server.accept()
+        try:
+            for _ in range(50):
+                conn.sendall((RMC + "\r\n").encode())
+                time.sleep(0.03)
+        except OSError:
+            pass
+        finally:
+            conn.close()
+
+    threading.Thread(target=app, daemon=True).start()
+    try:
+        ok, text = try_source(f"tcp:127.0.0.1:{server.getsockname()[1]}", wait=3.0)
+        assert ok and "59.33000" in text
+    finally:
+        server.close()

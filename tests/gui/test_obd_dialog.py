@@ -438,3 +438,40 @@ def test_tick_all_the_values_the_car_reports(window) -> None:  # type: ignore[no
     dlg.tick_all_button.click()
     assert set(dlg.chosen_pids()) == {"rpm", "speed", "coolant_temp", "boost", "boost_cmd"}  # never what it lacks
     dlg.close()
+
+
+def test_the_gps_test_button_says_what_is_wrong(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    import socket
+
+    probe = socket.socket()
+    probe.bind(("127.0.0.1", 0))
+    port = probe.getsockname()[1]
+    probe.close()
+    dlg = window.show_obd()
+    dlg.gps_source.setText(f"tcp:127.0.0.1:{port}")
+    dlg.gps_test_button.click()
+    qtbot.waitUntil(lambda: dlg.gps_test_button.isEnabled(), timeout=10000)
+    assert "nothing listens on port" in dlg.status.text()
+    dlg.close()
+
+
+def test_a_gps_that_fails_leaves_the_window_usable(window, qtbot, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import socket
+
+    dlg = window.show_obd()
+    assert dlg.connect_car(Elm327(SimulatedEcu({"rpm": 900.0, "speed": 0.0})))
+    dlg.gps_source.setText(str(tmp_path / "no-such-gps"))  # a serial port that is not there
+    assert not dlg.start()
+    assert dlg.record_button.text() == "Record" and not dlg.is_recording and "Record again" in dlg.status.text()
+    probe = socket.socket()
+    probe.bind(("127.0.0.1", 0))
+    port = probe.getsockname()[1]
+    probe.close()
+    dlg.gps_source.setText(f"tcp:127.0.0.1:{port}")  # a phone that does not answer: records anyway
+    dlg.interval.setValue(0.05)
+    assert dlg.start() and dlg.record_button.text() == "Stop"
+    qtbot.waitUntil(lambda: "GPS: " in dlg.status.text() and "nothing listens" in dlg.status.text(), timeout=10000)
+    dlg.record_button.click()  # Stop works
+    qtbot.waitUntil(lambda: dlg.recording is not None, timeout=10000)
+    assert dlg.record_button.text() == "Record" and "Latitude" in dlg.recording.names()
+    dlg.close()

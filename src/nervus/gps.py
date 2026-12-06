@@ -15,6 +15,7 @@ Only the position and the speed are read (``$..RMC`` and ``$..GGA`` sentences fr
 from __future__ import annotations
 
 import contextlib
+import errno
 import math
 import socket
 import threading
@@ -94,6 +95,24 @@ def parse_nmea(line: str, received: float | None = None) -> Fix | None:
     return None
 
 
+LOCAL_NETWORK = "System Settings ▸ Privacy & Security ▸ Local Network"
+
+
+def explain(host: str, port: int, exc: BaseException) -> str:
+    """Why a phone's GPS app does not answer, in words: what to check for this error."""
+    code = getattr(exc, "errno", None)
+    if isinstance(exc, TimeoutError) or code == errno.ETIMEDOUT:
+        return (f"no answer from {host}: is the laptop on the same network as the phone (on the iPhone's hotspot "
+                "the phone is 172.20.10.1)?")  # fmt: skip
+    if code == errno.ECONNREFUSED:
+        return (f"the phone at {host} answers, but nothing listens on port {port}: switch the GPS app on (GPS2IP's "
+                "main switch) and check its port")  # fmt: skip
+    if code in (errno.EHOSTUNREACH, errno.ENETUNREACH, errno.EPERM, errno.EACCES):
+        return (f"cannot reach {host} ({getattr(exc, 'strerror', None) or exc}): is the laptop on the phone's hotspot or WiFi? On a "
+                f"Mac, also allow the app that runs Nervus (Terminal, or Nervus) under {LOCAL_NETWORK}")  # fmt: skip
+    return f"nothing answers at {host}:{port} ({exc}): is the phone's GPS app on, and the laptop on its network?"
+
+
 def _close_quietly(conn: Any) -> None:
     """Close a socket that may already be closed."""
     with contextlib.suppress(OSError):
@@ -104,7 +123,9 @@ class GpsReader:
     """Reads NMEA in a thread from a serial port (a USB receiver) or ``tcp:host:port`` (a phone app); the newest
     fix is :attr:`fix` (None until one arrives, or after *stale* seconds without one)."""
 
-    def __init__(self, source: str, baudrate: int = 9600, stale: float = 5.0) -> None:
+    def __init__(self, source: str, baudrate: int = 9600, stale: float = 5.0, keep_trying: bool = False) -> None:
+        """*keep_trying*: a phone that does not answer yet is no error: the reader tries again every few seconds
+        (:attr:`problem` says why it has no link), so a recording can start before the phone is ready."""
         source = resolve_source(source)
         self.source = source
         self.stale = stale
@@ -117,14 +138,14 @@ class GpsReader:
         if source.lower().startswith("tcp:"):
             host, _, port = source[4:].rpartition(":")
             self._address = (host or "127.0.0.1", int(port))
-            try:
-                self._conn = socket.create_connection(self._address, timeout=5.0)
-            except OSError as exc:
-                raise OSError(
-                    f"nothing answers at {host}:{port}: is the phone's GPS app running, with its TCP "
-                    "server on, and the laptop on the same network (or the phone's hotspot)?"
-                ) from exc
-            self._conn.settimeout(1.0)
+            if keep_trying:  # connected in the reader's thread: the caller (a window) does not wait
+                self.problem = "connecting…"
+            else:
+                try:
+                    self._conn = socket.create_connection(self._address, timeout=5.0)
+                    self._conn.settimeout(1.0)
+                except OSError as exc:
+                    raise OSError(explain(*self._address, exc)) from exc
             self._read_raw = self._read_socket
         elif source.lower().startswith("udp:"):
             self._conn = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -140,6 +161,9 @@ class GpsReader:
         self._thread.start()
 
     def _read_socket(self) -> bytes:
+        if self._conn is None:  # not connected yet (keep_trying)
+            self._reconnect()
+            return b""
         try:
             data = bytes(self._conn.recv(4096))
         except TimeoutError:
@@ -151,17 +175,22 @@ class GpsReader:
         return data
 
     def _reconnect(self) -> None:
-        _close_quietly(self._conn)
-        self.problem = "the GPS link dropped: connecting again…"
+        if self._conn is not None:
+            _close_quietly(self._conn)
+            self.problem = "the GPS link dropped: connecting again…"
+        self._conn = None
         while not self._stop.is_set():
             try:
                 assert self._address is not None
-                self._conn = socket.create_connection(self._address, timeout=2.0)
-                self._conn.settimeout(1.0)
+                conn = socket.create_connection(self._address, timeout=2.0)
+                conn.settimeout(1.0)
+                self._conn = conn
                 self.problem = ""
                 return
-            except OSError:
-                self._stop.wait(1.0)
+            except OSError as exc:
+                host, port = self._address or ("", 0)
+                self.problem = explain(host, port, exc) + " (trying again)"
+                self._stop.wait(2.0)
 
     def _read_datagram(self) -> bytes:
         try:
@@ -203,9 +232,33 @@ class GpsReader:
     def close(self) -> None:
         self._stop.set()
         try:
-            self._conn.close()
+            if self._conn is not None:
+                self._conn.close()
         finally:
-            self._thread.join(timeout=2.0)
+            self._thread.join(timeout=3.0)
+
+
+def try_source(source: str, wait: float = 10.0) -> tuple[bool, str]:
+    """Connect to a GPS for up to *wait* seconds: whether it gave a position, and what to tell the user."""
+    try:
+        gps = GpsReader(source)
+    except (OSError, ValueError) as exc:
+        return False, str(exc)
+    except Exception as exc:  # a serial port that is not there (pyserial's own error)
+        return False, f"cannot open {source}: {exc}"
+    try:
+        deadline = time.monotonic() + wait
+        while gps.fix is None and time.monotonic() < deadline and not gps.problem:
+            time.sleep(0.1)
+        f = gps.fix
+        if f is not None:
+            return True, f"the GPS works: {f.latitude:.5f}, {f.longitude:.5f}"
+        if gps.problem:
+            return False, gps.problem
+        return False, (f"connected, but no position in {wait:g} s: is the phone's location on and the app allowed "
+                       "to use it? Indoors a GPS may take a while")  # fmt: skip
+    finally:
+        gps.close()
 
 
 GPS_UNITS = {"Latitude": "°", "Longitude": "°", "Speed (GPS)": "km/h"}

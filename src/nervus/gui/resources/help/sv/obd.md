@@ -243,3 +243,4 @@ givarna som finns. Nervus läser båda och frågar sådana PID:er en i taget. Se
 Många bilar anger också givar-PID:er de inte har och svarar bara `00`; **Connect** frågar var och en en gång och döljer de tomma värdena.
 
 **iPhone som GPS:** anslut datorn till iPhonens Personlig hotspot, starta appen GPS2IP (TCP, port 11123, *Operate in background*) och skriv `hotspot` under **GPS**. Bryts länken ansluter Nervus igen av sig själv.
+På en Mac: säger **Test** *No route to host*, slå på appen som kör Nervus (Terminal …) under Systeminställningar ▸ Integritet och säkerhet ▸ Lokalt nätverk.

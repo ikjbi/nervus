@@ -308,6 +308,9 @@ class ObdRecordDialog(QDialog):
         self.gps_source.setToolTip("A GPS that sends NMEA: the recording gets Latitude, Longitude and Speed (GPS), "
                                    "for the map. hotspot: the laptop is on the iPhone's Personal Hotspot and GPS2IP "
                                    "runs on it; udp: the app sends to the laptop")  # fmt: skip
+        self.gps_test_button = QPushButton("Test")
+        self.gps_test_button.setToolTip("Connect to the GPS for up to 10 s and say whether it gives a position")
+        self.gps_test_button.clicked.connect(lambda: self.test_gps())
         self.slow_less = QCheckBox("Slow values less often")
         self.slow_less.setChecked(True)
         self.slow_less.setToolTip("Read temperatures, the fuel level, the battery voltage and the like only every "
@@ -400,7 +403,10 @@ class ObdRecordDialog(QDialog):
         trig.addWidget(self.stop_when, 2)
         trig.addWidget(self.after)
         top.addRow("Trigger", trig)
-        top.addRow("GPS", self.gps_source)
+        gps_row = QHBoxLayout()
+        gps_row.addWidget(self.gps_source, 1)
+        gps_row.addWidget(self.gps_test_button)
+        top.addRow("GPS", gps_row)
         buttons = QHBoxLayout()
         for b in (self.record_button, self.save_button, self.inspect_button):
             buttons.addWidget(b)
@@ -739,6 +745,35 @@ class ObdRecordDialog(QDialog):
             return PIDS[name].unit
         return next((p.unit for p in self.custom if p.name == name), "")
 
+    def test_gps(self, wait: float = 10.0) -> Any:
+        """Try the GPS in the field (in a thread): the status line says whether it gives a position, or why not."""
+        from nervus.gps import try_source
+
+        source = self.gps_source.text().strip()
+        if not source:
+            self.status.setText("Write a GPS first: hotspot (an iPhone with GPS2IP), tcp:<address>:<port>, or a port.")
+            return None
+        self.gps_test_button.setEnabled(False)
+        self.status.setText(f"Testing the GPS ({source})…")
+        answers = _Answers(self)
+        answers.done.connect(self._gps_tested)
+
+        def run() -> None:
+            ok, text = try_source(source, wait)
+            answers.done.emit(("" if ok else "! ") + text)
+
+        thread = threading.Thread(target=run, name="gps-test", daemon=True)
+        thread.start()
+        return thread
+
+    @Slot(str)
+    def _gps_tested(self, text: str) -> None:
+        self.gps_test_button.setEnabled(True)
+        if text.startswith("! "):
+            self.status.setText(f"<span style='color:{current_theme().error}'>GPS: {text[2:]}</span>")
+        else:
+            self.status.setText(f"GPS: {text}")
+
     def _close_gps(self) -> None:
         gps, self.gps = getattr(self, "gps", None), None
         if gps is not None:
@@ -799,6 +834,18 @@ class ObdRecordDialog(QDialog):
         except ValueError as exc:
             self.status.setText(f"<span style='color:{current_theme().error}'>Trigger: {exc}</span>")
             return False
+        # the GPS first: if it cannot be opened (a serial port that is not there), nothing has changed yet, and
+        # the field can be corrected and Record pressed again
+        self.gps = None
+        if self.gps_source.text().strip():
+            from nervus.gps import GpsReader
+
+            try:
+                self.gps = GpsReader(self.gps_source.text().strip(), keep_trying=True)  # a phone: may come later
+            except Exception as exc:  # no such serial port, a mistyped source
+                self.status.setText(f"<span style='color:{current_theme().error}'>GPS: {exc}. Correct it or empty "
+                                    "the field, and press Record again.</span>")  # fmt: skip
+                return False
         self._setup_plots(pids)
         self._stop.clear()
         self._trigger, self._started = trigger, False
@@ -811,15 +858,6 @@ class ObdRecordDialog(QDialog):
         self.status.setText(f"Waiting until {trigger.start.strip()}…" if trigger.start.strip() else "Recording…")
         thread = QThread(self)
         every = {n: SLOW_EVERY for n in pids if n in SLOW_PIDS} if self.slow_less.isChecked() else {}
-        self.gps = None
-        if self.gps_source.text().strip():
-            from nervus.gps import GpsReader
-
-            try:
-                self.gps = GpsReader(self.gps_source.text().strip())
-            except Exception as exc:  # no such port, nothing at that address
-                self.status.setText(f"<span style='color:{current_theme().error}'>GPS: {exc}</span>")
-                return False
         self.stream_path = recording_path()
         worker = _Recorder(self.client, pids, self.duration.value(), self.interval.value(), self._stop,
                            trigger if trigger.active else None, self.custom, every, self.stream_path,

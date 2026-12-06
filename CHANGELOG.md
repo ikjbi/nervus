@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- OBD recorder: **Test** beside the GPS field: connects for up to 10 s and shows the position, or what to check.
+
+### Fixed
+- OBD recorder: a GPS that failed when **Record** was pressed left the button on *Stop* without recording, so the
+  window had to be closed and the car connected again. The GPS is now opened before anything changes, and a phone
+  is connected in the background without freezing the window.
+
+### Changed
+- GPS: a phone that does not answer no longer stops a recording from starting: it records, says why there is no
+  GPS, and keeps trying. Each failure says what to check (*nothing listens on the port*: the app is off; *no route
+  to host*: another network, or on a Mac the Local Network permission).
+
 ## [0.3.13] - 2026-12-06
 
 From a real Kia's answers: only the values a car really gives are listed, and the DPF pressure is read; Tick all;
