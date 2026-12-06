@@ -346,7 +346,9 @@ def test_only_the_values_the_car_reports_are_listed(window) -> None:  # type: ig
     assert dlg.pid_list.count() > 140
     assert dlg.connect_car(Elm327(car))
     shown = [dlg.pid_list.item(k).data(256) for k in range(dlg.pid_list.count()) if not dlg.pid_list.item(k).isHidden()]
-    assert set(shown) >= {"rpm", "speed", "boost", "boost_cmd", "egt_b1s1", "egt_b1s2"} and "maf" not in shown
+    assert set(shown) >= {"rpm", "speed", "boost", "boost_cmd", "egt_b1s1"} and "maf" not in shown
+    assert "egt_b1s2" not in shown  # its PID is there, but the car says it has no such sensor
+    assert "1 more it announces but answers empty" not in dlg.status.text() and "answers empty" in dlg.status.text()
     dlg.pid_filter.setText("boost")
     shown = [dlg.pid_list.item(k).data(256) for k in range(dlg.pid_list.count()) if not dlg.pid_list.item(k).isHidden()]
     assert shown == ["boost_cmd", "boost"]

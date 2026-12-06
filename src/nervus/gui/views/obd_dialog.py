@@ -252,6 +252,7 @@ class ObdRecordDialog(QDialog):
         self.pid_filter.textChanged.connect(lambda _t: self._filter_pids())
         self.supported: set[int] | None = None
         """The PIDs the car reports (after Connect): the others are hidden."""
+        self.empty: set[str] = set()
         self.qsettings = getattr(parent, "qsettings", None)
         self.custom: list[CustomPid] = []
         """The manufacturer PIDs (listed after the standard ones; kept for the next time)."""
@@ -461,20 +462,22 @@ class ObdRecordDialog(QDialog):
             self.status.setText(f"<span style='color:{current_theme().error}'>{supported}</span>")
             return
         self.client = client
+        self.empty = set(getattr(client, "empty", set()))  # announced, but answered without a value
         for k in range(self.pid_list.count()):
             item = self.pid_list.item(k)
             if item.data(Qt.ItemDataRole.UserRole + 1):  # a manufacturer PID: the car does not announce those
                 continue
             pid = PIDS[str(item.data(Qt.ItemDataRole.UserRole))]
-            ok = pid.pid in supported
+            ok = pid.pid in supported and pid.name not in self.empty
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsEnabled if ok else item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
             if not ok:
                 item.setCheckState(Qt.CheckState.Unchecked)
         self.supported = set(supported)
         self._filter_pids()
-        n = sum(1 for p in PIDS.values() if p.pid in supported)
-        self.status.setText(f"Connected: the car reports {n} of the {len(PIDS)} standard values Nervus decodes (the "
-                            "others are hidden). Kia's, VW's … own values: Manufacturer PIDs….")  # fmt: skip
+        n = sum(1 for p in PIDS.values() if p.pid in supported and p.name not in self.empty)
+        empty = f"; {len(self.empty)} more it announces but answers empty" if self.empty else ""
+        self.status.setText(f"Connected: the car reports {n} of the {len(PIDS)} standard values Nervus decodes{empty} "
+                            "(the others are hidden). Kia's, VW's … own values: Manufacturer PIDs….")  # fmt: skip
         self.record_button.setEnabled(True)
         if self.auto_record.isChecked() and not self.is_recording:
             self.start()
@@ -486,7 +489,7 @@ class ObdRecordDialog(QDialog):
             item = self.pid_list.item(k)
             name = str(item.data(Qt.ItemDataRole.UserRole))
             reported = (self.supported is None or bool(item.data(Qt.ItemDataRole.UserRole + 1))
-                        or name not in PIDS or PIDS[name].pid in self.supported)  # fmt: skip
+                        or name not in PIDS or (PIDS[name].pid in self.supported and name not in self.empty))  # fmt: skip
             item.setHidden(not reported or not all(w in item.text().lower() for w in words))
 
     def scan(self) -> None:

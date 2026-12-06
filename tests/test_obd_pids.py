@@ -134,3 +134,38 @@ def test_the_simulated_car_says_which_sensors_it_has() -> None:
     ecu.values = {"maf_a": 20.0}
     data = ecu._pid_data(0x66)
     assert data is not None and data[0] == 0x01 and PIDS["maf_b"].value(data) is None
+
+
+# What a 2016 Kia Ceed 1.6 CRDi answers, asked for each PID alone (warm, idling)
+KIA_CEED = {
+    "0110": "41 10 04 AD", "0166": "41 66 00 01 7D", "0170": "41 70 00", "0171": "41 71 00",
+    "0178": "41 78 01 90", "017A": "41 7A 00 00 BE", "017F": "41 7F 00", "0183": "41 83 00",
+}  # fmt: skip
+
+
+class KiaCeed(KiaAdapter):
+    def write(self, data: bytes) -> int:
+        cmd = data.decode().strip().upper()
+        self.asked.append(cmd)
+        self.buffer += (KIA_CEED.get(cmd, "OK" if cmd.startswith("AT") else "NO DATA") + "\r\r>").encode()
+        return len(data)
+
+
+def test_a_support_byte_of_0_with_data_holds_the_first_sensors() -> None:
+    from nervus.obd import part_values
+
+    assert part_values(0x66, bytes.fromhex("00017D")) == {"maf_a": 0x17D / 32, "maf_b": None}  # = the MAF, 11.9 g/s
+    dpf = part_values(0x7A, bytes.fromhex("0000BE"))
+    assert dpf["dpf_dp_b1"] == pytest.approx(1.9) and dpf["dpf_inlet_pressure_b1"] is None
+    assert set(part_values(0x70, bytes([0])).values()) == {None}  # only the support byte: nothing
+
+
+def test_the_values_a_car_announces_but_answers_empty_are_found() -> None:
+    elm = Elm327(KiaCeed())
+    elm.supported = {int(k[2:], 16) for k in KIA_CEED}
+    empty = elm._empty_sensors()
+    assert {"boost", "boost_cmd", "vgt", "egt_b1s1", "engine_run_time", "nox_b1s1", "maf_b"} <= empty
+    assert not {"maf_a", "dpf_dp_b1", "maf"} & empty
+    got = elm.read_many([PIDS[n] for n in ("maf", "maf_a", "dpf_dp_b1", "boost", "egt_b1s1")])
+    assert got["maf"] == pytest.approx(11.97) and got["dpf_dp_b1"] == pytest.approx(1.9)
+    assert got["boost"] is None and got["egt_b1s1"] is None  # 01 90: one byte short of a temperature

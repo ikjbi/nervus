@@ -405,13 +405,17 @@ def part_values(number: int, data: bytes) -> dict[str, float | None]:
 
     The first byte says which sensors the car has; a value whose bit is not set is None. A full answer has every
     value in its place. Some cars (Kia, Hyundai) answer shorter: the support byte, then only the sensors that are
-    there, one after another. Both are read; what an answer is too short for is None.
+    there, one after another. Both are read; what an answer is too short for is None. A short answer whose
+    support byte is 0 but that holds data anyway (a 2016 Kia Ceed: ``66 00 01 7D``, the MAF) has its values in
+    order, as far as its bytes go.
     """
     parts = ALL_BY_NUMBER.get(number, [])
     if not data or not parts:
         return {p.name: None for p in parts}
     have = data[0]
     full = len(data) >= parts[0].n_bytes
+    if not full and have == 0 and len(data) > 1:  # no sensor announced, yet some bytes: every one, in order
+        have = 0xFF
     out: dict[str, float | None] = {}
     k = 1
     for p in parts:
@@ -664,6 +668,9 @@ class Elm327:
         """What the adapter says it is (``ATI``: ``ELM327 v1.5``)."""
         self.stn = ""
         """The STN chip of an OBDLink adapter (``STI``: ``STN2120 v5.6.19``); "" for other adapters."""
+        self.empty: set[str] = set()
+        """The values of PIDs of sensors that the car announces but answers without (``41 70 00``: no boost
+        sensor), found by :meth:`initialize`: lists of values leave them out."""
         self.response_count = False
         """Whether requests end with the number of answers to wait for (``010C1``): the adapter then returns as
         soon as the one ECU has answered, instead of waiting for others that never come. Set by
@@ -719,7 +726,21 @@ class Elm327:
             base += 0x20
         if not self.supported:
             raise ObdError("no answer from the car: is the ignition on and the adapter connected?")
+        self.empty = self._empty_sensors()
         return self.supported
+
+    def _empty_sensors(self) -> set[str]:
+        """Ask each announced PID of sensors once: the values its answer does not hold (many cars announce PIDs
+        such as boost or the exhaust temperatures and answer them with only a support byte of 0)."""
+        empty: set[str] = set()
+        for number in sorted(self.supported):
+            parts = ALL_BY_NUMBER.get(number, [])
+            if not parts or parts[0].bit < 0:
+                continue
+            data = answer_data(self.command(f"01{number:02X}", f"41{number:02X}"), 1, number)
+            if data is not None:  # no answer at all (a timeout) says nothing: keep them
+                empty |= {name for name, v in part_values(number, data).items() if v is None}
+        return empty
 
     def _set_header(self, header: str) -> None:
         """Send the next requests to *header* (an ECU's CAN identifier); "" back to every emissions ECU."""

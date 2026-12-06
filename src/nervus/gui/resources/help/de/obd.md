@@ -254,3 +254,5 @@ Auto hat; ein Wert ohne gesetztes Bit bleibt leer. Manche Autos, darunter Kia un
 Standard: nur mit den vorhandenen Sensoren. Nervus liest beides und fragt solche PIDs einzeln ab. Sieht ein Wert
 trotzdem falsch aus: verbinden, dann **Car profile ▾ ▸ Copy the car's answers**, das die Antworten des Autos als Text
 kopiert (nur Live-Werte: keine VIN).
+
+Viele Autos melden auch Sensor-PIDs, die sie nicht haben, und antworten nur `00`; **Connect** fragt jede einmal ab und blendet die leeren Werte aus.

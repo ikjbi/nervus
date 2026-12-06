@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- OBD recorder: values a car announces but answers empty (a support byte of 0, `41 70 00`) are hidden after
+  **Connect**, and the status line counts them. A short answer with a support byte of 0 that holds data anyway is
+  read in order: on a 2016 Kia Ceed diesel the MAF sensor A and the DPF differential pressure (both were dropped in
+  0.3.12).
+
 ## [0.3.12] - 2026-12-06
 
 Cars that answer sensor PIDs shorter than the standard (Kia, Hyundai) read right; the car's raw answers can be

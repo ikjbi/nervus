@@ -239,3 +239,5 @@ En PID med flera värden (laddtryck, avgastemperaturer …) börjar med en byte 
 värde vars bit inte är satt lämnas tomt. Vissa bilar, bland andra Kia och Hyundai, svarar kortare än standarden: bara
 givarna som finns. Nervus läser båda och frågar sådana PID:er en i taget. Ser ett värde ändå fel ut: anslut, sedan
 **Car profile ▾ ▸ Copy the car's answers**, som kopierar bilens svar som text (bara levande värden: inget VIN).
+
+Många bilar anger också givar-PID:er de inte har och svarar bara `00`; **Connect** frågar var och en en gång och döljer de tomma värdena.
