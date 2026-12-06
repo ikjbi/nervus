@@ -1734,6 +1734,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How a PID is decoded">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sensors-and-a-value-that-looks-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sensors, and a value that looks wrong
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6777,6 +6794,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How a PID is decoded">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sensors-and-a-value-that-looks-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sensors, and a value that looks wrong
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7470,6 +7504,16 @@ once. Diesel examples:</p>
 </tbody>
 </table>
 <p>Not every car reports every PID; <code>supported</code> asks the car which ones it has, and the recorder lists only those.</p>
+<h3 id="sensors-and-a-value-that-looks-wrong">Sensors, and a value that looks wrong<a class="headerlink" href="#sensors-and-a-value-that-looks-wrong" title="Permanent link">&para;</a></h3>
+<p>A PID of several values starts with a byte that says which sensors the car has (bit 0 the first value, bit 1 the
+second …). A value whose bit is not set stays empty instead of showing a made-up number. Some cars, Kia and Hyundai
+among them, answer such a PID shorter than the standard says: the support byte, then only the sensors that are
+there. Nervus reads both, and asks these PIDs one at a time: in a request of several PIDs, a short answer would make
+the next PID's number be read as data (before 0.3.12 this gave constant nonsense such as a boost of 912 kPa).</p>
+<p>When a value still looks wrong, connect, then <strong>Car profile ▾ ▸ Copy the car's answers</strong>: Nervus asks for every
+value the car reports, each alone, and copies the adapter's replies as text (<code>0170 -&gt; 41 70 03 0C 80 0D 00</code>).
+Paste them into a message or an issue to find out what the car really sends. They hold only live values: no VIN,
+no position.</p>
 <h2 id="in-python">In Python<a class="headerlink" href="#in-python" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Signal</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">nervus.obd</span><span class="w"> </span><span class="kn">import</span> <span class="n">Elm327</span><span class="p">,</span> <span class="n">SerialTransport</span><span class="p">,</span> <span class="n">record</span>

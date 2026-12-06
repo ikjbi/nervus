@@ -4600,6 +4600,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#answer_data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        answer_data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#decode_dtc" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4681,6 +4692,17 @@
     <span class="md-ellipsis">
       
         parse_vin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#part_values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        part_values
       
     </span>
   </a>
@@ -19011,6 +19033,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#answer_data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        answer_data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#decode_dtc" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -19092,6 +19125,17 @@
     <span class="md-ellipsis">
       
         parse_vin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#part_values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        part_values
       
     </span>
   </a>
@@ -26886,6 +26930,7 @@
 <li><code>initialize</code></li>
 <li><code>monitor_tests</code>: The on-board monitoring test results (mode 06, CAN cars): every test the engine ran, with its limits and whether it passed (misfire counts per cylinder among them).</li>
 <li><code>o2_tests</code>: The oxygen sensor test results (mode 05) of a car before CAN (about 1996-2007): threshold voltages and switch times of each sensor. CAN cars give these in mode 06 instead (an empty list here).</li>
+<li><code>raw_answers</code>: What the adapter answers to each standard PID asked alone (every one the car reports, by default), as text: to see what a car really sends when a value looks wrong. Only mode 01, the live values, is asked: nothing that names the car (its VIN is mode 09) is in it.</li>
 <li><code>read</code></li>
 <li><code>read_custom</code>: A manufacturer PID (mode 22 or 21, see :mod:<code>nervus.obd_custom</code>), from the ECU at its header.</li>
 <li><code>read_identifier</code>: The data bytes of a manufacturer identifier (service 22: two bytes, 21: one), from the ECU at <em>header</em>; None if it does not answer or says no. Only these read services are sent.</li>
@@ -26917,11 +26962,12 @@
 <h3 id="pids">PIDS<a class="headerlink" href="#pids" title="Permanent link">&para;</a></h3>
 <p><code>nervus.obd.PIDS</code>: dict</p>
 <h3 id="pid_1">Pid<a class="headerlink" href="#pid_1" title="Permanent link">&para;</a></h3>
-<p><code>nervus.obd.Pid(pid: int, name: str, description: str, unit: str, n_bytes: int, decode: Callable[[bytes], float], scale: float = 1.0, offset: float = 0.0, start: int = 0, width: int = 0) -&gt; None</code></p>
-<p>Pid(pid: 'int', name: 'str', description: 'str', unit: 'str', n_bytes: 'int', decode: 'Callable[[bytes], float]', scale: 'float' = 1.0, offset: 'float' = 0.0, start: 'int' = 0, width: 'int' = 0)</p>
+<p><code>nervus.obd.Pid(pid: int, name: str, description: str, unit: str, n_bytes: int, decode: Callable[[bytes], float], scale: float = 1.0, offset: float = 0.0, start: int = 0, width: int = 0, bit: int = -1) -&gt; None</code></p>
+<p>Pid(pid: 'int', name: 'str', description: 'str', unit: 'str', n_bytes: 'int', decode: 'Callable[[bytes], float]', scale: 'float' = 1.0, offset: 'float' = 0.0, start: 'int' = 0, width: 'int' = 0, bit: 'int' = -1)</p>
 <ul>
-<li><code>encode</code>: The data bytes for <code>value</code> (rounded, limited to what the bytes can hold): for a simulated ECU. A part of a PID with several values fills its own bytes (the others are 0); a sensor-support byte at the start says every sensor is there.</li>
+<li><code>encode</code>: The data bytes for <code>value</code> (rounded, limited to what the bytes can hold): for a simulated ECU. A part of a PID with several values fills its own bytes (the others are 0), and its bit of the sensor-support byte at the start.</li>
 <li><code>request</code></li>
+<li><code>value</code>: This value in the data bytes of its PID's answer; None if they do not hold it (too short, or the support byte says the car has no such sensor). See :func:<code>part_values</code>.</li>
 </ul>
 <h3 id="recordinginterruptederror">RecordingInterruptedError<a class="headerlink" href="#recordinginterruptederror" title="Permanent link">&para;</a></h3>
 <p><code>nervus.obd.RecordingInterruptedError</code></p>
@@ -26959,6 +27005,9 @@
 </ul>
 <h3 id="vin_characters">VIN_CHARACTERS<a class="headerlink" href="#vin_characters" title="Permanent link">&para;</a></h3>
 <p><code>nervus.obd.VIN_CHARACTERS</code>: frozenset</p>
+<h3 id="answer_data">answer_data<a class="headerlink" href="#answer_data" title="Permanent link">&para;</a></h3>
+<p><code>nervus.obd.answer_data(text: str, mode: int, pid: int) -&gt; bytes | None</code></p>
+<p>The data bytes of the answer to one PID, also when it is a CAN multi-frame message (an exhaust temperature's 9 bytes come in two frames); None for <code>NO DATA</code>.</p>
 <h3 id="decode_dtc">decode_dtc<a class="headerlink" href="#decode_dtc" title="Permanent link">&para;</a></h3>
 <p><code>nervus.obd.decode_dtc(two_bytes: bytes) -&gt; str</code></p>
 <p><code>b"3"</code> -&gt; <code>"P0133"</code> (SAE J2012: 2 bits letter, 2 bits digit, 3 hex digits).</p>
@@ -26982,6 +27031,9 @@
 <h3 id="parse_vin">parse_vin<a class="headerlink" href="#parse_vin" title="Permanent link">&para;</a></h3>
 <p><code>nervus.obd.parse_vin(text: str) -&gt; str | None</code></p>
 <p>The 17-character vehicle identification number in a reply to mode 09 PID 02.</p>
+<h3 id="part_values">part_values<a class="headerlink" href="#part_values" title="Permanent link">&para;</a></h3>
+<p><code>nervus.obd.part_values(number: int, data: bytes) -&gt; dict[str, float | None]</code></p>
+<p>The values of a PID of several (boost, exhaust temperatures …) in the data bytes of its answer, by name.</p>
 <h3 id="record">record<a class="headerlink" href="#record" title="Permanent link">&para;</a></h3>
 <p><code>nervus.obd.record(elm: ObdClient, pids: Sequence[str], duration: float, interval: float = 0.0, clock: Callable[[], float] = &lt;built-in function monotonic&gt;, sleep: Callable[[float], None] = &lt;built-in function sleep&gt;, on_sample: Callable[[float, dict[str, float]], None] | None = None, should_stop: Callable[[], bool] | None = None, trigger: Trigger | None = None, custom: Sequence[CustomPid] = (), every: dict[str, int] | None = None, stream: str | Path | None = None, reconnect: Callable[[], ObdClient] | None = None, reconnect_for: float = 60.0, on_status: Callable[[str], None] | None = None, extra: Callable[[], dict[str, float]] | None = None, extra_units: dict[str, str] | None = None) -&gt; SimResult</code></p>
 <p>Poll <code>pids</code> (names from :data:<code>PIDS</code>, or of the manufacturer PIDs in <em>custom</em>) for <code>duration</code> seconds into a result.</p>
