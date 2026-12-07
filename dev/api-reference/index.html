@@ -9813,6 +9813,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        USAGE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#version_2" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9846,6 +9857,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#between_samples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        between_samples
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#binned_mean" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9861,6 +9883,17 @@
     <span class="md-ellipsis">
       
         clashes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#drive_signals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        drive_signals
       
     </span>
   </a>
@@ -10015,6 +10048,17 @@
     <span class="md-ellipsis">
       
         time_histogram
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#typical_gear_speeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        typical_gear_speeds
       
     </span>
   </a>
@@ -24463,6 +24507,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        USAGE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#version_2" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -24496,6 +24551,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#between_samples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        between_samples
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#binned_mean" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -24511,6 +24577,17 @@
     <span class="md-ellipsis">
       
         clashes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#drive_signals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        drive_signals
       
     </span>
   </a>
@@ -24665,6 +24742,17 @@
     <span class="md-ellipsis">
       
         time_histogram
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#typical_gear_speeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        typical_gear_speeds
       
     </span>
   </a>
@@ -28632,6 +28720,8 @@
 <h3 id="style">Style<a class="headerlink" href="#style" title="Permanent link">&para;</a></h3>
 <p><code>nervus.inspector_project.Style(color: str = '', width: float = 2.0, line: str = 'solid', markers: bool = False) -&gt; None</code></p>
 <p>How a signal is drawn (every run of it). Empty colour: the next colour of the theme.</p>
+<h3 id="usage">USAGE<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h3>
+<p><code>nervus.inspector_project.USAGE</code>: dict</p>
 <h3 id="version_2">VERSION<a class="headerlink" href="#version_2" title="Permanent link">&para;</a></h3>
 <p><code>nervus.inspector_project.VERSION</code>: int</p>
 <h3 id="zone">Zone<a class="headerlink" href="#zone" title="Permanent link">&para;</a></h3>
@@ -28640,14 +28730,20 @@
 <h3 id="amplitude_spectrum">amplitude_spectrum<a class="headerlink" href="#amplitude_spectrum" title="Permanent link">&para;</a></h3>
 <p><code>nervus.inspector_project.amplitude_spectrum(t: np.ndarray, y: np.ndarray) -&gt; tuple[np.ndarray, np.ndarray]</code></p>
 <p>The amplitude of each frequency in a signal (an FFT with a Hann window, the mean removed): (frequencies in Hz, amplitudes in the signal's unit). Uneven samples are put on even ones first; gaps are left out.</p>
+<h3 id="between_samples">between_samples<a class="headerlink" href="#between_samples" title="Permanent link">&para;</a></h3>
+<p><code>nervus.inspector_project.between_samples(t: np.ndarray, y: np.ndarray, gap: float = 30.0) -&gt; np.ndarray</code></p>
+<p>A signal at every time stamp of <em>t</em>, drawn straight between its own samples: a log samples each signal at its own times (NaN in between), so two signals seldom have a value at the same moment. NaN before its first sample, after its last, and inside a gap of more than <em>gap</em> seconds (nothing is made up there).</p>
 <h3 id="binned_mean">binned_mean<a class="headerlink" href="#binned_mean" title="Permanent link">&para;</a></h3>
 <p><code>nervus.inspector_project.binned_mean(x: np.ndarray, y: np.ndarray, bins: int = 20) -&gt; tuple[np.ndarray, np.ndarray, np.ndarray]</code></p>
 <p>The mean of <em>y</em> in <em>bins</em> equal ranges of <em>x</em>: (centres, means, samples per range). Ranges without samples give NaN; samples where x or y is NaN are left out.</p>
 <h3 id="clashes">clashes<a class="headerlink" href="#clashes" title="Permanent link">&para;</a></h3>
 <p><code>nervus.inspector_project.clashes(names: Iterable[str], changes: dict[str, str]) -&gt; list[str]</code></p>
 <p>Shown names that two signals of one run would share after <em>changes</em>.</p>
+<h3 id="drive_signals">drive_signals<a class="headerlink" href="#drive_signals" title="Permanent link">&para;</a></h3>
+<p><code>nervus.inspector_project.drive_signals(names: Iterable[str], unit: Callable[[str], str]) -&gt; tuple[str | None, str | None]</code></p>
+<p>The engine speed and the vehicle speed among a log's signals (None: not found), by their units: <code>rpm</code> (not a scaled <code>x1000</code> copy) and <code>km/h</code> (the car's own speed before the GPS's, and not an average).</p>
 <h3 id="estimate_gears">estimate_gears<a class="headerlink" href="#estimate_gears" title="Permanent link">&para;</a></h3>
-<p><code>nervus.inspector_project.estimate_gears(rpm: np.ndarray, speed: np.ndarray, max_gears: int = 8) -&gt; np.ndarray</code></p>
+<p><code>nervus.inspector_project.estimate_gears(rpm: np.ndarray, speed: np.ndarray, gears: int | None = None, speeds: Sequence[float] | None = None) -&gt; np.ndarray</code></p>
 <p>The gear at every sample, from engine speed and vehicle speed alone: in a gear their ratio is constant, so the gears are the ratios the car drives at most (the peaks of the ratio's distribution, weighted by how often each occurs). 1 is the highest ratio (the lowest gear); NaN where no gear is engaged clearly (standing still, the clutch slipping, changing gear).</p>
 <h3 id="evaluate">evaluate<a class="headerlink" href="#evaluate" title="Permanent link">&para;</a></h3>
 <p><code>nervus.inspector_project.evaluate(expression: str, t: np.ndarray, signal: Callable[[str], np.ndarray | None]) -&gt; np.ndarray</code></p>
@@ -28688,6 +28784,9 @@
 <h3 id="time_histogram">time_histogram<a class="headerlink" href="#time_histogram" title="Permanent link">&para;</a></h3>
 <p><code>nervus.inspector_project.time_histogram(t: np.ndarray, y: np.ndarray, bins: int = 30, lo: float | None = None, hi: float | None = None) -&gt; tuple[np.ndarray, np.ndarray]</code></p>
 <p>How many seconds a signal spent in each of <em>bins</em> equal ranges of its values: (bin edges, seconds). Each sample counts for the time until the next one (the last for the usual interval), so a value logged unevenly still gets the right time; samples that are NaN (not logged) count for nothing.</p>
+<h3 id="typical_gear_speeds">typical_gear_speeds<a class="headerlink" href="#typical_gear_speeds" title="Permanent link">&para;</a></h3>
+<p><code>nervus.inspector_project.typical_gear_speeds(gears: int) -&gt; np.ndarray</code></p>
+<p>The speed (km/h) each of <em>gears</em> forward gears is usually driven at: from 10 km/h in 1st to 90 km/h in the top gear, the same step from gear to gear (a driver changes up at much the same engine speed).</p>
 <h3 id="wheel_power">wheel_power<a class="headerlink" href="#wheel_power" title="Permanent link">&para;</a></h3>
 <p><code>nervus.inspector_project.wheel_power(t: np.ndarray, speed_kmh: np.ndarray, mass: float = 1400.0, cda: float = 0.65, rolling: float = 0.012, smooth: float = 1.0) -&gt; np.ndarray</code></p>
 <p>The power at the wheels, in kW, estimated from the speed alone: what accelerates the car's <em>mass</em> (kg, with the driver) and overcomes the rolling resistance (coefficient <em>rolling</em>) and the air (drag area <em>cda</em>, Cd × frontal area in m²). The acceleration comes from the speed smoothed over <em>smooth</em> seconds; on a level road and without wind, it is within some 10 %: compare runs of the same car rather than with the brochure.</p>
