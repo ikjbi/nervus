@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import math
+import time
 
-from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import QApplication, QSplashScreen
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QShowEvent
+from PySide6.QtWidgets import QApplication, QSplashScreen, QWidget
 
 import nervus
 
@@ -14,6 +15,8 @@ WIDTH, HEIGHT = 600, 340
 BACKGROUND = ("#0e1726", "#16294a")
 ACCENT = "#2dd4bf"
 TEXT, MUTED = "#f1f5f9", "#94a3b8"
+SHORTEST = 1.0
+"""Seconds the splash stays at least, so a fast computer does not just flash it."""
 
 
 def splash_pixmap(scale: float = 1.0) -> QPixmap:
@@ -88,7 +91,8 @@ def splash_pixmap(scale: float = 1.0) -> QPixmap:
 
 
 class Splash(QSplashScreen):
-    """Shows the steps of the start-up (``step``) under the picture, until ``finish(window)``."""
+    """Shows the steps of the start-up (``step``) under the picture, until ``finish(window)`` (but at least
+    :data:`SHORTEST` seconds)."""
 
     def __init__(self) -> None:
         app = QApplication.instance()
@@ -97,7 +101,20 @@ class Splash(QSplashScreen):
         super().__init__(splash_pixmap(scale))
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.shown_at = time.monotonic()
+
+    def showEvent(self, event: QShowEvent) -> None:
+        self.shown_at = time.monotonic()  # the shortest time counts from here
+        super().showEvent(event)
 
     def step(self, message: str) -> None:
         self.showMessage(f"  {message}", Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignLeft, QColor(MUTED))
         QApplication.processEvents()
+
+    def finish(self, window: QWidget) -> None:
+        """Closes the splash when *window* is shown, but not before it has been up :data:`SHORTEST` seconds."""
+        left = SHORTEST - (time.monotonic() - self.shown_at)
+        if left > 0:
+            QTimer.singleShot(int(left * 1000), lambda: super(Splash, self).finish(window))
+        else:
+            super().finish(window)

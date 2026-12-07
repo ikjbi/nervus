@@ -23,7 +23,10 @@ and more:
 | `.parquet` | pandas, Python loggers | with `pip install pyarrow` |
 | `.tdms` | NI LabVIEW, DAQ | with `pip install npTDMS` |
 
-Two files
+**Several files at once**: select them all in the
+*Load…* dialog (⇧ or ⌘/Ctrl click, or ⌘A / Ctrl+A for a whole folder of drives). Each becomes a run; when no run
+was ticked only the first is, so tick the ones you want to look at. A folder of CAN logs asks for its DBC file
+once. Right-click a run ▸ *Remove from the list* takes one away; *Clear* empties the list. Two files
 with the same name get the labels `drive.csv` and `drive.csv (2)`. *Save run…* writes the last ticked run as
 `.nervres` (a baseline for test cases); *Export…* writes it as CSV, MATLAB `.mat` or MDF4. You can also drop
 logs, results and projects on the window.
@@ -236,12 +239,19 @@ computed signal (*Engine RPM (average 1 s)*), drawn in the same plot as the orig
 edit or delete it like any computed signal. A longer time is smoother but follows changes later.
 
 **Compute…** makes a new signal from others, for every ticked run that has them. Write signal names in braces
-(`{Engine RPM}`), or plainly when a name has no spaces. Examples for a drive:
+(`{Engine RPM}`), or plainly when a name has no spaces. *Insert a signal* puts a name in at the cursor: type part
+of it to search (`hast` finds *Fordonshastighet* and *Hastighet (GPS)*). *Insert a formula…* fills in a
+ready-made one with your log's own engine speed and vehicle speed, whatever the app called them: the gear, the
+gear ratio, the distance, the acceleration, hard braking, the time idling. A function written wrongly (`gear()`
+without its signals) says how to write it. A scanner app logs each signal at its own moments, so two signals
+seldom have a value at the same time stamp: a computed signal uses each one drawn straight between its own
+samples (not across a gap of more than 30 s), so `{Engine RPM} / {Vehicle speed}` has a value all along the drive.
+Examples for a drive:
 
 | Signal | Expression | Unit |
 |---|---|---|
 | gear ratio | `{Engine RPM} / {Vehicle speed}` | rpm/(km/h) |
-| gear | `gear({Engine RPM}, {Vehicle speed})` | 1, 2, 3, ... |
+| gear | `gear({Engine RPM}, {Vehicle speed}, 6)` | 1, 2, 3, ... (a car with 6 gears) |
 | acceleration | `ddt({Vehicle speed}) / 3.6` | m/s² |
 | distance | `integral({Vehicle speed}) / 3600` | km |
 | consumption | `where({Vehicle speed} > 5, {Fuel rate} / {Vehicle speed} * 100, nan)` | L/100 km |
@@ -263,11 +273,17 @@ tables: `interp(x, [breakpoints], [values])`, or `lookup(x, "file.csv")` with th
 of a CSV file and the values in the second (a header line is skipped; `;` with decimal commas works too). For the fuel: `fuel_from_maf(maf)` (L/h from the air flow in g/s, petrol)
 and `maf_from_map(map, rpm, intake_temp, litres)` (the air flow without a MAF sensor).
 
-`gear(rpm, speed)` estimates the gear from engine speed and vehicle speed alone, for a car that does not log
-it: in a gear their ratio is constant, so the ratios the car drives at most are its gears, numbered from the
+`gear(rpm, speed, 6)` estimates the gear from engine speed and vehicle speed alone, for a car that does not
+log it: in a gear their ratio is constant, so the ratios the car drives at most are its gears, numbered from the
 highest ratio (1st gear). Where no gear is clearly engaged (standing still, the clutch slipping, changing gear)
-it is empty. It finds the gears the drive used: a gear that was hardly driven in is missed and the ones above
-it are numbered one lower, so check it against what you know of the car. The
+it is empty. The last number is how many forward gears the car has. A drive often uses fewer: 1st gear is
+hardly ever held above walking pace, so it is not found. Then the gears it did use are numbered by the speed
+each was driven at, against the speeds gears are usually driven at (about 10 km/h in 1st to 90 km/h in the top
+gear), so 6th gear still shows as 6. If you drive differently, give the speed you usually drive each gear at
+(km/h), one per gear: `gear({Engine RPM}, {Vehicle speed}, 6, [10, 20, 37, 55, 68, 90])`. Only the numbering
+uses these speeds; which gear is engaged comes from the ratio, so a stretch in 4th at 90 km/h still shows as 4.
+Without the number of gears, `gear(rpm, speed)` numbers the gears it found from 1, so a missed 1st gear makes
+every gear one too low. The
 dialog says for which runs the signal can be computed, or why not. A computed signal is listed in the accent
 colour; right-click it to edit or delete it. Nothing is executed: the expression is evaluated from its syntax.
 
@@ -356,9 +372,12 @@ is under *Details*, which opens by itself when the map has room (in a window of 
 
 ![](../images/data-inspector-map-stretch.png)
 
-- **Mark where** (under *Details*) marks the places where a condition becomes true, written as a computed signal:
-  `ddt({Vehicle speed}) < -8` for hard braking (more than 8 km/h per second), `{Engine RPM} > 5000`, a knock
-  counter rising. The status line says how many there are.
+- **Mark where** (under *Details*) marks the places where a condition becomes true. **Choose…** beside it opens
+  a small window: pick a signal of the log, *its value* or *its change per second*, a comparison (<, ≤, =, ≥, >,
+  ≠) and a number (the box shows the signal's range in the run), and add more conditions joined by *all of
+  these* or *any of these*. It says how many places each choice finds. Or write the condition as a computed
+  signal: `ddt({Vehicle speed}) < -8` for hard braking (more than 8 km/h per second), `{Engine RPM} > 5000`,
+  `{Gear (estimated)} == 6`. The status line says how many there are.
 - **Other runs** draws the routes of the other ticked runs in grey under this one: the same commute on several
   days, or two laps.
 - **Terrain** (the box next to *Map background*) shows height lines and hills (OpenTopoMap) instead of the

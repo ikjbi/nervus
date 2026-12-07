@@ -183,6 +183,8 @@ So yes: Nervus can connect to an OBD-II adapter over Bluetooth, show the values 
 - **Manufacturer PIDs (mode 22 and 21):** a PID editor with a formula (`(A*256+B)/10`), the header (ECU address),
   the unit and the range; import of Torque's custom PID CSV files; and shared profiles per car model (Torque,
   Car Scanner, OBD Fusion). (P1) *Done, except shared profiles per car model.*
+- **Gear from engine and vehicle speed:** the gear estimated from the ratio of the two, numbered right even
+  when a drive skipped a gear, with the car's number of gears and the speeds you drive each at. (P2) *Done.*
 - **Cars that bend the standard:** PIDs of sensors answered shorter than J1979 says (Kia, Hyundai), checked
   against real drives; a way to copy a car's raw answers when a value looks wrong. (P1) *Done for the Kia Ceed
   2016 diesel; more cars as people send their answers.*

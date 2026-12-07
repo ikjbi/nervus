@@ -186,6 +186,25 @@ def test_estimated_gears() -> None:
     assert np.isnan(estimate_gears(np.full(5, 900.0), np.full(5, 30.0))).all()  # too little to tell
 
 
+def test_estimated_gears_when_the_drive_skipped_a_gear() -> None:
+    from nervus.inspector_project import estimate_gears, evaluate
+
+    # a 6-speed car that never held 1st gear: 2nd to 6th at the speeds they are usually driven at
+    ratios, speeds = [68.0, 41.0, 29.0, 24.0, 20.0], [18.0, 31.0, 48.0, 65.0, 76.0]
+    speed = np.concatenate([np.full(200, s) + np.linspace(-3, 3, 200) for s in speeds])
+    gear = np.repeat(np.arange(2.0, 7.0), 200)
+    rpm = speed * np.repeat(ratios, 200)
+    assert np.array_equal(estimate_gears(rpm, speed), gear - 1)  # without the count: numbered from 1
+    assert np.array_equal(estimate_gears(rpm, speed, 6), gear)
+    assert np.array_equal(estimate_gears(rpm, speed, 6, [10, 20, 37, 55, 68, 90]), gear)  # your own speeds
+    assert np.array_equal(estimate_gears(rpm, speed, 5), gear - 1)  # as many as it has: no guessing
+    t = np.arange(len(rpm), dtype=float)
+    found = evaluate("gear(rpm, v, 6)", t, {"rpm": rpm, "v": speed}.get)
+    assert np.array_equal(found, gear)
+    with pytest.raises(ValueError, match="one speed per gear"):
+        evaluate("gear(rpm, v, 6, [10, 20])", t, {"rpm": rpm, "v": speed}.get)
+
+
 def test_operating_map() -> None:
     from nervus.inspector_project import nice_breakpoints, operating_map
 
@@ -331,3 +350,17 @@ def test_order_map_of_a_run_up() -> None:
     assert np.nanmax(amp[:, first]) < 0.1
     slow = order_map(t[::40], y[::40], rpm[::40], max_order=6)[2]  # 50 Hz: the high orders are above 25 Hz
     assert np.isnan(slow[-1, -1])
+
+
+def test_a_signal_between_its_own_samples() -> None:
+    from nervus.inspector_project import between_samples, evaluate
+
+    t = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 100.0, 100.5, 101.0])
+    rpm = np.array([1000, np.nan, 2000, np.nan, 3000, np.nan, 1000, np.nan])  # each logged at its own times
+    speed = np.array([np.nan, 10, np.nan, 20, np.nan, 30, np.nan, 40])
+    filled = between_samples(t, rpm, gap=30)
+    assert list(filled[:5]) == [1000, 1500, 2000, 2500, 3000]  # straight between its samples
+    assert np.isnan(filled[5])  # a gap of 98 s: nothing made up
+    assert np.isnan(between_samples(t, speed, gap=30)[0])  # before its first sample
+    ratio = evaluate("rpm / v", t, {"rpm": between_samples(t, rpm), "v": between_samples(t, speed)}.get)
+    assert ratio[1] == 150 and ratio[2] == 2000 / 15  # never on the same row in the file, but computed

@@ -35,7 +35,7 @@ import math
 import os
 import re
 import warnings
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
@@ -645,11 +645,74 @@ def _integral(t: np.ndarray, x: np.ndarray) -> np.ndarray:
 _CONSTANTS = {"pi": math.pi, "e": math.e, "nan": math.nan, "inf": math.inf}
 
 
-def estimate_gears(rpm: np.ndarray, speed: np.ndarray, max_gears: int = 8) -> np.ndarray:
+def between_samples(t: np.ndarray, y: np.ndarray, gap: float = 30.0) -> np.ndarray:
+    """A signal at every time stamp of *t*, drawn straight between its own samples: a log samples each signal at its
+    own times (NaN in between), so two signals seldom have a value at the same moment. NaN before its first sample,
+    after its last, and inside a gap of more than *gap* seconds (nothing is made up there)."""
+    t, y = np.asarray(t, dtype=float), np.asarray(y, dtype=float)
+    ok = np.isfinite(y)
+    if ok.all() or ok.sum() < 2 or y.shape != t.shape:
+        return y
+    ts, ys = t[ok], y[ok]
+    out = np.interp(t, ts, ys, left=np.nan, right=np.nan)
+    k = np.clip(np.searchsorted(ts, t, side="right"), 1, len(ts) - 1)
+    out[(ts[k] - ts[k - 1] > gap) & ~ok] = np.nan
+    return out
+
+
+def drive_signals(names: Iterable[str], unit: Callable[[str], str]) -> tuple[str | None, str | None]:
+    """The engine speed and the vehicle speed among a log's signals (None: not found), by their units: ``rpm``
+    (not a scaled ``x1000`` copy) and ``km/h`` (the car's own speed before the GPS's, and not an average)."""
+    names = list(names)
+    rpm = next((n for n in names if unit(n).lower() == "rpm" and "x1000" not in n.lower()), None)
+    kmh = [n for n in names if unit(n) == "km/h"]
+    averages = ("medel", "average", "genomsnitt", "mittel", "avg")
+    speed = next((n for n in kmh if "gps" not in n.lower() and not any(w in n.lower() for w in averages)),
+                 next((n for n in kmh if not any(w in n.lower() for w in averages)), None))  # fmt: skip
+    return rpm, speed
+
+
+def typical_gear_speeds(gears: int) -> np.ndarray:
+    """The speed (km/h) each of *gears* forward gears is usually driven at: from 10 km/h in 1st to 90 km/h in
+    the top gear, the same step from gear to gear (a driver changes up at much the same engine speed)."""
+    if gears <= 1:
+        return np.array([50.0])
+    return 10.0 * 9.0 ** (np.arange(gears) / (gears - 1))
+
+
+def _gear_numbers(speeds: np.ndarray, typical: np.ndarray) -> np.ndarray:
+    """Gear numbers (from 1, rising) for ratios found in order from the lowest gear, whose median speeds are
+    *speeds*: the numbering whose usual speeds (*typical*, one per gear) are closest to them."""
+    m, n = len(speeds), len(typical)
+    cost = np.abs(np.log(np.maximum(speeds, 1.0))[:, None] - np.log(np.maximum(typical, 1.0))[None, :])
+    best = np.full((m, n), np.inf)
+    best[0] = cost[0]
+    for k in range(1, m):
+        best[k, k:] = cost[k, k:] + np.minimum.accumulate(best[k - 1])[k - 1 : n - 1]
+    numbers = np.zeros(m, dtype=int)
+    numbers[-1] = int(np.argmin(best[-1]))
+    for k in range(m - 2, -1, -1):  # back along the cheapest path: each gear below the next one
+        numbers[k] = int(np.argmin(best[k, : numbers[k + 1]]))
+    return numbers + 1
+
+
+def estimate_gears(
+    rpm: np.ndarray, speed: np.ndarray, gears: int | None = None, speeds: Sequence[float] | None = None
+) -> np.ndarray:
     """The gear at every sample, from engine speed and vehicle speed alone: in a gear their ratio is constant,
     so the gears are the ratios the car drives at most (the peaks of the ratio's distribution, weighted by how
     often each occurs). 1 is the highest ratio (the lowest gear); NaN where no gear is engaged clearly (standing
-    still, the clutch slipping, changing gear)."""
+    still, the clutch slipping, changing gear).
+
+    *gears* is how many forward gears the car has (None: number the gears found from 1, up to 8). When the drive
+    used fewer, the ones it used are numbered by the speed each is driven at, against *speeds* (the speed in km/h
+    you usually drive each gear at, one per gear; None: :func:`typical_gear_speeds`): a drive that never held 1st
+    gear above walking pace then still shows 6th gear as 6."""
+    count = 8 if gears is None else int(gears)
+    if count < 1:
+        raise ValueError("the number of gears must be 1 or more")
+    if speeds is not None and len(speeds) != count:
+        raise ValueError(f"give one speed per gear: {count} speeds for {count} gears")
     rpm, speed = np.asarray(rpm, dtype=float), np.asarray(speed, dtype=float)
     with np.errstate(invalid="ignore", divide="ignore"):
         ratio = np.where((speed > 5) & (rpm > 600), rpm / speed, np.nan)
@@ -674,13 +737,18 @@ def estimate_gears(rpm: np.ndarray, speed: np.ndarray, max_gears: int = 8) -> np
     for k in sorted(peaks, key=lambda k: -smooth[k]):
         if all(abs(centres[k] - centres[j]) > 0.08 for j in kept):
             kept.append(k)
-    levels = np.sort(centres[kept[:max_gears]])[::-1]  # the highest ratio first: gear 1
+    levels = np.sort(centres[kept[:count]])[::-1]  # the highest ratio first: gear 1
     if not len(levels):
         return out
     nearest = np.argmin(np.abs(logr[:, None] - levels[None, :]), axis=1)
     close = np.abs(logr - levels[nearest]) < 0.06  # within 6 %: in that gear (else changing gear or slipping)
-    gears = np.where(close, nearest + 1.0, np.nan)
-    out[np.flatnonzero(ok)] = gears
+    numbers = np.arange(1, len(levels) + 1)
+    if gears is not None and len(levels) < count:  # gears missing: which ones the drive used, from its speeds
+        driven = speed[ok]
+        medians = np.array([np.median(driven[nearest == k]) for k in range(len(levels))])
+        typical = typical_gear_speeds(count) if speeds is None else np.asarray(speeds, dtype=float)
+        numbers = _gear_numbers(medians, typical)
+    out[np.flatnonzero(ok)] = np.where(close, numbers[nearest].astype(float), np.nan)
     return out
 
 
@@ -708,6 +776,29 @@ _TIMED: dict[str, Callable[..., Any]] = {"smooth": _smooth, "lowpass": _lowpass,
                                          "wheel_power": lambda t, v, mass=1400.0: wheel_power(t, v, mass)}  # fmt: skip
 FUNCTIONS = tuple(sorted({*_UNARY, *_TIMED}))
 """The functions an expression may call."""
+USAGE = {
+    "gear": "gear({engine speed}, {vehicle speed}, number of gears), e.g. gear({Engine RPM}, {Vehicle speed}, 6)",
+    "smooth": "smooth({signal}, seconds), e.g. smooth({Engine RPM}, 2)",
+    "median": "median({signal}, seconds), e.g. median({Engine RPM}, 1)",
+    "lowpass": "lowpass({signal}, seconds), e.g. lowpass({Engine RPM}, 1)",
+    "ddt": "ddt({signal}), e.g. ddt({Vehicle speed}) / 3.6",
+    "derivative": "derivative({signal})",
+    "integral": "integral({signal}), e.g. integral({Vehicle speed}) / 3600",
+    "seconds": "seconds(condition), e.g. seconds({Vehicle speed} > 50)",
+    "count": "count(condition), e.g. count({Engine RPM} > 4000)",
+    "sample": "sample({signal}, seconds)",
+    "delay": "delay({signal}, seconds)",
+    "percentile": "percentile({signal}, percent), e.g. percentile({Engine RPM}, 95)",
+    "where": "where(condition, value if true, value if not), e.g. where({Vehicle speed} > 5, {Fuel rate}, nan)",
+    "clip": "clip({signal}, lowest, highest)",
+    "min": "min(a, b)",
+    "max": "max(a, b)",
+    "interp": "interp({signal}, [breakpoints], [values])",
+    "fuel_from_maf": "fuel_from_maf({MAF})",
+    "maf_from_map": "maf_from_map({MAP}, {Engine RPM}, {Intake temperature}, litres)",
+    "wheel_power": "wheel_power({Vehicle speed}, mass in kg)",
+}
+"""How to call each function that needs more than one signal: in the message when it is called wrongly."""
 
 
 def evaluate(expression: str, t: np.ndarray, signal: Callable[[str], np.ndarray | None]) -> np.ndarray:
@@ -778,6 +869,8 @@ def evaluate(expression: str, t: np.ndarray, signal: Callable[[str], np.ndarray 
             try:
                 return _TIMED[name](t, *args) if name in _TIMED else _UNARY[name](*args)
             except TypeError as exc:
+                if name in USAGE:
+                    raise ValueError(f"write it as {USAGE[name]}") from exc
                 raise ValueError(f"{name}(): {exc}") from exc
         raise ValueError(f"not allowed in a computed signal: {ast.unparse(node)}")
 

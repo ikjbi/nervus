@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
     QComboBox,
+    QCompleter,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
@@ -276,23 +277,39 @@ class DerivedDialog(QDialog):
             + ", ".join(f"<code>{f}</code>" for f in FUNCTIONS)
             + ". Along the time: <code>smooth(x, 2)</code> "
             "(a 2 s moving average), <code>lowpass(x, 1)</code>, <code>ddt(x)</code> (per second), "
-            "<code>integral(x)</code>; the gear: <code>gear({Engine RPM}, {Speed})</code>. Examples: acceleration <code>ddt({Speed}) / 3.6</code> (m/s²), distance "
+            "<code>integral(x)</code>; the gear: <code>gear({Engine RPM}, {Speed}, 6)</code> (6: the car's gears; or pick it "
+            "under <i>Insert a formula…</i>). Examples: acceleration <code>ddt({Speed}) / 3.6</code> (m/s²), distance "
             "<code>integral({Speed}) / 3600</code> (km), <code>where({Speed} > 0, {Fuel rate} / {Speed} * 100, 0)"
             "</code> (L/100 km)."
         )
         help_text.setWordWrap(True)
         help_text.setObjectName("muted")
-        self.names = QComboBox()
-        self.names.addItem("Insert a signal…")
-        for n in inspector.all_signal_names():
-            self.names.addItem(n)
-        self.names.activated.connect(self._insert)
+        self.names = QComboBox()  # type to search: every signal whose name contains the words
+        self.names.setEditable(True)
+        self.names.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.names.addItems(inspector.all_signal_names())
+        self.names.setCurrentIndex(-1)
+        search = self.names.lineEdit()
+        completer = self.names.completer()
+        assert search is not None and completer is not None  # an editable box has both
+        search.setPlaceholderText("Insert a signal (type to search)…")
+        completer.setFilterMode(Qt.MatchFlag.MatchContains)
+        completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+        completer.activated.connect(self._insert)
+        self.names.activated.connect(lambda k: self._insert(self.names.itemText(k)))
+        self.formulas = QComboBox()
+        self.formulas.addItem("Insert a formula…")
+        self._formulas = self.formula_list()
+        self.formulas.addItems([label for label, *_rest in self._formulas])
+        self.formulas.setToolTip("Ready-made signals from the ones in your log (its engine speed and vehicle speed)")
+        self.formulas.activated.connect(self._use_formula)
         form = QFormLayout()
         form.addRow("Name", self.name)
         row = QHBoxLayout()
         row.addWidget(self.expression, 1)
         row.addWidget(self.names)
         form.addRow("Expression", row)
+        form.addRow("", self.formulas)
         form.addRow("Unit", self.unit)
         layout = QVBoxLayout(self)
         layout.addLayout(form)
@@ -307,11 +324,43 @@ class DerivedDialog(QDialog):
         self.expression.textChanged.connect(self.check)
         self.check()
 
-    def _insert(self, k: int) -> None:
-        if k > 0:
-            name = self.names.itemText(k)
+    def _insert(self, name: str) -> None:
+        """Put a signal's name in the expression at the cursor (in braces when it has spaces or signs)."""
+        if name in self.inspector.all_signal_names():
             self.expression.insert(name if name.isidentifier() else "{" + name + "}")
-            self.names.setCurrentIndex(0)
+            self.expression.setFocus()
+        self.names.setCurrentIndex(-1)
+        self.names.clearEditText()
+
+    def formula_list(self) -> list[tuple[str, str, str, str]]:
+        """(label, name, expression, unit) of the ready-made formulas, with the log's own engine and vehicle
+        speed (``{Engine RPM}`` and ``{Vehicle speed}`` where it has none)."""
+        from nervus.inspector_project import drive_signals
+
+        insp = self.inspector
+        runs = insp.checked_runs()
+        names = {n: r for r in runs for n in insp.shown_names(r)}
+        rpm, speed = drive_signals(names, lambda n: insp.unit(names[n], n, raw=True))
+        r = "{" + (rpm or "Engine RPM") + "}"
+        v = "{" + (speed or "Vehicle speed") + "}"
+        return [
+            ("Gear (a car with 6 gears; change the 6 for yours)", "Gear", f"gear({r}, {v}, 6)", ""),
+            ("Gear ratio (engine speed per km/h)", "Gear ratio", f"{r} / {v}", ""),
+            ("Distance driven (km)", "Distance", f"integral({v}) / 3600", "km"),
+            ("Acceleration (m/s²)", "Acceleration", f"ddt({v}) / 3.6", "m/s²"),
+            ("Hard braking (1 where faster than 8 km/h a second)", "Hard braking", f"ddt({v}) < -8", ""),
+            ("Time standing still with the engine on (s)", "Idling", f"seconds({v} < 1 and {r} > 400)", "s"),
+            ("Engine speed, smoothed over 2 s", "Engine speed (smoothed)", f"smooth({r}, 2)", ""),
+        ]
+
+    def _use_formula(self, k: int) -> None:
+        if k > 0:
+            _label, name, expression, unit = self._formulas[k - 1]
+            if not self.name.text().strip() or self.name.text().strip() in {f[1] for f in self._formulas}:
+                self.name.setText(name)
+            self.expression.setText(expression)
+            self.unit.setText(unit)
+            self.formulas.setCurrentIndex(0)
             self.expression.setFocus()
 
     def check(self) -> bool:

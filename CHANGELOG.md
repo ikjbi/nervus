@@ -5,6 +5,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Data Inspector: **Load…** (and *Open vehicle log*) takes several files at once, for example a folder of drives.
+  Each becomes a run; only the first is ticked when none was, so you tick the ones to look at. CAN logs ask for
+  their DBC file once. Right-click a run ▸ *Remove from the list*.
+- Map: **Choose…** beside *Mark where* opens a small window to pick a signal, its value or change per second,
+  a comparison and a number (with the signal's range as a hint), and more conditions with *all* or *any*; it
+  shows how many places each choice finds. No expression to write.
+- Computed signals: *Insert a formula…* fills in the gear, gear ratio, distance, acceleration, hard braking or
+  idle time with the log's own engine and vehicle speed (found by their units, in any language). *Insert a
+  signal* can be searched by typing part of a name.
+- Computed signals: `gear(rpm, speed, 6)` uses the number of gears the car has. When a drive used fewer (1st
+  gear is rarely held above walking pace), the gears it used are numbered by the speed each was driven at, so
+  6th gear shows as 6, not 5. `gear(rpm, speed, 6, [10, 20, 37, 55, 68, 90])` gives your own speeds per gear.
+
+### Fixed
+- Computed signals: `gear(rpm, speed, 6)` failed with *slice indices must be integers*.
+- Computed signals of a scanner app's log came out in scattered bits: each signal is logged at its own moments,
+  so two seldom had a value at the same time stamp. Each is now taken straight between its own samples (not across
+  a gap of more than 30 s), so a gear or a ratio has a value all along the drive.
+- Computed signals: a function without its signals (`gear()`) said *missing 2 required positional arguments*;
+  it now says how to write it.
+- Map: switching *Streets* to *Terrain* left the street tiles where they were and loaded only the tiles not yet
+  shown (a strip at the edge); a street tile arriving late could land on the terrain. One tile the server did not
+  give stopped the rest from loading.
+
+### Changed
+- The splash screen stays at least 1 s, so a fast computer no longer just flashes it.
+- Python API: `estimate_gears(rpm, speed, gears=None, speeds=None)`; the third argument was `max_gears`.
+
 ## [0.3.14] - 2026-12-06
 
 GPS from a phone that is easy to get right: a Test button, errors that say what to check, and a recording that

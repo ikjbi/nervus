@@ -77,7 +77,17 @@ class _RunsMixin(InspectorPart):
         if item is not None:
             menu.addAction("Split into trips").triggered.connect(lambda: self.split_run(item.text()))
         menu.addAction("Align the ticked runs on…").triggered.connect(self._ask_align)
+        if item is not None:
+            menu.addSeparator()
+            menu.addAction("Remove from the list").triggered.connect(lambda: self.remove_run(item.text()))
         menu.exec(self.runs.mapToGlobal(pos))
+
+    def remove_run(self, label: str) -> None:
+        """Take a run out of the Runs list (its file stays where it is)."""
+        for run in self.sim.runs:
+            if run.label == label:
+                self.sim.remove_run(run)
+                return
 
     def split_run(self, label: str, gap: float = 60.0, standstill: float = 300.0) -> list[str]:
         """Split a long log into its trips (at gaps of more than *gap* s and standstills longer than *standstill*
@@ -210,8 +220,17 @@ class _RunsMixin(InspectorPart):
             self._derived_cache[key] = None  # also stops a signal that uses itself
             with contextlib.suppress(ValueError, TypeError, IndexError):  # not computable for this run
                 self._derived_cache[key] = evaluate(d.expression, run.result.t,
-                                                    lambda n: self.values(run, n, raw=True))  # fmt: skip
+                                                    lambda n: self._between_samples(run, n))  # fmt: skip
         return self._derived_cache[key]
+
+    def _between_samples(self, run: Run, shown: str) -> np.ndarray | None:
+        """A signal for a computed signal: in the file's unit, with a value at every time stamp of the run (see
+        :func:`~nervus.inspector_project.between_samples`)."""
+        from nervus.gui.views.inspector_widgets import GAP
+        from nervus.inspector_project import between_samples
+
+        y = self.values(run, shown, raw=True)
+        return None if y is None else between_samples(np.asarray(run.result.t, dtype=float), y, GAP)
 
     def values(self, run: Run, shown: str, raw: bool = False) -> np.ndarray | None:
         """The values of a signal (by its shown name) in a run, or None. They are in the unit chosen under

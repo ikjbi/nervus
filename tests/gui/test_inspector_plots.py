@@ -1255,3 +1255,109 @@ def test_dragging_signals_onto_a_plot(insp, qtbot) -> None:  # type: ignore[no-u
     assert insp.project.plots[1].signals == ["Motor RPM x1000"]
     assert insp.signals_dropped(["Fordonshastighet"], QPointF(-10, 1e6), QPoint()) is None  # under every plot
     assert insp.project.plots[-1].signals == ["Fordonshastighet"]
+
+
+def test_map_marks_chosen_from_the_signals(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+    from nervus.gui.views.inspector_mark import Condition, mark_expression, parse_number
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    m = insp.map_window()
+    m.fetch = lambda z, x, y: None
+    m.background.setChecked(False)
+    m.reload()
+    dlg = m.choose_marks()
+    assert "Speed (OBD)" in dlg.names and "Gear (estimated)" in dlg.names and "Latitude" not in dlg.names
+    assert not dlg.buttons.button(dlg.buttons.StandardButton.Ok).isEnabled()  # no number yet
+    row = dlg.rows[0]
+    row.signal.setCurrentText("Speed (OBD)")
+    assert row.unit.text() == "km/h" and " to 90" in row.value.placeholderText()  # the range in this run
+    row.op.setCurrentText(">")
+    row.value.setText("80")
+    assert dlg.expression() == "{Speed (OBD)} > 80" and "in this run" in dlg.preview.text()
+    second = dlg.add_row()
+    second.signal.setCurrentText("Engine RPM")
+    second.op.setCurrentText("≥")
+    second.value.setText("2500,5")  # a decimal comma
+    assert dlg.expression() == "({Speed (OBD)} > 80) and ({Engine RPM} >= 2500.5)"
+    dlg.join.setCurrentIndex(1)
+    assert " or " in dlg.expression()
+    dlg.remove_row(second)
+    dlg.accept()
+    assert m.mark.text() == "{Speed (OBD)} > 80" and m.marks
+    again = m.choose_marks()  # opens as it was left
+    assert again.expression() == "{Speed (OBD)} > 80"
+    again.reject()
+    m.mark.setText("{Gear (estimated)} == 2")  # the estimated gear works in a mark too
+    m.draw()
+    assert "places where" in m.status.text()
+    assert mark_expression([Condition("Speed", "<", -8, change=True)]) == "ddt({Speed}) < -8"
+    assert parse_number("−8") == -8 and parse_number("abc") is None
+
+
+def test_changing_the_map_background_reloads_every_tile(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+    from PySide6.QtGui import QImage
+
+    from nervus.examples import examples_dir
+
+    image = QImage(4, 4, QImage.Format.Format_RGB32)
+    image.fill(0)
+    data = QByteArray()
+    buffer = QBuffer(data)
+    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+    image.save(buffer, "PNG")
+    png = bytes(data.data())
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    m = insp.map_window()
+    asked: list[tuple[int, int, int]] = []
+    m.fetch = lambda z, x, y: asked.append((z, x, y)) or png
+    m.reload()
+    m.load_tiles()
+    qtbot.waitUntil(lambda: len(m._tiles) > 0, timeout=5000)
+    before = len(asked)
+    m.map_style.setCurrentText("Terrain")
+    assert not m._tiles  # the streets went, every tile of the view loads again
+    qtbot.waitUntil(lambda: len(m._tiles) > 0 and len(m._tiles) == len(asked) - before, timeout=5000)
+    assert set(m._tiles) == set(asked[before:])
+    z, x, y = next(iter(m._tiles))
+    m._tiles.pop((z, x, y))
+    m._place_tile("Streets", z, x, y, png)  # a late tile of the old background: not drawn
+    assert (z, x, y) not in m._tiles
+
+
+def test_computed_signal_formulas_and_signal_search(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.gui.views.inspector_dialogs import DerivedDialog
+
+    # a Swedish app's log: the engine speed and the speeds named in Swedish, the GPS speed beside the car's
+    (tmp_path / "tur.csv").write_text(
+        "Device Time,Motor RPM(rpm),Hastighet (GPS)(km/h),Fordonshastighet(km/h)\n"
+        + "".join(
+            f"18-Nov-2026 14:{k // 60:02d}:{k % 60:02d}.000,{1500 + k},{20 + k / 10},{21 + k / 10}\n" for k in range(60)
+        ),
+        encoding="utf-8",
+    )
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(tmp_path / "tur.csv"))
+    dlg = DerivedDialog(insp)
+    labels = [dlg.formulas.itemText(i) for i in range(dlg.formulas.count())]
+    dlg._use_formula(next(i for i, label in enumerate(labels) if label.startswith("Gear (")))
+    assert dlg.name.text() == "Gear" and dlg.expression.text() == "gear({Motor RPM}, {Fordonshastighet}, 6)"
+    assert dlg.check()
+    dlg._use_formula(next(i for i, label in enumerate(labels) if label.startswith("Distance")))
+    assert dlg.name.text() == "Distance" and dlg.unit.text() == "km"  # the name follows the formula
+    # the signal list: type to search, pick one, and it goes in the expression at the cursor
+    completer = dlg.names.completer()
+    completer.setCompletionPrefix("hast")
+    found = [completer.completionModel().index(i, 0).data() for i in range(completer.completionCount())]
+    assert found == ["Fordonshastighet", "Hastighet (GPS)"]
+    dlg.expression.setText("2 * ")
+    dlg._insert("Hastighet (GPS)")
+    assert dlg.expression.text() == "2 * {Hastighet (GPS)}" and dlg.names.currentText() == ""
+    dlg.expression.setText("gear()")  # without its signals: says how to write it
+    assert not dlg.check() and "write it as gear({engine speed}, {vehicle speed}, number of gears)" in dlg.note.text()

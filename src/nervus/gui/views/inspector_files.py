@@ -39,15 +39,55 @@ class _FilesMixin(InspectorPart):
         return runs[-1] if runs else None
 
     def _load(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Load result or log", "", LOAD_FILTER)
-        if path:
-            self.load_file(path)
+        paths, _ = QFileDialog.getOpenFileNames(self, "Load results or logs", "", LOAD_FILTER)
+        self.load_files(paths)
 
     def open_log(self) -> None:
-        """Ask for a vehicle log (a scanner app's CSV or a CAN log) and add it."""
-        path, _ = QFileDialog.getOpenFileName(self, "Open vehicle log", "", LOG_FILTER)
-        if path:
-            self.load_file(path)
+        """Ask for vehicle logs (a scanner app's CSV or a CAN log; several can be chosen) and add them."""
+        paths, _ = QFileDialog.getOpenFileNames(self, "Open vehicle logs", "", LOG_FILTER)
+        self.load_files(paths)
+
+    def load_files(self, paths: list[str]) -> int:
+        """Add several files (see :meth:`load_file`) and return how many could be read. Each becomes a run; if no
+        run was ticked, only the first is, so tick the ones to look at in *Runs*. CAN logs ask for their DBC file
+        once, for all of them. The Runs list keeps :data:`MAX_RUNS`: more files than that are not opened (a message
+        says so)."""
+        from nervus import logs
+        from nervus.gui.models.simulation_model import MAX_RUNS
+
+        if len(paths) > MAX_RUNS:
+            QMessageBox.information(
+                self,
+                "Load",
+                f"The Runs list holds {MAX_RUNS} runs: the first {MAX_RUNS} of the {len(paths)} files "
+                "are opened. Open the others when you are done with some of these (right-click a run ▸ Remove from the "
+                "list, or Clear).",
+            )
+            paths = paths[:MAX_RUNS]
+        can_dbc: str | None = None  # the answer for the first CAN log ("" for none), used for the others
+        loaded = 0
+        progress = None
+        if len(paths) > 1:
+            from PySide6.QtWidgets import QProgressDialog
+
+            progress = QProgressDialog("", "Stop", 0, len(paths), self)
+            progress.setWindowTitle("Data Inspector")
+            progress.setMinimumDuration(500)
+        for k, path in enumerate(paths):
+            if progress is not None:
+                progress.setValue(k)
+                progress.setLabelText(f"Opening {Path(path).name} ({k + 1} of {len(paths)})…")
+                QApplication.processEvents()
+                if progress.wasCanceled():
+                    break
+            is_can = logs.is_can_log(path)
+            if self.load_file(path, dbc=can_dbc if is_can else None):
+                loaded += 1
+                if is_can and can_dbc is None:
+                    can_dbc = self.sim.runs[-1].dbc or ""
+        if progress is not None:
+            progress.close()
+        return loaded
 
     def load_file(self, path: str, dbc: str | None = None, label: str | None = None) -> bool:
         """Add a saved result (.nervres), a measurement file (MDF4, e.g. from INCA, CANape or a logger) or a

@@ -1784,6 +1784,7 @@ nervus.inspector_project.Style.color: str
 nervus.inspector_project.Style.line: str
 nervus.inspector_project.Style.markers: bool
 nervus.inspector_project.Style.width: float
+nervus.inspector_project.USAGE: dict
 nervus.inspector_project.VERSION: int
 nervus.inspector_project.Zone(vertical: 'bool', start: 'float', end: 'float', label: 'str' = '', color: 'str' = '', opacity: 'float' = 0.15) -> None [class]
 nervus.inspector_project.Zone.color: str
@@ -1793,9 +1794,11 @@ nervus.inspector_project.Zone.opacity: float
 nervus.inspector_project.Zone.start: float
 nervus.inspector_project.Zone.vertical: bool
 nervus.inspector_project.amplitude_spectrum(t: 'np.ndarray', y: 'np.ndarray') -> 'tuple[np.ndarray, np.ndarray]'
+nervus.inspector_project.between_samples(t: 'np.ndarray', y: 'np.ndarray', gap: 'float' = 30.0) -> 'np.ndarray'
 nervus.inspector_project.binned_mean(x: 'np.ndarray', y: 'np.ndarray', bins: 'int' = 20) -> 'tuple[np.ndarray, np.ndarray, np.ndarray]'
 nervus.inspector_project.clashes(names: 'Iterable[str]', changes: 'dict[str, str]') -> 'list[str]'
-nervus.inspector_project.estimate_gears(rpm: 'np.ndarray', speed: 'np.ndarray', max_gears: 'int' = 8) -> 'np.ndarray'
+nervus.inspector_project.drive_signals(names: 'Iterable[str]', unit: 'Callable[[str], str]') -> 'tuple[str | None, str | None]'
+nervus.inspector_project.estimate_gears(rpm: 'np.ndarray', speed: 'np.ndarray', gears: 'int | None' = None, speeds: 'Sequence[float] | None' = None) -> 'np.ndarray'
 nervus.inspector_project.evaluate(expression: 'str', t: 'np.ndarray', signal: 'Callable[[str], np.ndarray | None]') -> 'np.ndarray'
 nervus.inspector_project.expression_names(expression: 'str') -> 'list[str]'
 nervus.inspector_project.expression_unit(expression: 'str', unit_of: 'Callable[[str], str]') -> 'tuple[str, list[str]]'
@@ -1809,6 +1812,7 @@ nervus.inspector_project.replace_names(names: 'Iterable[str]', find: 'str', repl
 nervus.inspector_project.split_trips(t: 'np.ndarray', speed: 'np.ndarray | None' = None, gap: 'float' = 60.0, standstill: 'float' = 300.0) -> 'list[tuple[int, int]]'
 nervus.inspector_project.stretches(t: 'np.ndarray', condition: 'np.ndarray', min_duration: 'float' = 0.0) -> 'list[tuple[float, float]]'
 nervus.inspector_project.time_histogram(t: 'np.ndarray', y: 'np.ndarray', bins: 'int' = 30, lo: 'float | None' = None, hi: 'float | None' = None) -> 'tuple[np.ndarray, np.ndarray]'
+nervus.inspector_project.typical_gear_speeds(gears: 'int') -> 'np.ndarray'
 nervus.inspector_project.wheel_power(t: 'np.ndarray', speed_kmh: 'np.ndarray', mass: 'float' = 1400.0, cda: 'float' = 0.65, rolling: 'float' = 0.012, smooth: 'float' = 1.0) -> 'np.ndarray'
 nervus.io.FILE_EXTENSION: str
 nervus.io.SCHEMA_VERSION: int

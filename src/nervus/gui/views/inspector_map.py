@@ -137,17 +137,23 @@ def fetch_tile(z: int, x: int, y: int, timeout: float = 10.0, style: str = "Stre
 class _Tiles(QObject):
     """Loads tiles in a background thread; ``ready`` brings each one to the window's thread."""
 
-    ready = Signal(int, int, int, bytes)
+    ready = Signal(str, int, int, int, bytes)  # the background's name, the zoom level, the tile, the PNG
     failed = Signal()
 
-    def load(self, z: int, tiles: list[tuple[int, int]], fetch: Any) -> None:
+    def load(self, style: str, z: int, tiles: list[tuple[int, int]], fetch: Any) -> None:
         def run() -> None:
+            got = missed = 0
             for tx, ty in tiles:
                 data = fetch(z, tx, ty)
-                if data is None:
-                    self.failed.emit()
-                    return
-                self.ready.emit(z, tx, ty, data)
+                if data is None:  # one tile missing (a busy server): the others still come
+                    missed += 1
+                    if missed == 3 and not got:
+                        break  # not one so far: offline, no use trying the rest
+                    continue
+                got += 1
+                self.ready.emit(style, z, tx, ty, data)
+            if missed:
+                self.failed.emit()
 
         threading.Thread(target=run, name="map-tiles", daemon=True).start()
 
@@ -350,6 +356,11 @@ class MapWindow(QWidget):
         self.map_style.setToolTip("Streets, or terrain with height lines (OpenTopoMap)")
         self.mark = QLineEdit()
         self.mark.setPlaceholderText("Mark where: e.g. ddt({Vehicle speed}) < -8")
+        self.build_mark = QToolButton()
+        self.build_mark.setText("Choose…")
+        self.build_mark.setToolTip("Pick the signals and the limits from the run (no expression to write)")
+        self._mark_choice: tuple[str, list[Any], bool] | None = None
+        """(the expression, its conditions, any of them) last made with Choose…: opened again as it was."""
         self.mark.setClearButtonEnabled(True)
         self.mark.setToolTip("A condition, written as a computed signal: the places where it becomes true get a red "
                              "mark (hard braking, a knock, the engine past 5000 rpm)")  # fmt: skip
@@ -438,7 +449,10 @@ class MapWindow(QWidget):
         bg.addWidget(self.map_style, 1)
         sv.addLayout(bg)
         sv.addWidget(self.others)
-        sv.addWidget(self.mark)
+        mark_row = QHBoxLayout()
+        mark_row.addWidget(self.mark, 1)
+        mark_row.addWidget(self.build_mark)
+        sv.addLayout(mark_row)
         sv.addWidget(QLabel("<b>Along the route</b>"))
         sv.addWidget(self.along_filter)
         sv.addWidget(self.along_list, 2)
@@ -482,6 +496,7 @@ class MapWindow(QWidget):
         self.map_style.currentIndexChanged.connect(lambda _k: self._background_changed(self.background.isChecked()))
         self.others.toggled.connect(lambda _on: self.draw())
         self.mark.editingFinished.connect(lambda: self.draw())
+        self.build_mark.clicked.connect(lambda: self.choose_marks())
         self.along_list.itemChanged.connect(self._along_changed)
         self.along_filter.textChanged.connect(self._filter_along)
         self.view.scene().sigMouseMoved.connect(self._map_moved)
@@ -518,23 +533,19 @@ class MapWindow(QWidget):
         position = {self.lat.currentText(), self.lon.currentText()}
         return [n for n in names if n not in position]
 
-    def _speed_name(self) -> str | None:
+    def _drive_signals(self) -> tuple[str | None, str | None]:
+        from nervus.inspector_project import drive_signals
+
         insp, run = self.inspector, self._run()
         if run is None:
-            return None
-        names = list(insp.shown_names(run))
-        return next((n for n in names if insp.unit(run, n, raw=True) == "km/h" and "gps" not in n.lower()
-                     and "medel" not in n.lower() and "average" not in n.lower() and "genomsnitt" not in n.lower()),
-                    next((n for n in names if insp.unit(run, n, raw=True) == "km/h"), None))  # fmt: skip
+            return None, None
+        return drive_signals(insp.shown_names(run), lambda n: insp.unit(run, n, raw=True))
+
+    def _speed_name(self) -> str | None:
+        return self._drive_signals()[1]
 
     def _rpm_name(self) -> str | None:
-        insp, run = self.inspector, self._run()
-        if run is None:
-            return None
-        names = list(insp.shown_names(run))
-        return next(
-            (n for n in names if insp.unit(run, n, raw=True).lower() == "rpm" and "x1000" not in n.lower()), None
-        )
+        return self._drive_signals()[0]
 
     def values(self, name: str) -> np.ndarray | None:
         """A signal of the run, sample by sample, with gaps filled with the last value (None: not in the run)."""
@@ -994,22 +1005,55 @@ class MapWindow(QWidget):
             drawn += 1
         return drawn
 
-    def _draw_marks(self, run: Any, lat: np.ndarray, lon: np.ndarray) -> None:
-        """The places where *Mark where* becomes true, as red marks."""
+    def run_time(self) -> np.ndarray:
+        """The time of each sample of the run (empty: no run)."""
+        run = self._run()
+        return np.zeros(0) if run is None else np.asarray(run.result.t, dtype=float)
+
+    def _mark_starts(self, text: str) -> list[float]:
+        """The times where the condition *text* becomes true (raises ValueError)."""
         from nervus.inspector_project import evaluate, stretches
 
+        t = self.run_time()
+        cond = evaluate(text, t, self.values)  # gaps filled, and the estimated gear can be used
+        return [start for start, _end in stretches(t, cond)]
+
+    def count_marks(self, text: str) -> int:
+        """How many places *Mark where* would mark with the condition *text* (raises ValueError)."""
+        return len(self._mark_starts(text))
+
+    def choose_marks(self) -> Any:
+        """Open the window that makes the *Mark where* condition from picked signals; returns it (shown)."""
+        from nervus.gui.views.inspector_mark import MarkDialog
+
+        choice = self._mark_choice
+        same = choice is not None and choice[0] == self.mark.text().strip()
+        dialog = MarkDialog(self, choice[1] if same and choice else None, bool(same and choice and choice[2]))
+        dialog.accepted.connect(lambda: self._marks_chosen(dialog))
+        dialog.setModal(True)
+        dialog.show()
+        return dialog
+
+    def _marks_chosen(self, dialog: Any) -> None:
+        text = dialog.expression()
+        self._mark_choice = (text, dialog.conditions() or [], dialog.any_of())
+        self.mark.setText(text)
+        self.draw()
+
+    def _draw_marks(self, run: Any, lat: np.ndarray, lon: np.ndarray) -> None:
+        """The places where *Mark where* becomes true, as red marks."""
         self.marks = []
         text = self.mark.text().strip()
         if not text or run is None:
             return
         t = np.asarray(run.result.t, dtype=float)
         try:
-            cond = evaluate(text, t, lambda n: self.inspector.values(run, n))
+            starts = self._mark_starts(text)
         except ValueError as exc:
             self.status.setText(f"Mark where: {exc}")
             return
         la, lo = filled(np.asarray(lat, float)), filled(np.asarray(lon, float))
-        for start, _end in stretches(t, cond):
+        for start in starts:
             k = int(np.searchsorted(t, start))
             if k < len(la) and np.isfinite(la[k]) and np.isfinite(lo[k]):
                 self.marks.append((float(self.inspector.run_t(run)[k]), float(la[k]), float(lo[k])))
@@ -1102,17 +1146,21 @@ class MapWindow(QWidget):
     # ------------------------------------------------------------------ map tiles
 
     def _background_changed(self, on: bool) -> None:
+        """The map background switched on or off, or another one chosen: the tiles shown go, the new ones load."""
         self.attribution.setVisible(on)
-        if not on:
-            for item in self._tiles.values():
-                self.plot.removeItem(item)
-            self._tiles.clear()
-            self._zoom = -1
-        else:
+        for item in self._tiles.values():
+            self.plot.removeItem(item)
+        self._tiles.clear()
+        self._zoom = -1
+        if on:
+            self.attribution.setText(self.attribution_text())
             self.load_tiles()
 
     def _tiles_failed(self) -> None:
-        self.status.setText("The map tiles could not be loaded (no network?): the route is drawn without the map.")
+        self.status.setText(
+            "Some map tiles could not be loaded (no network, or the map server is busy): move the "
+            "map a little to try again."
+        )
 
     def load_tiles(self) -> None:
         """Load the tiles of the visible part of the map (from the cache, else in the background)."""
@@ -1133,14 +1181,15 @@ class MapWindow(QWidget):
             )
             style = self.map_style.currentText()
             fetch = self.fetch if self.fetch is not fetch_tile else (lambda z, x, y: fetch_tile(z, x, y, style=style))
-            self.loader.load(z, missing, fetch)
+            self.loader.load(style, z, missing, fetch)
 
     def attribution_text(self) -> str:
         return STYLES.get(self.map_style.currentText(), STYLES["Streets"])[1]
 
-    def _place_tile(self, z: int, tx: int, ty: int, data: bytes) -> None:
-        if z != self._zoom or (z, tx, ty) in self._tiles or not self.background.isChecked():
-            return
+    def _place_tile(self, style: str, z: int, tx: int, ty: int, data: bytes) -> None:
+        if (z != self._zoom or (z, tx, ty) in self._tiles or not self.background.isChecked()
+                or style != self.map_style.currentText()):  # fmt: skip
+            return  # late: another zoom level or background since
         pix = QPixmap()
         if not pix.loadFromData(data):
             return

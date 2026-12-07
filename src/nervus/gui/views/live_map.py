@@ -53,7 +53,7 @@ class LiveMap(QWidget):
         self.status.setWordWrap(True)
         self.loader = _Tiles()
         self.loader.ready.connect(self._place_tile)
-        self.loader.failed.connect(lambda: self.status.setText("The map tiles could not be loaded (no internet?)."))
+        self.loader.failed.connect(lambda: self.status.setText("Some map tiles could not be loaded (no internet?)."))
         self._tile_timer = QTimer(self)
         self._tile_timer.setSingleShot(True)
         self._tile_timer.setInterval(400)
@@ -112,9 +112,9 @@ class LiveMap(QWidget):
             self._zoom = z
         missing = [(tx, ty) for tx, ty in tiles if (z, tx, ty) not in self._tiles]
         if missing:
-            self.loader.load(z, missing, self.fetch)
+            self.loader.load("Streets", z, missing, self.fetch)
 
-    def _place_tile(self, z: int, tx: int, ty: int, data: bytes) -> None:
+    def _place_tile(self, _style: str, z: int, tx: int, ty: int, data: bytes) -> None:
         if z != self._zoom or (z, tx, ty) in self._tiles or not self.background.isChecked():
             return
         pix = QPixmap()

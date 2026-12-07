@@ -5434,6 +5434,10 @@ A file a run was loaded from (a log, a result or a measurement) and the run's la
 
 How a signal is drawn (every run of it). Empty colour: the next colour of the theme.
 
+### USAGE
+
+`nervus.inspector_project.USAGE`: dict
+
 ### VERSION
 
 `nervus.inspector_project.VERSION`: int
@@ -5450,6 +5454,12 @@ A highlighted range: of time (*vertical*: a band across the plot from *start* to
 
 The amplitude of each frequency in a signal (an FFT with a Hann window, the mean removed): (frequencies in Hz, amplitudes in the signal's unit). Uneven samples are put on even ones first; gaps are left out.
 
+### between_samples
+
+`nervus.inspector_project.between_samples(t: np.ndarray, y: np.ndarray, gap: float = 30.0) -> np.ndarray`
+
+A signal at every time stamp of *t*, drawn straight between its own samples: a log samples each signal at its own times (NaN in between), so two signals seldom have a value at the same moment. NaN before its first sample, after its last, and inside a gap of more than *gap* seconds (nothing is made up there).
+
 ### binned_mean
 
 `nervus.inspector_project.binned_mean(x: np.ndarray, y: np.ndarray, bins: int = 20) -> tuple[np.ndarray, np.ndarray, np.ndarray]`
@@ -5462,9 +5472,15 @@ The mean of *y* in *bins* equal ranges of *x*: (centres, means, samples per rang
 
 Shown names that two signals of one run would share after *changes*.
 
+### drive_signals
+
+`nervus.inspector_project.drive_signals(names: Iterable[str], unit: Callable[[str], str]) -> tuple[str | None, str | None]`
+
+The engine speed and the vehicle speed among a log's signals (None: not found), by their units: ``rpm`` (not a scaled ``x1000`` copy) and ``km/h`` (the car's own speed before the GPS's, and not an average).
+
 ### estimate_gears
 
-`nervus.inspector_project.estimate_gears(rpm: np.ndarray, speed: np.ndarray, max_gears: int = 8) -> np.ndarray`
+`nervus.inspector_project.estimate_gears(rpm: np.ndarray, speed: np.ndarray, gears: int | None = None, speeds: Sequence[float] | None = None) -> np.ndarray`
 
 The gear at every sample, from engine speed and vehicle speed alone: in a gear their ratio is constant, so the gears are the ratios the car drives at most (the peaks of the ratio's distribution, weighted by how often each occurs). 1 is the highest ratio (the lowest gear); NaN where no gear is engaged clearly (standing still, the clutch slipping, changing gear).
 
@@ -5545,6 +5561,12 @@ The stretches of time in which *condition* (an array of 1/0, True/False; NaN cou
 `nervus.inspector_project.time_histogram(t: np.ndarray, y: np.ndarray, bins: int = 30, lo: float | None = None, hi: float | None = None) -> tuple[np.ndarray, np.ndarray]`
 
 How many seconds a signal spent in each of *bins* equal ranges of its values: (bin edges, seconds). Each sample counts for the time until the next one (the last for the usual interval), so a value logged unevenly still gets the right time; samples that are NaN (not logged) count for nothing.
+
+### typical_gear_speeds
+
+`nervus.inspector_project.typical_gear_speeds(gears: int) -> np.ndarray`
+
+The speed (km/h) each of *gears* forward gears is usually driven at: from 10 km/h in 1st to 90 km/h in the top gear, the same step from gear to gear (a driver changes up at much the same engine speed).
 
 ### wheel_power
 
