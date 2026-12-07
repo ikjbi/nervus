@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.15] - 2026-12-07
+
+For looking at many drives: several logs at once, the gear numbered right, computed signals that hold all along a
+scanner app's log, and map marks picked from the signals.
+
 ### Added
 - Data Inspector: **Load…** (and *Open vehicle log*) takes several files at once, for example a folder of drives.
   Each becomes a run; only the first is ticked when none was, so you tick the ones to look at. CAN logs ask for
