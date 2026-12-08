@@ -7167,7 +7167,10 @@ and more:</p>
 <p><strong>Several files at once</strong>: select them all in the
 <em>Load…</em> dialog (⇧ or ⌘/Ctrl click, or ⌘A / Ctrl+A for a whole folder of drives). Each becomes a run; when no run
 was ticked only the first is, so tick the ones you want to look at. A folder of CAN logs asks for its DBC file
-once. Right-click a run ▸ <em>Remove from the list</em> takes one away; <em>Clear</em> empties the list. Two files
+once. Beside each run's name: the date, the time of day it starts, how long it is and the size of its file
+(the date and time from the file name, such as Car Scanner's <code>2026-11-28 17-04-34.csv</code>, or from the log's own
+clock and the day it was saved), so a long drive stands out from a short trip. Right-click a run ▸ <em>Remove from
+the list</em> takes one away; <em>Clear</em> empties the list. Two files
 with the same name get the labels <code>drive.csv</code> and <code>drive.csv (2)</code>. <em>Save run…</em> writes the last ticked run as
 <code>.nervres</code> (a baseline for test cases); <em>Export…</em> writes it as CSV, MATLAB <code>.mat</code> or MDF4. You can also drop
 logs, results and projects on the window.</p>
@@ -7474,8 +7477,9 @@ of a CSV file and the values in the second (a header line is skipped; <code>;</c
 and <code>maf_from_map(map, rpm, intake_temp, litres)</code> (the air flow without a MAF sensor).</p>
 <p><code>gear(rpm, speed, 6)</code> estimates the gear from engine speed and vehicle speed alone, for a car that does not
 log it: in a gear their ratio is constant, so the ratios the car drives at most are its gears, numbered from the
-highest ratio (1st gear). Where no gear is clearly engaged (standing still, the clutch slipping, changing gear)
-it is empty. The last number is how many forward gears the car has. A drive often uses fewer: 1st gear is
+highest ratio (1st gear). Through a gear change or a moment of clutch slip it keeps the gear before, for up to
+5 seconds, so a plot of it is one line; standing still, and a longer stretch with no gear clearly engaged, it is
+empty. The last number is how many forward gears the car has. A drive often uses fewer: 1st gear is
 hardly ever held above walking pace, so it is not found. Then the gears it did use are numbered by the speed
 each was driven at, against the speeds gears are usually driven at (about 10 km/h in 1st to 90 km/h in the top
 gear), so 6th gear still shows as 6. If you drive differently, give the speed you usually drive each gear at
@@ -7542,7 +7546,9 @@ only signals that can be latitudes and longitudes are offered. <em>Run</em> and 
 is under <em>Details</em>, which opens by itself when the map has room (in a window of its own).</p>
 <ul>
 <li><strong>Colour by</strong> colours the route by any signal: speed, fuel consumption, engine speed, a computed signal, or
-  <em>Gear (estimated)</em> (offered when the run has engine speed and vehicle speed, as <code>gear()</code> in computed signals).</li>
+  <em>Gear (estimated)</em> (offered when the run has engine speed and vehicle speed, as <code>gear()</code> in computed signals;
+  when you have made a computed signal with <code>gear(...)</code>, it is that one, so the number of gears you gave counts).
+  A signal of whole numbers, such as a gear, gets one colour per value, with a tick at each.</li>
 <li><strong>Along the route</strong>: tick signals to draw them against the distance driven, one plot each under the map
   (speed, engine speed, the estimated gear and the fuel consumption are ticked to begin with).</li>
 <li><strong>Hover</strong> the route, or the plots under it: a box shows when you were there (the time of day, the time into
