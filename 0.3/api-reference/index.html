@@ -9945,6 +9945,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#hold_gear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hold_gear
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#lap_passes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -24639,6 +24650,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#hold_gear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hold_gear
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#lap_passes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -28754,6 +28776,9 @@
 <h3 id="expression_unit">expression_unit<a class="headerlink" href="#expression_unit" title="Permanent link">&para;</a></h3>
 <p><code>nervus.inspector_project.expression_unit(expression: str, unit_of: Callable[[str], str]) -&gt; tuple[str, list[str]]</code></p>
 <p>The unit of a computed signal, from the units of the signals it uses (<em>unit_of(name)</em>), and warnings (values of different units added or compared). Each signal's unit is taken as one symbol: <code>km/h</code> times <code>s</code> is <code>km/h·s</code>, <code>ddt</code> divides by <code>s</code>, <code>integral</code> multiplies by it, comparisons give no unit.</p>
+<h3 id="hold_gear">hold_gear<a class="headerlink" href="#hold_gear" title="Permanent link">&para;</a></h3>
+<p><code>nervus.inspector_project.hold_gear(t: np.ndarray, gear: np.ndarray, speed: np.ndarray, seconds: float = 5.0) -&gt; np.ndarray</code></p>
+<p><em>gear</em> (from :func:<code>estimate_gears</code>) held at its last value for up to <em>seconds</em> where it is unclear while the car moves (a gear change, the clutch, engine speed and vehicle speed logged at slightly different moments), so a plot of it is one line. Standing still (5 km/h or less) and longer unclear stretches stay empty.</p>
 <h3 id="lap_passes">lap_passes<a class="headerlink" href="#lap_passes" title="Permanent link">&para;</a></h3>
 <p><code>nervus.inspector_project.lap_passes(t: np.ndarray, lat: np.ndarray, lon: np.ndarray, lat0: float, lon0: float, radius: float = 25.0, min_lap: float = 20.0) -&gt; list[int]</code></p>
 <p>The samples where the car passes a point (a start and finish line): in each visit within <em>radius</em> metres of (<em>lat0</em>, <em>lon0</em>), the sample nearest to it. Visits closer in time than <em>min_lap</em> seconds to the last pass count as the same pass (waiting at the line, GPS noise).</p>
