@@ -7164,7 +7164,10 @@ and more:</p>
 </tr>
 </tbody>
 </table>
-<p>Two files
+<p><strong>Several files at once</strong>: select them all in the
+<em>Load…</em> dialog (⇧ or ⌘/Ctrl click, or ⌘A / Ctrl+A for a whole folder of drives). Each becomes a run; when no run
+was ticked only the first is, so tick the ones you want to look at. A folder of CAN logs asks for its DBC file
+once. Right-click a run ▸ <em>Remove from the list</em> takes one away; <em>Clear</em> empties the list. Two files
 with the same name get the labels <code>drive.csv</code> and <code>drive.csv (2)</code>. <em>Save run…</em> writes the last ticked run as
 <code>.nervres</code> (a baseline for test cases); <em>Export…</em> writes it as CSV, MATLAB <code>.mat</code> or MDF4. You can also drop
 logs, results and projects on the window.</p>
@@ -7389,7 +7392,14 @@ project.</p>
 computed signal (<em>Engine RPM (average 1 s)</em>), drawn in the same plot as the original, so both can be compared;
 edit or delete it like any computed signal. A longer time is smoother but follows changes later.</p>
 <p><strong>Compute…</strong> makes a new signal from others, for every ticked run that has them. Write signal names in braces
-(<code>{Engine RPM}</code>), or plainly when a name has no spaces. Examples for a drive:</p>
+(<code>{Engine RPM}</code>), or plainly when a name has no spaces. <em>Insert a signal</em> puts a name in at the cursor: type part
+of it to search (<code>hast</code> finds <em>Fordonshastighet</em> and <em>Hastighet (GPS)</em>). <em>Insert a formula…</em> fills in a
+ready-made one with your log's own engine speed and vehicle speed, whatever the app called them: the gear, the
+gear ratio, the distance, the acceleration, hard braking, the time idling. A function written wrongly (<code>gear()</code>
+without its signals) says how to write it. A scanner app logs each signal at its own moments, so two signals
+seldom have a value at the same time stamp: a computed signal uses each one drawn straight between its own
+samples (not across a gap of more than 30 s), so <code>{Engine RPM} / {Vehicle speed}</code> has a value all along the drive.
+Examples for a drive:</p>
 <table>
 <thead>
 <tr>
@@ -7406,8 +7416,8 @@ edit or delete it like any computed signal. A longer time is smoother but follow
 </tr>
 <tr>
 <td>gear</td>
-<td><code>gear({Engine RPM}, {Vehicle speed})</code></td>
-<td>1, 2, 3, ...</td>
+<td><code>gear({Engine RPM}, {Vehicle speed}, 6)</code></td>
+<td>1, 2, 3, ... (a car with 6 gears)</td>
 </tr>
 <tr>
 <td>acceleration</td>
@@ -7462,11 +7472,17 @@ value that long ago) and <code>percentile(x, p)</code> (the value it was below p
 tables: <code>interp(x, [breakpoints], [values])</code>, or <code>lookup(x, "file.csv")</code> with the breakpoints in the first column
 of a CSV file and the values in the second (a header line is skipped; <code>;</code> with decimal commas works too). For the fuel: <code>fuel_from_maf(maf)</code> (L/h from the air flow in g/s, petrol)
 and <code>maf_from_map(map, rpm, intake_temp, litres)</code> (the air flow without a MAF sensor).</p>
-<p><code>gear(rpm, speed)</code> estimates the gear from engine speed and vehicle speed alone, for a car that does not log
-it: in a gear their ratio is constant, so the ratios the car drives at most are its gears, numbered from the
+<p><code>gear(rpm, speed, 6)</code> estimates the gear from engine speed and vehicle speed alone, for a car that does not
+log it: in a gear their ratio is constant, so the ratios the car drives at most are its gears, numbered from the
 highest ratio (1st gear). Where no gear is clearly engaged (standing still, the clutch slipping, changing gear)
-it is empty. It finds the gears the drive used: a gear that was hardly driven in is missed and the ones above
-it are numbered one lower, so check it against what you know of the car. The
+it is empty. The last number is how many forward gears the car has. A drive often uses fewer: 1st gear is
+hardly ever held above walking pace, so it is not found. Then the gears it did use are numbered by the speed
+each was driven at, against the speeds gears are usually driven at (about 10 km/h in 1st to 90 km/h in the top
+gear), so 6th gear still shows as 6. If you drive differently, give the speed you usually drive each gear at
+(km/h), one per gear: <code>gear({Engine RPM}, {Vehicle speed}, 6, [10, 20, 37, 55, 68, 90])</code>. Only the numbering
+uses these speeds; which gear is engaged comes from the ratio, so a stretch in 4th at 90 km/h still shows as 4.
+Without the number of gears, <code>gear(rpm, speed)</code> numbers the gears it found from 1, so a missed 1st gear makes
+every gear one too low. The
 dialog says for which runs the signal can be computed, or why not. A computed signal is listed in the accent
 colour; right-click it to edit or delete it. Nothing is executed: the expression is evaluated from its syntax.</p>
 <p><strong>Units.</strong> Leave the unit empty and Nervus works it out from the signals' units: <code>{Engine RPM} / {Vehicle
@@ -7539,9 +7555,12 @@ is under <em>Details</em>, which opens by itself when the map has room (in a win
 </ul>
 <p><img alt="" src="../../images/data-inspector-map-stretch.png" /></p>
 <ul>
-<li><strong>Mark where</strong> (under <em>Details</em>) marks the places where a condition becomes true, written as a computed signal:
-  <code>ddt({Vehicle speed}) &lt; -8</code> for hard braking (more than 8 km/h per second), <code>{Engine RPM} &gt; 5000</code>, a knock
-  counter rising. The status line says how many there are.</li>
+<li><strong>Mark where</strong> (under <em>Details</em>) marks the places where a condition becomes true. <strong>Choose…</strong> beside it opens
+  a small window: pick a signal of the log, <em>its value</em> or <em>its change per second</em>, a comparison (&lt;, ≤, =, ≥, &gt;,
+  ≠) and a number (the box shows the signal's range in the run), and add more conditions joined by <em>all of
+  these</em> or <em>any of these</em>. It says how many places each choice finds. Or write the condition as a computed
+  signal: <code>ddt({Vehicle speed}) &lt; -8</code> for hard braking (more than 8 km/h per second), <code>{Engine RPM} &gt; 5000</code>,
+  <code>{Gear (estimated)} == 6</code>. The status line says how many there are.</li>
 <li><strong>Other runs</strong> draws the routes of the other ticked runs in grey under this one: the same commute on several
   days, or two laps.</li>
 <li><strong>Terrain</strong> (the box next to <em>Map background</em>) shows height lines and hills (OpenTopoMap) instead of the
