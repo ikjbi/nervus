@@ -189,7 +189,12 @@ def test_tutorial_model_in_the_editor(user: User, window, monkeypatch, slug: str
     if not any(b.type_id == "sinks.scope" or getattr(b, "system", None) is not None for b in root.blocks):
         pytest.skip("nothing to run")
     root.settings.pacing = 0.0  # xcp_calibration runs in real time for live calibration; here at full speed
-    user.run(timeout=120_000)
+    # The scopes only need something to show: a minute of model time is enough (coolant_fan's 600 s at a 0.01 s
+    # sample time took 2 minutes on CI). The Test Manager below still runs each test case to its own stop time.
+    t_final = root.settings.t_final
+    root.settings.t_final = min(t_final, root.settings.t_start + 60.0)
+    user.run(timeout=180_000)
+    root.settings.t_final = t_final  # test cases without a stop time of their own run to the model's
     for block in root.blocks:
         if block.type_id == "sinks.scope":
             user.double_click(block)

@@ -74,6 +74,9 @@ def evaluate_check(check: Check, res: SimResult, base_dir: Path | None = None) -
         return CheckResult(check, False, f"the signal is not a finite number (NaN or inf) from t = {res.t[k]:g}")
     if check.kind == "bounds":
         t, y = _window(res, data, check)
+        if not len(t):
+            return CheckResult(check, False, f"the run has no samples from t = {a.get('t_from', '-inf')} to "
+                                             f"{a.get('t_to', 'inf')}")  # fmt: skip
         lo, hi = float(a.get("lower", -np.inf)), float(a.get("upper", np.inf))
         bad = (y < lo) | (y > hi)
         if np.any(bad):
@@ -126,7 +129,12 @@ def run_test(diagram: Diagram, case: TestCase, base_dir: str | Path | None = Non
         return TestResult(case, False, error=str(exc))
     except Exception as exc:
         return TestResult(case, False, error=f"{exc}\n{traceback.format_exc()}")
-    checks = [evaluate_check(c, res, base) for c in case.checks]
+    try:
+        checks = [evaluate_check(c, res, base) for c in case.checks]
+    except Exception as exc:  # a malformed check fails its test case instead of stopping the whole run
+        return TestResult(
+            case, False, result=res, error=f"a check could not be evaluated: {exc}\n{traceback.format_exc()}"
+        )
     return TestResult(case, all(c.passed for c in checks), checks, res)
 
 

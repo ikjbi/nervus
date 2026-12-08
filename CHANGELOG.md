@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Test Manager: a check that cannot be evaluated (a *bounds* check whose time window has no samples, or one missing
+  its value) fails its test case with a message. Before, the run stopped there and the Test Manager waited for good.
+
 ## [0.3.15] - 2026-12-07
 
 For looking at many drives: several logs at once, the gear numbered right, computed signals that hold all along a

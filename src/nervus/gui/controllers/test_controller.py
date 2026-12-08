@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import traceback
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
@@ -26,11 +27,17 @@ class _Worker(QObject):
     @Slot()
     def run(self) -> None:
         base = self.model.file_path.parent if self.model.file_path else None
-        for case in self.cases:
-            if self.stop.is_set():
-                break
-            self.resultReady.emit(run_test(self.model.root, case, base, self.coverage))
-        self.done.emit()
+        try:
+            for case in self.cases:
+                if self.stop.is_set():
+                    break
+                try:
+                    result = run_test(self.model.root, case, base, self.coverage)
+                except Exception as exc:  # never leave the Test Manager waiting for a result that will not come
+                    result = TestResult(case, False, error=f"{exc}\n{traceback.format_exc()}")
+                self.resultReady.emit(result)
+        finally:
+            self.done.emit()
 
 
 class TestController(QObject):

@@ -157,3 +157,19 @@ def test_checks_fail_on_nan() -> None:
     res = SimResult(t, {"x:0": np.array([[0.0], [np.nan], [np.nan]])}, {}, {}, SimStats("rk4", 0.1, 3, 3, 2.0))
     r = evaluate_check(Check("bounds", "x", {"lower": -1.0, "upper": 1.0}), res)
     assert not r.passed and "t = 1" in r.message
+
+
+def test_bounds_on_an_empty_window_fails_with_a_message() -> None:
+    from nervus.sim.result import SimResult, SimStats
+    from nervus.testing import evaluate_check
+
+    t = np.array([0.0, 1.0, 2.0])
+    res = SimResult(t, {"x:0": np.array([[0.0], [0.5], [0.2]])}, {}, {}, SimStats("rk4", 0.1, 3, 3, 2.0))
+    r = evaluate_check(Check("bounds", "x", {"upper": 1.0, "t_from": 10.0}), res)
+    assert not r.passed and "no samples" in r.message
+
+
+def test_a_check_that_cannot_be_evaluated_fails_its_case() -> None:
+    case = TestCase("broken", checks=[Check("final_value", "out")])  # no "value" to compare with
+    r = run_test(loop_model(), case)
+    assert not r.passed and "could not be evaluated" in r.error and r.result is not None
