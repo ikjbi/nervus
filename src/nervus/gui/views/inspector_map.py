@@ -191,6 +191,17 @@ def position_candidates(names: list[str], values: Any, unit: Any, limit: float, 
     return named or plausible
 
 
+def whole_steps(values: np.ndarray) -> int:
+    """How many colours a signal of whole numbers needs (a gear: 1 to 6 is 6), or 0 for any other signal (or one
+    spanning more than 12 values), which gets a gradient."""
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    if not v.size or not np.all(v == np.round(v)):
+        return 0
+    n = int(np.max(v) - np.min(v)) + 1
+    return n if 2 <= n <= 12 else 0
+
+
 def filled(values: np.ndarray) -> np.ndarray:
     """The last value before each sample where it is missing (the first one before the first); the value of a
     signal at any moment of a log where the signals are sampled at different times."""
@@ -547,6 +558,12 @@ class MapWindow(QWidget):
     def _rpm_name(self) -> str | None:
         return self._drive_signals()[0]
 
+    def _own_gear(self, run: Any) -> str | None:
+        """The computed signal that is a gear estimate (``gear(...)``), if the user made one for this run."""
+        shown = set(self.inspector.shown_names(run))
+        return next((d.name for d in self.inspector.project.derived
+                     if d.expression.strip().startswith("gear(") and d.name in shown), None)  # fmt: skip
+
     def values(self, name: str) -> np.ndarray | None:
         """A signal of the run, sample by sample, with gaps filled with the last value (None: not in the run)."""
         if name not in self._cache:
@@ -554,13 +571,17 @@ class MapWindow(QWidget):
             if run is None:
                 return None
             if name == GEAR and name not in self.inspector.shown_names(run):
-                from nervus.inspector_project import estimate_gears
+                from nervus.inspector_project import estimate_gears, hold_gear
 
+                own = self._own_gear(run)
                 rpm, speed = self._rpm_name(), self._speed_name()
                 v = None
-                if rpm and speed:
-                    a, b = self.inspector.values(run, rpm), self.inspector.values(run, speed)
-                    v = estimate_gears(a, b) if a is not None and b is not None else None
+                if own is not None:  # the user's gear(..., 6) knows how many gears the car has
+                    v = self.inspector.values(run, own)
+                elif rpm and speed:
+                    a, b = self.inspector._between_samples(run, rpm), self.inspector._between_samples(run, speed)
+                    if a is not None and b is not None:
+                        v = hold_gear(np.asarray(run.result.t, dtype=float), estimate_gears(a, b), b)
             else:
                 v = self.inspector.values(run, name)
             self._cache[name] = filled(v) if v is not None else None
@@ -712,6 +733,11 @@ class MapWindow(QWidget):
             good = np.isfinite(c)
             lo, hi = float(np.min(c[good])), float(np.max(c[good]))
             cmap = pg.colormap.get("viridis")
+            bands = whole_steps(c[good])
+            if bands:  # a gear, a mode: one colour per value, not a gradient with 1.5 and 2.5 on it
+                lo, hi = lo - 0.5, hi + 0.5
+                colours = cmap.map(np.linspace(0, 1, bands), mode="byte")
+                cmap = pg.ColorMap(np.repeat(np.linspace(0, 1, bands + 1), 2)[1:-1], np.repeat(colours, 2, axis=0))
             norm = np.where(good, (c - lo) / (hi - lo) if hi > lo else 0.0, 0.0)
             brushes = [pg.mkBrush(q) for q in cmap.map(norm, mode="qcolor")]
             route = pg.ScatterPlotItem(x, y, size=6, pen=None, brush=brushes)
@@ -719,6 +745,8 @@ class MapWindow(QWidget):
             self.colorbar = pg.ColorBarItem(values=(lo, hi), colorMap=cmap, interactive=False, width=14,
                                             label=name + (f" [{unit}]" if unit else ""))  # fmt: skip
             self.colorbar.axis.setWidth(48)  # room for labels like 2300 or 4.5
+            if bands:
+                self.colorbar.axis.setTicks([[(v, f"{v:g}") for v in np.arange(lo + 0.5, hi)]])
             self.plot.layout.addItem(self.colorbar, 2, 5)
         else:
             route = pg.ScatterPlotItem(x, y, size=5, pen=None, brush=pg.mkBrush(t_.series[0]))

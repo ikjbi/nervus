@@ -205,6 +205,24 @@ def test_estimated_gears_when_the_drive_skipped_a_gear() -> None:
         evaluate("gear(rpm, v, 6, [10, 20])", t, {"rpm": rpm, "v": speed}.get)
 
 
+def test_the_gear_is_held_through_a_gear_change() -> None:
+    from nervus.inspector_project import evaluate, hold_gear
+
+    t = np.arange(10.0)
+    gear = np.array([3, 3, np.nan, np.nan, 4, np.nan, np.nan, np.nan, np.nan, np.nan])
+    speed = np.array([30.0] * 7 + [0.0] * 3)
+    # unclear for 2 s while moving: the gear before; standing still or unclear for longer: none
+    assert np.array_equal(hold_gear(t, gear, speed, seconds=2), [3, 3, 3, 3, 4, 4, 4, np.nan, np.nan, np.nan],
+                          equal_nan=True)  # fmt: skip
+    # gear() in a computed signal does the same: one line in a plot, not dashes
+    ratios = np.repeat([68.0, 41.0], 100)
+    v = np.concatenate([np.full(100, 20.0), np.full(100, 35.0)])
+    rpm = v * ratios
+    rpm[95:105] = np.linspace(1360, 900, 10)  # the clutch down while changing gear: the revs fall, no gear
+    found = evaluate("gear(rpm, v)", np.arange(200.0) * 0.1, {"rpm": rpm, "v": v}.get)
+    assert np.isfinite(found).all() and set(found) == {1.0, 2.0}
+
+
 def test_operating_map() -> None:
     from nervus.inspector_project import nice_breakpoints, operating_map
 

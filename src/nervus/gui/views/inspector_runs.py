@@ -1,0 +1,132 @@
+"""The Runs list's columns beside each run's name: the date, the time of day it starts, how long it is and the size
+of its file, so a folder of drives can be told apart without reading the file names."""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QRect, QSize, Qt
+from PySide6.QtGui import QColor, QPainter
+from PySide6.QtWidgets import QStyle, QStyledItemDelegate, QStyleOptionViewItem, QWidget
+
+FACTS_ROLE = Qt.ItemDataRole.UserRole + 7
+"""The item data of a run in the Runs list: its :func:`run_facts`."""
+_SAMPLES = ("28 Nov 2026", "17:04", "1 h 05 min", "12.3 MB")
+"""The widest text of each column, which sets its width."""
+_GAP = 12
+
+_DATE = re.compile(r"(\d{4})[-_.]?(\d{2})[-_.]?(\d{2})")
+_TIME = re.compile(r"(\d{4})[-_.]?(\d{2})[-_.]?(\d{2})[ T_-]+(\d{2})[-:._h]?(\d{2})")
+
+
+def file_size(size: int) -> str:
+    """A file size as people read it: 820 kB, 1.2 MB, 34 MB."""
+    if size < 1000:
+        return f"{size} B"
+    for unit, scale in (("kB", 1e3), ("MB", 1e6), ("GB", 1e9)):
+        if size < scale * 1000 or unit == "GB":
+            v = size / scale
+            return f"{v:.1f} {unit}" if v < 10 else f"{v:.0f} {unit}"
+    return ""  # not reached
+
+
+def duration(seconds: float) -> str:
+    """How long a run is: 45 s, 23 min, 1 h 05 min."""
+    if not np.isfinite(seconds) or seconds < 0:
+        return ""
+    if seconds < 60:
+        return f"{seconds:.0f} s"
+    minutes = round(seconds / 60)
+    return f"{minutes} min" if minutes < 60 else f"{minutes // 60} h {minutes % 60:02d} min"
+
+
+def run_facts(
+    path: str | None, t: Any, start_of_day: float | None, today: dt.date | None = None
+) -> tuple[str, str, str, str]:
+    """The date, start time, length and file size of a run, each "" when not known. The date and time come from
+    the file name when it has them (a logger's ``2026-11-28 17-04-34.csv``), else the clock time the log gives and
+    the day the file was saved."""
+    today = today or dt.date.today()
+    name = Path(path).name if path else ""
+    day: dt.date | None = None
+    m = _DATE.search(name)
+    if m:
+        try:
+            day = dt.date(int(m[1]), int(m[2]), int(m[3]))
+        except ValueError:
+            day = None
+    size = ""
+    if path:
+        try:
+            stat = Path(path).stat()
+            size = file_size(stat.st_size)
+            if day is None:
+                day = dt.date.fromtimestamp(stat.st_mtime)
+        except OSError:
+            pass
+    date = "" if day is None else f"{day.day} {day:%b}" + ("" if day.year == today.year else f" {day.year}")
+    clock = ""
+    if start_of_day is not None and np.isfinite(start_of_day):
+        s = int(start_of_day) % 86400
+        clock = f"{s // 3600:02d}:{s % 3600 // 60:02d}"
+    else:
+        m = _TIME.search(name)
+        if m and int(m[4]) < 24 and int(m[5]) < 60:
+            clock = f"{m[4]}:{m[5]}"
+    times = np.asarray(t, dtype=float)
+    length = duration(float(times[-1] - times[0])) if times.size > 1 else ""
+    return date, clock, length, size
+
+
+class RunsDelegate(QStyledItemDelegate):
+    """Draws a run's name and, right-aligned in columns after it, its :data:`FACTS_ROLE` in the muted colour."""
+
+    def __init__(self, parent: QWidget, muted: Any) -> None:
+        super().__init__(parent)
+        self.muted = muted
+        """A callable giving the colour of the columns (the theme's secondary text)."""
+
+    def _widths(self, option: QStyleOptionViewItem) -> list[int]:
+        fm = option.fontMetrics
+        return [fm.horizontalAdvance(s) for s in _SAMPLES]
+
+    def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex) -> QSize:
+        hint = super().sizeHint(option, index)
+        if index.data(FACTS_ROLE):
+            hint.setWidth(hint.width() + sum(self._widths(option)) + _GAP * len(_SAMPLES))
+        return hint
+
+    def paint(
+        self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> None:
+        facts = index.data(FACTS_ROLE)
+        if not facts:
+            super().paint(painter, option, index)
+            return
+        opt = QStyleOptionViewItem(option)
+        self.initStyleOption(opt, index)
+        widget = opt.widget
+        style = widget.style() if widget is not None else None
+        widths = self._widths(opt)
+        columns = sum(widths) + _GAP * len(widths)
+        if style is None:
+            super().paint(painter, option, index)
+            return
+        text_rect = style.subElementRect(QStyle.SubElement.SE_ItemViewItemText, opt, widget)
+        room = max(0, text_rect.width() - columns)
+        opt.text = opt.fontMetrics.elidedText(opt.text, Qt.TextElideMode.ElideMiddle, room)
+        style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, widget)
+        painter.save()
+        selected = bool(opt.state & QStyle.StateFlag.State_Selected)
+        painter.setPen(opt.palette.highlightedText().color() if selected else QColor(self.muted()))
+        x = text_rect.right() - columns
+        for text, width in zip(facts, widths, strict=False):
+            x += _GAP
+            painter.drawText(QRect(x, text_rect.top(), width, text_rect.height()),
+                             int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), text)  # fmt: skip
+            x += width
+        painter.restore()

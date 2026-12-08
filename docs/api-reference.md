@@ -5502,6 +5502,12 @@ The signal names an expression uses (``{Engine RPM} / speed`` -> ['Engine RPM', 
 
 The unit of a computed signal, from the units of the signals it uses (*unit_of(name)*), and warnings (values of different units added or compared). Each signal's unit is taken as one symbol: ``km/h`` times ``s`` is ``km/h·s``, ``ddt`` divides by ``s``, ``integral`` multiplies by it, comparisons give no unit.
 
+### hold_gear
+
+`nervus.inspector_project.hold_gear(t: np.ndarray, gear: np.ndarray, speed: np.ndarray, seconds: float = 5.0) -> np.ndarray`
+
+*gear* (from :func:`estimate_gears`) held at its last value for up to *seconds* where it is unclear while the car moves (a gear change, the clutch, engine speed and vehicle speed logged at slightly different moments), so a plot of it is one line. Standing still (5 km/h or less) and longer unclear stretches stay empty.
+
 ### lap_passes
 
 `nervus.inspector_project.lap_passes(t: np.ndarray, lat: np.ndarray, lon: np.ndarray, lat0: float, lon0: float, radius: float = 25.0, min_lap: float = 20.0) -> list[int]`

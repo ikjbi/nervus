@@ -142,6 +142,11 @@ class _FilesMixin(InspectorPart):
             busy.close()
         run = self.sim.add_run(result, self._unique_label(label or Path(path).name))
         run.path, run.dbc = str(Path(path).resolve()), dbc or None
+        from nervus.gui.views.inspector_runs import FACTS_ROLE, run_facts
+
+        for k in range(self.runs.count()):  # the list was built before the run had its path: its date and size
+            if self.runs.item(k).text() == run.label:
+                self.runs.item(k).setData(FACTS_ROLE, run_facts(run.path, result.t, result.start_of_day))
         return True
 
     def _save(self) -> None:

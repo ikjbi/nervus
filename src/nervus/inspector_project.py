@@ -752,10 +752,32 @@ def estimate_gears(
     return out
 
 
+def hold_gear(t: np.ndarray, gear: np.ndarray, speed: np.ndarray, seconds: float = 5.0) -> np.ndarray:
+    """*gear* (from :func:`estimate_gears`) held at its last value for up to *seconds* where it is unclear while the
+    car moves (a gear change, the clutch, engine speed and vehicle speed logged at slightly different moments), so
+    a plot of it is one line. Standing still (5 km/h or less) and longer unclear stretches stay empty."""
+    t, g = np.asarray(t, dtype=float), np.asarray(gear, dtype=float).copy()
+    ok = np.isfinite(g)
+    if not ok.any() or len(t) != len(g):
+        return g
+    last = np.maximum.accumulate(np.where(ok, np.arange(len(g)), -1))
+    moving = np.nan_to_num(np.asarray(speed, dtype=float), nan=0.0) > 5
+    fill = ~ok & (last >= 0) & moving
+    k = np.flatnonzero(fill)
+    k = k[t[k] - t[last[k]] <= seconds]
+    g[k] = g[last[k]]
+    return g
+
+
+def _gear(t: np.ndarray, rpm: np.ndarray, speed: np.ndarray, gears: int | None = None,
+          speeds: Sequence[float] | None = None) -> np.ndarray:  # fmt: skip
+    return hold_gear(t, estimate_gears(rpm, speed, gears, speeds), speed)
+
+
 _UNARY: dict[str, Callable[..., Any]] = {
     "abs": np.abs, "sqrt": np.sqrt, "exp": np.exp, "log": np.log, "log10": np.log10, "sin": np.sin,
     "cos": np.cos, "tan": np.tan, "round": np.round, "floor": np.floor, "ceil": np.ceil, "sign": np.sign,
-    "min": np.minimum, "max": np.maximum, "clip": np.clip, "where": np.where, "gear": estimate_gears,
+    "min": np.minimum, "max": np.maximum, "clip": np.clip, "where": np.where,
     "interp": _interp, "lookup": _lookup,
     "fuel_from_maf": lambda maf, afr=14.7, density=745.0: np.asarray(maf, float) / afr / density * 3600,
     "maf_from_map": lambda map_kpa, rpm, intake_c, displacement, ve=0.85: _maf_from_map(map_kpa, rpm, intake_c,
@@ -772,7 +794,7 @@ def _maf_from_map(*args: Any) -> np.ndarray:
 _TIMED: dict[str, Callable[..., Any]] = {"smooth": _smooth, "lowpass": _lowpass, "ddt": _ddt,
                                          "derivative": _ddt, "integral": _integral, "median": _median,
                                          "count": _count, "seconds": _seconds, "sample": _sample,
-                                         "delay": _delay, "percentile": _percentile,
+                                         "delay": _delay, "percentile": _percentile, "gear": _gear,
                                          "wheel_power": lambda t, v, mass=1400.0: wheel_power(t, v, mass)}  # fmt: skip
 FUNCTIONS = tuple(sorted({*_UNARY, *_TIMED}))
 """The functions an expression may call."""

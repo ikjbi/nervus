@@ -1802,6 +1802,7 @@ nervus.inspector_project.estimate_gears(rpm: 'np.ndarray', speed: 'np.ndarray', 
 nervus.inspector_project.evaluate(expression: 'str', t: 'np.ndarray', signal: 'Callable[[str], np.ndarray | None]') -> 'np.ndarray'
 nervus.inspector_project.expression_names(expression: 'str') -> 'list[str]'
 nervus.inspector_project.expression_unit(expression: 'str', unit_of: 'Callable[[str], str]') -> 'tuple[str, list[str]]'
+nervus.inspector_project.hold_gear(t: 'np.ndarray', gear: 'np.ndarray', speed: 'np.ndarray', seconds: 'float' = 5.0) -> 'np.ndarray'
 nervus.inspector_project.lap_passes(t: 'np.ndarray', lat: 'np.ndarray', lon: 'np.ndarray', lat0: 'float', lon0: 'float', radius: 'float' = 25.0, min_lap: 'float' = 20.0) -> 'list[int]'
 nervus.inspector_project.nice_breakpoints(values: 'np.ndarray', n: 'int' = 8) -> 'list[float]'
 nervus.inspector_project.operating_map(t: 'np.ndarray', x: 'np.ndarray', y: 'np.ndarray', z: 'np.ndarray | None', xb: 'list[float]', yb: 'list[float]', stat: 'str' = 'mean') -> 'tuple[np.ndarray, np.ndarray]'

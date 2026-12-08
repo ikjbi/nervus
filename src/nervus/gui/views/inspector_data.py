@@ -24,6 +24,7 @@ from nervus.gui.views.inspector_dialogs import (
     RenameDialog,
     StyleDialog,
 )
+from nervus.gui.views.inspector_runs import FACTS_ROLE, run_facts
 from nervus.gui.views.inspector_widgets import (
     InspectorPart,
     sampling_text,
@@ -60,6 +61,7 @@ class _RunsMixin(InspectorPart):
                 font.setItalic(True)
                 item.setFont(font)
             item.setToolTip(tip)
+            item.setData(FACTS_ROLE, run_facts(run.path, run.result.t, run.result.start_of_day))
             self.runs.addItem(item)
         self.runs.blockSignals(False)
         alive = {id(r.result) for r in self.sim.runs}
@@ -210,9 +212,11 @@ class _RunsMixin(InspectorPart):
         return sorted({n for r in self.checked_runs() for n in self.shown_names(r)})
 
     def invalidate(self) -> None:
-        """Forget computed signals (after an expression or a name changed)."""
+        """Forget computed signals (after an expression or a name changed); the map takes them again."""
         self._derived_cache.clear()
         self._renames_version += 1
+        if getattr(self, "_map", None) is not None:
+            self._map.reload()
 
     def _derived(self, run: Run, d: Any) -> np.ndarray | None:
         key = (id(run.result), d.name + "\0" + d.expression)

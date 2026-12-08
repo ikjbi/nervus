@@ -58,6 +58,7 @@ from nervus.gui.views.inspector_dialogs import (
     PlotSettingsDialog,
     RenameDialog,
 )
+from nervus.gui.views.inspector_runs import RunsDelegate
 from nervus.gui.views.inspector_timeline import Timeline
 from nervus.inspector_project import (
     SUFFIX,
@@ -136,6 +137,7 @@ class DataInspector(_RunsMixin, _PlotsMixin, _MarksMixin, _DrawingMixin, _SideMi
 
         # ---- left: runs and signals
         self.runs = QListWidget()
+        self.runs.setItemDelegate(RunsDelegate(self.runs, lambda: current_theme().text_secondary))  # date, size...
         self.runs.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.runs.customContextMenuRequested.connect(self._run_menu)
         self.signals = _SignalList()  # drag signals onto a plot

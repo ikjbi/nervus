@@ -650,6 +650,22 @@ def test_time_of_day_right_axis_gears_and_a_report(window, qtbot, tmp_path) -> N
     m.fetch = lambda z, x, y: None
     m.background.setChecked(False)
     m.color_by.setCurrentText("Gear")
+    # whole gears get one colour each, with a tick at each gear (not 1.5, 2.5)
+    from nervus.gui.views.inspector_map import GEAR, whole_steps
+
+    gears = m.values("Gear")
+    assert whole_steps(gears) == np.nanmax(gears) - np.nanmin(gears) + 1 and m.colorbar is not None
+    ticks = [label for _v, label in m.colorbar.axis._tickLevels[0]]
+    assert ticks == [f"{g:g}" for g in np.arange(np.nanmin(gears), np.nanmax(gears) + 1)]
+    assert whole_steps(np.array([0.5, 1.0])) == 0 and whole_steps(np.arange(30.0)) == 0
+    # the map's own estimate is the user's gear(...), which knows the number of gears; it follows an edit at once
+    assert np.array_equal(m.values(GEAR), gears, equal_nan=True)
+    d = insp.project.derived_named("Gear")
+    d.expression = "gear({Engine RPM}, {Speed (OBD)}, 8)"
+    insp.invalidate()
+    assert np.nanmax(m.values(GEAR)) > np.nanmax(gears)
+    d.expression = "gear({Engine RPM}, {Speed (OBD)})"
+    insp.invalidate()
     path = insp.save_report(str(tmp_path / "trip"))
     assert path.endswith("trip.pdf") and (tmp_path / "trip.pdf").read_bytes().startswith(b"%PDF")
     from nervus.gui.views.inspector_report import report_html

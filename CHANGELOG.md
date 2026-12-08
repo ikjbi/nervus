@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Data Inspector: the Runs list shows each run's date, start time, length and file size beside its name, so a
+  folder of drives can be told apart at a glance.
+
+### Fixed
+- Data Inspector: `gear()` keeps the gear before through a gear change or a moment of clutch slip (up to 5 s), so a
+  plot of it is one line instead of dashes. The map's *Gear (estimated)* is your own `gear(..., 6)` computed signal
+  when you have one (it showed 5 as the top gear of a 6-speed car), and the map takes a computed signal again as
+  soon as you edit it. Colouring by a signal of whole numbers, such as a gear, gives one colour per value with a
+  tick at each (not 1.5, 2.5, ...).
+
 ## [0.3.16] - 2026-12-08
 
 A fix for the Test Manager.
