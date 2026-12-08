@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.16] - 2026-12-08
+
+A fix for the Test Manager.
+
 ### Fixed
 - Test Manager: a check that cannot be evaluated (a *bounds* check whose time window has no samples, or one missing
   its value) fails its test case with a message. Before, the run stopped there and the Test Manager waited for good.
