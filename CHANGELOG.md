@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.17] - 2026-12-08
+
+The gear as one line and right on the map, and a Runs list you can choose from at a glance.
+
 ### Added
 - Data Inspector: the Runs list shows each run's date, start time, length and file size beside its name, so a
   folder of drives can be told apart at a glance.
