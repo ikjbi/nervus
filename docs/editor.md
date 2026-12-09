@@ -186,6 +186,12 @@ editor at once and are **one undo step** (*Edit ▸ Undo* reverts them). Assigni
 
 ![The console: reading results, changing a gain and simulating again](images/console.png)
 
+## Windows
+
+The **Window** menu lists every open Nervus window (the editor, the help, the welcome window, the Data
+Inspector, ...): pick one to bring it to the front, back on a screen and un-minimised. *Bring All to Front* does
+that for all of them; use it when a window went behind another, was tiled away by macOS or dragged off the screen.
+
 ## Built-in help
 
 **Help → Nervus Help** opens the guide and the full block reference inside the app. The list on the left has the

@@ -45,7 +45,8 @@ all of them.
 
 `uv run nervus` starts the desktop editor. It opens with a **welcome window**: build your first model with the
 tutorial beside it, take a one-minute **tour** of the editor, open a beginner example together with its
-tutorial, or pick a recent model. **Help ▸ Welcome** brings the window back, and **Help ▸ Editor Tour** repeats
+tutorial, or pick a recent model. **Help ▸ Welcome** brings the window back (the same one, if it went behind
+another or off the screen), and **Help ▸ Editor Tour** repeats
 the tour; untick *Show this window at startup* to start on an empty model instead.
 
 Came for your car or an ECU rather than a model? Under **Your car and ECU** the welcome window goes straight to

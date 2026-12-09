@@ -12,6 +12,12 @@
 
 Panels can be moved, closed and reopened from the **View** menu.
 
+## Windows
+
+The **Window** menu lists every open Nervus window (the editor, the help, the welcome window, the Data
+Inspector, ...): pick one to bring it to the front, back on a screen and un-minimised. *Bring All to Front* does
+that for all of them; use it when a window went behind another, was tiled away by macOS or dragged off the screen.
+
 ## Blocks
 
 - **Select**: click, or drag a rectangle on empty canvas. Shift-click adds to the selection.

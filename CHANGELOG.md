@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- A **Window** menu: every open Nervus window, to bring one back to the front (on a screen, un-minimised), and
+  *Bring All to Front*.
 - Data Inspector: hover a plot to see the time and every line's value there, with a dot on each line.
 - Data Inspector: `gear()` takes the car's gear ratios (rpm per km/h, 1st gear first), so every drive is numbered
   the same; before, each drive's numbering was guessed from its speeds and could come out one gear off.
@@ -13,6 +15,8 @@ All notable changes to this project are documented here. The format follows
   lets you check the gear numbers.
 
 ### Changed
+- The welcome window is a window of its own, so macOS moves and tiles it on its own (moving or tiling the help
+  window could hide it), and **Help ▸ Welcome** brings back the one already open instead of opening another.
 - Data Inspector: the Runs list has headings over its columns (Run, Date, Start, Length, Size) and keeps its names
   readable in a narrow panel (the columns no longer make it scroll sideways).
 

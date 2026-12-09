@@ -127,3 +127,28 @@ def test_tour_note_is_on_top_of_the_panels(window) -> None:  # type: ignore[no-u
             hit = window.childAt(centre)
             assert hit is tour or tour.isAncestorOf(hit), (stop.title, name, hit)  # under the overlay
     tour.close()
+
+
+def test_a_hidden_welcome_window_comes_back(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    window.show()
+    welcome = window.show_welcome()
+    assert welcome.windowType() == Qt.WindowType.Window  # its own window, not a dialog on the editor's
+    help_window = window._help_browser()
+    # tiled away or dragged off the screen: Help ▸ Welcome brings the same window back, on a screen
+    welcome.move(-5000, -5000)
+    welcome.showMinimized()
+    assert window.show_welcome() is welcome
+    area = welcome.screen().availableGeometry()
+    assert not welcome.isMinimized() and area.intersects(welcome.frameGeometry())
+    # the Window menu lists every open window, and brings any of them to the front
+    window._fill_window_menu()
+    titles = [a.text() for a in window.window_menu.actions()]
+    assert titles[:2] == ["Minimise", "Bring All to Front"]
+    assert help_window.windowTitle() in titles and "Welcome to Nervus" in titles
+    window.bring_all_to_front()
+    welcome.close()
+    qtbot.waitUntil(lambda: window._welcome is None)
+    again = window.show_welcome()  # closed: a new one
+    assert again is not welcome
+    again.close()
+    help_window.close()

@@ -82,7 +82,8 @@ class WelcomeDialog(QDialog):
     ecuRequested = Signal()
 
     def __init__(self, settings: QSettings, recent: list[Path], parent: QWidget | None = None) -> None:
-        super().__init__(parent)
+        # a window of its own (not a dialog on the editor's), so macOS moves and tiles it on its own and lists it
+        super().__init__(parent, Qt.WindowType.Window)
         self.settings = settings
         self.setWindowTitle("Welcome to Nervus")
         self.setMinimumSize(820, 500)

@@ -10,6 +10,7 @@ from typing import Any
 from PySide6.QtCore import QPoint, QPointF, QSettings, Qt
 from PySide6.QtGui import QAction, QCloseEvent, QColor, QGuiApplication, QKeySequence
 from PySide6.QtWidgets import (
+    QApplication,
     QDockWidget,
     QFileDialog,
     QHBoxLayout,
@@ -459,6 +460,8 @@ class MainWindow(QMainWindow):
         m.addAction(self.act_codegen)
         m.addAction(self.act_export_fmu)
         m.addAction(self.act_board)
+        self.window_menu = mb.addMenu("&Window")  # every open window: one that went behind or off is a click away
+        self.window_menu.aboutToShow.connect(self._fill_window_menu)
         m = mb.addMenu("&Help")
         m.addActions([self.act_welcome, self.act_tour])
         m.addSeparator()
@@ -1433,8 +1436,53 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------------ onboarding
 
+    def open_windows(self) -> list[QWidget]:
+        """Nervus's open windows: this one first, then the others (help, Welcome, Data Inspector, ...), also those
+        that belong to this one (Qt's top-level widgets leave them out)."""
+        others = [w for w in QApplication.allWidgets() if w is not self and w.isWindow() and w.isVisible()
+                  and w.windowTitle()
+                  and w.windowType() not in (Qt.WindowType.Popup, Qt.WindowType.ToolTip, Qt.WindowType.SplashScreen)]  # fmt: skip
+        return [self, *sorted(others, key=lambda w: w.windowTitle().lower())]
+
+    def bring_back(self, window: QWidget) -> None:
+        """A window to the front, un-minimised and on a screen (dragged off one, or hidden by window tiling)."""
+        if window.isMinimized():
+            window.showNormal()
+        window.show()
+        screen = window.screen() or QApplication.primaryScreen()
+        if screen is not None:
+            area = screen.availableGeometry()
+            frame = window.frameGeometry()
+            if not area.intersects(frame):  # off every screen: back to the middle of this one
+                window.move(area.center() - frame.center() + frame.topLeft())
+        window.raise_()
+        window.activateWindow()
+
+    def bring_all_to_front(self) -> None:
+        for w in reversed(self.open_windows()):  # this window last: on top
+            self.bring_back(w)
+
+    def _fill_window_menu(self) -> None:
+        m = self.window_menu
+        m.clear()
+        m.addAction("Minimise", self.showMinimized)
+        m.addAction("Bring All to Front", self.bring_all_to_front)
+        m.addSeparator()
+        active = QApplication.activeWindow()
+        for w in self.open_windows():
+            act = m.addAction(w.windowTitle().replace("[*]", ""))
+            act.triggered.connect(lambda _c=False, w=w: self.bring_back(w))
+            act.setCheckable(True)
+            act.setChecked(w is active)
+
     def show_welcome(self) -> WelcomeDialog:
-        """The start window (non-modal, so the editor stays usable behind it)."""
+        """The start window (non-modal, so the editor stays usable behind it); the one already open, if it is."""
+        if self._welcome is not None:
+            try:
+                self.bring_back(self._welcome)
+                return self._welcome
+            except RuntimeError:  # closed: deleted with WA_DeleteOnClose
+                self._welcome = None
         dlg = WelcomeDialog(self.qsettings, self.files.recent_files(), self)
         dlg.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dlg.firstModelRequested.connect(self.start_first_tutorial)
@@ -1448,6 +1496,7 @@ class MainWindow(QMainWindow):
         dlg.logRequested.connect(lambda: self.show_inspector().open_log())
         dlg.canRequested.connect(self.show_can_monitor)
         dlg.ecuRequested.connect(self.show_calibration)
+        dlg.destroyed.connect(lambda _o=None: setattr(self, "_welcome", None))
         dlg.show()
         self._welcome = dlg
         return dlg
