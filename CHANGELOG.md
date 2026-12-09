@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.19] - 2026-12-09
+
+Tune a controller with sliders and watch each run against the last: Scopes that measure, pin and compare, and
+all of them in one window.
+
 ### Added
 
 - **Tune panel** (Simulation ▸ Tune Parameters, or right-click a block ▸ Tune): a slider for each of a PID's P, I
