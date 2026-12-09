@@ -1,0 +1,205 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_conveyor",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 30.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.02,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 60.0,
+      "description": "Proportional gain",
+      "unit": "V/(m/s)"
+    },
+    {
+      "name": "Ki",
+      "value": 120.0,
+      "description": "Integral gain",
+      "unit": "V/m"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Derivative gain",
+      "unit": "V·s/m"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 1.0,
+        "initial": 0.0,
+        "final": 1.5,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "boxes",
+      "type": "sources.pulse",
+      "params": {
+        "amplitude": 8.0,
+        "period": 10.0,
+        "duty": 50.0,
+        "delay": 8.0,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "speed",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          0.05
+        ],
+        "denominator": [
+          0.8,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "motor_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "motor",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 48.0,
+        "lower": 0.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      }
+    },
+    {
+      "name": "effective_voltage",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "motor_error",
+      "dst_port": 0
+    },
+    {
+      "src": "speed",
+      "src_port": 0,
+      "dst": "motor_error",
+      "dst_port": 1
+    },
+    {
+      "src": "motor_error",
+      "src_port": 0,
+      "dst": "motor",
+      "dst_port": 0
+    },
+    {
+      "src": "motor",
+      "src_port": 0,
+      "dst": "effective_voltage",
+      "dst_port": 0
+    },
+    {
+      "src": "boxes",
+      "src_port": 0,
+      "dst": "effective_voltage",
+      "dst_port": 1
+    },
+    {
+      "src": "effective_voltage",
+      "src_port": 0,
+      "dst": "speed",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "speed",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "motor",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Steady belt",
+      "description": "1.5 m/s ±2 % after 4 s, and back within ±2 % 1.5 s after boxes arrive or leave",
+      "stop_time": 30.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "speed",
+          "lower": 1.47,
+          "upper": 1.53,
+          "t_from": 4.0,
+          "t_to": 8.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "speed",
+          "lower": 1.47,
+          "upper": 1.53,
+          "t_from": 9.5,
+          "t_to": 13.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "speed",
+          "lower": 1.47,
+          "upper": 1.53,
+          "t_from": 14.5,
+          "t_to": 18.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "speed",
+          "upper": 1.6
+        }
+      ]
+    }
+  ]
+}

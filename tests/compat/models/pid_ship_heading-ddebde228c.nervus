@@ -1,0 +1,236 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_ship_heading",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 500.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.1,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 6.0,
+      "description": "Proportional gain",
+      "unit": "°/°"
+    },
+    {
+      "name": "Ki",
+      "value": 0.02,
+      "description": "Integral gain",
+      "unit": "1/s"
+    },
+    {
+      "name": "Kd",
+      "value": 90.0,
+      "description": "Derivative gain",
+      "unit": "s"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 10.0,
+        "initial": 0.0,
+        "final": 30.0,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "sea_current",
+      "type": "sources.step",
+      "params": {
+        "time": 150.0,
+        "initial": 0.0,
+        "final": 0.3,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "heading",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      }
+    },
+    {
+      "name": "autopilot_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "autopilot",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 1.0,
+        "initial_integrator": 0.0,
+        "upper": 35.0,
+        "lower": -35.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      }
+    },
+    {
+      "name": "rudder",
+      "type": "discontinuities.rate_limiter",
+      "params": {
+        "rising_rate": 3.0,
+        "falling_rate": -3.0,
+        "initial": 0.0,
+        "sample_time": 0.05
+      }
+    },
+    {
+      "name": "turn_rate",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          0.08
+        ],
+        "denominator": [
+          25.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "drift",
+      "type": "math.sum",
+      "params": {
+        "signs": "++",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "autopilot_error",
+      "dst_port": 0
+    },
+    {
+      "src": "heading",
+      "src_port": 0,
+      "dst": "autopilot_error",
+      "dst_port": 1
+    },
+    {
+      "src": "autopilot_error",
+      "src_port": 0,
+      "dst": "autopilot",
+      "dst_port": 0
+    },
+    {
+      "src": "autopilot",
+      "src_port": 0,
+      "dst": "rudder",
+      "dst_port": 0
+    },
+    {
+      "src": "rudder",
+      "src_port": 0,
+      "dst": "turn_rate",
+      "dst_port": 0
+    },
+    {
+      "src": "turn_rate",
+      "src_port": 0,
+      "dst": "drift",
+      "dst_port": 0
+    },
+    {
+      "src": "sea_current",
+      "src_port": 0,
+      "dst": "drift",
+      "dst_port": 1
+    },
+    {
+      "src": "drift",
+      "src_port": 0,
+      "dst": "heading",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "heading",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "rudder",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Holds the new course",
+      "description": "Overshoot under 3°, within ±1° 100 s after the order, never more than 3° off when the current sets in, and within ±0.5° (no lasting error) 250 s later",
+      "stop_time": 500.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "heading",
+          "upper": 33.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "heading",
+          "lower": 29.0,
+          "upper": 31.0,
+          "t_from": 110.0,
+          "t_to": 150.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "heading",
+          "lower": 27.0,
+          "upper": 33.0,
+          "t_from": 150.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "heading",
+          "lower": 29.5,
+          "upper": 30.5,
+          "t_from": 400.0
+        }
+      ]
+    }
+  ]
+}

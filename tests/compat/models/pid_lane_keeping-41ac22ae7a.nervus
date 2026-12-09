@@ -1,0 +1,267 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_lane_keeping",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 12.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.002,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "v",
+      "value": 25.0,
+      "description": "Vehicle speed (90 km/h)",
+      "unit": "m/s"
+    },
+    {
+      "name": "Kp",
+      "value": 0.04,
+      "description": "Proportional gain",
+      "unit": "rad/m"
+    },
+    {
+      "name": "Ki",
+      "value": 0.01,
+      "description": "Integral gain",
+      "unit": "rad/(m·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 0.04,
+      "description": "Derivative gain",
+      "unit": "rad·s/m"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 1.0,
+        "initial": 0.0,
+        "final": 0.5,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "crosswind",
+      "type": "sources.step",
+      "params": {
+        "time": 7.0,
+        "initial": 0.0,
+        "final": 0.3,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "lateral_offset",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      }
+    },
+    {
+      "name": "heading",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      }
+    },
+    {
+      "name": "steering_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "steering",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 20.0,
+        "initial_integrator": 0.0,
+        "upper": 0.05,
+        "lower": -0.05,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      }
+    },
+    {
+      "name": "steering_actuator",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          0.1,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "yaw_from_steering",
+      "type": "math.gain",
+      "params": {
+        "gain": "v / 2.7",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "sideways_speed",
+      "type": "math.gain",
+      "params": {
+        "gain": "v",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "lateral_speed",
+      "type": "math.sum",
+      "params": {
+        "signs": "++",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "steering_error",
+      "dst_port": 0
+    },
+    {
+      "src": "lateral_offset",
+      "src_port": 0,
+      "dst": "steering_error",
+      "dst_port": 1
+    },
+    {
+      "src": "steering_error",
+      "src_port": 0,
+      "dst": "steering",
+      "dst_port": 0
+    },
+    {
+      "src": "steering",
+      "src_port": 0,
+      "dst": "steering_actuator",
+      "dst_port": 0
+    },
+    {
+      "src": "steering_actuator",
+      "src_port": 0,
+      "dst": "yaw_from_steering",
+      "dst_port": 0
+    },
+    {
+      "src": "yaw_from_steering",
+      "src_port": 0,
+      "dst": "heading",
+      "dst_port": 0
+    },
+    {
+      "src": "heading",
+      "src_port": 0,
+      "dst": "sideways_speed",
+      "dst_port": 0
+    },
+    {
+      "src": "sideways_speed",
+      "src_port": 0,
+      "dst": "lateral_speed",
+      "dst_port": 0
+    },
+    {
+      "src": "crosswind",
+      "src_port": 0,
+      "dst": "lateral_speed",
+      "dst_port": 1
+    },
+    {
+      "src": "lateral_speed",
+      "src_port": 0,
+      "dst": "lateral_offset",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "lateral_offset",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "steering",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Stays in the lane",
+      "description": "Overshoot under 0.15 m, within ±5 cm after 4 s, and within ±10 cm in the crosswind",
+      "stop_time": 12.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "lateral_offset",
+          "upper": 0.65
+        },
+        {
+          "kind": "bounds",
+          "signal": "lateral_offset",
+          "lower": 0.45,
+          "upper": 0.55,
+          "t_from": 5.0,
+          "t_to": 7.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "lateral_offset",
+          "lower": 0.4,
+          "upper": 0.6,
+          "t_from": 7.0
+        }
+      ]
+    }
+  ]
+}

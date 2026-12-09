@@ -1,0 +1,209 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_hydraulic",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 12.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.005,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 25.0,
+      "description": "Proportional gain",
+      "unit": "1/m"
+    },
+    {
+      "name": "Ki",
+      "value": 0.0,
+      "description": "Integral gain",
+      "unit": "1/(m·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Derivative gain",
+      "unit": "s/m"
+    },
+    {
+      "name": "dead_band",
+      "value": 0.05,
+      "description": "Valve dead band (fraction of full opening)"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 0.5,
+        "initial": 0.0,
+        "final": 0.2,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "position",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      }
+    },
+    {
+      "name": "valve_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "valve",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 1.0,
+        "lower": -1.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      }
+    },
+    {
+      "name": "dead_band_zone",
+      "type": "discontinuities.dead_zone",
+      "params": {
+        "start": "-dead_band",
+        "end": "dead_band"
+      }
+    },
+    {
+      "name": "spool",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          0.03,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "flow_to_speed",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.5,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "valve_error",
+      "dst_port": 0
+    },
+    {
+      "src": "position",
+      "src_port": 0,
+      "dst": "valve_error",
+      "dst_port": 1
+    },
+    {
+      "src": "valve_error",
+      "src_port": 0,
+      "dst": "valve",
+      "dst_port": 0
+    },
+    {
+      "src": "valve",
+      "src_port": 0,
+      "dst": "dead_band_zone",
+      "dst_port": 0
+    },
+    {
+      "src": "dead_band_zone",
+      "src_port": 0,
+      "dst": "spool",
+      "dst_port": 0
+    },
+    {
+      "src": "spool",
+      "src_port": 0,
+      "dst": "flow_to_speed",
+      "dst_port": 0
+    },
+    {
+      "src": "flow_to_speed",
+      "src_port": 0,
+      "dst": "position",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "position",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "valve",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Moves to 200 mm and stays",
+      "description": "Within ±2.5 mm after 2 s, no overshoot over 5 mm, and still: the valve does not hunt in its dead band",
+      "stop_time": 12.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "position",
+          "lower": 0.1975,
+          "upper": 0.2025,
+          "t_from": 2.5
+        },
+        {
+          "kind": "bounds",
+          "signal": "position",
+          "upper": 0.205
+        }
+      ]
+    }
+  ]
+}

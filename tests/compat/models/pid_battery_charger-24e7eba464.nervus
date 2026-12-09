@@ -1,0 +1,264 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_battery_charger",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 900.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.5,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 20.0,
+      "description": "Proportional gain",
+      "unit": "A/V"
+    },
+    {
+      "name": "Ki",
+      "value": 5.0,
+      "description": "Integral gain",
+      "unit": "A/(V·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Derivative gain",
+      "unit": "A·s/V"
+    },
+    {
+      "name": "I_max",
+      "value": 2.0,
+      "description": "Charging current (the CC phase)",
+      "unit": "A"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.constant",
+      "params": {
+        "value": 4.2,
+        "sample_time": "inf",
+        "output_type": "double"
+      }
+    },
+    {
+      "name": "voltmeter",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          0.5,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "charger_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "charger",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 2.0,
+        "lower": 0.0,
+        "anti_windup": "back_calculation",
+        "Kb": 1.0
+      }
+    },
+    {
+      "name": "state_of_charge",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.2,
+        "upper": 1.0,
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      }
+    },
+    {
+      "name": "1/capacity",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.0011111111111111111,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "open_circuit",
+      "type": "lookup.table_1d",
+      "params": {
+        "breakpoints": [
+          0.0,
+          0.1,
+          0.5,
+          0.9,
+          1.0
+        ],
+        "table": [
+          3.0,
+          3.5,
+          3.75,
+          4.05,
+          4.2
+        ],
+        "interpolation": "linear",
+        "extrapolation": "clip",
+        "output_type": "double"
+      }
+    },
+    {
+      "name": "internal_resistance",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.06,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "terminal_voltage",
+      "type": "math.sum",
+      "params": {
+        "signs": "++",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "charger_error",
+      "dst_port": 0
+    },
+    {
+      "src": "voltmeter",
+      "src_port": 0,
+      "dst": "charger_error",
+      "dst_port": 1
+    },
+    {
+      "src": "charger_error",
+      "src_port": 0,
+      "dst": "charger",
+      "dst_port": 0
+    },
+    {
+      "src": "charger",
+      "src_port": 0,
+      "dst": "1/capacity",
+      "dst_port": 0
+    },
+    {
+      "src": "1/capacity",
+      "src_port": 0,
+      "dst": "state_of_charge",
+      "dst_port": 0
+    },
+    {
+      "src": "state_of_charge",
+      "src_port": 0,
+      "dst": "open_circuit",
+      "dst_port": 0
+    },
+    {
+      "src": "charger",
+      "src_port": 0,
+      "dst": "internal_resistance",
+      "dst_port": 0
+    },
+    {
+      "src": "open_circuit",
+      "src_port": 0,
+      "dst": "terminal_voltage",
+      "dst_port": 0
+    },
+    {
+      "src": "internal_resistance",
+      "src_port": 0,
+      "dst": "terminal_voltage",
+      "dst_port": 1
+    },
+    {
+      "src": "terminal_voltage",
+      "src_port": 0,
+      "dst": "voltmeter",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "terminal_voltage",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "charger",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Charged safely",
+      "description": "Never above 4.22 V, the current never above 2 A, and 4.2 V ±10 mV at the end",
+      "stop_time": 900.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "terminal_voltage",
+          "upper": 4.22
+        },
+        {
+          "kind": "bounds",
+          "signal": "charger",
+          "upper": 2.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "terminal_voltage",
+          "lower": 4.19,
+          "upper": 4.21,
+          "t_from": 800.0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,231 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_surge_tank",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 1200.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.5,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": -0.04,
+      "description": "Proportional gain (negative: a higher level opens the outlet)",
+      "unit": "(m³/s)/m"
+    },
+    {
+      "name": "Ki",
+      "value": -5e-05,
+      "description": "Integral gain",
+      "unit": "(m³/s)/(m·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Derivative gain",
+      "unit": "m²"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.constant",
+      "params": {
+        "value": 2.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      }
+    },
+    {
+      "name": "batches",
+      "type": "sources.pulse",
+      "params": {
+        "amplitude": 0.06,
+        "period": 200.0,
+        "duty": 30.0,
+        "delay": 50.0,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "steady_inflow",
+      "type": "sources.constant",
+      "params": {
+        "value": 0.02,
+        "sample_time": "inf",
+        "output_type": "double"
+      }
+    },
+    {
+      "name": "level",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 2.0,
+        "upper": 4.0,
+        "lower": 0.0,
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      }
+    },
+    {
+      "name": "outlet_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "outlet",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 0.1,
+        "lower": 0.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      }
+    },
+    {
+      "name": "outflow",
+      "type": "math.bias",
+      "params": {
+        "bias": 0.0,
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "net_flow",
+      "type": "math.sum",
+      "params": {
+        "signs": "++-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "1/area",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.1,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "outlet_error",
+      "dst_port": 0
+    },
+    {
+      "src": "level",
+      "src_port": 0,
+      "dst": "outlet_error",
+      "dst_port": 1
+    },
+    {
+      "src": "outlet_error",
+      "src_port": 0,
+      "dst": "outlet",
+      "dst_port": 0
+    },
+    {
+      "src": "outlet",
+      "src_port": 0,
+      "dst": "outflow",
+      "dst_port": 0
+    },
+    {
+      "src": "steady_inflow",
+      "src_port": 0,
+      "dst": "net_flow",
+      "dst_port": 0
+    },
+    {
+      "src": "batches",
+      "src_port": 0,
+      "dst": "net_flow",
+      "dst_port": 1
+    },
+    {
+      "src": "outflow",
+      "src_port": 0,
+      "dst": "net_flow",
+      "dst_port": 2
+    },
+    {
+      "src": "net_flow",
+      "src_port": 0,
+      "dst": "1/area",
+      "dst_port": 0
+    },
+    {
+      "src": "1/area",
+      "src_port": 0,
+      "dst": "level",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "level",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "outflow",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Smooth outflow, tank never over- or underflows",
+      "description": "Level between 1 and 3 m, outflow between 0.02 and 0.05 m³/s once settled (the batches come in at 0.08)",
+      "stop_time": 1200.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "level",
+          "lower": 1.0,
+          "upper": 3.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "outflow",
+          "lower": 0.02,
+          "upper": 0.05,
+          "t_from": 300.0
+        }
+      ]
+    }
+  ]
+}

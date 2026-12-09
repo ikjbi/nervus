@@ -1,0 +1,391 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_wind_turbine",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 120.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.02,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 15.0,
+      "description": "Proportional gain",
+      "unit": "°/(rad/s)"
+    },
+    {
+      "name": "Ki",
+      "value": 5.0,
+      "description": "Integral gain",
+      "unit": "°/rad"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Derivative gain",
+      "unit": "°·s/(rad/s)"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.constant",
+      "params": {
+        "value": 1.6,
+        "sample_time": "inf",
+        "output_type": "double"
+      }
+    },
+    {
+      "name": "wind",
+      "type": "lookup.table_1d",
+      "params": {
+        "breakpoints": [
+          0.0,
+          20.0,
+          25.0,
+          60.0,
+          65.0,
+          120.0
+        ],
+        "table": [
+          13.0,
+          13.0,
+          17.0,
+          17.0,
+          23.0,
+          23.0
+        ],
+        "interpolation": "linear",
+        "extrapolation": "clip",
+        "output_type": "double"
+      }
+    },
+    {
+      "name": "clock",
+      "type": "sources.ramp",
+      "params": {
+        "slope": 1.0,
+        "start_time": 0.0,
+        "initial": 0.0,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "rotor_speed",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 1.6,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      }
+    },
+    {
+      "name": "neg_setpoint",
+      "type": "math.gain",
+      "params": {
+        "gain": -1.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "neg_speed",
+      "type": "math.gain",
+      "params": {
+        "gain": -1.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "pitch_ctrl_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "pitch_ctrl",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 30.0,
+        "lower": 0.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      }
+    },
+    {
+      "name": "pitch",
+      "type": "discontinuities.rate_limiter",
+      "params": {
+        "rising_rate": 8.0,
+        "falling_rate": -8.0,
+        "initial": 0.0,
+        "sample_time": 0.02
+      }
+    },
+    {
+      "name": "wind_squared",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "pitch_effect",
+      "type": "math.gain",
+      "params": {
+        "gain": -0.04,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "lift_share",
+      "type": "math.bias",
+      "params": {
+        "bias": 1.0,
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "aero",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "per_rated",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.005917159763313609,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "generator_torque",
+      "type": "sources.constant",
+      "params": {
+        "value": 1.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      }
+    },
+    {
+      "name": "net_torque",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "1/J",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.25,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      }
+    },
+    {
+      "name": "weather",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 1
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "clock",
+      "src_port": 0,
+      "dst": "wind",
+      "dst_port": 0
+    },
+    {
+      "src": "neg_setpoint",
+      "src_port": 0,
+      "dst": "pitch_ctrl_error",
+      "dst_port": 0
+    },
+    {
+      "src": "neg_speed",
+      "src_port": 0,
+      "dst": "pitch_ctrl_error",
+      "dst_port": 1
+    },
+    {
+      "src": "pitch_ctrl_error",
+      "src_port": 0,
+      "dst": "pitch_ctrl",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "neg_setpoint",
+      "dst_port": 0
+    },
+    {
+      "src": "rotor_speed",
+      "src_port": 0,
+      "dst": "neg_speed",
+      "dst_port": 0
+    },
+    {
+      "src": "pitch_ctrl",
+      "src_port": 0,
+      "dst": "pitch",
+      "dst_port": 0
+    },
+    {
+      "src": "wind",
+      "src_port": 0,
+      "dst": "wind_squared",
+      "dst_port": 0
+    },
+    {
+      "src": "wind",
+      "src_port": 0,
+      "dst": "wind_squared",
+      "dst_port": 1
+    },
+    {
+      "src": "pitch",
+      "src_port": 0,
+      "dst": "pitch_effect",
+      "dst_port": 0
+    },
+    {
+      "src": "pitch_effect",
+      "src_port": 0,
+      "dst": "lift_share",
+      "dst_port": 0
+    },
+    {
+      "src": "wind_squared",
+      "src_port": 0,
+      "dst": "aero",
+      "dst_port": 0
+    },
+    {
+      "src": "lift_share",
+      "src_port": 0,
+      "dst": "aero",
+      "dst_port": 1
+    },
+    {
+      "src": "aero",
+      "src_port": 0,
+      "dst": "per_rated",
+      "dst_port": 0
+    },
+    {
+      "src": "per_rated",
+      "src_port": 0,
+      "dst": "net_torque",
+      "dst_port": 0
+    },
+    {
+      "src": "generator_torque",
+      "src_port": 0,
+      "dst": "net_torque",
+      "dst_port": 1
+    },
+    {
+      "src": "net_torque",
+      "src_port": 0,
+      "dst": "1/J",
+      "dst_port": 0
+    },
+    {
+      "src": "1/J",
+      "src_port": 0,
+      "dst": "rotor_speed",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "rotor_speed",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "pitch",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    },
+    {
+      "src": "wind",
+      "src_port": 0,
+      "dst": "weather",
+      "dst_port": 0
+    }
+  ],
+  "tests": [
+    {
+      "name": "Rotor at rated speed in every wind",
+      "description": "1.6 rad/s ±10 % at 17 m/s and at 23 m/s once the pitch has caught up, never over 2.0",
+      "stop_time": 120.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "rotor_speed",
+          "upper": 2.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "rotor_speed",
+          "lower": 1.44,
+          "upper": 1.76,
+          "t_from": 40.0,
+          "t_to": 60.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "rotor_speed",
+          "lower": 1.44,
+          "upper": 1.76,
+          "t_from": 85.0
+        }
+      ]
+    }
+  ]
+}

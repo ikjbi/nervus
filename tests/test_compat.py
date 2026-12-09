@@ -94,6 +94,10 @@ def test_old_model_opens_and_computes_the_same(name: str, tmp_path: Path) -> Non
                 close |= np.isclose(
                     np.interp(at + shift, t, y[:, j]), old, rtol=2e-3, atol=2e-3 * scale, equal_nan=True
                 )
+            # On a jump (a discrete signal's new sample) the value at that time is anything between its two sides.
+            before, after = np.interp(at - eps, t, y[:, j]), np.interp(at + eps, t, y[:, j])
+            tol = 2e-3 * scale
+            close |= (old >= np.minimum(before, after) - tol) & (old <= np.maximum(before, after) + tol)
             if not close.all():
                 new = np.interp(at, t, y[:, j])
                 worst = int(np.flatnonzero(~close)[np.argmax(np.abs(new - old)[~close])])

@@ -1,0 +1,406 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_heat_exchanger",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 900.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.2,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 0.05,
+      "description": "Outer (temperature) proportional gain",
+      "unit": "(kg/s)/K"
+    },
+    {
+      "name": "Ki",
+      "value": 0.001,
+      "description": "Outer integral gain",
+      "unit": "(kg/s)/(K·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Outer derivative gain",
+      "unit": "kg/K"
+    },
+    {
+      "name": "Kp_in",
+      "value": 1.0,
+      "description": "Inner (steam flow) proportional gain",
+      "unit": "1/(kg/s)"
+    },
+    {
+      "name": "Ki_in",
+      "value": 2.0,
+      "description": "Inner integral gain",
+      "unit": "1/kg"
+    },
+    {
+      "name": "Kd_in",
+      "value": 0.0,
+      "description": "Inner derivative gain",
+      "unit": "s/(kg/s)"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 20.0,
+        "initial": 60.0,
+        "final": 70.0,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "steam_pressure",
+      "type": "sources.step",
+      "params": {
+        "time": 450.0,
+        "initial": 1.0,
+        "final": 0.85,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "steam_flow",
+      "type": "continuous.state_space",
+      "params": {
+        "A": [
+          [
+            -0.5
+          ]
+        ],
+        "B": [
+          [
+            0.5
+          ]
+        ],
+        "C": [
+          [
+            1.0
+          ]
+        ],
+        "D": [
+          [
+            0.0
+          ]
+        ],
+        "initial": 0.5
+      }
+    },
+    {
+      "name": "flow_setpoint",
+      "type": "math.bias",
+      "params": {
+        "bias": 0.5,
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "temp_meter",
+      "type": "math.bias",
+      "params": {
+        "bias": 60.0,
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "temperature_ctrl_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "temperature_ctrl",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 0.5,
+        "lower": -0.5,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      }
+    },
+    {
+      "name": "flow_ctrl_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "flow_ctrl",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp_in",
+        "I": "Ki_in",
+        "D": "Kd_in",
+        "N": 100.0,
+        "initial_integrator": 0.5,
+        "upper": 1.0,
+        "lower": 0.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      }
+    },
+    {
+      "name": "steam_through_valve",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "heating",
+      "type": "continuous.state_space",
+      "params": {
+        "A": [
+          [
+            -0.016666666666666666
+          ]
+        ],
+        "B": [
+          [
+            0.6666666666666666
+          ]
+        ],
+        "C": [
+          [
+            1.0
+          ]
+        ],
+        "D": [
+          [
+            0.0
+          ]
+        ],
+        "initial": 20.0
+      }
+    },
+    {
+      "name": "outlet",
+      "type": "math.bias",
+      "params": {
+        "bias": 40.0,
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "temp_sensor",
+      "type": "sensors.sensor",
+      "params": {
+        "gain": 1.0,
+        "offset": 0.0,
+        "noise": 0.0,
+        "delay": 25,
+        "resolution": 0.0,
+        "y_min": "-inf",
+        "y_max": "inf",
+        "fault": "none",
+        "fault_time": 0.0,
+        "drift_rate": 1.0,
+        "seed": 1,
+        "sample_time": 0.2
+      }
+    },
+    {
+      "name": "from_60",
+      "type": "math.bias",
+      "params": {
+        "bias": -60.0,
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      }
+    },
+    {
+      "name": "inner_loop",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "temperature_ctrl_error",
+      "dst_port": 0
+    },
+    {
+      "src": "temp_meter",
+      "src_port": 0,
+      "dst": "temperature_ctrl_error",
+      "dst_port": 1
+    },
+    {
+      "src": "temperature_ctrl_error",
+      "src_port": 0,
+      "dst": "temperature_ctrl",
+      "dst_port": 0
+    },
+    {
+      "src": "temperature_ctrl",
+      "src_port": 0,
+      "dst": "flow_setpoint",
+      "dst_port": 0
+    },
+    {
+      "src": "flow_setpoint",
+      "src_port": 0,
+      "dst": "flow_ctrl_error",
+      "dst_port": 0
+    },
+    {
+      "src": "steam_flow",
+      "src_port": 0,
+      "dst": "flow_ctrl_error",
+      "dst_port": 1
+    },
+    {
+      "src": "flow_ctrl_error",
+      "src_port": 0,
+      "dst": "flow_ctrl",
+      "dst_port": 0
+    },
+    {
+      "src": "flow_ctrl",
+      "src_port": 0,
+      "dst": "steam_through_valve",
+      "dst_port": 0
+    },
+    {
+      "src": "steam_pressure",
+      "src_port": 0,
+      "dst": "steam_through_valve",
+      "dst_port": 1
+    },
+    {
+      "src": "steam_through_valve",
+      "src_port": 0,
+      "dst": "steam_flow",
+      "dst_port": 0
+    },
+    {
+      "src": "steam_flow",
+      "src_port": 0,
+      "dst": "heating",
+      "dst_port": 0
+    },
+    {
+      "src": "heating",
+      "src_port": 0,
+      "dst": "outlet",
+      "dst_port": 0
+    },
+    {
+      "src": "outlet",
+      "src_port": 0,
+      "dst": "from_60",
+      "dst_port": 0
+    },
+    {
+      "src": "from_60",
+      "src_port": 0,
+      "dst": "temp_sensor",
+      "dst_port": 0
+    },
+    {
+      "src": "temp_sensor",
+      "src_port": 0,
+      "dst": "temp_meter",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "outlet",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "temperature_ctrl",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    },
+    {
+      "src": "flow_setpoint",
+      "src_port": 0,
+      "dst": "inner_loop",
+      "dst_port": 0
+    },
+    {
+      "src": "steam_flow",
+      "src_port": 0,
+      "dst": "inner_loop",
+      "dst_port": 1
+    },
+    {
+      "src": "flow_ctrl",
+      "src_port": 0,
+      "dst": "inner_loop",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Hot water at 70 °C",
+      "description": "Within ±1 °C after 4 minutes, overshoot under 2 °C, within ±1.5 °C when the boiler pressure drops",
+      "stop_time": 900.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "outlet",
+          "upper": 72.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "outlet",
+          "lower": 69.0,
+          "upper": 71.0,
+          "t_from": 260.0,
+          "t_to": 450.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "outlet",
+          "lower": 68.5,
+          "upper": 71.5,
+          "t_from": 450.0
+        }
+      ]
+    }
+  ]
+}

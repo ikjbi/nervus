@@ -90,10 +90,15 @@ def save_models(src: Path, out: Path) -> dict[str, object]:
         try:
             spec = importlib.util.spec_from_file_location(f"_example_{py.stem}", py)
             module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+            sys.modules[spec.name] = module  # type: ignore[union-attr]  # a dataclass in it looks its module up
             spec.loader.exec_module(module)  # type: ignore[union-attr]
-            d = module.build()
-            path = save(d, out / "models" / f"{py.stem}.nervus")
-            references[path.name] = _reference(simulate(d))
+            if hasattr(module, "MODELS"):  # a script of several models (pid_lab): build(name) each
+                models = [(module.build(name), None) for name in module.MODELS]
+            else:
+                models = [(module.build(), py.stem)]
+            for d, stem in models:
+                path = save(d, out / "models" / f"{stem or d.name}.nervus")
+                references[path.name] = _reference(simulate(d))
         except Exception as exc:
             print(f"  {py.stem}: skipped ({type(exc).__name__}: {exc})", file=sys.stderr)
     return references

@@ -1,0 +1,259 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_ph",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 600.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.2,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 0.3,
+      "description": "Proportional gain",
+      "unit": "1/pH"
+    },
+    {
+      "name": "Ki",
+      "value": 0.02,
+      "description": "Integral gain",
+      "unit": "1/(pH·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Derivative gain",
+      "unit": "s/pH"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 300.0,
+        "initial": 7.0,
+        "final": 8.0,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "acid_load",
+      "type": "sources.step",
+      "params": {
+        "time": 150.0,
+        "initial": 1.0,
+        "final": 1.2,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "excess_base",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          30.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "pH_meter",
+      "type": "math.bias",
+      "params": {
+        "bias": 0.0,
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "dosing_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "dosing",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 1.0,
+        "upper": 2.0,
+        "lower": 0.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      }
+    },
+    {
+      "name": "base_minus_acid",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "titration",
+      "type": "lookup.table_1d",
+      "params": {
+        "breakpoints": [
+          -1.0,
+          -0.3,
+          -0.1,
+          -0.03,
+          -0.01,
+          0.0,
+          0.01,
+          0.03,
+          0.1,
+          0.3,
+          1.0
+        ],
+        "table": [
+          2.0,
+          2.6,
+          3.1,
+          3.6,
+          4.2,
+          7.0,
+          9.8,
+          10.4,
+          10.9,
+          11.4,
+          12.0
+        ],
+        "interpolation": "linear",
+        "extrapolation": "clip",
+        "output_type": "double"
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "dosing_error",
+      "dst_port": 0
+    },
+    {
+      "src": "pH_meter",
+      "src_port": 0,
+      "dst": "dosing_error",
+      "dst_port": 1
+    },
+    {
+      "src": "dosing_error",
+      "src_port": 0,
+      "dst": "dosing",
+      "dst_port": 0
+    },
+    {
+      "src": "dosing",
+      "src_port": 0,
+      "dst": "base_minus_acid",
+      "dst_port": 0
+    },
+    {
+      "src": "acid_load",
+      "src_port": 0,
+      "dst": "base_minus_acid",
+      "dst_port": 1
+    },
+    {
+      "src": "base_minus_acid",
+      "src_port": 0,
+      "dst": "excess_base",
+      "dst_port": 0
+    },
+    {
+      "src": "excess_base",
+      "src_port": 0,
+      "dst": "titration",
+      "dst_port": 0
+    },
+    {
+      "src": "titration",
+      "src_port": 0,
+      "dst": "pH_meter",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "titration",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "dosing",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Neutral water out",
+      "description": "pH 7 ±0.3 before the setpoint change, never below 5.5 when the acid load grows (and back within ±0.3 in a minute), 8 ±0.3 at the end",
+      "stop_time": 600.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "titration",
+          "lower": 6.7,
+          "upper": 7.3,
+          "t_from": 100.0,
+          "t_to": 150.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "titration",
+          "lower": 5.5,
+          "t_from": 100.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "titration",
+          "lower": 6.7,
+          "upper": 7.3,
+          "t_from": 210.0,
+          "t_to": 300.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "titration",
+          "lower": 7.7,
+          "upper": 8.3,
+          "t_from": 500.0
+        }
+      ]
+    }
+  ]
+}

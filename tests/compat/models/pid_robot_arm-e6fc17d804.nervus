@@ -1,0 +1,302 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_robot_arm",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 10.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.005,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 120.0,
+      "description": "Proportional gain",
+      "unit": "N·m/rad"
+    },
+    {
+      "name": "Ki",
+      "value": 150.0,
+      "description": "Integral gain",
+      "unit": "N·m/(rad·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 18.0,
+      "description": "Derivative gain",
+      "unit": "N·m·s/rad"
+    },
+    {
+      "name": "J_arm",
+      "value": 0.6,
+      "description": "Inertia of the arm",
+      "unit": "kg·m²"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 0.5,
+        "initial": 0.0,
+        "final": 1.5707963267948966,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "mass",
+      "type": "sources.step",
+      "params": {
+        "time": 5.0,
+        "initial": 1.0,
+        "final": 2.0,
+        "sample_time": 0.0
+      }
+    },
+    {
+      "name": "angle",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      }
+    },
+    {
+      "name": "rate",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      }
+    },
+    {
+      "name": "motor_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "motor",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 25.0,
+        "lower": -25.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      }
+    },
+    {
+      "name": "sin",
+      "type": "math.function",
+      "params": {
+        "function": "sin"
+      }
+    },
+    {
+      "name": "m_sin",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "gravity",
+      "type": "math.gain",
+      "params": {
+        "gain": 4.905,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "friction",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.5,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "net_torque",
+      "type": "math.sum",
+      "params": {
+        "signs": "+--",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "1/J",
+      "type": "math.gain",
+      "params": {
+        "gain": "1 / J_arm",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "motor_error",
+      "dst_port": 0
+    },
+    {
+      "src": "angle",
+      "src_port": 0,
+      "dst": "motor_error",
+      "dst_port": 1
+    },
+    {
+      "src": "motor_error",
+      "src_port": 0,
+      "dst": "motor",
+      "dst_port": 0
+    },
+    {
+      "src": "angle",
+      "src_port": 0,
+      "dst": "sin",
+      "dst_port": 0
+    },
+    {
+      "src": "mass",
+      "src_port": 0,
+      "dst": "m_sin",
+      "dst_port": 0
+    },
+    {
+      "src": "sin",
+      "src_port": 0,
+      "dst": "m_sin",
+      "dst_port": 1
+    },
+    {
+      "src": "m_sin",
+      "src_port": 0,
+      "dst": "gravity",
+      "dst_port": 0
+    },
+    {
+      "src": "rate",
+      "src_port": 0,
+      "dst": "friction",
+      "dst_port": 0
+    },
+    {
+      "src": "motor",
+      "src_port": 0,
+      "dst": "net_torque",
+      "dst_port": 0
+    },
+    {
+      "src": "gravity",
+      "src_port": 0,
+      "dst": "net_torque",
+      "dst_port": 1
+    },
+    {
+      "src": "friction",
+      "src_port": 0,
+      "dst": "net_torque",
+      "dst_port": 2
+    },
+    {
+      "src": "net_torque",
+      "src_port": 0,
+      "dst": "1/J",
+      "dst_port": 0
+    },
+    {
+      "src": "1/J",
+      "src_port": 0,
+      "dst": "rate",
+      "dst_port": 0
+    },
+    {
+      "src": "rate",
+      "src_port": 0,
+      "dst": "angle",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "angle",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "motor",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Reaches 90° and holds the payload",
+      "description": "Within ±0.02 rad after 2.5 s, overshoot under 0.1 rad, and within ±0.03 rad 1.5 s after picking up the payload",
+      "stop_time": 10.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "angle",
+          "upper": 1.6707963267948966
+        },
+        {
+          "kind": "bounds",
+          "signal": "angle",
+          "lower": 1.5507963267948965,
+          "upper": 1.5907963267948966,
+          "t_from": 2.5,
+          "t_to": 5.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "angle",
+          "lower": 1.5407963267948965,
+          "upper": 1.6007963267948966,
+          "t_from": 6.5
+        }
+      ]
+    }
+  ]
+}
