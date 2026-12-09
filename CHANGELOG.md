@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.18] - 2026-12-09
+
+The car's own gear ratios, values under the mouse, headings in the Runs list, and windows that cannot get lost.
+
 ### Added
 - A **Window** menu: every open Nervus window, to bring one back to the front (on a screen, un-minimised), and
   *Bring All to Front*.
