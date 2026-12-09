@@ -70,7 +70,7 @@ compute a new output every *T* seconds and hold it in between, just like a task 
 ## Scopes
 
 Every Scope opens when the first run starts and **plots live** while the simulation runs. Each input gets its own colour, always in the same order. Hover over
-the plot to read values at that time. Drag to pan, scroll to zoom, and press *Autoscale* to reset.
+the plot to read values at that time. Drag to pan, scroll to zoom, and press *Fit* (or F, or double-click) to see everything again.
 *Show samples* marks the computed points, which is useful for discrete signals.
 
 ## When something is wrong

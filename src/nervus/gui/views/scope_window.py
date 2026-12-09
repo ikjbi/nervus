@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QEvent, QObject, QPointF, Qt, Signal
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -120,6 +121,8 @@ class ScopePlot(QWidget):
     the window to show it in this plot or in every plot of All Scopes."""
 
     hovered = Signal(object)
+    fitRequested = Signal()
+    """The plot was double-clicked: show all of the data again."""
     cursorsMoved = Signal(float, float)
     changed = Signal()
     """The data, the choice of signals or the cursors changed: the numbers shown with the plot follow."""
@@ -161,6 +164,7 @@ class ScopePlot(QWidget):
         self._band.setZValue(-10)
 
         self.plot.scene().sigMouseMoved.connect(self._mouse_moved)
+        self.plot.scene().sigMouseClicked.connect(self._clicked)
         self.plot.installEventFilter(self)
         sim.resultChanged.connect(self._on_final)
         sim.liveResult.connect(self._on_live)
@@ -311,6 +315,15 @@ class ScopePlot(QWidget):
             self.hovered.emit(None)
         return False
 
+    def fit(self) -> None:
+        """Show all of the data again after zooming or panning (and follow it as a run goes on)."""
+        self.plot.getPlotItem().vb.autoRange()  # now, not at the next paint
+        self.plot.enableAutoRange()
+
+    def _clicked(self, event: object) -> None:
+        if getattr(event, "double", lambda: False)():
+            self.fitRequested.emit()
+
     def _mouse_moved(self, pos: QPointF) -> None:
         vb = self.plot.getPlotItem().vb
         if vb.sceneBoundingRect().contains(pos):
@@ -412,6 +425,16 @@ def _step_table() -> QTableWidget:
     return table
 
 
+def _fit_button(window: QWidget, fit: Callable[[], object]) -> QPushButton:
+    """The Fit button of a Scope window, with its keys (F, ⌘0 / Ctrl+0); double-clicking a plot does the same."""
+    button = QPushButton("Fit")
+    button.setToolTip("Show all of the data again after zooming (F, ⌘0 / Ctrl+0, or double-click the plot)")
+    button.clicked.connect(fit)
+    for keys in ("F", "Ctrl+0"):
+        QShortcut(QKeySequence(keys), window, fit)
+    return button
+
+
 class ScopeControls(QWidget):
     """The switches over the plots of a Scope window: earlier runs, pin, cursors, target band, step numbers."""
 
@@ -500,8 +523,8 @@ class ScopeWindow(QWidget):
         self.readout.setWordWrap(True)
         self.markers = QCheckBox("Show samples")
         self.markers.toggled.connect(lambda on: self.options.set(markers=on))
-        self.autoscale = QPushButton("Autoscale")
-        self.autoscale.clicked.connect(lambda: self.plot.enableAutoRange())
+        self.autoscale = _fit_button(self, self.scope.fit)
+        self.scope.fitRequested.connect(self.scope.fit)
         self.all_button = QPushButton("All Scopes")
         self.all_button.setToolTip("Every Scope of the model in one window, on one time axis")
         self.all_button.setVisible(all_scopes is not None)
@@ -630,8 +653,9 @@ class AllScopesWindow(QWidget):
         self.arrangement.currentTextChanged.connect(self.arrange)
         self.markers = QCheckBox("Show samples")
         self.markers.toggled.connect(lambda on: self.options.set(markers=on))
-        self.autoscale = QPushButton("Autoscale")
-        self.autoscale.clicked.connect(self._autoscale)
+        self.autoscale = _fit_button(self, self._autoscale)
+        for p in self.plots:
+            p.fitRequested.connect(self._autoscale)
         self.readout = QLabel(" ")
         self.readout.setObjectName("muted")
         self.readout.setTextFormat(Qt.TextFormat.RichText)
@@ -675,7 +699,7 @@ class AllScopesWindow(QWidget):
 
     def _autoscale(self) -> None:
         for p in self.plots:
-            p.plot.enableAutoRange()
+            p.fit()
 
     def _hover(self, x: float | None) -> None:
         for p in self.plots:

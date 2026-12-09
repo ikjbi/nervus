@@ -116,3 +116,30 @@ def test_all_scopes_in_one_window(window, qtbot) -> None:  # type: ignore[no-unt
 def test_all_scopes_needs_a_scope(window) -> None:  # type: ignore[no-untyped-def]
     assert window.show_all_scopes() is None
     assert "no Scope" in window.status_label.text()
+
+
+def test_fit_after_zooming(pid, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtCore import Qt
+
+    vb = pid.plot.getPlotItem().vb
+
+    def zoom() -> None:
+        pid.plot.setXRange(1, 1.5, padding=0)
+        pid.plot.setYRange(0, 0.1, padding=0)
+        assert vb.viewRange()[0] == pytest.approx([1, 1.5])
+
+    def fitted() -> bool:
+        (x0, x1), _y = vb.viewRange()
+        return x0 <= 0.01 and x1 >= 4.99
+
+    assert pid.autoscale.text() == "Fit"
+    zoom()
+    pid.autoscale.click()
+    assert fitted()
+    zoom()
+    pid.scope.fitRequested.emit()  # a double-click on the plot
+    assert fitted()
+    zoom()
+    pid.activateWindow()
+    qtbot.keyClick(pid, Qt.Key.Key_F)
+    assert fitted()

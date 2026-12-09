@@ -123,6 +123,8 @@ in signal-flow order. It can be undone like any other edit.
 A Scope window plots the signals going into its block, live while the model runs. Over the plot:
 
 - **Hover** over the plot for the time and each signal's value there, with a dot on each line.
+- **Zoom** with the mouse wheel or by dragging (right-drag zooms each axis); **Fit**, **F** (⌘0 / Ctrl+0) or a
+  **double-click** shows all of the data again and follows the run as it goes on.
 - **Earlier runs** draws the three runs before the latest one in the same colours, fainter the older they are.
   Runs stopped early are not kept.
 - **Pin run** keeps the latest run in every Scope as a dashed line, to compare all the next runs with, until

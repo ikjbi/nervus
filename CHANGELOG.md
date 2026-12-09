@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Fit** in a Scope (and in All Scopes) replaces *Autoscale*: it shows all of the data again after zooming, also
+  with **F**, ⌘0 / Ctrl+0 or a double-click on the plot.
+
 ## [0.3.19] - 2026-12-09
 
 Tune a controller with sliders and watch each run against the last: Scopes that measure, pin and compare, and
