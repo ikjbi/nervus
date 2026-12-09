@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Tune panel** (Simulation ▸ Tune Parameters, or right-click a block ▸ Tune): a slider for each of a PID's P, I
+  and D, any other number of a block, or a workspace variable. Letting go of a slider sets the value and runs the
+  model again; a run still going is stopped first.
+- **Earlier runs in the Scope:** the three runs before the latest, faded, to see what a change did.
+- **Scopes that measure:** the values under the mouse; **Pin run** to keep a run dashed in every Scope; two
+  **cursors** with the time and the values between them; a **target band**; and the **step response** of each run:
+  overshoot, rise time, settling time, peak and the error left, with what the Tune panel changed for it.
+- **All Scopes in One Window** (Simulation menu): every Scope in rows, side by side or in a grid, on one time axis,
+  with one hover line through them all.
+- `nervus.step_response.step_info` for the same numbers from Python.
+
 ## [0.3.18] - 2026-12-09
 
 The car's own gear ratios, values under the mouse, headings in the Runs list, and windows that cannot get lost.

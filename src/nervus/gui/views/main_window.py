@@ -56,12 +56,13 @@ from nervus.gui.views.library import LibraryBrowser
 from nervus.gui.views.obd_dialog import ObdRecordDialog
 from nervus.gui.views.properties import PropertyPanel
 from nervus.gui.views.requirements_panel import LinkRequirementsDialog, RequirementsPanel
-from nervus.gui.views.scope_window import ScopeWindow
+from nervus.gui.views.scope_window import AllScopesWindow, ScopeWindow
 from nervus.gui.views.settings_dialog import SettingsDialog
 from nervus.gui.views.signal_editor import SignalEditor
 from nervus.gui.views.sweep_dialog import SweepDialog
 from nervus.gui.views.test_manager import TestManagerPanel
 from nervus.gui.views.tour import EditorTour, editor_stops
+from nervus.gui.views.tune_panel import TunePanel, first_params
 from nervus.gui.views.usages_dialog import UsagesDialog
 from nervus.gui.views.welcome import WelcomeDialog
 from nervus.gui.views.workspace_panel import WorkspacePanel
@@ -100,6 +101,7 @@ class MainWindow(QMainWindow):
         self.requirements_panel = RequirementsPanel(self.diagram_model, self.editor, self.tests)
         self._inspector: DataInspector | None = None
         self.scopes: dict[int, ScopeWindow] = {}
+        self.all_scopes: AllScopesWindow | None = None
         from PySide6.QtCore import QTimer
 
         self._types_timer = QTimer(self)
@@ -171,6 +173,16 @@ class MainWindow(QMainWindow):
         self.tabifyDockWidget(self.workspace_dock, self.dictionary_dock)
         self.tabifyDockWidget(self.tests_dock, self.requirements_dock)
         self.tabifyDockWidget(self.tests_dock, self.console_dock)
+        self.tune_panel = TunePanel(
+            self.diagram_model,
+            self.editor,
+            self.sim_model,
+            self.run_simulation,
+            self.simulation.stop,
+            lambda: self.scene.selected_blocks(),
+        )
+        self.tune_dock = self._dock("Tune", self.tune_panel, Qt.DockWidgetArea.RightDockWidgetArea, "tune")
+        self.tune_dock.hide()
         self.diagnostics_dock.raise_()
         self.resizeDocks([self.library_dock, self.properties_dock], [230, 300], Qt.Orientation.Horizontal)
         self.resizeDocks([self.diagnostics_dock], [130], Qt.Orientation.Vertical)
@@ -416,6 +428,7 @@ class MainWindow(QMainWindow):
             self.tests_dock,
             self.requirements_dock,
             self.console_dock,
+            self.tune_dock,
         ):
             m.addAction(dock.toggleViewAction())
         m.addSeparator()
@@ -441,6 +454,10 @@ class MainWindow(QMainWindow):
         m.addActions([self.act_run, self.act_stop])
         m.addSeparator()
         m.addActions([self.act_run_tests, self.act_inspector])
+        all_scopes = m.addAction("&All Scopes in One Window", self.show_all_scopes)
+        all_scopes.setStatusTip("Every Scope of the model in one window, on one time axis")
+        tune = m.addAction("&Tune Parameters", self.show_tune)
+        tune.setStatusTip("Sliders for gains and variables: let go of one and the model runs again")
         m.addSeparator()
         m.addAction(self.act_settings)
         m = mb.addMenu("&Analysis")
@@ -892,6 +909,7 @@ class MainWindow(QMainWindow):
             w.close()
             w.deleteLater()  # else it stays connected to the results and redraws for a model that is gone
         self.scopes.clear()
+        self._close_all_scopes()
         warnings = self.diagram_model.root.link_warnings
         if warnings:
             self.status_label.setText(
@@ -1273,6 +1291,33 @@ class MainWindow(QMainWindow):
             self.status_label.setText("Simulation failed — see Diagnostics.")
             self.diagnostics_dock.show()
 
+    def show_all_scopes(self) -> AllScopesWindow | None:
+        """Every Scope of the model in one window (made anew, so it has the Scopes the model has now)."""
+        paths = [path for path, b in self.diagram_model.root.walk() if b.type_id == "sinks.scope"]
+        if not paths:
+            self.status_label.setText("The model has no Scope blocks.")
+            return None
+        self._close_all_scopes()
+        self.all_scopes = AllScopesWindow(paths, self.sim_model, self)
+        self.all_scopes.show()
+        self.all_scopes.raise_()
+        return self.all_scopes
+
+    def _close_all_scopes(self) -> None:
+        if self.all_scopes is not None:
+            self.all_scopes.close()
+            self.all_scopes.deleteLater()
+            self.all_scopes = None
+
+    def show_tune(self) -> None:
+        self.tune_dock.show()
+        self.tune_dock.raise_()
+
+    def tune_block(self, block: Block) -> None:
+        """Show the Tune panel with sliders for *block* (a PID's P, I and D)."""
+        self.show_tune()
+        self.tune_panel.add_block(block)
+
     def _open_scopes(self) -> None:
         """Open every scope the first time a model runs, like Simulink's 'open at simulation start'."""
         if self.scopes:
@@ -1289,7 +1334,9 @@ class MainWindow(QMainWindow):
     def open_scope(self, block: Block) -> ScopeWindow:
         win = self.scopes.get(id(block))
         if win is None:
-            win = ScopeWindow(block, self.sim_model, self, self.diagram_model.path_of(block))
+            win = ScopeWindow(
+                block, self.sim_model, self, self.diagram_model.path_of(block), all_scopes=self.show_all_scopes
+            )
             self.scopes[id(block)] = win
         win.show()
         win.raise_()
@@ -1311,6 +1358,8 @@ class MainWindow(QMainWindow):
                     menu.addAction("Open Subsystem", lambda: self.diagram_model.enter(target))
                 elif target.type_id == "sinks.scope":
                     menu.addAction("Open Scope", lambda: self.open_scope(target))
+                if not is_sub and first_params(self.diagram_model, target):
+                    menu.addAction("Tune", lambda: self.tune_block(target))
                 menu.addAction("Rename…", lambda: self.rename_block(target))
                 menu.addAction("Requirements…", lambda: self.link_requirements(target))
                 menu.addAction(self.act_block_help)
@@ -1565,6 +1614,7 @@ class MainWindow(QMainWindow):
         self.qsettings.setValue("windowState", self.saveState())
         for w in self.scopes.values():
             w.close()
+        self._close_all_scopes()
         event.accept()
 
 

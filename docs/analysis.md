@@ -87,6 +87,16 @@ gains = tune_pid(plant, "PID", phase_margin=60, max_crossover=2 * 3.1416 / (20 *
 gains.P, gains.I, gains.D, gains.N, gains.crossover, gains.phase_margin
 ```
 
+The step response numbers the Scope shows, from a result:
+
+```python
+from nervus.step_response import step_info
+
+res = simulate(model)
+info = step_info(res.t, res["position"], setpoint=res["reference"], band=0.02)
+info.overshoot, info.rise_time, info.settling_time, info.error  # %, s, s (None: not settled), units
+```
+
 ### Example: the tank
 
 For a tank with level h, inflow q and outflow $k\sqrt h$:

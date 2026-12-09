@@ -165,6 +165,46 @@ fast model can be watched; leave it empty to run as fast as possible.
 (it needs a C compiler). Models with blocks that have no C code (physical networks, FMUs, CAN) run normally, and
 Diagnostics says why. See [Concepts: accelerated simulation](concepts.md#accelerated-simulation).
 
+## Scope windows
+
+A Scope window plots the signals going into its block, live while the model runs. Over the plot:
+
+- **Hover** over the plot for the time and each signal's value there, with a dot on each line.
+- **Earlier runs** draws the three runs before the latest one in the same colours, fainter the older they are.
+  Runs stopped early are not kept.
+- **Pin run** keeps the latest run in every Scope as a dashed line, to compare all the next runs with, until
+  **Unpin**.
+- **Cursors** gives two lines, C1 and C2, to drag: the time between them (and 1/Δt, the frequency of an
+  oscillation) and each signal's value at both, with the difference.
+- **Target band** marks where the response should go after the step (dashed) and the band it should settle in
+  (±2 %, ±5 % or ±10 % of the step).
+- **Step response** lists, for the latest run, the earlier ones and the pinned one: the **overshoot** (how far
+  past the target, in % of the step), the **rise time** (10 to 90 % of the way), the **settling time** (until it
+  stays in the band), the **peak** and the **error** left at the end. *Response* and *Setpoint* choose the signals;
+  automatically, the setpoint is the signal that looks like a step and the response the first other one. The
+  step is the setpoint's largest jump. *Changed* says what the Tune panel changed for that run.
+
+**Simulation ▸ All Scopes in One Window** (or **All Scopes** in a Scope) shows every Scope of the model in one
+window, in rows, side by side or in a grid. They share one time axis: zoom one and all follow. Hovering shows the
+values in all of them at the same time, and the cursors stand at the same times in each.
+
+## Tuning while you watch
+
+**Simulation ▸ Tune Parameters**, or right-click a block and choose **Tune**, opens the **Tune** panel with a slider
+for each parameter: a PID Controller gives P, I and D. Drag a slider and the value beside it follows; **let go**
+and the value is set and the model runs again. Each change is one step to undo. A gain written as a workspace
+variable (`P = Kp`) tunes the variable, so the value stays in the workspace. **+ Add** tunes another parameter of
+the selected block, or a workspace variable.
+
+The ends of a slider start at 0 and a round number about three times the value: type other ends to zoom in, or
+type a value into the field at the right (Enter runs). Letting go while a run is still going stops it and runs
+with the new value.
+
+While you tune, every Scope also draws the three runs before the latest one in the same colours, fainter the
+older they are (**Earlier runs** in the Scope, or in the panel, turns this off), and the Step response table
+says what each change did. Raise P and the response gets
+faster but overshoots; add I and the last error goes away; add D and the overshoot is damped.
+
 ## Scripting console
 
 **View ▸ Console** (a tab next to the Model Workspace) runs Python with the open model and its results in

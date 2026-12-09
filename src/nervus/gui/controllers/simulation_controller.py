@@ -67,6 +67,7 @@ class SimulationController(QObject):
         self._thread: QThread | None = None
         self._worker: _Worker | None = None
         self._stop = threading.Event()
+        self._note = ""
         diagram_model.diagramReset.connect(lambda: sim_model.set_result(None))
 
     @property
@@ -85,6 +86,7 @@ class SimulationController(QObject):
             self.sim_model.set_state(SimulationState.FAILED)
             return False
         settings = SimulationSettings(**self.diagram_model.root.settings.to_dict())
+        self._note, self.sim_model.note = self.sim_model.note, ""
         self._stop.clear()
         self.editor.set_editing_enabled(False)
         self.sim_model.set_error("")
@@ -120,8 +122,8 @@ class SimulationController(QObject):
     def _on_finished(self, result: SimResult) -> None:
         self.editor.set_editing_enabled(True)
         self.sim_model.set_progress(1.0)
+        self.sim_model.add_run(result, note=self._note)  # first, so the Scopes find the run of the result
         self.sim_model.set_result(result)
-        self.sim_model.add_run(result)
         stopped = result.stats is not None and result.stats.stopped_early
         self.sim_model.set_state(SimulationState.STOPPED if stopped else SimulationState.FINISHED)
 
