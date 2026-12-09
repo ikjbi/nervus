@@ -548,6 +548,12 @@ class MainWindow(QMainWindow):
         sb.addPermanentWidget(self.zoom_label)
 
     def _wire(self) -> None:
+        self.simulation.busy_reason = lambda: (
+            "The Test Manager is running tests on this model: wait for them, or stop them, before running."
+            if self.tests.is_running else ""
+        )  # fmt: skip
+        self.tests.started.connect(lambda: self._tests_running(True))
+        self.tests.finished.connect(lambda: self._tests_running(False))
         self.library.addRequested.connect(self._add_from_library)
         self.library.librariesChanged.connect(self._store_libraries)
         self.library.openLibraryRequested.connect(self._open_path)
@@ -1251,10 +1257,20 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------ simulation
 
     def run_simulation(self) -> None:
+        reason = self.simulation.busy_reason()
+        if reason:
+            self.status_label.setText(reason)
+            return
         self.status_label.setText("Compiling…")
         if not self.simulation.run():
             self.status_label.setText("The model has errors — see Diagnostics.")
             self.diagnostics_dock.show()
+
+    def _tests_running(self, running: bool) -> None:
+        """While the Test Manager runs, nothing else may simulate (or change) the same blocks."""
+        self.act_run.setEnabled(not running and not self.simulation.is_running)
+        self.tune_panel.setEnabled(not running)
+        self.tune_panel.setToolTip("Waiting for the Test Manager's tests to finish" if running else "")
 
     def edit_settings(self) -> None:
         dlg = SettingsDialog(self.diagram_model.root.settings, self)

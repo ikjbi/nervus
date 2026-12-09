@@ -32,7 +32,7 @@ class _Worker(QObject):
                 if self.stop.is_set():
                     break
                 try:
-                    result = run_test(self.model.root, case, base, self.coverage)
+                    result = run_test(self.model.root, case, base, self.coverage, should_stop=self.stop.is_set)
                 except Exception as exc:  # never leave the Test Manager waiting for a result that will not come
                     result = TestResult(case, False, error=f"{exc}\n{traceback.format_exc()}")
                 self.resultReady.emit(result)
@@ -76,6 +76,8 @@ class TestController(QObject):
         worker.done.connect(self._on_done)
         worker.done.connect(thread.quit, Qt.ConnectionType.DirectConnection)  # see SimulationController.run
         thread.finished.connect(worker.deleteLater)
+        thread.finished.connect(self._thread_finished)  # queued: runs here, before the thread is deleted
+        thread.finished.connect(thread.deleteLater)
         self._thread, self._worker = thread, worker
         self.started.emit()
         thread.start()
@@ -125,6 +127,11 @@ class TestController(QObject):
         results = [self.results[c.name] for c in self.model.root.tests if c.name in self.results]
         title = f"Test report — {self.model.root.name or 'model'}"
         return Path(save_html_report(results, path, title, self.coverage))
+
+    @Slot()
+    def _thread_finished(self) -> None:
+        if self._thread is not None and self._thread is self.sender():
+            self._thread = None
 
     @Slot(object)
     def _on_result(self, res: TestResult) -> None:

@@ -9,6 +9,7 @@ import html
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import pyqtgraph as pg
@@ -148,6 +149,8 @@ class ScopePlot(QWidget):
         self.response, self.setpoint = AUTO, AUTO
         self.cursor_pos: tuple[float, float] | None = None
         self._hover_x: float | None = None
+        self._curves: list[Any] = []
+        """The latest run's curves, updated in place while a simulation runs."""
 
         self._vline = pg.InfiniteLine(angle=90, movable=False)
         self._box = pg.TextItem(anchor=(0, 1))
@@ -181,8 +184,17 @@ class ScopePlot(QWidget):
         self.refresh()
 
     def _on_live(self, result: SimResult) -> None:
+        """Signals so far of a running simulation, up to 20 times a second: only the latest run's curves get the
+        new data (the earlier and pinned runs, the band and the numbers stay until the run ends)."""
         self.current = trace_of(result, self.path)
-        self.refresh()
+        cur = self.current
+        if cur is None or len(self._curves) != min(len(cur.series), len(current_theme().series)):
+            self.refresh()
+            return
+        for curve, (_name, y) in zip(self._curves, cur.series, strict=False):
+            curve.setData(cur.t, y)
+        if self._hover_x is not None:
+            self.hover_at(self._hover_x)
 
     def _on_final(self, result: SimResult | None) -> None:
         """A run ended (or the result was cleared: a new model). A run stopped early is shown but not kept to
@@ -278,12 +290,13 @@ class ScopePlot(QWidget):
         if ref is not None:
             for i, (_n, y) in enumerate(ref.series[: len(colours)]):
                 item.plot(ref.t, y, pen=pg.mkPen(colours[i], width=1.5, style=Qt.PenStyle.DashLine))
+        self._curves = []
         if cur is not None:
             for i, (name, y) in enumerate(cur.series[: len(colours)]):
                 kwargs = {}
                 if self.options.markers:
                     kwargs = {"symbol": "o", "symbolSize": 5, "symbolBrush": colours[i], "symbolPen": None}
-                item.plot(cur.t, y, pen=pg.mkPen(colours[i], width=2), name=name, **kwargs)
+                self._curves.append(item.plot(cur.t, y, pen=pg.mkPen(colours[i], width=2), name=name, **kwargs))
         self.legend.setVisible(cur is not None and len(cur.series) > 1)
         info = self.info(cur) if self.options.band else None
         if info is not None:

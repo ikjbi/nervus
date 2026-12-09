@@ -14,6 +14,7 @@ Typical use, e.g. inside pytest for regression tests::
 from __future__ import annotations
 
 import traceback
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -113,8 +114,16 @@ def evaluate_check(check: Check, res: SimResult, base_dir: Path | None = None) -
     return CheckResult(check, diff <= tol, f"max difference {diff:.3g}")
 
 
-def run_test(diagram: Diagram, case: TestCase, base_dir: str | Path | None = None, coverage: Any = None) -> TestResult:
-    """Run one test case on ``diagram``. Parameter overrides only apply to this run; the model is unchanged."""
+def run_test(
+    diagram: Diagram,
+    case: TestCase,
+    base_dir: str | Path | None = None,
+    coverage: Any = None,
+    should_stop: Callable[[], bool] | None = None,
+) -> TestResult:
+    """Run one test case on ``diagram``. Parameter overrides only apply to this run; the model is unchanged.
+    *should_stop* is asked during the simulation (the Test Manager's Stop): a case stopped before its end fails
+    with an error that says so, and its checks are not evaluated."""
     base = Path(base_dir) if base_dir is not None else None
     try:
         params = {}
@@ -124,11 +133,14 @@ def run_test(diagram: Diagram, case: TestCase, base_dir: str | Path | None = Non
                 ps_path = base / ps_path
             params.update({k: v for k, v in ParameterSet.load(ps_path).values.items() if k in diagram.workspace})
         params.update(case.parameters)
-        res = simulate(diagram, case.stop_time, params=params or None, inputs=dict(case.inputs), coverage=coverage)
+        res = simulate(diagram, case.stop_time, params=params or None, inputs=dict(case.inputs), coverage=coverage,
+                       should_stop=should_stop)  # fmt: skip
     except NervusError as exc:
         return TestResult(case, False, error=str(exc))
     except Exception as exc:
         return TestResult(case, False, error=f"{exc}\n{traceback.format_exc()}")
+    if res.stats is not None and res.stats.stopped_early and should_stop is not None and should_stop():
+        return TestResult(case, False, result=res, error=f"stopped at t = {res.t[-1]:g} s, before the end of the case")
     try:
         checks = [evaluate_check(c, res, base) for c in case.checks]
     except Exception as exc:  # a malformed check fails its test case instead of stopping the whole run

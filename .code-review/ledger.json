@@ -352,6 +352,208 @@
       "reviewed_at": "2026-11-30T12:36:21+00:00",
       "summary": "rates saved."
     },
+    "src/nervus/gui/controllers/__init__.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [],
+      "hash": "8b39d223151551ba7b852b8a8d9b90385d55f71f",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-09T20:49:08+00:00",
+      "summary": "Re-exports only."
+    },
+    "src/nervus/gui/controllers/annotations.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "signal_annotations",
+          "note": ""
+        }
+      ],
+      "hash": "e3d8df272679ef52aba7f97415fbf58afe5d1ec4",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-09T20:49:08+00:00",
+      "summary": "Wire labels and rate colours from a compiled model. No findings."
+    },
+    "src/nervus/gui/controllers/codegen_controller.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "CodegenController.c_coverage",
+          "note": ""
+        },
+        {
+          "name": "CodegenController.export_fmu",
+          "note": ""
+        },
+        {
+          "name": "CodegenController.generate",
+          "note": ""
+        },
+        {
+          "name": "CodegenController.misra_check",
+          "note": ""
+        },
+        {
+          "name": "CodegenController.sil_check",
+          "note": ""
+        },
+        {
+          "name": "in_background",
+          "note": ""
+        }
+      ],
+      "hash": "3e1643d374df2f35a3a7079c11998d2e62b9773b",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-09T20:56:59+00:00",
+      "summary": "in_background runs compiles on a thread behind a modal wait."
+    },
+    "src/nervus/gui/controllers/commands.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "ApplyValuesCommand",
+          "note": ""
+        },
+        {
+          "name": "Command",
+          "note": ""
+        },
+        {
+          "name": "ConnectCommand",
+          "note": ""
+        },
+        {
+          "name": "CreateSubsystemCommand",
+          "note": ""
+        },
+        {
+          "name": "LinkCommand",
+          "note": ""
+        },
+        {
+          "name": "RemoveCommand",
+          "note": ""
+        },
+        {
+          "name": "SetMetaCommand",
+          "note": ""
+        },
+        {
+          "name": "SetParamsCommand",
+          "note": ""
+        },
+        {
+          "name": "SetSettingsCommand",
+          "note": ""
+        },
+        {
+          "name": "SetSignalObjectCommand",
+          "note": ""
+        },
+        {
+          "name": "SetVariableCommand",
+          "note": ""
+        },
+        {
+          "name": "SetVariantsCommand",
+          "note": ""
+        },
+        {
+          "name": "SnapshotCommand",
+          "note": ""
+        }
+      ],
+      "hash": "d988cc58dd70f2fd81c29f7e178fb2690389efb8",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-09T20:49:08+00:00",
+      "summary": "Undo commands; redo/revert pairs keep object identity (connections, links, subsystems) correctly. No findings."
+    },
+    "src/nervus/gui/controllers/editor_controller.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "EditorController._push",
+          "note": ""
+        },
+        {
+          "name": "EditorController.auto_layout",
+          "note": ""
+        },
+        {
+          "name": "EditorController.copy_to_text",
+          "note": "only params+meta: subsystem contents lost"
+        },
+        {
+          "name": "EditorController.delete_variable",
+          "note": ""
+        },
+        {
+          "name": "EditorController.load_parameter_set",
+          "note": ""
+        },
+        {
+          "name": "EditorController.paste_from_text",
+          "note": "bypasses _push"
+        },
+        {
+          "name": "EditorController.refresh_links",
+          "note": ""
+        },
+        {
+          "name": "EditorController.set_mask",
+          "note": ""
+        },
+        {
+          "name": "EditorController.set_params",
+          "note": ""
+        },
+        {
+          "name": "EditorController.set_requirement",
+          "note": ""
+        },
+        {
+          "name": "EditorController.set_variants",
+          "note": ""
+        },
+        {
+          "name": "EditorController.update_variable",
+          "note": ""
+        }
+      ],
+      "hash": "190d60d8dcf52470ddb5e7a1d35c402d9e1629e7",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-09T20:56:59+00:00",
+      "summary": "Clipboard rewritten on model-file data; paste through _push with the lock checked first."
+    },
     "src/nervus/gui/controllers/file_controller.py": {
       "commit": "e7f0790916fbda92846f95ac58254baf45360aff",
       "dirty": true,
@@ -373,6 +575,191 @@
       "review_count": 1,
       "reviewed_at": "2026-11-30T05:06:43+00:00",
       "summary": "Trust check on open."
+    },
+    "src/nervus/gui/controllers/simulation_controller.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "SimulationController._on_failed",
+          "note": ""
+        },
+        {
+          "name": "SimulationController._on_finished",
+          "note": ""
+        },
+        {
+          "name": "SimulationController._thread_finished",
+          "note": ""
+        },
+        {
+          "name": "SimulationController.run",
+          "note": "no check for a running test suite"
+        },
+        {
+          "name": "SimulationController.stop",
+          "note": ""
+        },
+        {
+          "name": "SimulationController.wait",
+          "note": ""
+        },
+        {
+          "name": "_Worker.run",
+          "note": ""
+        }
+      ],
+      "hash": "cd67813c11648d439c9b249b44d208fb3b9100d1",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-09T20:56:59+00:00",
+      "summary": "busy_reason refuses runs during tests; finished threads released."
+    },
+    "src/nervus/gui/controllers/test_controller.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "TestController._on_done",
+          "note": ""
+        },
+        {
+          "name": "TestController._on_result",
+          "note": ""
+        },
+        {
+          "name": "TestController._thread_finished",
+          "note": ""
+        },
+        {
+          "name": "TestController.import_suite",
+          "note": ""
+        },
+        {
+          "name": "TestController.run",
+          "note": ""
+        },
+        {
+          "name": "TestController.save_report",
+          "note": ""
+        },
+        {
+          "name": "TestController.stop",
+          "note": ""
+        },
+        {
+          "name": "TestController.wait",
+          "note": ""
+        },
+        {
+          "name": "_Worker.run",
+          "note": "simulates the live Diagram (mutates its blocks) off the GUI thread"
+        }
+      ],
+      "hash": "9b5b997afd3fb91e9d4366c86205c6538f2b4476",
+      "mode": "diff",
+      "review_count": 4,
+      "reviewed_at": "2026-12-09T21:04:27+00:00",
+      "summary": "Worker passes its stop event to run_test."
+    },
+    "src/nervus/gui/models/__init__.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [],
+      "hash": "a60a747bda9bbd584e460bebd36e4265051e5b16",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-09T20:49:08+00:00",
+      "summary": "Re-exports only."
+    },
+    "src/nervus/gui/models/diagram_model.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "DiagramModel._workspace_changed",
+          "note": "root namespace for masked blocks"
+        },
+        {
+          "name": "DiagramModel.mask_changed",
+          "note": ""
+        },
+        {
+          "name": "DiagramModel.remove_block",
+          "note": ""
+        },
+        {
+          "name": "DiagramModel.set_diagram",
+          "note": ""
+        },
+        {
+          "name": "DiagramModel.set_variable",
+          "note": ""
+        },
+        {
+          "name": "DiagramModel.set_variants",
+          "note": ""
+        },
+        {
+          "name": "DiagramModel.variants_changed",
+          "note": ""
+        }
+      ],
+      "hash": "59817d0dce1afda5b284d67a79a9ab21041e9d36",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-09T20:56:59+00:00",
+      "summary": "_workspace_changed resolves with each block's namespace."
+    },
+    "src/nervus/gui/models/simulation_model.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "SimulationModel.add_run",
+          "note": ""
+        },
+        {
+          "name": "SimulationModel.run_of",
+          "note": ""
+        },
+        {
+          "name": "SimulationModel.set_live_result",
+          "note": ""
+        },
+        {
+          "name": "SimulationModel.set_reference",
+          "note": ""
+        },
+        {
+          "name": "SimulationModel.set_result",
+          "note": ""
+        }
+      ],
+      "hash": "11e15c0b99a36b56bebe904609eea36afea1bab7",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-09T20:03:43+00:00",
+      "summary": "State, runs, reference run and earlier-runs flag; no issues."
     },
     "src/nervus/gui/views/calibration.py": {
       "commit": "b6a85800b32aa03e5939c8241b2b894346b217c2",
@@ -868,6 +1255,65 @@
       "reviewed_at": "2026-11-30T11:56:18+00:00",
       "summary": "Dashboard tab, trigger row."
     },
+    "src/nervus/gui/views/scope_window.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "AllScopesWindow._cursors_moved",
+          "note": ""
+        },
+        {
+          "name": "AllScopesWindow.arrange",
+          "note": ""
+        },
+        {
+          "name": "ScopeControls._pin",
+          "note": ""
+        },
+        {
+          "name": "ScopePlot._on_final",
+          "note": ""
+        },
+        {
+          "name": "ScopePlot._on_live",
+          "note": "full refresh per live update"
+        },
+        {
+          "name": "ScopePlot.cursor_text",
+          "note": ""
+        },
+        {
+          "name": "ScopePlot.hover_at",
+          "note": ""
+        },
+        {
+          "name": "ScopePlot.refresh",
+          "note": ""
+        },
+        {
+          "name": "ScopePlot.step_rows",
+          "note": ""
+        },
+        {
+          "name": "ScopeWindow._update_text",
+          "note": ""
+        },
+        {
+          "name": "trace_of",
+          "note": ""
+        }
+      ],
+      "hash": "6c1d9f55e206f3955aa734335d9df93c7bde40b6",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-09T20:56:59+00:00",
+      "summary": "Live updates set data on kept curves."
+    },
     "src/nervus/gui/views/surface.py": {
       "commit": "6f511e934c076dcda9bae81833dd7d46576bd20c",
       "dirty": true,
@@ -910,6 +1356,61 @@
       "review_count": 1,
       "reviewed_at": "2026-11-29T22:26:58+00:00",
       "summary": "Thread quit connected directly."
+    },
+    "src/nervus/gui/views/tune_panel.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "TunePanel._fill_add_menu",
+          "note": ""
+        },
+        {
+          "name": "TunePanel._flush",
+          "note": "refused edits are dropped silently"
+        },
+        {
+          "name": "TunePanel._follow_model",
+          "note": ""
+        },
+        {
+          "name": "TunePanel.request",
+          "note": ""
+        },
+        {
+          "name": "TuneRow._typed",
+          "note": ""
+        },
+        {
+          "name": "TuneRow.set",
+          "note": "updates value before the edit is known to succeed"
+        },
+        {
+          "name": "default_range",
+          "note": ""
+        },
+        {
+          "name": "first_params",
+          "note": ""
+        },
+        {
+          "name": "knob_for",
+          "note": ""
+        },
+        {
+          "name": "rounded",
+          "note": ""
+        }
+      ],
+      "hash": "485e1b88314f2c8b2c9d816980b38f9887b3e33c",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-09T20:56:59+00:00",
+      "summary": "Refused values restored with the reason; INT params rounded."
     },
     "src/nervus/gui/views/uds_dialog.py": {
       "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
@@ -1689,6 +2190,55 @@
       "reviewed_at": "2026-11-29T22:05:51+00:00",
       "summary": "Stateflow chart conversion. % stripped as a comment in C-language charts. Fixed."
     },
+    "src/nervus/step_response.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "_crossing",
+          "note": ""
+        },
+        {
+          "name": "is_steplike",
+          "note": ""
+        },
+        {
+          "name": "pick_signals",
+          "note": ""
+        },
+        {
+          "name": "step_info",
+          "note": "window ends at the next nonzero setpoint change"
+        }
+      ],
+      "hash": "b7dbef33c6f1ac9d901a4677f493798d483bf189",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-09T20:03:43+00:00",
+      "summary": "Step metrics; correct for the usual cases. A setpoint with any ramp or filter after its largest jump ends the window at the next tiny change."
+    },
+    "src/nervus/testing.py": {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "run_test",
+          "note": ""
+        }
+      ],
+      "hash": "5b69726871fe294edd827daf1f52d3bbe51aae1b",
+      "mode": "diff",
+      "review_count": 1,
+      "reviewed_at": "2026-12-09T21:04:27+00:00",
+      "summary": "run_test takes should_stop; a stopped case fails with a clear error and skips its checks."
+    },
     "src/nervus/triggers.py": {
       "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
       "dirty": true,
@@ -2297,6 +2847,159 @@
       "suggestion": "Only parse on load; run the code lazily at simulation; ask the user to trust models with Python code.",
       "title": "Opening a model ran its Python Function code",
       "updated_at": "2026-11-30T05:06:43+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "created_at": "2026-12-09T20:03:43+00:00",
+      "detail": "TestController.run refuses while a simulation runs, but SimulationController.run (Run button, F5, or a Tune slider release) does not check the Test Manager. Its compile_diagram resolves parameters and configures the same Block objects that the test worker is simulating on another thread (with the test case's parameter overrides). The test then runs with the wrong parameters or block state, or it crashes. act_run is only disabled by the simulation state, not by a running test suite.",
+      "file": "src/nervus/gui/controllers/simulation_controller.py",
+      "function": "SimulationController.run",
+      "id": "F-0024",
+      "line": 77,
+      "note": "run refused while TestController.is_running (busy_reason); act_run and Tune panel disabled while tests run (tests/gui/test_review_findings.py)",
+      "resolved_at": "2026-12-09T20:56:47+00:00",
+      "severity": "high",
+      "status": "fixed",
+      "suggestion": "Refuse SimulationController.run while TestController.is_running (pass it in or check a shared busy flag), and disable act_run / the Tune panel while tests run. Better: compile a copy of the diagram for the test worker.",
+      "title": "A simulation can start while the Test Manager is running on the same diagram",
+      "updated_at": "2026-12-09T20:56:47+00:00"
+    },
+    {
+      "category": "performance",
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "created_at": "2026-12-09T20:03:43+00:00",
+      "detail": "liveResult arrives up to 20 times a second while a run goes; each calls refresh(), which clears the plot and re-plots the current run plus up to three earlier runs and the pinned run, then emits changed so the window recomputes step_info and pick_signals (np.unique) for every row. With long results (1e5+ points) and Earlier runs or Step response on, a running simulation makes the GUI sluggish.",
+      "file": "src/nervus/gui/views/scope_window.py",
+      "function": "ScopePlot._on_live",
+      "id": "F-0025",
+      "line": 175,
+      "note": "live updates setData on the kept current curves; full redraw only on final results (tests/gui/test_review_findings.py)",
+      "resolved_at": "2026-12-09T20:56:47+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "On live updates only update the current run's curves (setData on kept PlotDataItems); redraw earlier/pinned runs only when they change; compute step numbers on final results only.",
+      "title": "Every live update redraws all earlier and pinned runs and recomputes step numbers",
+      "updated_at": "2026-12-09T20:56:47+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "created_at": "2026-12-09T20:03:43+00:00",
+      "detail": "TuneRow.set stores the new value and moves the slider before the edit is applied. If editor.set_params/update_variable refuses it (editing disabled while the Test Manager runs, a value outside the parameter's limits, or a fractional value for an INT parameter), _flush drops it silently: the row shows a value the model does not have, and nothing reruns.",
+      "file": "src/nervus/gui/views/tune_panel.py",
+      "function": "TunePanel._flush",
+      "id": "F-0026",
+      "line": 423,
+      "note": "refused values put back with show_value, reason in the status line; INT params rounded (tests/gui/test_review_findings.py)",
+      "resolved_at": "2026-12-09T20:56:47+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "When an edit fails, call row.show_value(self.value_of(knob)) and say why in the status line; round values for INT parameters.",
+      "title": "A refused slider value stays on the slider",
+      "updated_at": "2026-12-09T20:56:47+00:00"
+    },
+    {
+      "category": "performance",
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "created_at": "2026-12-09T20:03:43+00:00",
+      "detail": "Each run creates QThread(self) and only the worker is deleteLater'd; finished threads stay as children of the controller for the life of the window. With the Tune panel a session can make hundreds of runs. The same happens in TestController.run.",
+      "file": "src/nervus/gui/controllers/simulation_controller.py",
+      "function": "SimulationController.run",
+      "id": "F-0027",
+      "line": 96,
+      "note": "thread.finished -> deleteLater, _thread cleared in both controllers (tests/gui/test_review_findings.py)",
+      "resolved_at": "2026-12-09T20:56:47+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Connect thread.finished to thread.deleteLater (and clear self._thread when it is the finished one).",
+      "title": "One QThread object is kept for every run",
+      "updated_at": "2026-12-09T20:56:47+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "created_at": "2026-12-09T20:49:08+00:00",
+      "detail": "copy_to_text stores only each block's params and meta; paste_from_text rebuilds blocks with get_block_class(type)(**params). A Subsystem's inner diagram, mask, variants and library link are not params, so they are lost. Verified: copying the 16-block ECU subsystem of examples/lambda_control.nervus and pasting gives 'ECU1' with 2 blocks (the default In/Out). Same for masked or linked subsystems and other blocks that keep state outside params.",
+      "file": "src/nervus/gui/controllers/editor_controller.py",
+      "function": "EditorController.copy_to_text",
+      "id": "F-0028",
+      "line": 637,
+      "note": "clipboard uses model-file block data (system, mask, variants, link) (tests/gui/test_review_findings.py)",
+      "resolved_at": "2026-12-09T20:56:48+00:00",
+      "severity": "high",
+      "status": "fixed",
+      "suggestion": "Serialise blocks with the model-file functions (nervus.io.model_file block/system to_dict/from_dict) for the clipboard, so a pasted block is a full copy.",
+      "title": "Copying and pasting a subsystem pastes an empty subsystem",
+      "updated_at": "2026-12-09T20:56:48+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "created_at": "2026-12-09T20:49:08+00:00",
+      "detail": "paste_from_text pushes AddBlockCommand/ConnectCommand directly on the undo stack, so the library-lock check in _push (locked_by) is skipped: blocks can be pasted inside a linked library subsystem, which every other edit refuses. cmd.error is not checked, so a block whose add failed still counts as created and its connections are attempted. A clipboard entry with an unknown parameter name raises TypeError from the block constructor, which is not caught (only NervusError/KeyError).",
+      "file": "src/nervus/gui/controllers/editor_controller.py",
+      "function": "EditorController.paste_from_text",
+      "id": "F-0029",
+      "line": 651,
+      "note": "paste goes through _push, checks the library lock first, builds via system_from_dict and reports bad entries (tests/gui/test_review_findings.py)",
+      "resolved_at": "2026-12-09T20:56:48+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Route the adds and connects through _push (inside the macro), skip entries whose push failed, and catch TypeError/ValueError per entry.",
+      "title": "Paste bypasses _push: pastes into locked library subsystems and ignores failed adds",
+      "updated_at": "2026-12-09T20:56:48+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "created_at": "2026-12-09T20:49:08+00:00",
+      "detail": "_workspace_changed walks every block and calls b.resolve(root namespace). Blocks inside a masked subsystem should be resolved with the mask's namespace (walk_namespaces, as mask_changed and the compiler do). If a mask parameter has the same name as a workspace variable, the block shows the workspace value in the editor until the next compile; otherwise the resolve fails silently and the shown value goes stale. Simulation is unaffected (the compiler resolves with walk_namespaces).",
+      "file": "src/nervus/gui/models/diagram_model.py",
+      "function": "DiagramModel._workspace_changed",
+      "id": "F-0030",
+      "line": 308,
+      "note": "_workspace_changed resolves with walk_namespaces (tests/gui/test_review_findings.py)",
+      "resolved_at": "2026-12-09T20:56:48+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Iterate self._root.walk_namespaces() and resolve each block with its own namespace.",
+      "title": "Workspace edits re-resolve blocks inside masked subsystems with the root namespace",
+      "updated_at": "2026-12-09T20:56:48+00:00"
+    },
+    {
+      "category": "performance",
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "created_at": "2026-12-09T20:49:08+00:00",
+      "detail": "sil_check, export_fmu and c_coverage call the C compiler (and run the program) synchronously from the GUI. On a large model or a slow compiler the window freezes for seconds with no progress or cancel.",
+      "file": "src/nervus/gui/controllers/codegen_controller.py",
+      "function": "CodegenController.sil_check",
+      "id": "F-0031",
+      "line": 93,
+      "note": "SIL, MISRA, coverage and FMU export run via in_background (worker thread, modal wait) (tests/gui/test_review_findings.py)",
+      "resolved_at": "2026-12-09T20:56:48+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Run them on a worker thread like simulations, with a busy indicator.",
+      "title": "SIL check, FMU export and C coverage compile and run C on the GUI thread",
+      "updated_at": "2026-12-09T20:56:48+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "created_at": "2026-12-09T21:03:18+00:00",
+      "detail": "_Worker.run checks the stop event only between cases; run_test -> simulate() is not given should_stop. A long test case (or one whose model runs very long) keeps simulating to its end after Stop, the Test Manager stays busy, Run stays disabled (F-0024 fix), and closing the window waits for it (tests.wait(5000) then leaves the thread running). Seen in a full check: a case of 1e5 s at max_step 1e-3 never stopped and starved the test process until pytest-timeout fired.",
+      "file": "src/nervus/gui/controllers/test_controller.py",
+      "function": "_Worker.run",
+      "id": "F-0032",
+      "line": 35,
+      "note": "run_test(should_stop=...) passed to simulate; the worker passes its stop event; window fixture stops tests (tests/gui/test_review_findings.py, tests/test_testing.py)",
+      "resolved_at": "2026-12-09T21:04:27+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Give nervus.testing.run_test a should_stop callable passed on to simulate(), and pass the controller's stop event; report a stopped case as stopped rather than failed.",
+      "title": "The Test Manager's Stop does not stop the test case that is running",
+      "updated_at": "2026-12-09T21:04:27+00:00"
     }
   ],
   "project": "nervus",
@@ -2573,7 +3276,65 @@
         "security"
       ],
       "scope": "Calibration write safety"
+    },
+    {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "date": "2026-12-09T20:03:43+00:00",
+      "files_reviewed": 6,
+      "findings_added": 4,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "batch 1: simulation/test threads, Tune panel, Scopes, step response"
+    },
+    {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "date": "2026-12-09T20:49:08+00:00",
+      "files_reviewed": 7,
+      "findings_added": 4,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "src/nervus/gui controllers and models (batch 1 of the gui/examples share)"
+    },
+    {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "date": "2026-12-09T20:56:59+00:00",
+      "files_reviewed": 7,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "fixes for F-0024..F-0031 (gui)"
+    },
+    {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "date": "2026-12-09T21:03:18+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "test_controller stop behaviour (found while testing the F-0024 fix)"
+    },
+    {
+      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "date": "2026-12-09T21:04:27+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "fix F-0032 (test_controller + testing.run_test, done here at the other session's request)"
     }
   ],
-  "updated_at": "2026-11-30T13:02:15+00:00"
+  "updated_at": "2026-12-09T21:04:27+00:00"
 }

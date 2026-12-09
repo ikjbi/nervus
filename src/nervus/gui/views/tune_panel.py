@@ -424,15 +424,34 @@ class TunePanel(QWidget):
         if self.sim.is_running or not self.pending:
             return
         changes, self.pending = self.pending, {}
-        done = []
-        for knob, value in changes.items():
-            if knob.block is None:
-                ok = self.editor.update_variable(knob.name, value=value)
-            else:
-                ok = self.editor.set_params(knob.block, {knob.name: value})
-            if ok:
-                done.append(f"{knob.label} = {_text(value)}")
+        done, refused = [], []
+        errors: list[str] = []
+
+        def collect(message: str) -> None:
+            errors.append(message)
+
+        self.editor.errorOccurred.connect(collect)
+        try:
+            for knob, value in changes.items():
+                if knob.block is not None and knob.block.param_spec(knob.name).kind is ParamKind.INT:
+                    value = float(round(value))  # a whole-number parameter
+                if knob.block is None:
+                    ok = self.editor.update_variable(knob.name, value=value)
+                else:
+                    ok = self.editor.set_params(knob.block, {knob.name: value})
+                if ok:
+                    done.append(f"{knob.label} = {_text(value)}")
+                else:  # the slider goes back to what the model has, and says why
+                    refused.append(knob.label)
+                    row = next((r for r in self.rows if r.knob == knob), None)
+                    model_value = self.value_of(knob)
+                    if row is not None and model_value is not None:
+                        row.show_value(model_value)
+        finally:
+            self.editor.errorOccurred.disconnect(collect)
+        if refused:
+            self.status.setText(f"Not changed: {', '.join(refused)}" + (f" ({errors[-1]})" if errors else "") + ".")
         if done:
-            self.status.setText("Ran with " + ", ".join(done) + ".")
+            self.status.setText(("Ran with " + ", ".join(done) + ".") + (f" {self.status.text()}" if refused else ""))
             self.sim.note = ", ".join(done)
             self._run()

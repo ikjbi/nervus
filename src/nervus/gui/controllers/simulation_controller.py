@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 import time
 import traceback
+from collections.abc import Callable
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 
@@ -68,6 +69,9 @@ class SimulationController(QObject):
         self._worker: _Worker | None = None
         self._stop = threading.Event()
         self._note = ""
+        self.busy_reason: Callable[[], str] = lambda: ""
+        """Why a run cannot start now ("" when it can): the main window says when the Test Manager is running
+        tests on the same blocks."""
         diagram_model.diagramReset.connect(lambda: sim_model.set_result(None))
 
     @property
@@ -75,8 +79,13 @@ class SimulationController(QObject):
         return self.sim_model.is_running
 
     def run(self) -> bool:
-        """Compile the diagram and start simulating. Returns False if compilation failed."""
+        """Compile the diagram and start simulating. Returns False if compilation failed, or a run cannot start
+        now (:attr:`busy_reason`, given as the error)."""
         if self.is_running:
+            return False
+        reason = self.busy_reason()
+        if reason:  # the Test Manager's worker simulates these blocks: compiling would change them under it
+            self.sim_model.set_error(reason)
             return False
         try:
             # Compile on the GUI thread: it touches the blocks, which only this thread may change.
@@ -105,6 +114,8 @@ class SimulationController(QObject):
         worker.finished.connect(thread.quit, Qt.ConnectionType.DirectConnection)
         worker.failed.connect(thread.quit, Qt.ConnectionType.DirectConnection)
         thread.finished.connect(worker.deleteLater)
+        thread.finished.connect(self._thread_finished)  # queued: runs here, before the thread is deleted
+        thread.finished.connect(thread.deleteLater)
         self._thread, self._worker = thread, worker
         thread.start()
         return True
@@ -117,6 +128,11 @@ class SimulationController(QObject):
         """Block until the current run ends (used by tests and on application exit)."""
         if self._thread is not None:
             self._thread.wait(timeout_ms)
+
+    @Slot()
+    def _thread_finished(self) -> None:
+        if self._thread is not None and self._thread is self.sender():
+            self._thread, self._worker = None, None
 
     @Slot(object)
     def _on_finished(self, result: SimResult) -> None:

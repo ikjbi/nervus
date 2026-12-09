@@ -2,16 +2,54 @@
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 import numpy as np
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QEventLoop, QObject, Qt, QTimer, Signal
 
 from nervus.codegen import CodegenError, GeneratedCode, generate_c
 from nervus.codegen.sil import SilComparison, back_to_back, find_compiler
 from nervus.core import Block, Diagram, NervusError
 from nervus.gui.models.diagram_model import DiagramModel
+
+T = TypeVar("T")
+
+
+def in_background(text: str, work: Callable[[], T]) -> T:
+    """Run *work* (a C compiler, a test run) on a worker thread and return its result, while the window keeps
+    redrawing behind a modal "please wait" (shown after 0.3 s). Its exception, if any, is raised here."""
+    from PySide6.QtWidgets import QApplication, QProgressDialog
+
+    box: dict[str, Any] = {}
+
+    def run() -> None:
+        try:
+            box["value"] = work()
+        except BaseException as exc:  # handed to the caller
+            box["error"] = exc
+
+    thread = threading.Thread(target=run, name="nervus-codegen", daemon=True)
+    thread.start()
+    if QApplication.instance() is not None:
+        dialog = QProgressDialog(text, "", 0, 0)
+        dialog.setCancelButton(None)  # a compiler cannot be stopped halfway
+        dialog.setWindowModality(Qt.WindowModality.ApplicationModal)  # no edits to the model meanwhile
+        dialog.setMinimumDuration(300)
+        loop = QEventLoop()
+        timer = QTimer()
+        timer.timeout.connect(lambda: None if thread.is_alive() else loop.quit())
+        timer.start(20)
+        loop.exec()
+        timer.stop()
+        dialog.close()
+        dialog.deleteLater()
+    thread.join()
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
 
 
 class CodegenController(QObject):
@@ -49,7 +87,7 @@ class CodegenController(QObject):
         from nervus.codegen.misra import misra_check
 
         try:
-            return misra_check(code)
+            return in_background("Checking MISRA C:2012…", lambda: misra_check(code))
         except RuntimeError as exc:
             self.errorOccurred.emit(str(exc), ())
             return None
@@ -66,7 +104,8 @@ class CodegenController(QObject):
         from nervus.codegen.c_coverage import coverage_of_tests
 
         try:
-            return coverage_of_tests(self.model.root, target, integer_only=code.integer_only, tasks=bool(code.tasks))
+            return in_background("Running the test cases on the generated code…", lambda: coverage_of_tests(
+                self.model.root, target, integer_only=code.integer_only, tasks=bool(code.tasks)))  # fmt: skip
         except NervusError as exc:
             self.errorOccurred.emit(str(exc), tuple(getattr(exc, "blocks", ())))
             return None
@@ -76,7 +115,7 @@ class CodegenController(QObject):
         from nervus.codegen.fmu import export_fmu
 
         try:
-            return export_fmu(target, path)
+            return in_background("Compiling the FMU…", lambda: export_fmu(target, path))
         except CodegenError as exc:
             self.errorOccurred.emit(str(exc), exc.blocks)
         except NervusError as exc:
@@ -97,8 +136,8 @@ class CodegenController(QObject):
         for name, width in code.inputs:
             inputs[name] = rng.uniform(-1.0, 1.0, (steps, width))
         try:
-            return back_to_back(target, inputs, steps, tolerance=1e-9, tasks=bool(code.tasks),
-                                integer_only=code.integer_only)  # fmt: skip
+            return in_background("Compiling and comparing the generated code…", lambda: back_to_back(
+                target, inputs, steps, tolerance=1e-9, tasks=bool(code.tasks), integer_only=code.integer_only))  # fmt: skip
         except NervusError as exc:
             self.errorOccurred.emit(str(exc), tuple(getattr(exc, "blocks", ())))
             return None

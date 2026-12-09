@@ -2384,7 +2384,7 @@ nervus.testing.compare_results(a: 'SimResult', b: 'SimResult', signals: 'list[st
 nervus.testing.evaluate_check(check: 'Check', res: 'SimResult', base_dir: 'Path | None' = None) -> 'CheckResult'
 nervus.testing.html_report(results: 'list[TestResult]', title: 'str' = 'Test report', coverage: 'Any' = None) -> 'str'
 nervus.testing.load_suite(path: 'str | Path') -> 'list[TestCase]'
-nervus.testing.run_test(diagram: 'Diagram', case: 'TestCase', base_dir: 'str | Path | None' = None, coverage: 'Any' = None) -> 'TestResult'
+nervus.testing.run_test(diagram: 'Diagram', case: 'TestCase', base_dir: 'str | Path | None' = None, coverage: 'Any' = None, should_stop: 'Callable[[], bool] | None' = None) -> 'TestResult'
 nervus.testing.run_tests(diagram: 'Diagram', cases: 'list[TestCase] | None' = None, base_dir: 'str | Path | None' = None, coverage: 'Any' = None) -> 'list[TestResult]'
 nervus.testing.save_html_report(results: 'list[TestResult]', path: 'str | Path', title: 'str' = 'Test report', coverage: 'Any' = None) -> 'Path'
 nervus.testing.save_suite(tests: 'list[TestCase]', path: 'str | Path') -> 'Path'

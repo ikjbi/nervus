@@ -5,6 +5,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Copy and paste of a subsystem** pasted an empty subsystem; it now keeps its contents, mask, variants and
+  library link, and the wires between the copied blocks.
+- **Paste** respected none of the editor's checks: nothing can be pasted into a linked library subsystem now, and
+  a clipboard entry that cannot be built is reported instead of half pasted.
+- **Run while the Test Manager runs** compiled the same blocks its tests were simulating. Run, F5 and the Tune
+  panel are disabled while tests run, and say why.
+- A Tune slider value the editor refused stayed on the slider; it goes back, and the panel says why. Whole-number
+  parameters are tuned in whole numbers.
+- After a workspace edit, blocks inside a masked subsystem showed the model's variable instead of the mask's when
+  both had the same name.
+- Scopes redraw only the running simulation's curves while it runs (the earlier and pinned runs stay), so long
+  runs stay smooth.
+- The SIL check, the MISRA check, C coverage and FMU export no longer freeze the window while the compiler runs.
+- Finished simulation and test threads are released instead of kept for the life of the window.
+- **Stop in the Test Manager** now stops the test case that is running (it waited for the case to end); the case
+  fails with *stopped at t = …*. `run_test` takes a `should_stop`.
+
 ## [0.3.20] - 2026-12-09
 
 24 PID tutorials across engineering fields, and a Fit button in the Scopes.

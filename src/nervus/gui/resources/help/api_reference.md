@@ -2066,9 +2066,9 @@ Load test cases saved with :func:`save_suite`.
 
 ### run_test
 
-`nervus.testing.run_test(diagram: Diagram, case: TestCase, base_dir: str | Path | None = None, coverage: Any = None) -> TestResult`
+`nervus.testing.run_test(diagram: Diagram, case: TestCase, base_dir: str | Path | None = None, coverage: Any = None, should_stop: Callable[[], bool] | None = None) -> TestResult`
 
-Run one test case on ``diagram``. Parameter overrides only apply to this run; the model is unchanged.
+Run one test case on ``diagram``. Parameter overrides only apply to this run; the model is unchanged. *should_stop* is asked during the simulation (the Test Manager's Stop): a case stopped before its end fails with an error that says so, and its checks are not evaluated.
 
 ### run_tests
 

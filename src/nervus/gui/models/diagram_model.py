@@ -306,15 +306,16 @@ class DiagramModel(QObject):
         self._workspace_changed()
 
     def _workspace_changed(self) -> None:
-        ns = None
+        """Re-resolve every parameter written as an expression, each block with its own namespace (inside a masked
+        subsystem: the mask's), as the compiler does; a namespace that does not evaluate leaves the values."""
+        users = [b for _name, b in self._root.walk() if b.expressions]
         with contextlib.suppress(Exception):
-            ns = self._root.workspace.namespace()
-        for _name, b in self._root.walk():
-            if b.expressions:
-                if ns is not None:
+            for _name, b, ns in self._root.walk_namespaces():
+                if b.expressions:
                     with contextlib.suppress(Exception):
                         b.resolve(ns)
-                self.paramsChanged.emit(b)
+        for b in users:
+            self.paramsChanged.emit(b)
         self.workspaceChanged.emit()
 
     def set_meta(self, block: Block, changes: dict[str, Any]) -> None:

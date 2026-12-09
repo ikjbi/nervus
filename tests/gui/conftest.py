@@ -57,6 +57,8 @@ def window(qtbot, qsettings):  # type: ignore[no-untyped-def]
     w.editor.undo_stack.setClean()
     w.simulation.stop()
     w.simulation.wait()
+    w.tests.stop()  # a test case still running would touch the window's objects while they are deleted
+    w.tests.wait()
     w.close()
     w.deleteLater()
 

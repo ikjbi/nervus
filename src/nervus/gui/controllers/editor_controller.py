@@ -12,7 +12,7 @@ from typing import Any
 from PySide6.QtCore import QObject, QPointF, Signal
 from PySide6.QtGui import QUndoStack
 
-from nervus.blocks import create_block, get_block_class
+from nervus.blocks import create_block
 from nervus.core import Block, Connection, Link, NervusError, ParameterSet, SimulationSettings, Variable
 from nervus.core.expressions import parse_value
 from nervus.gui.controllers.commands import (
@@ -635,50 +635,81 @@ class EditorController(QObject):
     # ------------------------------------------------------------------ clipboard
 
     def copy_to_text(self, blocks: list[Block]) -> str:
-        names = {b.name for b in blocks}
+        """The blocks and the wires between them, as model-file data: a subsystem keeps its contents, mask,
+        variants and library link."""
+        from nervus.io.model_file import _block_dict
+
+        ids = {id(b) for b in blocks}
         data = {
-            "blocks": [
-                {"name": b.name, "type": b.type_id, "params": b.params_jsonable(), "meta": dict(b.meta)} for b in blocks
-            ],
+            "blocks": [_block_dict(b) for b in blocks],
             "connections": [
                 {"src": c.src.name, "src_port": c.src_port, "dst": c.dst.name, "dst_port": c.dst_port}
                 for c in self.model.diagram.connections
-                if c.src.name in names and c.dst.name in names
+                if id(c.src) in ids and id(c.dst) in ids
+            ],
+            "links": [
+                {"a": k.a.name, "a_port": k.a_port, "b": k.b.name, "b_port": k.b_port}
+                for k in self.model.diagram.links
+                if id(k.a) in ids and id(k.b) in ids
             ],
         }
         return json.dumps(data)
 
     def paste_from_text(self, text: str, offset: QPointF | None = None) -> list[Block]:
+        """Add the blocks of :meth:`copy_to_text` to the shown diagram (one undo step), under new names if
+        theirs are taken, with the wires between them."""
+        from nervus.io.model_file import system_from_dict
+
         offset = offset if offset is not None else QPointF(30, 30)
         try:
             data = json.loads(text)
-            entries = data["blocks"]
-        except (ValueError, KeyError, TypeError):
+            if not isinstance(data, dict) or not isinstance(data.get("blocks"), list):
+                return []
+        except ValueError:
             return []
         if not self._editing_enabled:
             self.errorOccurred.emit("The diagram cannot be edited while a simulation is running.")
             return []
-        created: dict[str, Block] = {}
+        from nervus.library import locked_by
+
+        owner = locked_by(self.model.diagram)
+        if owner is not None:
+            self.errorOccurred.emit(f"{owner.name!r} is a linked copy of library component {owner.library_link}: "
+                                    "nothing can be pasted into it.")  # fmt: skip
+            return []
+        try:  # build them apart first, the way a model file is read, so a bad entry changes nothing
+            scratch = system_from_dict(
+                {"blocks": data["blocks"], "connections": data.get("connections", []), "links": data.get("links", [])}
+            )
+        except (NervusError, KeyError, TypeError, ValueError) as exc:
+            self.errorOccurred.emit(f"Cannot paste: {exc}")
+            return []
+        wires = [(c.src, c.src_port, c.dst, c.dst_port) for c in scratch.connections]
+        links = [(k.a, k.a_port, k.b, k.b_port) for k in scratch.links]
+        for c in list(scratch.connections):
+            scratch.disconnect(c)
+        for k in list(scratch.links):
+            scratch.unlink(k)
+        blocks = list(scratch.blocks)
+        for b in blocks:
+            scratch.remove(b)
+        created: list[Block] = []
         self.undo_stack.beginMacro("Paste")
         try:
-            for e in entries:
-                try:
-                    block = get_block_class(e["type"])(**e.get("params", {}))
-                except (NervusError, KeyError) as exc:
-                    self.errorOccurred.emit(str(exc))
-                    continue
-                block.name = self.model.diagram.unique_name(e.get("name") or block.label)
-                block.meta = dict(e.get("meta", {}))
-                pos = block_position(block) + offset
-                self.undo_stack.push(AddBlockCommand(self.model, block, pos))
-                created[e.get("name", "")] = block
-            for c in data.get("connections", []):
-                src, dst = created.get(c["src"]), created.get(c["dst"])
-                if src and dst:
-                    self.undo_stack.push(ConnectCommand(self.model, src, c["src_port"], dst, c["dst_port"]))
+            for b in blocks:
+                b.name = self.model.diagram.unique_name(b.name or b.label)
+                if self._push(AddBlockCommand(self.model, b, block_position(b) + offset)):
+                    created.append(b)
+            ok = {id(b) for b in created}
+            for src, sp, dst, dp in wires:
+                if id(src) in ok and id(dst) in ok:
+                    self._push(ConnectCommand(self.model, src, sp, dst, dp))
+            for a, ap, b, bp in links:
+                if id(a) in ok and id(b) in ok:
+                    self._push(LinkCommand(self.model, a, ap, b, bp))
         finally:
             self.undo_stack.endMacro()
-        return list(created.values())
+        return created
 
 
 def _same(a: Any, b: Any) -> bool:

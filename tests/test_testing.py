@@ -173,3 +173,23 @@ def test_a_check_that_cannot_be_evaluated_fails_its_case() -> None:
     case = TestCase("broken", checks=[Check("final_value", "out")])  # no "value" to compare with
     r = run_test(loop_model(), case)
     assert not r.passed and "could not be evaluated" in r.error and r.result is not None
+
+
+def test_run_test_can_be_stopped() -> None:
+    from nervus import Diagram
+    from nervus.blocks import Integrator, Scope, Step
+    from nervus.core.testcase import Check, TestCase
+    from nervus.testing import run_test
+
+    d = Diagram("stoppable")
+    d.chain(d.add(Step(time=0.0), name="u"), d.add(Integrator(), name="x"), d.add(Scope(), name="scope"))
+    calls = []
+
+    def stop() -> bool:
+        calls.append(1)
+        return len(calls) > 3
+
+    case = TestCase("long", "", stop_time=1e6, checks=[Check("bounds", "x", {"upper": 1e9})])
+    res = run_test(d, case, should_stop=stop)
+    assert not res.passed and res.error.startswith("stopped at t =") and res.checks == []
+    assert run_test(d, TestCase("short", "", stop_time=1.0, checks=case.checks), should_stop=lambda: False).passed
