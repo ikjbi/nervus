@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+
 import pytest
 from PySide6.QtWidgets import QFileDialog
 
@@ -39,6 +41,14 @@ def test_runs_show_date_start_length_and_size(window, tmp_path) -> None:  # type
     assert insp.runs.item(0).text() == "2026-11-28 17-04-34.csv"  # the name itself is unchanged
     insp.runs.resize(520, 200)
     insp.runs.grab()  # drawn without errors, the columns beside the name
+    # headings over the columns: all four in a wide list, fewer (from the right) in a narrow one
+    insp.runs_header.resize(520, insp.runs_header.height())
+    wide = insp.runs_header.columns()
+    assert [h for h, _x, _w in wide] == ["Run", "Date", "Start", "Length", "Size"]
+    assert all(a[1] + a[2] <= b[1] for a, b in itertools.pairwise(wide[1:]))  # side by side
+    insp.runs.resize(300, 200)
+    assert [h for h, _x, _w in insp.runs_header.columns()] == ["Run", "Date", "Start"]
+    insp.runs_header.grab()
     # no clock in the log: the time from the file name; another year shows the year
     assert run_facts(path, [0.0, 3900.0], None, dt.date(2027, 1, 2))[:3] == ("28 Nov 2026", "17:04", "1 h 05 min")
     assert run_facts(None, [0.0], None) == ("", "", "", "")

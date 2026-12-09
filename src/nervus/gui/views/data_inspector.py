@@ -58,7 +58,7 @@ from nervus.gui.views.inspector_dialogs import (
     PlotSettingsDialog,
     RenameDialog,
 )
-from nervus.gui.views.inspector_runs import RunsDelegate
+from nervus.gui.views.inspector_runs import RunsDelegate, RunsHeader
 from nervus.gui.views.inspector_timeline import Timeline
 from nervus.inspector_project import (
     SUFFIX,
@@ -180,6 +180,8 @@ class DataInspector(_RunsMixin, _PlotsMixin, _MarksMixin, _HoverMixin, _DrawingM
         lv = QVBoxLayout(left)
         lv.setContentsMargins(0, 0, 0, 0)
         lv.addWidget(QLabel("<b>Runs</b>"))
+        self.runs_header = RunsHeader(self.runs, lambda: current_theme().text_secondary)
+        lv.addWidget(self.runs_header)
         lv.addWidget(self.runs, 1)
         row = QHBoxLayout()
         for b in (load, save, export, clear):

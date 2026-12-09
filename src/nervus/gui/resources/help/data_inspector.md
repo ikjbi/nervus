@@ -26,7 +26,7 @@ and more:
 **Several files at once**: select them all in the
 *Load…* dialog (⇧ or ⌘/Ctrl click, or ⌘A / Ctrl+A for a whole folder of drives). Each becomes a run; when no run
 was ticked only the first is, so tick the ones you want to look at. A folder of CAN logs asks for its DBC file
-once. Beside each run's name: the date, the time of day it starts, how long it is and the size of its file
+once. Beside each run's name, under the headings *Date*, *Start*, *Length* and *Size*: the date, the time of day it starts, how long it is and the size of its file
 (the date and time from the file name, such as Car Scanner's `2026-11-28 17-04-34.csv`, or from the log's own
 clock and the day it was saved), so a long drive stands out from a short trip. Right-click a run ▸ *Remove from
 the list* takes one away; *Clear* empties the list. Two files

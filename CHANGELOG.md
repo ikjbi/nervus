@@ -13,8 +13,8 @@ All notable changes to this project are documented here. The format follows
   lets you check the gear numbers.
 
 ### Changed
-- Data Inspector: the Runs list keeps its names readable in a narrow panel (the columns no longer make it scroll
-  sideways).
+- Data Inspector: the Runs list has headings over its columns (Run, Date, Start, Length, Size) and keeps its names
+  readable in a narrow panel (the columns no longer make it scroll sideways).
 
 ## [0.3.17] - 2026-12-08
 
