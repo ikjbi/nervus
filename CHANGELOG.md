@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.21] - 2026-12-09
+
+Fixes from a code review: copy and paste of subsystems, Stop in the Test Manager, and no runs while tests run.
+
 ### Fixed
 
 - **Copy and paste of a subsystem** pasted an empty subsystem; it now keeps its contents, mask, variants and
