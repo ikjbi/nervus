@@ -28484,8 +28484,8 @@
 <p><code>nervus.testing.load_suite(path: str | Path) -&gt; list[TestCase]</code></p>
 <p>Load test cases saved with :func:<code>save_suite</code>.</p>
 <h3 id="run_test">run_test<a class="headerlink" href="#run_test" title="Permanent link">&para;</a></h3>
-<p><code>nervus.testing.run_test(diagram: Diagram, case: TestCase, base_dir: str | Path | None = None, coverage: Any = None) -&gt; TestResult</code></p>
-<p>Run one test case on <code>diagram</code>. Parameter overrides only apply to this run; the model is unchanged.</p>
+<p><code>nervus.testing.run_test(diagram: Diagram, case: TestCase, base_dir: str | Path | None = None, coverage: Any = None, should_stop: Callable[[], bool] | None = None) -&gt; TestResult</code></p>
+<p>Run one test case on <code>diagram</code>. Parameter overrides only apply to this run; the model is unchanged. <em>should_stop</em> is asked during the simulation (the Test Manager's Stop): a case stopped before its end fails with an error that says so, and its checks are not evaluated.</p>
 <h3 id="run_tests">run_tests<a class="headerlink" href="#run_tests" title="Permanent link">&para;</a></h3>
 <p><code>nervus.testing.run_tests(diagram: Diagram, cases: list[TestCase] | None = None, base_dir: str | Path | None = None, coverage: Any = None) -&gt; list[TestResult]</code></p>
 <p>Run the given test cases, or all test cases stored with the model. Pass a :class:<code>nervus.coverage.Coverage</code> to measure the model coverage of the whole suite.</p>
