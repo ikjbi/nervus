@@ -1,0 +1,437 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_quad_attitude",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 3.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.0005,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 8.0,
+      "description": "Outer (angle) proportional gain",
+      "unit": "1/s"
+    },
+    {
+      "name": "Ki",
+      "value": 0.0,
+      "description": "Outer integral gain",
+      "unit": "1/s²"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Outer derivative gain"
+    },
+    {
+      "name": "Kp_in",
+      "value": 0.2,
+      "description": "Inner (rate) proportional gain",
+      "unit": "N·m/(rad/s)"
+    },
+    {
+      "name": "Ki_in",
+      "value": 2.0,
+      "description": "Inner integral gain",
+      "unit": "N·m/rad"
+    },
+    {
+      "name": "Kd_in",
+      "value": 0.002,
+      "description": "Inner derivative gain",
+      "unit": "N·m·s/rad"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 0.2,
+        "initial": 0.0,
+        "final": 0.3,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "gust_torque",
+      "type": "sources.step",
+      "params": {
+        "time": 1.5,
+        "initial": 0.0,
+        "final": 0.05,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "roll_angle",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          1440,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "roll_rate",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          1280,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "gyro",
+      "type": "sensors.sensor",
+      "params": {
+        "gain": 1.0,
+        "offset": 0.0,
+        "noise": 0.02,
+        "delay": 0,
+        "resolution": 0.0,
+        "y_min": "-inf",
+        "y_max": "inf",
+        "fault": "none",
+        "fault_time": 0.0,
+        "drift_rate": 1.0,
+        "seed": 5,
+        "sample_time": 0.002
+      },
+      "meta": {
+        "position": [
+          1440,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "angle_ctrl_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "angle_ctrl",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 4.0,
+        "lower": -4.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          320,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "rate_ctrl_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          480,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "rate_ctrl",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp_in",
+        "I": "Ki_in",
+        "D": "Kd_in",
+        "N": 50.0,
+        "initial_integrator": 0.0,
+        "upper": 0.5,
+        "lower": -0.5,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          640,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "motors",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          0.02,
+          1.0
+        ]
+      },
+      "meta": {
+        "position": [
+          800,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "net_torque",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "1/J",
+      "type": "math.gain",
+      "params": {
+        "gain": 100.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1120,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          1600,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "inner_loop",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          1600,
+          110.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "roll_rate",
+      "src_port": 0,
+      "dst": "gyro",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "angle_ctrl_error",
+      "dst_port": 0
+    },
+    {
+      "src": "roll_angle",
+      "src_port": 0,
+      "dst": "angle_ctrl_error",
+      "dst_port": 1
+    },
+    {
+      "src": "angle_ctrl_error",
+      "src_port": 0,
+      "dst": "angle_ctrl",
+      "dst_port": 0
+    },
+    {
+      "src": "angle_ctrl",
+      "src_port": 0,
+      "dst": "rate_ctrl_error",
+      "dst_port": 0
+    },
+    {
+      "src": "gyro",
+      "src_port": 0,
+      "dst": "rate_ctrl_error",
+      "dst_port": 1
+    },
+    {
+      "src": "rate_ctrl_error",
+      "src_port": 0,
+      "dst": "rate_ctrl",
+      "dst_port": 0
+    },
+    {
+      "src": "rate_ctrl",
+      "src_port": 0,
+      "dst": "motors",
+      "dst_port": 0
+    },
+    {
+      "src": "motors",
+      "src_port": 0,
+      "dst": "net_torque",
+      "dst_port": 0
+    },
+    {
+      "src": "gust_torque",
+      "src_port": 0,
+      "dst": "net_torque",
+      "dst_port": 1
+    },
+    {
+      "src": "net_torque",
+      "src_port": 0,
+      "dst": "1/J",
+      "dst_port": 0
+    },
+    {
+      "src": "1/J",
+      "src_port": 0,
+      "dst": "roll_rate",
+      "dst_port": 0
+    },
+    {
+      "src": "roll_rate",
+      "src_port": 0,
+      "dst": "roll_angle",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "roll_angle",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "angle_ctrl",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    },
+    {
+      "src": "angle_ctrl",
+      "src_port": 0,
+      "dst": "inner_loop",
+      "dst_port": 0
+    },
+    {
+      "src": "gyro",
+      "src_port": 0,
+      "dst": "inner_loop",
+      "dst_port": 1
+    },
+    {
+      "src": "rate_ctrl",
+      "src_port": 0,
+      "dst": "inner_loop",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Rolls 0.3 rad and holds against the gust",
+      "description": "Within ±0.015 rad after 0.6 s, overshoot under 0.05 rad, back within ±0.02 rad 0.5 s after the gust",
+      "stop_time": 3.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "roll_angle",
+          "upper": 0.35
+        },
+        {
+          "kind": "bounds",
+          "signal": "roll_angle",
+          "lower": 0.285,
+          "upper": 0.315,
+          "t_from": 0.8,
+          "t_to": 1.5
+        },
+        {
+          "kind": "bounds",
+          "signal": "roll_angle",
+          "lower": 0.28,
+          "upper": 0.32,
+          "t_from": 2.0
+        }
+      ]
+    }
+  ]
+}

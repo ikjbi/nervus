@@ -1,0 +1,265 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_pressure",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 300.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.1,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 1.5,
+      "description": "Proportional gain",
+      "unit": "1/bar"
+    },
+    {
+      "name": "Ki",
+      "value": 0.08,
+      "description": "Integral gain",
+      "unit": "1/(bar·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Derivative gain",
+      "unit": "s/bar"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.constant",
+      "params": {
+        "value": 7.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "tools",
+      "type": "sources.pulse",
+      "params": {
+        "amplitude": 0.12,
+        "period": 120.0,
+        "duty": 40.0,
+        "delay": 60.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "leaks_and_base",
+      "type": "sources.constant",
+      "params": {
+        "value": 0.05,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          0,
+          220.0
+        ]
+      }
+    },
+    {
+      "name": "pressure",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 6.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          800,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "inlet_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "inlet",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 1.0,
+        "lower": 0.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          320,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "compressor",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.3,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          480,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "net_flow",
+      "type": "math.sum",
+      "params": {
+        "signs": "+--",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          640,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          960,
+          0.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "inlet_error",
+      "dst_port": 0
+    },
+    {
+      "src": "pressure",
+      "src_port": 0,
+      "dst": "inlet_error",
+      "dst_port": 1
+    },
+    {
+      "src": "inlet_error",
+      "src_port": 0,
+      "dst": "inlet",
+      "dst_port": 0
+    },
+    {
+      "src": "inlet",
+      "src_port": 0,
+      "dst": "compressor",
+      "dst_port": 0
+    },
+    {
+      "src": "compressor",
+      "src_port": 0,
+      "dst": "net_flow",
+      "dst_port": 0
+    },
+    {
+      "src": "tools",
+      "src_port": 0,
+      "dst": "net_flow",
+      "dst_port": 1
+    },
+    {
+      "src": "leaks_and_base",
+      "src_port": 0,
+      "dst": "net_flow",
+      "dst_port": 2
+    },
+    {
+      "src": "net_flow",
+      "src_port": 0,
+      "dst": "pressure",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "pressure",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "inlet",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Pressure for the tools",
+      "description": "Between 6.6 and 7.4 bar from 30 s on, whatever the tools take",
+      "stop_time": 300.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "pressure",
+          "lower": 6.6,
+          "upper": 7.4,
+          "t_from": 30.0
+        }
+      ]
+    }
+  ]
+}

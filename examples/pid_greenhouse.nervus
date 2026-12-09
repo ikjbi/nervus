@@ -1,0 +1,371 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_greenhouse",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 86400.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 60.0,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 8000.0,
+      "description": "Proportional gain",
+      "unit": "W/K"
+    },
+    {
+      "name": "Ki",
+      "value": 4.0,
+      "description": "Integral gain",
+      "unit": "W/(K·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Derivative gain",
+      "unit": "W·s/K"
+    },
+    {
+      "name": "UA",
+      "value": 1500.0,
+      "description": "Heat loss of the glass",
+      "unit": "W/K"
+    },
+    {
+      "name": "C_house",
+      "value": 3000000.0,
+      "description": "Heat capacity of air, soil and plants",
+      "unit": "J/K"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.constant",
+      "params": {
+        "value": 20.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "outdoor",
+      "type": "sources.sine",
+      "params": {
+        "amplitude": 6.0,
+        "frequency": 7.27220521664304e-05,
+        "phase": -1.5707963267948966,
+        "bias": 2.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "sun_wave",
+      "type": "sources.sine",
+      "params": {
+        "amplitude": 12000.0,
+        "frequency": 7.27220521664304e-05,
+        "phase": -1.5707963267948966,
+        "bias": 0.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          220.0
+        ]
+      }
+    },
+    {
+      "name": "sunshine",
+      "type": "math.saturation",
+      "params": {
+        "upper": 1000000000.0,
+        "lower": 0.0
+      },
+      "meta": {
+        "position": [
+          160,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "temperature",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 20.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          800,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "heater_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "heater",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 40000.0,
+        "lower": 0.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          320,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "indoor_minus_outdoor",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "loss",
+      "type": "math.gain",
+      "params": {
+        "gain": "UA",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1120,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "net_heat",
+      "type": "math.sum",
+      "params": {
+        "signs": "++-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          480,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "1/C",
+      "type": "math.gain",
+      "params": {
+        "gain": "1 / C_house",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          640,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          960,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "weather",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 2
+      },
+      "meta": {
+        "position": [
+          320,
+          110.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "sun_wave",
+      "src_port": 0,
+      "dst": "sunshine",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "heater_error",
+      "dst_port": 0
+    },
+    {
+      "src": "temperature",
+      "src_port": 0,
+      "dst": "heater_error",
+      "dst_port": 1
+    },
+    {
+      "src": "heater_error",
+      "src_port": 0,
+      "dst": "heater",
+      "dst_port": 0
+    },
+    {
+      "src": "temperature",
+      "src_port": 0,
+      "dst": "indoor_minus_outdoor",
+      "dst_port": 0
+    },
+    {
+      "src": "outdoor",
+      "src_port": 0,
+      "dst": "indoor_minus_outdoor",
+      "dst_port": 1
+    },
+    {
+      "src": "indoor_minus_outdoor",
+      "src_port": 0,
+      "dst": "loss",
+      "dst_port": 0
+    },
+    {
+      "src": "heater",
+      "src_port": 0,
+      "dst": "net_heat",
+      "dst_port": 0
+    },
+    {
+      "src": "sunshine",
+      "src_port": 0,
+      "dst": "net_heat",
+      "dst_port": 1
+    },
+    {
+      "src": "loss",
+      "src_port": 0,
+      "dst": "net_heat",
+      "dst_port": 2
+    },
+    {
+      "src": "net_heat",
+      "src_port": 0,
+      "dst": "1/C",
+      "dst_port": 0
+    },
+    {
+      "src": "1/C",
+      "src_port": 0,
+      "dst": "temperature",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "temperature",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "heater",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    },
+    {
+      "src": "outdoor",
+      "src_port": 0,
+      "dst": "weather",
+      "dst_port": 0
+    },
+    {
+      "src": "sunshine",
+      "src_port": 0,
+      "dst": "weather",
+      "dst_port": 1
+    }
+  ],
+  "tests": [
+    {
+      "name": "Plants kept at 20 °C",
+      "description": "Within ±1 °C all day, through the cold night and the sunny afternoon",
+      "stop_time": 86400.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "temperature",
+          "lower": 19.0,
+          "upper": 21.0,
+          "t_from": 3600.0
+        }
+      ]
+    }
+  ]
+}

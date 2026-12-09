@@ -1,0 +1,334 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_shower",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 60.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.02,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 0.008,
+      "description": "Proportional gain",
+      "unit": "1/K"
+    },
+    {
+      "name": "Ki",
+      "value": 0.006,
+      "description": "Integral gain",
+      "unit": "1/(K·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Derivative gain",
+      "unit": "s/K"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 1.0,
+        "initial": 15.0,
+        "final": 38.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "hot_supply",
+      "type": "sources.step",
+      "params": {
+        "time": 30.0,
+        "initial": 60.0,
+        "final": 50.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "cold_supply",
+      "type": "sources.constant",
+      "params": {
+        "value": 15.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          0,
+          220.0
+        ]
+      }
+    },
+    {
+      "name": "at_the_skin",
+      "type": "sensors.sensor",
+      "params": {
+        "gain": 1.0,
+        "offset": 0.0,
+        "noise": 0.0,
+        "delay": 100,
+        "resolution": 0.0,
+        "y_min": "-inf",
+        "y_max": "inf",
+        "fault": "none",
+        "fault_time": 0.0,
+        "drift_rate": 1.0,
+        "seed": 1,
+        "sample_time": 0.02
+      },
+      "meta": {
+        "position": [
+          960,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "valve_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "valve",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 1.0,
+        "lower": 0.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          320,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "valve_lag",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          0.5,
+          1.0
+        ]
+      },
+      "meta": {
+        "position": [
+          480,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "hot_minus_cold",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "hot_share",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          640,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "mixed",
+      "type": "math.sum",
+      "params": {
+        "signs": "++",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          800,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          1120,
+          0.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "valve_error",
+      "dst_port": 0
+    },
+    {
+      "src": "at_the_skin",
+      "src_port": 0,
+      "dst": "valve_error",
+      "dst_port": 1
+    },
+    {
+      "src": "valve_error",
+      "src_port": 0,
+      "dst": "valve",
+      "dst_port": 0
+    },
+    {
+      "src": "valve",
+      "src_port": 0,
+      "dst": "valve_lag",
+      "dst_port": 0
+    },
+    {
+      "src": "hot_supply",
+      "src_port": 0,
+      "dst": "hot_minus_cold",
+      "dst_port": 0
+    },
+    {
+      "src": "cold_supply",
+      "src_port": 0,
+      "dst": "hot_minus_cold",
+      "dst_port": 1
+    },
+    {
+      "src": "valve_lag",
+      "src_port": 0,
+      "dst": "hot_share",
+      "dst_port": 0
+    },
+    {
+      "src": "hot_minus_cold",
+      "src_port": 0,
+      "dst": "hot_share",
+      "dst_port": 1
+    },
+    {
+      "src": "cold_supply",
+      "src_port": 0,
+      "dst": "mixed",
+      "dst_port": 0
+    },
+    {
+      "src": "hot_share",
+      "src_port": 0,
+      "dst": "mixed",
+      "dst_port": 1
+    },
+    {
+      "src": "mixed",
+      "src_port": 0,
+      "dst": "at_the_skin",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "at_the_skin",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "valve",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "A comfortable shower",
+      "description": "38 °C ±1 after 15 s, never above 42 °C (scalding), and back within ±1.5 °C 15 s after the hot supply dropped",
+      "stop_time": 60.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "at_the_skin",
+          "upper": 42.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "at_the_skin",
+          "lower": 37.0,
+          "upper": 39.0,
+          "t_from": 15.0,
+          "t_to": 30.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "at_the_skin",
+          "lower": 36.5,
+          "upper": 39.5,
+          "t_from": 45.0
+        }
+      ]
+    }
+  ]
+}

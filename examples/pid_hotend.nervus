@@ -1,0 +1,368 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_hotend",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 400.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.1,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 4.0,
+      "description": "Proportional gain",
+      "unit": "W/K"
+    },
+    {
+      "name": "Ki",
+      "value": 0.3,
+      "description": "Integral gain",
+      "unit": "W/(K·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 12.0,
+      "description": "Derivative gain",
+      "unit": "W·s/K"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 5.0,
+        "initial": 25.0,
+        "final": 210.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "fan",
+      "type": "sources.step",
+      "params": {
+        "time": 200.0,
+        "initial": 0.0,
+        "final": 0.03,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "temperature",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 25.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          800,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "above_room",
+      "type": "math.bias",
+      "params": {
+        "bias": -25.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "thermistor_lag",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          2.0,
+          1.0
+        ]
+      },
+      "meta": {
+        "position": [
+          1120,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "thermistor",
+      "type": "math.bias",
+      "params": {
+        "bias": 25.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1280,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "heater_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "heater",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 2.0,
+        "initial_integrator": 0.0,
+        "upper": 40.0,
+        "lower": 0.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          320,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "conductance",
+      "type": "math.bias",
+      "params": {
+        "bias": 0.16666666666666666,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "loss",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1120,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "net_heat",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          480,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "1/C",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.125,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          640,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          1440,
+          0.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "temperature",
+      "src_port": 0,
+      "dst": "above_room",
+      "dst_port": 0
+    },
+    {
+      "src": "above_room",
+      "src_port": 0,
+      "dst": "thermistor_lag",
+      "dst_port": 0
+    },
+    {
+      "src": "thermistor_lag",
+      "src_port": 0,
+      "dst": "thermistor",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "heater_error",
+      "dst_port": 0
+    },
+    {
+      "src": "thermistor",
+      "src_port": 0,
+      "dst": "heater_error",
+      "dst_port": 1
+    },
+    {
+      "src": "heater_error",
+      "src_port": 0,
+      "dst": "heater",
+      "dst_port": 0
+    },
+    {
+      "src": "fan",
+      "src_port": 0,
+      "dst": "conductance",
+      "dst_port": 0
+    },
+    {
+      "src": "above_room",
+      "src_port": 0,
+      "dst": "loss",
+      "dst_port": 0
+    },
+    {
+      "src": "conductance",
+      "src_port": 0,
+      "dst": "loss",
+      "dst_port": 1
+    },
+    {
+      "src": "heater",
+      "src_port": 0,
+      "dst": "net_heat",
+      "dst_port": 0
+    },
+    {
+      "src": "loss",
+      "src_port": 0,
+      "dst": "net_heat",
+      "dst_port": 1
+    },
+    {
+      "src": "net_heat",
+      "src_port": 0,
+      "dst": "1/C",
+      "dst_port": 0
+    },
+    {
+      "src": "1/C",
+      "src_port": 0,
+      "dst": "temperature",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "thermistor",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "heater",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Prints at 210 °C",
+      "description": "At most 3 °C over (filament burns), within ±1 °C two minutes after the start, and within ±2 °C when the fan starts",
+      "stop_time": 400.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "thermistor",
+          "upper": 213.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "thermistor",
+          "lower": 209.0,
+          "upper": 211.0,
+          "t_from": 125.0,
+          "t_to": 200.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "thermistor",
+          "lower": 208.0,
+          "upper": 212.0,
+          "t_from": 200.0
+        }
+      ]
+    }
+  ]
+}

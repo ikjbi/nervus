@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **PID control by example**: 24 new tutorials, each with its own model, from an oven and a shower with dead time
+  to magnetic levitation, a buck converter, a ship's autopilot and wind turbine pitch control. Thermal, motion,
+  process, electrical and vehicle plants; intermediate and advanced. Every model starts tuned and passes its test
+  case; each tutorial takes the gains back to a P controller and builds them up again with the Tune panel, with
+  the numbers of every step and a figure. `uv run python examples/pid_lab.py oven` prints them.
+
 ### Changed
 
 - **Fit** in a Scope (and in All Scopes) replaces *Autoscale*: it shows all of the data again after zooming, also

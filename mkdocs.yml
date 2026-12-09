@@ -91,6 +91,30 @@ nav:
               - "DC motor speed and position control": app-help/tutorial_dc_motor.md
               - "Level control of coupled water tanks": app-help/tutorial_coupled_tanks.md
               - "Balancing an inverted pendulum with state feedback": app-help/tutorial_inverted_pendulum.md
+              - "An electric oven": app-help/tutorial_pid_oven.md
+              - "A shower with a long pipe: dead time": app-help/tutorial_pid_shower.md
+              - "A greenhouse through a day and a night": app-help/tutorial_pid_greenhouse.md
+              - "A 3D printer hot end": app-help/tutorial_pid_hotend.md
+              - "Battery pack cooling": app-help/tutorial_pid_battery_cooling.md
+              - "A conveyor belt under load": app-help/tutorial_pid_conveyor.md
+              - "A hydraulic cylinder with a dead band": app-help/tutorial_pid_hydraulic.md
+              - "A robot arm against gravity": app-help/tutorial_pid_robot_arm.md
+              - "Magnetic levitation: an unstable plant": app-help/tutorial_pid_maglev.md
+              - "Ball and beam: cascade control": app-help/tutorial_pid_ball_beam.md
+              - "Flow control with a noisy meter": app-help/tutorial_pid_flow.md
+              - "A compressed-air receiver": app-help/tutorial_pid_pressure.md
+              - "A surge tank: averaging level control": app-help/tutorial_pid_surge_tank.md
+              - "pH neutralization": app-help/tutorial_pid_ph.md
+              - "A steam heat exchanger in cascade": app-help/tutorial_pid_heat_exchanger.md
+              - "Grid frequency control": app-help/tutorial_pid_grid_frequency.md
+              - "A CC/CV battery charger": app-help/tutorial_pid_battery_charger.md
+              - "Motor speed with a current loop": app-help/tutorial_pid_motor_cascade.md
+              - "A buck converter's voltage loop": app-help/tutorial_pid_buck_converter.md
+              - "Drone altitude hold": app-help/tutorial_pid_drone_altitude.md
+              - "Quadcopter roll: rate and angle loops": app-help/tutorial_pid_quad_attitude.md
+              - "A ship's autopilot": app-help/tutorial_pid_ship_heading.md
+              - "Lane keeping": app-help/tutorial_pid_lane_keeping.md
+              - "Wind turbine pitch control": app-help/tutorial_pid_wind_turbine.md
               - "Engine operating modes": app-help/tutorial_engine_modes.md
               - "Radiator fan control": app-help/tutorial_coolant_fan.md
               - "Idle speed control": app-help/tutorial_idle.md
@@ -146,6 +170,36 @@ nav:
               - "DC motor speed and position control": tutorials/dc-motor.md
               - "Level control of coupled water tanks": tutorials/coupled-tanks.md
               - "Balancing an inverted pendulum with state feedback": tutorials/inverted-pendulum.md
+      - PID control by example:
+          - Thermal:
+              - "An electric oven": tutorials/pid-oven.md
+              - "A shower with a long pipe: dead time": tutorials/pid-shower.md
+              - "A greenhouse through a day and a night": tutorials/pid-greenhouse.md
+              - "A 3D printer hot end": tutorials/pid-hotend.md
+              - "Battery pack cooling": tutorials/pid-battery-cooling.md
+          - Motion and mechanics:
+              - "A conveyor belt under load": tutorials/pid-conveyor.md
+              - "A hydraulic cylinder with a dead band": tutorials/pid-hydraulic.md
+              - "A robot arm against gravity": tutorials/pid-robot-arm.md
+              - "Magnetic levitation: an unstable plant": tutorials/pid-maglev.md
+              - "Ball and beam: cascade control": tutorials/pid-ball-beam.md
+          - Process control:
+              - "Flow control with a noisy meter": tutorials/pid-flow.md
+              - "A compressed-air receiver": tutorials/pid-pressure.md
+              - "A surge tank: averaging level control": tutorials/pid-surge-tank.md
+              - "pH neutralization": tutorials/pid-ph.md
+              - "A steam heat exchanger in cascade": tutorials/pid-heat-exchanger.md
+          - Electrical and power:
+              - "Grid frequency control": tutorials/pid-grid-frequency.md
+              - "A CC/CV battery charger": tutorials/pid-battery-charger.md
+              - "Motor speed with a current loop": tutorials/pid-motor-cascade.md
+              - "A buck converter's voltage loop": tutorials/pid-buck-converter.md
+          - Vehicles, ships and aircraft:
+              - "Drone altitude hold": tutorials/pid-drone-altitude.md
+              - "Quadcopter roll: rate and angle loops": tutorials/pid-quad-attitude.md
+              - "A ship's autopilot": tutorials/pid-ship-heading.md
+              - "Lane keeping": tutorials/pid-lane-keeping.md
+              - "Wind turbine pitch control": tutorials/pid-wind-turbine.md
       - Powertrain and engine control:
           - Engine management:
               - "Engine operating modes": tutorials/engine-modes.md

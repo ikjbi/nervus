@@ -1,6 +1,6 @@
 # Tutorials
 
-44 tutorials, grouped by topic. Each one uses a finished model in `examples/`: open it in the editor, run it, read why it behaves as it does, then change it. They are built around problems from the automotive industry and the classic experiments of engineering lab courses.
+68 tutorials, grouped by topic. Each one uses a finished model in `examples/`: open it in the editor, run it, read why it behaves as it does, then change it. They are built around problems from the automotive industry and the classic experiments of engineering lab courses.
 
 Every tutorial has the same parts:
 
@@ -33,6 +33,59 @@ The experiments of a control-engineering lab course, each with a plant you can t
 | [DC motor speed and position control](dc-motor.md) | intermediate | 45 min | system identification from a step response, PI design by pole-zero cancellation, PD design from damping and natural frequency, a physical motor model and a 1 kHz controller |
 | [Level control of coupled water tanks](coupled-tanks.md) | intermediate | 40 min | a nonlinear process, linearization at an operating point, PI design for a second-order process, gain scheduling, actuator limits |
 | [Balancing an inverted pendulum with state feedback](inverted-pendulum.md) | advanced | 45 min | an unstable plant, state-space models, LQR state feedback, non-minimum-phase behaviour, redesigning a gain in the Console |
+
+## PID control by example
+
+24 plants from different fields of engineering, each with a PID loop to tune with the Tune panel: what P, I and D do, and what each kind of plant needs. Every model starts tuned; each tutorial takes the gains back to a P controller and builds them up again, with the numbers of every step.
+
+### Thermal
+
+| Tutorial | Level | Time | You will learn |
+|---|---|---|---|
+| [An electric oven](pid-oven.md) | intermediate | 25 min | why P control leaves an offset, integral action, the overshoot after a disturbance, a filtered D term, a heater that can only heat |
+| [A shower with a long pipe: dead time](pid-shower.md) | intermediate | 25 min | dead time and why it limits the gains, why D does not help against a delay, a hard limit (scalding) |
+| [A greenhouse through a day and a night](pid-greenhouse.md) | intermediate | 20 min | a disturbance that never stops (the weather), why only I follows a slowly changing load, a heater that cannot cool |
+| [A 3D printer hot end](pid-hotend.md) | intermediate | 25 min | a heat-up at full power, PID with a filtered D, little headroom (the part-cooling fan) |
+| [Battery pack cooling](pid-battery-cooling.md) | intermediate | 20 min | a reverse-acting loop (negative gains), a gain that changes with the operating point, a pump with a minimum flow, when P alone is enough |
+
+### Motion and mechanics
+
+| Tutorial | Level | Time | You will learn |
+|---|---|---|---|
+| [A conveyor belt under load](pid-conveyor.md) | intermediate | 20 min | load disturbances, droop with P control, integral action against it, too much I |
+| [A hydraulic cylinder with a dead band](pid-hydraulic.md) | intermediate | 25 min | an integrating plant (P is enough), a valve dead band, why I only adds overshoot here |
+| [A robot arm against gravity](pid-robot-arm.md) | intermediate | 30 min | a load that changes with the position (gravity), PD sag, I to hold a load, picking up a payload |
+| [Magnetic levitation: an unstable plant](pid-maglev.md) | advanced | 30 min | an unstable plant, a minimum gain, why D is essential, a smoothed setpoint |
+| [Ball and beam: cascade control](pid-ball-beam.md) | advanced | 35 min | cascade control, a double integrator, why the inner loop must be faster |
+
+### Process control
+
+| Tutorial | Level | Time | You will learn |
+|---|---|---|---|
+| [Flow control with a noisy meter](pid-flow.md) | intermediate | 20 min | a fast loop, measurement noise and why D is left out, valve wear |
+| [A compressed-air receiver](pid-pressure.md) | intermediate | 20 min | an integrating process, when an offset is acceptable, loose and tight tuning |
+| [A surge tank: averaging level control](pid-surge-tank.md) | intermediate | 20 min | when the best tuning is a loose one, smoothing a flow instead of holding a level |
+| [pH neutralization](pid-ph.md) | advanced | 30 min | an extremely nonlinear process (the titration curve), tuning for the steepest point |
+| [A steam heat exchanger in cascade](pid-heat-exchanger.md) | advanced | 35 min | cascade control against a supply disturbance, dead time in the outer loop, tuning the inner loop first |
+
+### Electrical and power
+
+| Tutorial | Level | Time | You will learn |
+|---|---|---|---|
+| [Grid frequency control](pid-grid-frequency.md) | intermediate | 25 min | droop (P) and secondary control (I), why the frequency dip depends on inertia and not on the gains |
+| [A CC/CV battery charger](pid-battery-charger.md) | intermediate | 25 min | an output limit that is an operating mode (constant current), integrator windup and the anti-windup methods |
+| [Motor speed with a current loop](pid-motor-cascade.md) | advanced | 35 min | cascade control with a current (torque) loop, limiting the current, an inner loop much faster than the outer |
+| [A buck converter's voltage loop](pid-buck-converter.md) | advanced | 35 min | an LC resonance that P and I cannot damp, why D is needed, microsecond time scales, load steps |
+
+### Vehicles, ships and aircraft
+
+| Tutorial | Level | Time | You will learn |
+|---|---|---|---|
+| [Drone altitude hold](pid-drone-altitude.md) | intermediate | 25 min | a double integrator against gravity, feed-forward against integral action, a downdraft |
+| [Quadcopter roll: rate and angle loops](pid-quad-attitude.md) | advanced | 35 min | the cascade in every flight controller, a noisy gyro, a gust |
+| [A ship's autopilot](pid-ship-heading.md) | advanced | 30 min | a slow integrating plant (Nomoto model), rudder limits, why D matters more than I, a sea current |
+| [Lane keeping](pid-lane-keeping.md) | advanced | 30 min | a plant whose gain depends on the speed, PD on the lateral offset, a crosswind |
+| [Wind turbine pitch control](pid-wind-turbine.md) | advanced | 30 min | a plant gain that grows with the wind, why one set of gains is a compromise, a rate-limited actuator |
 
 ## Powertrain and engine control
 

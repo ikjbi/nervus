@@ -1,0 +1,362 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_oven",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 1500.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": null,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 300.0,
+      "description": "Proportional gain",
+      "unit": "W/K"
+    },
+    {
+      "name": "Ki",
+      "value": 1.5,
+      "description": "Integral gain",
+      "unit": "W/(K·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 3000.0,
+      "description": "Derivative gain",
+      "unit": "W·s/K"
+    },
+    {
+      "name": "C_oven",
+      "value": 2000.0,
+      "description": "Heat capacity of the oven",
+      "unit": "J/K"
+    },
+    {
+      "name": "R_oven",
+      "value": 0.1,
+      "description": "Thermal resistance to the room",
+      "unit": "K/W"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 10.0,
+        "initial": 20.0,
+        "final": 180.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "thermocouple_lag",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          20.0,
+          1.0
+        ]
+      },
+      "meta": {
+        "position": [
+          1120,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "thermocouple",
+      "type": "math.bias",
+      "params": {
+        "bias": 20.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1280,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "heater_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "heater",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 0.5,
+        "initial_integrator": 0.0,
+        "upper": 3000.0,
+        "lower": 0.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          320,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "door_open",
+      "type": "sources.pulse",
+      "params": {
+        "amplitude": 1000.0,
+        "period": 1000000.0,
+        "duty": 0.006,
+        "delay": 900.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "loss",
+      "type": "math.gain",
+      "params": {
+        "gain": "1 / R_oven",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1120,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "net_heat",
+      "type": "math.sum",
+      "params": {
+        "signs": "+--",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          480,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "1/C",
+      "type": "math.gain",
+      "params": {
+        "gain": "1 / C_oven",
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          640,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "temperature",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 20.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          800,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "above_room",
+      "type": "math.bias",
+      "params": {
+        "bias": -20.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          960,
+          110.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "thermocouple_lag",
+      "src_port": 0,
+      "dst": "thermocouple",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "heater_error",
+      "dst_port": 0
+    },
+    {
+      "src": "thermocouple",
+      "src_port": 0,
+      "dst": "heater_error",
+      "dst_port": 1
+    },
+    {
+      "src": "heater_error",
+      "src_port": 0,
+      "dst": "heater",
+      "dst_port": 0
+    },
+    {
+      "src": "heater",
+      "src_port": 0,
+      "dst": "net_heat",
+      "dst_port": 0
+    },
+    {
+      "src": "loss",
+      "src_port": 0,
+      "dst": "net_heat",
+      "dst_port": 1
+    },
+    {
+      "src": "door_open",
+      "src_port": 0,
+      "dst": "net_heat",
+      "dst_port": 2
+    },
+    {
+      "src": "net_heat",
+      "src_port": 0,
+      "dst": "1/C",
+      "dst_port": 0
+    },
+    {
+      "src": "1/C",
+      "src_port": 0,
+      "dst": "temperature",
+      "dst_port": 0
+    },
+    {
+      "src": "temperature",
+      "src_port": 0,
+      "dst": "above_room",
+      "dst_port": 0
+    },
+    {
+      "src": "above_room",
+      "src_port": 0,
+      "dst": "loss",
+      "dst_port": 0
+    },
+    {
+      "src": "above_room",
+      "src_port": 0,
+      "dst": "thermocouple_lag",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "temperature",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "heater",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Bakes at 180 °C",
+      "description": "At most 5 °C over, within ±3 °C after 10 minutes, and back within ±5 °C two minutes after the door was open for a minute",
+      "stop_time": 1500.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "temperature",
+          "upper": 185.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "temperature",
+          "lower": 177.0,
+          "upper": 183.0,
+          "t_from": 600.0,
+          "t_to": 900.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "temperature",
+          "lower": 175.0,
+          "upper": 185.0,
+          "t_from": 1080.0
+        }
+      ]
+    }
+  ]
+}

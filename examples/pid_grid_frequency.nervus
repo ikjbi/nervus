@@ -1,0 +1,381 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_grid_frequency",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 120.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.05,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 20.0,
+      "description": "Proportional gain (1/droop: 5 %)",
+      "unit": "pu/pu"
+    },
+    {
+      "name": "Ki",
+      "value": 1.0,
+      "description": "Integral gain (secondary control)",
+      "unit": "pu/(pu·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Derivative gain",
+      "unit": "pu·s/pu"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.constant",
+      "params": {
+        "value": 0.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "load_step",
+      "type": "sources.step",
+      "params": {
+        "time": 2.0,
+        "initial": 0.0,
+        "final": 0.1,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "freq_deviation",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          1120,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "governor_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "governor",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 0.3,
+        "lower": -0.3,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          320,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "valve",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          0.2,
+          1.0
+        ]
+      },
+      "meta": {
+        "position": [
+          480,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "turbine",
+      "type": "continuous.transfer_function",
+      "params": {
+        "numerator": [
+          1.0
+        ],
+        "denominator": [
+          6.0,
+          1.0
+        ]
+      },
+      "meta": {
+        "position": [
+          640,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "load_damping",
+      "type": "math.gain",
+      "params": {
+        "gain": 1.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1280,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "power_balance",
+      "type": "math.sum",
+      "params": {
+        "signs": "+--",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          800,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "1/2H",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.1,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "to_hz",
+      "type": "math.gain",
+      "params": {
+        "gain": 50.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1280,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "frequency",
+      "type": "math.bias",
+      "params": {
+        "bias": 50.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1440,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "nominal",
+      "type": "sources.constant",
+      "params": {
+        "value": 50.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          0,
+          220.0
+        ]
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          1600,
+          0.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "governor_error",
+      "dst_port": 0
+    },
+    {
+      "src": "freq_deviation",
+      "src_port": 0,
+      "dst": "governor_error",
+      "dst_port": 1
+    },
+    {
+      "src": "governor_error",
+      "src_port": 0,
+      "dst": "governor",
+      "dst_port": 0
+    },
+    {
+      "src": "governor",
+      "src_port": 0,
+      "dst": "valve",
+      "dst_port": 0
+    },
+    {
+      "src": "valve",
+      "src_port": 0,
+      "dst": "turbine",
+      "dst_port": 0
+    },
+    {
+      "src": "freq_deviation",
+      "src_port": 0,
+      "dst": "load_damping",
+      "dst_port": 0
+    },
+    {
+      "src": "turbine",
+      "src_port": 0,
+      "dst": "power_balance",
+      "dst_port": 0
+    },
+    {
+      "src": "load_step",
+      "src_port": 0,
+      "dst": "power_balance",
+      "dst_port": 1
+    },
+    {
+      "src": "load_damping",
+      "src_port": 0,
+      "dst": "power_balance",
+      "dst_port": 2
+    },
+    {
+      "src": "power_balance",
+      "src_port": 0,
+      "dst": "1/2H",
+      "dst_port": 0
+    },
+    {
+      "src": "1/2H",
+      "src_port": 0,
+      "dst": "freq_deviation",
+      "dst_port": 0
+    },
+    {
+      "src": "freq_deviation",
+      "src_port": 0,
+      "dst": "to_hz",
+      "dst_port": 0
+    },
+    {
+      "src": "to_hz",
+      "src_port": 0,
+      "dst": "frequency",
+      "dst_port": 0
+    },
+    {
+      "src": "nominal",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "frequency",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "governor",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Frequency held",
+      "description": "Never below 49.1 Hz (load shedding starts at 49.0), and back within ±0.02 Hz of 50 after a minute",
+      "stop_time": 120.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "frequency",
+          "lower": 49.1
+        },
+        {
+          "kind": "bounds",
+          "signal": "frequency",
+          "lower": 49.98,
+          "upper": 50.02,
+          "t_from": 70.0
+        }
+      ]
+    }
+  ]
+}

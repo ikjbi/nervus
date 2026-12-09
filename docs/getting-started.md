@@ -168,6 +168,8 @@ The [`examples/`](https://github.com/ikjbi/nervus/tree/main/examples) folder has
 - `rc_rlc.py`: an RC low-pass and a series RLC circuit (`rc_filter.nervus`, `rlc_circuit.nervus`). See the
   [tutorial](tutorials/rc-rlc.md).
 - `mass_spring_damper_pid.py`: continuous PID position control with actuator limits.
+- `pid_lab.py`: the 24 models of *PID control by example* (`pid_oven`, `pid_shower`, `pid_greenhouse`, `pid_hotend`, `pid_battery_cooling`, `pid_conveyor`, `pid_hydraulic`, `pid_robot_arm`, `pid_maglev`, `pid_ball_beam`, `pid_flow`, `pid_pressure`, `pid_surge_tank`, `pid_ph`, `pid_heat_exchanger`, `pid_grid_frequency`, `pid_battery_charger`, `pid_motor_cascade`, `pid_buck_converter`, `pid_drone_altitude`, `pid_quad_attitude`, `pid_ship_heading`, `pid_lane_keeping`, `pid_wind_turbine`), from an oven to a wind turbine, to
+  tune with the Tune panel. See the [tutorials](tutorials/index.md#pid-control-by-example).
 - `throttle_pi.py`: electronic throttle control with a 10 ms discrete PI controller, as on an ECU, with its
   gains as workspace variables and a second calibration file.
 - `idle_speed_control.py`: idle speed control on a mean-value engine model, with AC feed-forward,

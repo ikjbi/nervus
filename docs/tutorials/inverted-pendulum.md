@@ -79,4 +79,4 @@ Then press **▶** and compare the runs in the Data Inspector.
 
 ## Next
 
-That was the last tutorial on control engineering. Continue with powertrain and engine control: [Engine operating modes](engine-modes.md), or pick another one from the [tutorial overview](index.md).
+That was the last tutorial on control engineering. Continue with pid control by example: [An electric oven](pid-oven.md), or pick another one from the [tutorial overview](index.md).

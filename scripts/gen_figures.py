@@ -1487,6 +1487,7 @@ def _example(name: str):  # type: ignore[no-untyped-def]
     spec = importlib.util.spec_from_file_location(name, Path(__file__).parent.parent / "examples" / f"{name}.py")
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod  # a dataclass in the example looks its module up
     spec.loader.exec_module(mod)
     return mod
 
@@ -2063,6 +2064,40 @@ def diesel_smoke_limit_fig() -> plt.Figure:
         ax.set_xlim(1, 7)
     fig.tight_layout()
     return fig
+
+
+def _pid_figure(name: str) -> Callable[[], plt.Figure]:
+    """The figure of a *PID control by example* tutorial: the measured value at each step of the tutorial (in the
+    palette's order), the setpoint dotted, and the controller output below."""
+
+    def make() -> plt.Figure:
+        lab = _example("pid_lab")
+        model = lab.MODELS[name]
+        fig, (top, bottom) = plt.subplots(2, 1, figsize=(6.4, 4.4), sharex=True, height_ratios=[1.5, 1])
+        for k, (label, gains) in enumerate(model.steps):
+            d = lab.build(name, gains)
+            r = simulate(d)
+            controller = next(b.name for b in d.blocks if b.type_id == "control.pid")  # the outer loop's
+            color = (C1, C2, C3, C4)[k]
+            if k == 0 and model.setpoint in r:
+                top.plot(r.t, r[model.setpoint], color=INK, ls=":", lw=1.2, label="setpoint")
+            top.plot(r.t, r[model.response], color=color, lw=1.6, label=label)
+            bottom.plot(r.t, r[controller], color=color, lw=1.2)
+        top.set_ylabel(model.response.replace("_", " "))
+        top.legend(loc="best", fontsize=7)
+        bottom.set_ylabel(f"{controller.replace('_', ' ')} output", fontsize=9)
+        bottom.set_xlabel("time [s]")
+        fig.tight_layout()
+        return fig
+
+    return make
+
+
+for _name in ("oven", "shower", "greenhouse", "hotend", "battery_cooling", "conveyor", "hydraulic", "robot_arm",
+              "maglev", "ball_beam", "flow", "pressure", "surge_tank", "ph", "heat_exchanger", "grid_frequency",
+              "battery_charger", "motor_cascade", "buck_converter", "drone_altitude", "quad_attitude",
+              "ship_heading", "lane_keeping", "wind_turbine"):  # fmt: skip
+    FIGURES[f"pid_{_name}"] = _pid_figure(_name)
 
 
 def main() -> None:

@@ -1,0 +1,396 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_drone_altitude",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 25.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.005,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 8.0,
+      "description": "Proportional gain",
+      "unit": "N/m"
+    },
+    {
+      "name": "Ki",
+      "value": 0.3,
+      "description": "Integral gain",
+      "unit": "N/(m·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 7.0,
+      "description": "Derivative gain",
+      "unit": "N·s/m"
+    },
+    {
+      "name": "hover",
+      "value": 11.77,
+      "description": "Feed-forward: the thrust that holds the drone's weight (0 to leave it to I)",
+      "unit": "N"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 1.0,
+        "initial": 2.0,
+        "final": 10.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "height",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 2.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          1280,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "climb_rate",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          1120,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "altitude_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "altitude",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 17.6,
+        "lower": -11.7,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          320,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "hover_thrust",
+      "type": "sources.constant",
+      "params": {
+        "value": "hover",
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          0,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "thrust_cmd",
+      "type": "math.sum",
+      "params": {
+        "signs": "++",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          480,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "thrust",
+      "type": "math.saturation",
+      "params": {
+        "upper": 29.4,
+        "lower": 0.0
+      },
+      "meta": {
+        "position": [
+          640,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "weight",
+      "type": "sources.constant",
+      "params": {
+        "value": 11.772,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          0,
+          220.0
+        ]
+      }
+    },
+    {
+      "name": "downdraft",
+      "type": "sources.step",
+      "params": {
+        "time": 14.0,
+        "initial": 0.0,
+        "final": 2.5,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          330.0
+        ]
+      }
+    },
+    {
+      "name": "drag",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.3,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1280,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "net_force",
+      "type": "math.sum",
+      "params": {
+        "signs": "+---",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          800,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "1/m",
+      "type": "math.gain",
+      "params": {
+        "gain": 0.8333333333333334,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          1440,
+          0.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "altitude_error",
+      "dst_port": 0
+    },
+    {
+      "src": "height",
+      "src_port": 0,
+      "dst": "altitude_error",
+      "dst_port": 1
+    },
+    {
+      "src": "altitude_error",
+      "src_port": 0,
+      "dst": "altitude",
+      "dst_port": 0
+    },
+    {
+      "src": "altitude",
+      "src_port": 0,
+      "dst": "thrust_cmd",
+      "dst_port": 0
+    },
+    {
+      "src": "hover_thrust",
+      "src_port": 0,
+      "dst": "thrust_cmd",
+      "dst_port": 1
+    },
+    {
+      "src": "thrust_cmd",
+      "src_port": 0,
+      "dst": "thrust",
+      "dst_port": 0
+    },
+    {
+      "src": "climb_rate",
+      "src_port": 0,
+      "dst": "drag",
+      "dst_port": 0
+    },
+    {
+      "src": "thrust",
+      "src_port": 0,
+      "dst": "net_force",
+      "dst_port": 0
+    },
+    {
+      "src": "weight",
+      "src_port": 0,
+      "dst": "net_force",
+      "dst_port": 1
+    },
+    {
+      "src": "drag",
+      "src_port": 0,
+      "dst": "net_force",
+      "dst_port": 2
+    },
+    {
+      "src": "downdraft",
+      "src_port": 0,
+      "dst": "net_force",
+      "dst_port": 3
+    },
+    {
+      "src": "net_force",
+      "src_port": 0,
+      "dst": "1/m",
+      "dst_port": 0
+    },
+    {
+      "src": "1/m",
+      "src_port": 0,
+      "dst": "climb_rate",
+      "dst_port": 0
+    },
+    {
+      "src": "climb_rate",
+      "src_port": 0,
+      "dst": "height",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "height",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "thrust",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Climbs to 10 m and holds it",
+      "description": "Overshoot under 1 m, within ±0.3 m 10 s after the start, back within ±0.3 m 5 s after the downdraft",
+      "stop_time": 25.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "height",
+          "upper": 11.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "height",
+          "lower": 9.7,
+          "upper": 10.3,
+          "t_from": 11.0,
+          "t_to": 14.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "height",
+          "lower": 9.7,
+          "upper": 10.3,
+          "t_from": 19.0
+        }
+      ]
+    }
+  ]
+}

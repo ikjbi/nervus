@@ -38,6 +38,11 @@ CATEGORIES: list[tuple[str, str, list[tuple[str, str]]]] = [
     ("Control engineering", "The experiments of a control-engineering lab course, each with a plant you can "
      "touch in the lab and the controller design that goes with it.",
      [("Classic lab experiments", "")]),
+    ("PID control by example", "24 plants from different fields of engineering, each with a PID loop to tune with the "
+     "Tune panel: what P, I and D do, and what each kind of plant needs. Every model starts tuned; each tutorial "
+     "takes the gains back to a P controller and builds them up again, with the numbers of every step.",
+     [("Thermal", ""), ("Motion and mechanics", ""), ("Process control", ""), ("Electrical and power", ""),
+      ("Vehicles, ships and aircraft", "")]),
     ("Powertrain and engine control", "ECU functions of petrol and diesel engines and their transmissions, as "
      "they run in production cars.",
      [("Engine management", ""), ("Air path and diesel", ""), ("Transmission and driveline", "")]),
@@ -57,6 +62,7 @@ _ENGINE = "Powertrain and engine control"
 _VEH = "Vehicle dynamics and energy"
 _EL = "Electrics and electronics"
 _ECU = "ECU software, communication and diagnostics"
+_PID = "PID control by example"
 
 TUTORIALS: list[Tutorial] = [
     # ------------------------------------------------------------------ getting started
@@ -87,6 +93,87 @@ TUTORIALS: list[Tutorial] = [
              "Classic lab experiments", "advanced", 45, "an unstable plant, state-space models, LQR state "
              "feedback, non-minimum-phase behaviour, redesigning a gain in the Console",
              ("inverted_pendulum.nervus",), ("dc-motor",)),
+    # ------------------------------------------------------------------ PID control by example
+    Tutorial("pid-oven", "An electric oven", _PID, "Thermal", "intermediate", 25,
+             "why P control leaves an offset, integral action, the overshoot after a disturbance, a filtered D "
+             "term, a heater that can only heat",
+             ("pid_oven.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-shower", "A shower with a long pipe: dead time", _PID, "Thermal", "intermediate", 25,
+             "dead time and why it limits the gains, why D does not help against a delay, a hard limit "
+             "(scalding)",
+             ("pid_shower.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-greenhouse", "A greenhouse through a day and a night", _PID, "Thermal", "intermediate", 20,
+             "a disturbance that never stops (the weather), why only I follows a slowly changing load, a heater "
+             "that cannot cool",
+             ("pid_greenhouse.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-hotend", "A 3D printer hot end", _PID, "Thermal", "intermediate", 25,
+             "a heat-up at full power, PID with a filtered D, little headroom (the part-cooling fan)",
+             ("pid_hotend.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-battery-cooling", "Battery pack cooling", _PID, "Thermal", "intermediate", 20,
+             "a reverse-acting loop (negative gains), a gain that changes with the operating point, a pump with "
+             "a minimum flow, when P alone is enough",
+             ("pid_battery_cooling.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-conveyor", "A conveyor belt under load", _PID, "Motion and mechanics", "intermediate", 20,
+             "load disturbances, droop with P control, integral action against it, too much I",
+             ("pid_conveyor.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-hydraulic", "A hydraulic cylinder with a dead band", _PID, "Motion and mechanics", "intermediate", 25,
+             "an integrating plant (P is enough), a valve dead band, why I only adds overshoot here",
+             ("pid_hydraulic.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-robot-arm", "A robot arm against gravity", _PID, "Motion and mechanics", "intermediate", 30,
+             "a load that changes with the position (gravity), PD sag, I to hold a load, picking up a payload",
+             ("pid_robot_arm.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-maglev", "Magnetic levitation: an unstable plant", _PID, "Motion and mechanics", "advanced", 30,
+             "an unstable plant, a minimum gain, why D is essential, a smoothed setpoint",
+             ("pid_maglev.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-ball-beam", "Ball and beam: cascade control", _PID, "Motion and mechanics", "advanced", 35,
+             "cascade control, a double integrator, why the inner loop must be faster",
+             ("pid_ball_beam.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-flow", "Flow control with a noisy meter", _PID, "Process control", "intermediate", 20,
+             "a fast loop, measurement noise and why D is left out, valve wear",
+             ("pid_flow.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-pressure", "A compressed-air receiver", _PID, "Process control", "intermediate", 20,
+             "an integrating process, when an offset is acceptable, loose and tight tuning",
+             ("pid_pressure.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-surge-tank", "A surge tank: averaging level control", _PID, "Process control", "intermediate", 20,
+             "when the best tuning is a loose one, smoothing a flow instead of holding a level",
+             ("pid_surge_tank.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-ph", "pH neutralization", _PID, "Process control", "advanced", 30,
+             "an extremely nonlinear process (the titration curve), tuning for the steepest point",
+             ("pid_ph.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-heat-exchanger", "A steam heat exchanger in cascade", _PID, "Process control", "advanced", 35,
+             "cascade control against a supply disturbance, dead time in the outer loop, tuning the inner loop "
+             "first",
+             ("pid_heat_exchanger.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-grid-frequency", "Grid frequency control", _PID, "Electrical and power", "intermediate", 25,
+             "droop (P) and secondary control (I), why the frequency dip depends on inertia and not on the gains",
+             ("pid_grid_frequency.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-battery-charger", "A CC/CV battery charger", _PID, "Electrical and power", "intermediate", 25,
+             "an output limit that is an operating mode (constant current), integrator windup and the "
+             "anti-windup methods",
+             ("pid_battery_charger.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-motor-cascade", "Motor speed with a current loop", _PID, "Electrical and power", "advanced", 35,
+             "cascade control with a current (torque) loop, limiting the current, an inner loop much faster than "
+             "the outer",
+             ("pid_motor_cascade.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-buck-converter", "A buck converter's voltage loop", _PID, "Electrical and power", "advanced", 35,
+             "an LC resonance that P and I cannot damp, why D is needed, microsecond time scales, load steps",
+             ("pid_buck_converter.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-drone-altitude", "Drone altitude hold", _PID, "Vehicles, ships and aircraft", "intermediate", 25,
+             "a double integrator against gravity, feed-forward against integral action, a downdraft",
+             ("pid_drone_altitude.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-quad-attitude", "Quadcopter roll: rate and angle loops", _PID, "Vehicles, ships and aircraft", "advanced", 35,
+             "the cascade in every flight controller, a noisy gyro, a gust",
+             ("pid_quad_attitude.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-ship-heading", "A ship's autopilot", _PID, "Vehicles, ships and aircraft", "advanced", 30,
+             "a slow integrating plant (Nomoto model), rudder limits, why D matters more than I, a sea current",
+             ("pid_ship_heading.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-lane-keeping", "Lane keeping", _PID, "Vehicles, ships and aircraft", "advanced", 30,
+             "a plant whose gain depends on the speed, PD on the lateral offset, a crosswind",
+             ("pid_lane_keeping.nervus",), ("mass-spring-damper",)),
+    Tutorial("pid-wind-turbine", "Wind turbine pitch control", _PID, "Vehicles, ships and aircraft", "advanced", 30,
+             "a plant gain that grows with the wind, why one set of gains is a compromise, a rate-limited "
+             "actuator",
+             ("pid_wind_turbine.nervus",), ("mass-spring-damper",)),
     # ------------------------------------------------------------------ engine
     Tutorial("engine-modes", "Engine operating modes", _ENGINE, "Engine management", "beginner", 30,
              "an ECU's mode logic as a State Chart: cranking, starter protection, idle, fuel cut-off, stall; "

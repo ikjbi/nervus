@@ -1,0 +1,356 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_ball_beam",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 20.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.002,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 2.0,
+      "description": "Outer (ball position) proportional gain",
+      "unit": "rad/m"
+    },
+    {
+      "name": "Ki",
+      "value": 0.1,
+      "description": "Outer integral gain",
+      "unit": "rad/(m·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 1.2,
+      "description": "Outer derivative gain",
+      "unit": "rad·s/m"
+    },
+    {
+      "name": "Kp_in",
+      "value": 40.0,
+      "description": "Inner (beam angle) proportional gain",
+      "unit": "1/s"
+    },
+    {
+      "name": "Ki_in",
+      "value": 0.0,
+      "description": "Inner integral gain",
+      "unit": "1/s²"
+    },
+    {
+      "name": "Kd_in",
+      "value": 0.0,
+      "description": "Inner derivative gain"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 1.0,
+        "initial": 0.0,
+        "final": 0.3,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "ball_position",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          1280,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "ball_velocity",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          1120,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "beam_angle",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          800,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "tilt_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "tilt",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 20.0,
+        "initial_integrator": 0.0,
+        "upper": 0.25,
+        "lower": -0.25,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          320,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "beam_motor_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          480,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "beam_motor",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp_in",
+        "I": "Ki_in",
+        "D": "Kd_in",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 3.0,
+        "lower": -3.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          640,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "rolling",
+      "type": "math.gain",
+      "params": {
+        "gain": 7.007142857142858,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          1440,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "inner_loop",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          960,
+          110.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "tilt_error",
+      "dst_port": 0
+    },
+    {
+      "src": "ball_position",
+      "src_port": 0,
+      "dst": "tilt_error",
+      "dst_port": 1
+    },
+    {
+      "src": "tilt_error",
+      "src_port": 0,
+      "dst": "tilt",
+      "dst_port": 0
+    },
+    {
+      "src": "tilt",
+      "src_port": 0,
+      "dst": "beam_motor_error",
+      "dst_port": 0
+    },
+    {
+      "src": "beam_angle",
+      "src_port": 0,
+      "dst": "beam_motor_error",
+      "dst_port": 1
+    },
+    {
+      "src": "beam_motor_error",
+      "src_port": 0,
+      "dst": "beam_motor",
+      "dst_port": 0
+    },
+    {
+      "src": "beam_motor",
+      "src_port": 0,
+      "dst": "beam_angle",
+      "dst_port": 0
+    },
+    {
+      "src": "beam_angle",
+      "src_port": 0,
+      "dst": "rolling",
+      "dst_port": 0
+    },
+    {
+      "src": "rolling",
+      "src_port": 0,
+      "dst": "ball_velocity",
+      "dst_port": 0
+    },
+    {
+      "src": "ball_velocity",
+      "src_port": 0,
+      "dst": "ball_position",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "ball_position",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "tilt",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    },
+    {
+      "src": "tilt",
+      "src_port": 0,
+      "dst": "inner_loop",
+      "dst_port": 0
+    },
+    {
+      "src": "beam_angle",
+      "src_port": 0,
+      "dst": "inner_loop",
+      "dst_port": 1
+    },
+    {
+      "src": "beam_motor",
+      "src_port": 0,
+      "dst": "inner_loop",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Ball rolls to 30 cm",
+      "description": "Within ±1 cm after 7 s, overshoot under 3 cm",
+      "stop_time": 20.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "ball_position",
+          "lower": 0.29,
+          "upper": 0.31,
+          "t_from": 8.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "ball_position",
+          "upper": 0.33
+        }
+      ]
+    }
+  ]
+}

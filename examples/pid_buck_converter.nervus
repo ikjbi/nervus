@@ -1,0 +1,395 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_buck_converter",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 0.01,
+    "solver": "auto",
+    "step": null,
+    "max_step": 2e-06,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": 0.015,
+      "description": "Proportional gain",
+      "unit": "1/V"
+    },
+    {
+      "name": "Ki",
+      "value": 800.0,
+      "description": "Integral gain",
+      "unit": "1/(V·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 8e-06,
+      "description": "Derivative gain",
+      "unit": "s/V"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.step",
+      "params": {
+        "time": 0.0005,
+        "initial": 0.0,
+        "final": 5.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "load_conductance",
+      "type": "sources.step",
+      "params": {
+        "time": 0.006,
+        "initial": 0.5,
+        "final": 1.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "vout_sense",
+      "type": "math.bias",
+      "params": {
+        "bias": 0.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1600,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "duty_ctrl_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "duty_ctrl",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 20000.0,
+        "initial_integrator": 0.0,
+        "upper": 0.95,
+        "lower": 0.0,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          320,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "inductor_current",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          960,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "vout",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 0.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          1440,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "switch_node",
+      "type": "math.gain",
+      "params": {
+        "gain": 12.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          480,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "across_L",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          640,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "1/L",
+      "type": "math.gain",
+      "params": {
+        "gain": 45454.545454545456,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          800,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "load_current",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1600,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "into_C",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1120,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "1/C",
+      "type": "math.gain",
+      "params": {
+        "gain": 10000.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1280,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          1600,
+          220.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "duty_ctrl_error",
+      "dst_port": 0
+    },
+    {
+      "src": "vout_sense",
+      "src_port": 0,
+      "dst": "duty_ctrl_error",
+      "dst_port": 1
+    },
+    {
+      "src": "duty_ctrl_error",
+      "src_port": 0,
+      "dst": "duty_ctrl",
+      "dst_port": 0
+    },
+    {
+      "src": "duty_ctrl",
+      "src_port": 0,
+      "dst": "switch_node",
+      "dst_port": 0
+    },
+    {
+      "src": "switch_node",
+      "src_port": 0,
+      "dst": "across_L",
+      "dst_port": 0
+    },
+    {
+      "src": "vout",
+      "src_port": 0,
+      "dst": "across_L",
+      "dst_port": 1
+    },
+    {
+      "src": "across_L",
+      "src_port": 0,
+      "dst": "1/L",
+      "dst_port": 0
+    },
+    {
+      "src": "1/L",
+      "src_port": 0,
+      "dst": "inductor_current",
+      "dst_port": 0
+    },
+    {
+      "src": "vout",
+      "src_port": 0,
+      "dst": "load_current",
+      "dst_port": 0
+    },
+    {
+      "src": "load_conductance",
+      "src_port": 0,
+      "dst": "load_current",
+      "dst_port": 1
+    },
+    {
+      "src": "inductor_current",
+      "src_port": 0,
+      "dst": "into_C",
+      "dst_port": 0
+    },
+    {
+      "src": "load_current",
+      "src_port": 0,
+      "dst": "into_C",
+      "dst_port": 1
+    },
+    {
+      "src": "into_C",
+      "src_port": 0,
+      "dst": "1/C",
+      "dst_port": 0
+    },
+    {
+      "src": "1/C",
+      "src_port": 0,
+      "dst": "vout",
+      "dst_port": 0
+    },
+    {
+      "src": "vout",
+      "src_port": 0,
+      "dst": "vout_sense",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "vout",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "duty_ctrl",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "5 V for the electronics",
+      "description": "Within ±2 % after 2.5 ms, never above 5.5 V, and within ±3 % after the load step",
+      "stop_time": 0.01,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "vout",
+          "upper": 5.5
+        },
+        {
+          "kind": "bounds",
+          "signal": "vout",
+          "lower": 4.9,
+          "upper": 5.1,
+          "t_from": 0.003,
+          "t_to": 0.006
+        },
+        {
+          "kind": "bounds",
+          "signal": "vout",
+          "lower": 4.85,
+          "upper": 5.15,
+          "t_from": 0.0075
+        }
+      ]
+    }
+  ]
+}

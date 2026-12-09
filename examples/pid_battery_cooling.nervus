@@ -1,0 +1,337 @@
+{
+  "format": "nervus-model",
+  "schema_version": 4,
+  "name": "pid_battery_cooling",
+  "meta": {},
+  "settings": {
+    "t_start": 0.0,
+    "t_final": 900.0,
+    "solver": "auto",
+    "step": null,
+    "max_step": 0.5,
+    "rtol": 1e-06,
+    "atol": 1e-08,
+    "zero_crossing": true
+  },
+  "workspace": [
+    {
+      "name": "Kp",
+      "value": -0.4,
+      "description": "Proportional gain (negative: more flow cools)",
+      "unit": "1/K"
+    },
+    {
+      "name": "Ki",
+      "value": -0.02,
+      "description": "Integral gain",
+      "unit": "1/(K·s)"
+    },
+    {
+      "name": "Kd",
+      "value": 0.0,
+      "description": "Derivative gain",
+      "unit": "s/K"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "setpoint",
+      "type": "sources.constant",
+      "params": {
+        "value": 35.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "pack_heat_pulses",
+      "type": "sources.pulse",
+      "params": {
+        "amplitude": 3000.0,
+        "period": 300.0,
+        "duty": 50.0,
+        "delay": 60.0,
+        "sample_time": 0.0
+      },
+      "meta": {
+        "position": [
+          0,
+          110.0
+        ]
+      }
+    },
+    {
+      "name": "pack_heat_base",
+      "type": "sources.constant",
+      "params": {
+        "value": 500.0,
+        "sample_time": "inf",
+        "output_type": "double"
+      },
+      "meta": {
+        "position": [
+          0,
+          220.0
+        ]
+      }
+    },
+    {
+      "name": "cell_temperature",
+      "type": "continuous.integrator",
+      "params": {
+        "initial": 30.0,
+        "upper": "inf",
+        "lower": "-inf",
+        "external_reset": "none",
+        "initial_source": "internal",
+        "saturation_port": false
+      },
+      "meta": {
+        "position": [
+          1120,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "pump_error",
+      "type": "math.sum",
+      "params": {
+        "signs": "+-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          160,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "pump",
+      "type": "control.pid",
+      "params": {
+        "P": "Kp",
+        "I": "Ki",
+        "D": "Kd",
+        "N": 100.0,
+        "initial_integrator": 0.0,
+        "upper": 1.0,
+        "lower": 0.05,
+        "anti_windup": "clamping",
+        "Kb": 1.0
+      },
+      "meta": {
+        "position": [
+          320,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "above_coolant",
+      "type": "math.bias",
+      "params": {
+        "bias": -25.0,
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          1280,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "flow_x_dT",
+      "type": "math.product",
+      "params": {
+        "ops": "**",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          480,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "heat_removed",
+      "type": "math.gain",
+      "params": {
+        "gain": 600.0,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          640,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "net_heat",
+      "type": "math.sum",
+      "params": {
+        "signs": "++-",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          800,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "1/C",
+      "type": "math.gain",
+      "params": {
+        "gain": 5e-05,
+        "multiplication": "elementwise",
+        "output_type": "inherit"
+      },
+      "meta": {
+        "position": [
+          960,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "scope",
+      "type": "sinks.scope",
+      "params": {
+        "num_inputs": 3
+      },
+      "meta": {
+        "position": [
+          1280,
+          110.0
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "pump_error",
+      "dst_port": 0
+    },
+    {
+      "src": "cell_temperature",
+      "src_port": 0,
+      "dst": "pump_error",
+      "dst_port": 1
+    },
+    {
+      "src": "pump_error",
+      "src_port": 0,
+      "dst": "pump",
+      "dst_port": 0
+    },
+    {
+      "src": "cell_temperature",
+      "src_port": 0,
+      "dst": "above_coolant",
+      "dst_port": 0
+    },
+    {
+      "src": "pump",
+      "src_port": 0,
+      "dst": "flow_x_dT",
+      "dst_port": 0
+    },
+    {
+      "src": "above_coolant",
+      "src_port": 0,
+      "dst": "flow_x_dT",
+      "dst_port": 1
+    },
+    {
+      "src": "flow_x_dT",
+      "src_port": 0,
+      "dst": "heat_removed",
+      "dst_port": 0
+    },
+    {
+      "src": "pack_heat_base",
+      "src_port": 0,
+      "dst": "net_heat",
+      "dst_port": 0
+    },
+    {
+      "src": "pack_heat_pulses",
+      "src_port": 0,
+      "dst": "net_heat",
+      "dst_port": 1
+    },
+    {
+      "src": "heat_removed",
+      "src_port": 0,
+      "dst": "net_heat",
+      "dst_port": 2
+    },
+    {
+      "src": "net_heat",
+      "src_port": 0,
+      "dst": "1/C",
+      "dst_port": 0
+    },
+    {
+      "src": "1/C",
+      "src_port": 0,
+      "dst": "cell_temperature",
+      "dst_port": 0
+    },
+    {
+      "src": "setpoint",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 0
+    },
+    {
+      "src": "cell_temperature",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 1
+    },
+    {
+      "src": "pump",
+      "src_port": 0,
+      "dst": "scope",
+      "dst_port": 2
+    }
+  ],
+  "tests": [
+    {
+      "name": "Cells kept cool",
+      "description": "Never above 38 °C under the heavy pulses, and within ±1.5 °C of 35 °C after warming up",
+      "stop_time": 900.0,
+      "inputs": {},
+      "checks": [
+        {
+          "kind": "bounds",
+          "signal": "cell_temperature",
+          "upper": 38.0
+        },
+        {
+          "kind": "bounds",
+          "signal": "cell_temperature",
+          "lower": 33.5,
+          "upper": 36.5,
+          "t_from": 200.0
+        }
+      ]
+    }
+  ]
+}
