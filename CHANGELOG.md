@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.20] - 2026-12-09
+
+24 PID tutorials across engineering fields, and a Fit button in the Scopes.
+
 ### Added
 
 - **PID control by example**: 24 new tutorials, each with its own model, from an oven and a shower with dead time
