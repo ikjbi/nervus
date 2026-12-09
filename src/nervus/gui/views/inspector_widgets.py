@@ -324,6 +324,10 @@ class _PlotArea(pg.GraphicsLayoutWidget):  # type: ignore[misc]
         pos = ev.position().toPoint()
         self.inspector.signals_dropped(names, self.mapToScene(pos), self.mapToGlobal(pos))
 
+    def leaveEvent(self, ev: QEvent) -> None:
+        self.inspector.hide_hover()
+        super().leaveEvent(ev)
+
     def wheelEvent(self, ev: QWheelEvent) -> None:
         """Vertical wheel: the page scrolls; with ⌘/Ctrl, the time zooms. Horizontal wheel (a second wheel, or a
         sideways swipe): the time moves, with or without ⌘/Ctrl."""

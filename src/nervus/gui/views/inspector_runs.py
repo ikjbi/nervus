@@ -18,6 +18,8 @@ FACTS_ROLE = Qt.ItemDataRole.UserRole + 7
 _SAMPLES = ("28 Nov 2026", "17:04", "1 h 05 min", "12.3 MB")
 """The widest text of each column, which sets its width."""
 _GAP = 12
+NAME_ROOM = 110
+"""Pixels a run's name keeps before columns are left out in a narrow list."""
 
 _DATE = re.compile(r"(\d{4})[-_.]?(\d{2})[-_.]?(\d{2})")
 _TIME = re.compile(r"(\d{4})[-_.]?(\d{2})[-_.]?(\d{2})[ T_-]+(\d{2})[-:._h]?(\d{2})")
@@ -95,10 +97,8 @@ class RunsDelegate(QStyledItemDelegate):
         return [fm.horizontalAdvance(s) for s in _SAMPLES]
 
     def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex) -> QSize:
-        hint = super().sizeHint(option, index)
-        if index.data(FACTS_ROLE):
-            hint.setWidth(hint.width() + sum(self._widths(option)) + _GAP * len(_SAMPLES))
-        return hint
+        """As wide as the name alone: the columns take the room there is and never make the list scroll sideways."""
+        return super().sizeHint(option, index)
 
     def paint(
         self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
@@ -111,12 +111,16 @@ class RunsDelegate(QStyledItemDelegate):
         self.initStyleOption(opt, index)
         widget = opt.widget
         style = widget.style() if widget is not None else None
-        widths = self._widths(opt)
-        columns = sum(widths) + _GAP * len(widths)
         if style is None:
             super().paint(painter, option, index)
             return
         text_rect = style.subElementRect(QStyle.SubElement.SE_ItemViewItemText, opt, widget)
+        widths = self._widths(opt)
+        name = min(opt.fontMetrics.horizontalAdvance(opt.text), NAME_ROOM)
+        while widths and text_rect.width() - sum(widths) - _GAP * len(widths) < name:
+            widths.pop()  # a narrow list: the name first, then as many columns as fit (size goes first)
+        facts = facts[: len(widths)]
+        columns = sum(widths) + _GAP * len(widths)
         room = max(0, text_rect.width() - columns)
         opt.text = opt.fontMetrics.elidedText(opt.text, Qt.TextElideMode.ElideMiddle, room)
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, widget)

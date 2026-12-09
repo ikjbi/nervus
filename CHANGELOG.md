@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Data Inspector: hover a plot to see the time and every line's value there, with a dot on each line.
+- Data Inspector: `gear()` takes the car's gear ratios (rpm per km/h, 1st gear first), so every drive is numbered
+  the same; before, each drive's numbering was guessed from its speeds and could come out one gear off.
+  *Compute… ▸ Insert a formula… ▸ Gear, from the car's gear ratios* measures them in all the runs together and
+  lets you check the gear numbers.
+
+### Changed
+- Data Inspector: the Runs list keeps its names readable in a narrow panel (the columns no longer make it scroll
+  sideways).
+
 ## [0.3.17] - 2026-12-08
 
 The gear as one line and right on the map, and a Runs list you can choose from at a glance.

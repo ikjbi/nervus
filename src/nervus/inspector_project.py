@@ -696,35 +696,20 @@ def _gear_numbers(speeds: np.ndarray, typical: np.ndarray) -> np.ndarray:
     return numbers + 1
 
 
-def estimate_gears(
-    rpm: np.ndarray, speed: np.ndarray, gears: int | None = None, speeds: Sequence[float] | None = None
-) -> np.ndarray:
-    """The gear at every sample, from engine speed and vehicle speed alone: in a gear their ratio is constant,
-    so the gears are the ratios the car drives at most (the peaks of the ratio's distribution, weighted by how
-    often each occurs). 1 is the highest ratio (the lowest gear); NaN where no gear is engaged clearly (standing
-    still, the clutch slipping, changing gear).
-
-    *gears* is how many forward gears the car has (None: number the gears found from 1, up to 8). When the drive
-    used fewer, the ones it used are numbered by the speed each is driven at, against *speeds* (the speed in km/h
-    you usually drive each gear at, one per gear; None: :func:`typical_gear_speeds`): a drive that never held 1st
-    gear above walking pace then still shows 6th gear as 6."""
-    count = 8 if gears is None else int(gears)
-    if count < 1:
-        raise ValueError("the number of gears must be 1 or more")
-    if speeds is not None and len(speeds) != count:
-        raise ValueError(f"give one speed per gear: {count} speeds for {count} gears")
+def _drive_ratios(rpm: np.ndarray, speed: np.ndarray) -> np.ndarray:
+    """Engine speed per vehicle speed (rpm per km/h) where the car moves with the engine running, else NaN."""
     rpm, speed = np.asarray(rpm, dtype=float), np.asarray(speed, dtype=float)
     with np.errstate(invalid="ignore", divide="ignore"):
-        ratio = np.where((speed > 5) & (rpm > 600), rpm / speed, np.nan)
-    ok = np.isfinite(ratio)
-    out = np.full(len(ratio), np.nan)
-    if ok.sum() < 10:
-        return out
-    logr = np.log(ratio[ok])
+        return np.where((speed > 5) & (rpm > 600), rpm / speed, np.nan)
+
+
+def _ratio_levels(ratios: np.ndarray, count: int) -> np.ndarray:
+    """The log of the ratios driven at most (the peaks of their distribution, at least 8 % apart), the highest
+    first, at most *count* of them."""
+    logr = np.log(ratios)
     lo, hi = float(np.percentile(logr, 0.5)), float(np.percentile(logr, 99.5))
     if hi - lo < 1e-6:
-        out[ok] = 1.0
-        return out
+        return np.array([lo])
     counts, edges = np.histogram(logr, bins=120, range=(lo, hi))
     smooth = np.convolve(counts, np.array([1, 2, 3, 2, 1]) / 9, mode="same")
     centres = (edges[:-1] + edges[1:]) / 2
@@ -737,13 +722,98 @@ def estimate_gears(
     for k in sorted(peaks, key=lambda k: -smooth[k]):
         if all(abs(centres[k] - centres[j]) > 0.08 for j in kept):
             kept.append(k)
-    levels = np.sort(centres[kept[:count]])[::-1]  # the highest ratio first: gear 1
-    if not len(levels):
+    return np.sort(centres[kept[:count]])[::-1]
+
+
+@dataclass
+class FoundGear:
+    """A gear found in drives by :func:`find_gear_ratios`."""
+
+    ratio: float
+    """Engine speed per vehicle speed in this gear (rpm per km/h)."""
+    gear: int
+    """The gear number it most likely is (1: first gear)."""
+    share: float
+    """The part of the driving time spent in it (0 to 1)."""
+    speed: float
+    """The median speed it was driven at (km/h)."""
+
+
+def find_gear_ratios(
+    drives: Iterable[tuple[np.ndarray, np.ndarray]], gears: int = 6, speeds: Sequence[float] | None = None
+) -> list[FoundGear]:
+    """The gears of a car, from drives of it: (engine speed, vehicle speed in km/h) of each. All drives are taken
+    together, so a gear one drive hardly used is still found. The gears are numbered as :func:`estimate_gears`
+    does; give the result to ``gear()`` as the car's ratios (``gear({rpm}, {speed}, [125, 69, 41, ...])``) and
+    every drive is numbered the same."""
+    pairs = [(_drive_ratios(r, v), np.asarray(v, dtype=float)) for r, v in drives]
+    ratio = np.concatenate([r for r, _v in pairs]) if pairs else np.zeros(0)
+    speed = np.concatenate([v for _r, v in pairs]) if pairs else np.zeros(0)
+    ok = np.isfinite(ratio)
+    if ok.sum() < 10:
+        return []
+    logr, driven = np.log(ratio[ok]), speed[ok]
+    levels = _ratio_levels(ratio[ok], gears)
+    nearest = np.argmin(np.abs(logr[:, None] - levels[None, :]), axis=1)
+    close = np.abs(logr - levels[nearest]) < 0.06
+    medians = np.array([np.median(driven[(nearest == k) & close]) if np.any((nearest == k) & close)
+                        else np.median(driven[nearest == k]) for k in range(len(levels))])  # fmt: skip
+    numbers = np.arange(1, len(levels) + 1)
+    if len(levels) < gears:
+        numbers = _gear_numbers(medians, typical_gear_speeds(gears) if speeds is None else np.asarray(speeds, float))
+    total = float(ok.sum())
+    return [FoundGear(round(float(np.exp(levels[k])), 1), int(numbers[k]), float(np.sum((nearest == k) & close)) / total,
+                      float(medians[k])) for k in range(len(levels))]  # fmt: skip
+
+
+def estimate_gears(
+    rpm: np.ndarray,
+    speed: np.ndarray,
+    gears: int | Sequence[float] | None = None,
+    speeds: Sequence[float] | None = None,
+) -> np.ndarray:
+    """The gear at every sample, from engine speed and vehicle speed alone: in a gear their ratio is constant,
+    so the gears are the ratios the car drives at most (the peaks of the ratio's distribution, weighted by how
+    often each occurs). 1 is the highest ratio (the lowest gear); NaN where no gear is engaged clearly (standing
+    still, the clutch slipping, changing gear).
+
+    *gears* is the car's ratio in each gear (rpm per km/h, 1st gear first; 0 for one not known), as
+    :func:`find_gear_ratios` finds them: each sample is in the gear whose ratio it is within 6 % of, and every
+    drive is numbered the same. Or *gears* is how many forward gears the car has (None: number the gears found
+    from 1, up to 8): when the drive used fewer, the ones it used are numbered by the speed each is driven at,
+    against *speeds* (the speed in km/h you usually drive each gear at, one per gear; None:
+    :func:`typical_gear_speeds`): a drive that never held 1st gear above walking pace then still shows 6th gear
+    as 6. That numbering is a guess from one drive; the car's ratios make it certain."""
+    known = gears is not None and not isinstance(gears, (int, float, np.integer, np.floating))
+    if known:
+        given = np.asarray(gears, dtype=float).ravel()
+        if not given.size or np.any(given < 0) or not np.any(given > 0):
+            raise ValueError("give the car's ratio in each gear (rpm per km/h, 1st gear first; 0 for one not known)")
+        if speeds is not None:
+            raise ValueError("the speeds only number gears found in the drive: leave them out with the ratios")
+    count = 8 if gears is None else len(given) if known else int(gears)  # type: ignore[arg-type]
+    if count < 1:
+        raise ValueError("the number of gears must be 1 or more")
+    if speeds is not None and len(speeds) != count:
+        raise ValueError(f"give one speed per gear: {count} speeds for {count} gears")
+    ratio = _drive_ratios(rpm, speed)
+    speed = np.asarray(speed, dtype=float)
+    ok = np.isfinite(ratio)
+    out = np.full(len(ratio), np.nan)
+    if known:
+        numbers = np.flatnonzero(given > 0) + 1
+        levels = np.log(given[given > 0])
+    else:
+        if ok.sum() < 10:
+            return out
+        levels = _ratio_levels(ratio[ok], count)
+        numbers = np.arange(1, len(levels) + 1)
+    if not ok.any() or not len(levels):
         return out
+    logr = np.log(ratio[ok])
     nearest = np.argmin(np.abs(logr[:, None] - levels[None, :]), axis=1)
     close = np.abs(logr - levels[nearest]) < 0.06  # within 6 %: in that gear (else changing gear or slipping)
-    numbers = np.arange(1, len(levels) + 1)
-    if gears is not None and len(levels) < count:  # gears missing: which ones the drive used, from its speeds
+    if not known and gears is not None and len(levels) < count:  # gears missing: which ones, from the speeds
         driven = speed[ok]
         medians = np.array([np.median(driven[nearest == k]) for k in range(len(levels))])
         typical = typical_gear_speeds(count) if speeds is None else np.asarray(speeds, dtype=float)
@@ -769,7 +839,7 @@ def hold_gear(t: np.ndarray, gear: np.ndarray, speed: np.ndarray, seconds: float
     return g
 
 
-def _gear(t: np.ndarray, rpm: np.ndarray, speed: np.ndarray, gears: int | None = None,
+def _gear(t: np.ndarray, rpm: np.ndarray, speed: np.ndarray, gears: int | Sequence[float] | None = None,
           speeds: Sequence[float] | None = None) -> np.ndarray:  # fmt: skip
     return hold_gear(t, estimate_gears(rpm, speed, gears, speeds), speed)
 
@@ -799,7 +869,8 @@ _TIMED: dict[str, Callable[..., Any]] = {"smooth": _smooth, "lowpass": _lowpass,
 FUNCTIONS = tuple(sorted({*_UNARY, *_TIMED}))
 """The functions an expression may call."""
 USAGE = {
-    "gear": "gear({engine speed}, {vehicle speed}, number of gears), e.g. gear({Engine RPM}, {Vehicle speed}, 6)",
+    "gear": "gear({engine speed}, {vehicle speed}, number of gears or the car's ratios), e.g. "
+    "gear({Engine RPM}, {Vehicle speed}, 6) or gear({Engine RPM}, {Vehicle speed}, [0, 69, 41, 29, 24, 20.5])",
     "smooth": "smooth({signal}, seconds), e.g. smooth({Engine RPM}, 2)",
     "median": "median({signal}, seconds), e.g. median({Engine RPM}, 1)",
     "lowpass": "lowpass({signal}, seconds), e.g. lowpass({Engine RPM}, 1)",

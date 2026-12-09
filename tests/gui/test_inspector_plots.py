@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pyqtgraph as pg
 import pytest
 
 LOG = """\
@@ -1376,4 +1377,69 @@ def test_computed_signal_formulas_and_signal_search(window, tmp_path) -> None:  
     dlg._insert("Hastighet (GPS)")
     assert dlg.expression.text() == "2 * {Hastighet (GPS)}" and dlg.names.currentText() == ""
     dlg.expression.setText("gear()")  # without its signals: says how to write it
-    assert not dlg.check() and "write it as gear({engine speed}, {vehicle speed}, number of gears)" in dlg.note.text()
+    assert (
+        not dlg.check()
+        and "write it as gear({engine speed}, {vehicle speed}, number of gears or the car" in dlg.note.text()
+    )
+
+
+def test_hovering_a_plot_shows_the_values_there(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    from nervus.examples import examples_dir
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    insp.plot_signals([["Speed (OBD)", "Engine RPM"]])
+    insp.resize(1200, 800)
+    qtbot.wait(50)
+    item = insp.plot_items[0]
+    rows = insp.hover_values(0, 60.0)
+    assert [r[0] for r in rows] == ["Speed (OBD)", "Engine RPM"] and all(np.isfinite(r[1]) for r in rows)
+    insp._hover_moved(item.vb.mapViewToScene(pg.Point(60.0, 10.0)))
+    _item, text, dots = insp._hover
+    shown = text.textItem.toPlainText()
+    assert "Speed (OBD)" in shown and "km/h" in shown and "1:00" in shown
+    assert len(dots.data) == 2 and dots.data["x"][0] == pytest.approx(60.0)
+    insp._hover_moved(pg.Point(-50.0, -50.0))  # off the plots: gone
+    assert insp._hover is None and text.scene() is None
+
+
+def test_measure_the_gear_ratios_from_all_runs(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtWidgets import QDialog
+
+    from nervus.gui.views.inspector_dialogs import DerivedDialog
+    from nervus.gui.views.inspector_gears import GearRatiosDialog
+
+    ratios = [125.0, 68.0, 41.0, 29.0, 24.0, 20.0]
+
+    def drive(name: str, gears: list[int], speeds: list[float]) -> str:
+        rows, k = [], 0
+        for gear, v in zip(gears, speeds, strict=True):
+            for j in range(120):
+                speed = v + (j % 7) - 3
+                rows.append(f"18-Nov-2026 {14 + k // 3600:02d}:{k // 60 % 60:02d}:{k % 60:02d}.000,"
+                            f"{speed * ratios[gear - 1]:.0f},{speed:.1f}\n")  # fmt: skip
+                k += 1
+        (tmp_path / name).write_text("Device Time,Motor RPM(rpm),Fordonshastighet(km/h)\n" + "".join(rows))
+        return str(tmp_path / name)
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    # one drive in town (1st and 2nd), one on the motorway (2nd to 6th): neither has every gear
+    assert insp.load_files([drive("town.csv", [1, 2], [12, 20]), drive("away.csv", [2, 3, 4, 5, 6],
+                                                                         [20, 35, 50, 65, 90])]) == 2  # fmt: skip
+    gears = GearRatiosDialog(insp)
+    assert len(gears.drives) == 2 and [g.gear for g in gears.found] == [1, 2, 3, 4, 5, 6]
+    assert gears.ratios() == pytest.approx(ratios, rel=0.03) and gears.check()
+    gears.table.cellWidget(2, 0).setCurrentIndex(3)  # two rows as 4th: not allowed
+    assert not gears.check() and "same gear" in gears.note.text()
+    gears.table.cellWidget(2, 0).setCurrentIndex(2)
+    gears.gears.setValue(5)  # fewer gears than found: the five most driven
+    assert len(gears.found) == 5
+    # from the Compute dialog: the formula with the measured ratios
+    monkeypatch.setattr(GearRatiosDialog, "exec", lambda self: QDialog.DialogCode.Accepted)
+    dlg = DerivedDialog(insp)
+    dlg._use_formula(1)
+    text = dlg.expression.text()
+    assert text.startswith("gear({Motor RPM}, {Fordonshastighet}, [12") and text.count(",") == 7
+    assert dlg.name.text() == "Gear" and dlg.check()

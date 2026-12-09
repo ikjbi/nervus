@@ -1697,6 +1697,11 @@ nervus.inspector_project.Derived.expression: str
 nervus.inspector_project.Derived.name: str
 nervus.inspector_project.Derived.unit: str
 nervus.inspector_project.FUNCTIONS: tuple
+nervus.inspector_project.FoundGear(ratio: 'float', gear: 'int', share: 'float', speed: 'float') -> None [class]
+nervus.inspector_project.FoundGear.gear: int
+nervus.inspector_project.FoundGear.ratio: float
+nervus.inspector_project.FoundGear.share: float
+nervus.inspector_project.FoundGear.speed: float
 nervus.inspector_project.InspectorProject(sources: 'list[Source]' = <factory>, shown_runs: 'list[str]' = <factory>, renames: 'dict[str, dict[str, str]]' = <factory>, plots: 'list[Plot]' = <factory>, xlabel: 'str' = '', difference: 'bool' = False, lines: 'list[RefLine]' = <factory>, zones: 'list[Zone]' = <factory>, styles: 'dict[str, Style]' = <factory>, derived: 'list[Derived]' = <factory>, xrange: 'tuple[float, float] | None' = None, offsets: 'dict[str, float]' = <factory>, video: 'dict[str, Any]' = <factory>, bookmarks: 'list[Bookmark]' = <factory>) -> None [class]
 nervus.inspector_project.InspectorProject.add_line(self, line: 'RefLine', plot: 'int | None' = None) -> 'RefLine'
 nervus.inspector_project.InspectorProject.add_signal(self, signal: 'str', plot: 'int') -> 'None'
@@ -1798,10 +1803,11 @@ nervus.inspector_project.between_samples(t: 'np.ndarray', y: 'np.ndarray', gap: 
 nervus.inspector_project.binned_mean(x: 'np.ndarray', y: 'np.ndarray', bins: 'int' = 20) -> 'tuple[np.ndarray, np.ndarray, np.ndarray]'
 nervus.inspector_project.clashes(names: 'Iterable[str]', changes: 'dict[str, str]') -> 'list[str]'
 nervus.inspector_project.drive_signals(names: 'Iterable[str]', unit: 'Callable[[str], str]') -> 'tuple[str | None, str | None]'
-nervus.inspector_project.estimate_gears(rpm: 'np.ndarray', speed: 'np.ndarray', gears: 'int | None' = None, speeds: 'Sequence[float] | None' = None) -> 'np.ndarray'
+nervus.inspector_project.estimate_gears(rpm: 'np.ndarray', speed: 'np.ndarray', gears: 'int | Sequence[float] | None' = None, speeds: 'Sequence[float] | None' = None) -> 'np.ndarray'
 nervus.inspector_project.evaluate(expression: 'str', t: 'np.ndarray', signal: 'Callable[[str], np.ndarray | None]') -> 'np.ndarray'
 nervus.inspector_project.expression_names(expression: 'str') -> 'list[str]'
 nervus.inspector_project.expression_unit(expression: 'str', unit_of: 'Callable[[str], str]') -> 'tuple[str, list[str]]'
+nervus.inspector_project.find_gear_ratios(drives: 'Iterable[tuple[np.ndarray, np.ndarray]]', gears: 'int' = 6, speeds: 'Sequence[float] | None' = None) -> 'list[FoundGear]'
 nervus.inspector_project.hold_gear(t: 'np.ndarray', gear: 'np.ndarray', speed: 'np.ndarray', seconds: 'float' = 5.0) -> 'np.ndarray'
 nervus.inspector_project.lap_passes(t: 'np.ndarray', lat: 'np.ndarray', lon: 'np.ndarray', lat0: 'float', lon0: 'float', radius: 'float' = 25.0, min_lap: 'float' = 20.0) -> 'list[int]'
 nervus.inspector_project.nice_breakpoints(values: 'np.ndarray', n: 'int' = 8) -> 'list[float]'

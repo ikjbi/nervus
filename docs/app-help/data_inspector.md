@@ -204,6 +204,9 @@ names, styles and computed signals (not zooming: use **Fit**).
 
 ## Cursors and statistics
 
+**Hover** a plot against time: a box beside the mouse shows the time (and the time of day) and every line's value
+there with its unit, and a dot marks each line, so you need not guess a value from the axis.
+
 - **Cursor** shows a vertical cursor (A). Drag it: under the plots, Nervus lists the value of every plotted
   signal at that time, with its unit.
 - **Cursor B** adds a second cursor: Δt between them, and the difference of every signal.
@@ -287,7 +290,16 @@ gear), so 6th gear still shows as 6. If you drive differently, give the speed yo
 (km/h), one per gear: `gear({Engine RPM}, {Vehicle speed}, 6, [10, 20, 37, 55, 68, 90])`. Only the numbering
 uses these speeds; which gear is engaged comes from the ratio, so a stretch in 4th at 90 km/h still shows as 4.
 Without the number of gears, `gear(rpm, speed)` numbers the gears it found from 1, so a missed 1st gear makes
-every gear one too low. The
+every gear one too low.
+
+The numbering of one drive is a guess, and a drive in town can come out one gear off. Give `gear()` the car's
+ratio in each gear instead, in rpm per km/h from 1st up (0 for one not known), and every drive is numbered the
+same: `gear({Engine RPM}, {Vehicle speed}, [0, 68.4, 41.3, 29.1, 23.8, 20.2])`. You need not know them:
+*Insert a formula… ▸ Gear, from the car's gear ratios* measures them in all the runs of the list together (so a
+gear one drive hardly used is found in another), with the gear each most likely is, its engine speed at 50 km/h,
+the speed it is usually driven at and how much of the driving was in it. Check the numbers against a speed you
+know (3rd at 50 km/h, say: about 2050 rpm in a car whose 3rd is 41), change one where needed, and OK writes the
+formula. A gear you never held long enough (often 1st) is not found and is 0. The
 dialog says for which runs the signal can be computed, or why not. A computed signal is listed in the accent
 colour; right-click it to edit or delete it. Nothing is executed: the expression is evaluated from its syntax.
 

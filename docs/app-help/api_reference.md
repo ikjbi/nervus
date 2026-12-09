@@ -5349,6 +5349,12 @@ A computed signal: an expression of other signals (see :func:`evaluate`).
 
 `nervus.inspector_project.FUNCTIONS`: tuple
 
+### FoundGear
+
+`nervus.inspector_project.FoundGear(ratio: float, gear: int, share: float, speed: float) -> None`
+
+A gear found in drives by :func:`find_gear_ratios`.
+
 ### InspectorProject
 
 `nervus.inspector_project.InspectorProject(sources: list[Source] = <factory>, shown_runs: list[str] = <factory>, renames: dict[str, dict[str, str]] = <factory>, plots: list[Plot] = <factory>, xlabel: str = '', difference: bool = False, lines: list[RefLine] = <factory>, zones: list[Zone] = <factory>, styles: dict[str, Style] = <factory>, derived: list[Derived] = <factory>, xrange: tuple[float, float] | None = None, offsets: dict[str, float] = <factory>, video: dict[str, Any] = <factory>, bookmarks: list[Bookmark] = <factory>) -> None`
@@ -5480,7 +5486,7 @@ The engine speed and the vehicle speed among a log's signals (None: not found), 
 
 ### estimate_gears
 
-`nervus.inspector_project.estimate_gears(rpm: np.ndarray, speed: np.ndarray, gears: int | None = None, speeds: Sequence[float] | None = None) -> np.ndarray`
+`nervus.inspector_project.estimate_gears(rpm: np.ndarray, speed: np.ndarray, gears: int | Sequence[float] | None = None, speeds: Sequence[float] | None = None) -> np.ndarray`
 
 The gear at every sample, from engine speed and vehicle speed alone: in a gear their ratio is constant, so the gears are the ratios the car drives at most (the peaks of the ratio's distribution, weighted by how often each occurs). 1 is the highest ratio (the lowest gear); NaN where no gear is engaged clearly (standing still, the clutch slipping, changing gear).
 
@@ -5501,6 +5507,12 @@ The signal names an expression uses (``{Engine RPM} / speed`` -> ['Engine RPM', 
 `nervus.inspector_project.expression_unit(expression: str, unit_of: Callable[[str], str]) -> tuple[str, list[str]]`
 
 The unit of a computed signal, from the units of the signals it uses (*unit_of(name)*), and warnings (values of different units added or compared). Each signal's unit is taken as one symbol: ``km/h`` times ``s`` is ``km/h·s``, ``ddt`` divides by ``s``, ``integral`` multiplies by it, comparisons give no unit.
+
+### find_gear_ratios
+
+`nervus.inspector_project.find_gear_ratios(drives: Iterable[tuple[np.ndarray, np.ndarray]], gears: int = 6, speeds: Sequence[float] | None = None) -> list[FoundGear]`
+
+The gears of a car, from drives of it: (engine speed, vehicle speed in km/h) of each. All drives are taken together, so a gear one drive hardly used is still found. The gears are numbered as :func:`estimate_gears` does; give the result to ``gear()`` as the car's ratios (``gear({rpm}, {speed}, [125, 69, 41, ...])``) and every drive is numbered the same.
 
 ### hold_gear
 

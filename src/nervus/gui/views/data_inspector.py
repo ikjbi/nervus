@@ -72,6 +72,7 @@ __all__ = ["DataInspector", "PlotSettingsDialog", "RenameDialog", "clock", "elap
 from nervus.gui.views.inspector_data import _RunsMixin
 from nervus.gui.views.inspector_drawing import _DrawingMixin
 from nervus.gui.views.inspector_files import _FilesMixin
+from nervus.gui.views.inspector_hover import _HoverMixin
 from nervus.gui.views.inspector_layout import _PlotsMixin
 from nervus.gui.views.inspector_marks import _MarksMixin
 from nervus.gui.views.inspector_side import _SideMixin
@@ -91,7 +92,7 @@ from nervus.gui.views.inspector_widgets import (
 )
 
 
-class DataInspector(_RunsMixin, _PlotsMixin, _MarksMixin, _DrawingMixin, _SideMixin, _FilesMixin, QWidget):
+class DataInspector(_RunsMixin, _PlotsMixin, _MarksMixin, _HoverMixin, _DrawingMixin, _SideMixin, _FilesMixin, QWidget):
     """Runs on the left (tick to show), their signals under them (tick to plot, search, rename, style, compute),
     the plots on the right. A ticked signal goes to the *active* plot (click a plot to make it active). With
     *Difference* on, every run is plotted relative to the first ticked run. A series keeps its colour when others
@@ -138,6 +139,7 @@ class DataInspector(_RunsMixin, _PlotsMixin, _MarksMixin, _DrawingMixin, _SideMi
         # ---- left: runs and signals
         self.runs = QListWidget()
         self.runs.setItemDelegate(RunsDelegate(self.runs, lambda: current_theme().text_secondary))  # date, size...
+        self.runs.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # names elide instead
         self.runs.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.runs.customContextMenuRequested.connect(self._run_menu)
         self.signals = _SignalList()  # drag signals onto a plot
@@ -289,6 +291,7 @@ class DataInspector(_RunsMixin, _PlotsMixin, _MarksMixin, _DrawingMixin, _SideMi
         pg.setConfigOptions(antialias=True)
         self.area = _PlotArea(self)
         self.area.scene().sigMouseClicked.connect(self._scene_clicked)
+        self.area.scene().sigMouseMoved.connect(self._hover_moved)  # the values under the mouse
         self.scroll_area = QScrollArea()
         self.scroll_area.setWidgetResizable(True)
         self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)

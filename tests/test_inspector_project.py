@@ -382,3 +382,32 @@ def test_a_signal_between_its_own_samples() -> None:
     assert np.isnan(between_samples(t, speed, gap=30)[0])  # before its first sample
     ratio = evaluate("rpm / v", t, {"rpm": between_samples(t, rpm), "v": between_samples(t, speed)}.get)
     assert ratio[1] == 150 and ratio[2] == 2000 / 15  # never on the same row in the file, but computed
+
+
+def test_the_cars_gear_ratios_number_every_drive_the_same() -> None:
+    from nervus.inspector_project import estimate_gears, evaluate, find_gear_ratios
+
+    ratios = [125.0, 68.0, 41.0, 29.0, 24.0, 20.0]  # rpm per km/h in 1st to 6th
+    # one drive in 3rd, 4th and 5th only, at speeds that look like 4th to 6th: numbered wrongly from its speeds
+    speed_a = np.concatenate([np.full(200, s) + np.linspace(-3, 3, 200) for s in (40.0, 70.0, 85.0)])
+    gear_a = np.repeat([3.0, 4.0, 5.0], 200)
+    rpm_a = speed_a * np.array(ratios)[gear_a.astype(int) - 1]
+    assert not np.array_equal(estimate_gears(rpm_a, speed_a, 6), gear_a)  # guessed from this drive alone
+    # with the car's ratios every drive is numbered right; 0: a gear whose ratio is not known
+    assert np.array_equal(estimate_gears(rpm_a, speed_a, ratios), gear_a)
+    assert np.array_equal(estimate_gears(rpm_a, speed_a, [0, 68, 41, 29, 24, 20]), gear_a)
+    t = np.arange(len(rpm_a), dtype=float)
+    found = evaluate("gear(rpm, v, [125, 68, 41, 29, 24, 20])", t, {"rpm": rpm_a, "v": speed_a}.get)
+    assert np.array_equal(found, gear_a)
+    with pytest.raises(ValueError, match="ratio in each gear"):
+        estimate_gears(rpm_a, speed_a, [0, 0])
+    # the ratios from several drives together: one that used 1st and 2nd, one in 2nd to 6th
+    speed_b = np.concatenate([np.full(150, s) + np.linspace(-2, 2, 150) for s in (12.0, 20.0)])
+    rpm_b = speed_b * np.repeat([125.0, 68.0], 150)
+    speed_c = np.concatenate([np.full(200, s) + np.linspace(-3, 3, 200) for s in (20.0, 35.0, 50.0, 65.0, 90.0)])
+    rpm_c = speed_c * np.repeat(ratios[1:], 200)
+    gears = find_gear_ratios([(rpm_b, speed_b), (rpm_c, speed_c)], 6)
+    assert [g.gear for g in gears] == [1, 2, 3, 4, 5, 6]
+    assert [g.ratio for g in gears] == pytest.approx(ratios, rel=0.03)
+    assert sum(g.share for g in gears) == pytest.approx(1.0, abs=0.05) and gears[-1].speed == pytest.approx(90, abs=3)
+    assert find_gear_ratios([], 6) == []

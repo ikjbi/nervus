@@ -255,6 +255,10 @@ class StyleDialog(QDialog):
         super().accept()
 
 
+MEASURE_GEARS = "<measure the gear ratios>"
+"""The formula that opens :class:`~nervus.gui.views.inspector_gears.GearRatiosDialog` instead."""
+
+
 class DerivedDialog(QDialog):
     """A computed signal: a name, an expression of other signals and a unit, with a check as you type."""
 
@@ -344,6 +348,7 @@ class DerivedDialog(QDialog):
         r = "{" + (rpm or "Engine RPM") + "}"
         v = "{" + (speed or "Vehicle speed") + "}"
         return [
+            ("Gear, from the car's gear ratios (measured from all the runs)…", "Gear", MEASURE_GEARS, ""),
             ("Gear (a car with 6 gears; change the 6 for yours)", "Gear", f"gear({r}, {v}, 6)", ""),
             ("Gear ratio (engine speed per km/h)", "Gear ratio", f"{r} / {v}", ""),
             ("Distance driven (km)", "Distance", f"integral({v}) / 3600", "km"),
@@ -356,12 +361,27 @@ class DerivedDialog(QDialog):
     def _use_formula(self, k: int) -> None:
         if k > 0:
             _label, name, expression, unit = self._formulas[k - 1]
+            if expression == MEASURE_GEARS:
+                expression = self._measure_gears()
+                if not expression:
+                    self.formulas.setCurrentIndex(0)
+                    return
             if not self.name.text().strip() or self.name.text().strip() in {f[1] for f in self._formulas}:
                 self.name.setText(name)
             self.expression.setText(expression)
             self.unit.setText(unit)
             self.formulas.setCurrentIndex(0)
             self.expression.setFocus()
+
+    def _measure_gears(self) -> str:
+        """``gear()`` with the car's ratios measured in the Gear ratios dialog ("" if cancelled)."""
+        from nervus.gui.views.inspector_gears import GearRatiosDialog, ratios_text
+
+        dialog = GearRatiosDialog(self.inspector)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return ""
+        gear = self._formulas[1][2]  # gear({rpm}, {speed}, 6)
+        return gear[: gear.rindex(",")] + f", {ratios_text(dialog.ratios())})"
 
     def check(self) -> bool:
         """Whether the signal can be added; the note says why not, or in which runs it can be computed."""
