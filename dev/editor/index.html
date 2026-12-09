@@ -662,6 +662,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scope-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scope windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tuning-while-you-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tuning while you watch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#scripting-console" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6723,6 +6745,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scope-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scope windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tuning-while-you-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tuning while you watch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#scripting-console" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7001,6 +7045,40 @@ fast model can be watched; leave it empty to run as fast as possible.</p>
 <p><strong>Simulation mode → Accelerated</strong> runs the whole model as compiled C, 30 to 700 times faster for large models
 (it needs a C compiler). Models with blocks that have no C code (physical networks, FMUs, CAN) run normally, and
 Diagnostics says why. See <a href="../concepts/#accelerated-simulation">Concepts: accelerated simulation</a>.</p>
+<h2 id="scope-windows">Scope windows<a class="headerlink" href="#scope-windows" title="Permanent link">&para;</a></h2>
+<p>A Scope window plots the signals going into its block, live while the model runs. Over the plot:</p>
+<ul>
+<li><strong>Hover</strong> over the plot for the time and each signal's value there, with a dot on each line.</li>
+<li><strong>Earlier runs</strong> draws the three runs before the latest one in the same colours, fainter the older they are.
+  Runs stopped early are not kept.</li>
+<li><strong>Pin run</strong> keeps the latest run in every Scope as a dashed line, to compare all the next runs with, until
+  <strong>Unpin</strong>.</li>
+<li><strong>Cursors</strong> gives two lines, C1 and C2, to drag: the time between them (and 1/Δt, the frequency of an
+  oscillation) and each signal's value at both, with the difference.</li>
+<li><strong>Target band</strong> marks where the response should go after the step (dashed) and the band it should settle in
+  (±2 %, ±5 % or ±10 % of the step).</li>
+<li><strong>Step response</strong> lists, for the latest run, the earlier ones and the pinned one: the <strong>overshoot</strong> (how far
+  past the target, in % of the step), the <strong>rise time</strong> (10 to 90 % of the way), the <strong>settling time</strong> (until it
+  stays in the band), the <strong>peak</strong> and the <strong>error</strong> left at the end. <em>Response</em> and <em>Setpoint</em> choose the signals;
+  automatically, the setpoint is the signal that looks like a step and the response the first other one. The
+  step is the setpoint's largest jump. <em>Changed</em> says what the Tune panel changed for that run.</li>
+</ul>
+<p><strong>Simulation ▸ All Scopes in One Window</strong> (or <strong>All Scopes</strong> in a Scope) shows every Scope of the model in one
+window, in rows, side by side or in a grid. They share one time axis: zoom one and all follow. Hovering shows the
+values in all of them at the same time, and the cursors stand at the same times in each.</p>
+<h2 id="tuning-while-you-watch">Tuning while you watch<a class="headerlink" href="#tuning-while-you-watch" title="Permanent link">&para;</a></h2>
+<p><strong>Simulation ▸ Tune Parameters</strong>, or right-click a block and choose <strong>Tune</strong>, opens the <strong>Tune</strong> panel with a slider
+for each parameter: a PID Controller gives P, I and D. Drag a slider and the value beside it follows; <strong>let go</strong>
+and the value is set and the model runs again. Each change is one step to undo. A gain written as a workspace
+variable (<code>P = Kp</code>) tunes the variable, so the value stays in the workspace. <strong>+ Add</strong> tunes another parameter of
+the selected block, or a workspace variable.</p>
+<p>The ends of a slider start at 0 and a round number about three times the value: type other ends to zoom in, or
+type a value into the field at the right (Enter runs). Letting go while a run is still going stops it and runs
+with the new value.</p>
+<p>While you tune, every Scope also draws the three runs before the latest one in the same colours, fainter the
+older they are (<strong>Earlier runs</strong> in the Scope, or in the panel, turns this off), and the Step response table
+says what each change did. Raise P and the response gets
+faster but overshoots; add I and the last error goes away; add D and the overshoot is damped.</p>
 <h2 id="scripting-console">Scripting console<a class="headerlink" href="#scripting-console" title="Permanent link">&para;</a></h2>
 <p><strong>View ▸ Console</strong> (a tab next to the Model Workspace) runs Python with the open model and its results in
 scope:</p>
