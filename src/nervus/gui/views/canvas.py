@@ -64,6 +64,8 @@ class DiagramScene(QGraphicsScene):
         self.blocks: dict[int, BlockItem] = {}
         self.wires: dict[int, WireItem] = {}
         self.links: dict[int, LinkItem] = {}
+        self._fanout: dict[tuple[int, int], int] = {}
+        """(id of the source block, its output) -> the number of wires from it (a branch dot when more than one)."""
         self._link_from: PhysicalPortItem | None = None
         self._temp_wire: QGraphicsPathItem | None = None
         self._wire_from: PortItem | None = None
@@ -103,6 +105,7 @@ class DiagramScene(QGraphicsScene):
         self.blocks.clear()
         self.wires.clear()
         self.links.clear()
+        self._fanout.clear()
         self._link_from = None
         self._temp_wire = None
         for b in self.model.diagram.blocks:
@@ -140,8 +143,10 @@ class DiagramScene(QGraphicsScene):
             return
         item.refresh()
         self._refresh_links_of(block)
-        for w in self.wires.values():
+        for w in self.wires.values():  # only this block's wires: the others did not move
             c = w.connection
+            if c.src is not block and c.dst is not block:
+                continue
             if c.src is block:
                 port = item.port(False, c.src_port)
                 if port:
@@ -161,6 +166,8 @@ class DiagramScene(QGraphicsScene):
         sp, dp = src_item.port(False, conn.src_port), dst_item.port(True, conn.dst_port)
         if sp is None or dp is None:
             return
+        key = (id(conn.src), conn.src_port)
+        self._fanout[key] = self._fanout.get(key, 0) + 1
         wire = WireItem(conn, sp, dp)
         self.addItem(wire)
         wire.update_path()  # now with the blocks of the scene as obstacles
@@ -171,6 +178,10 @@ class DiagramScene(QGraphicsScene):
         wire = self.wires.pop(id(conn), None)
         if wire is not None:
             self.removeItem(wire)
+            key = (id(conn.src), conn.src_port)
+            self._fanout[key] = self._fanout.get(key, 1) - 1
+            if self._fanout[key] <= 0:
+                del self._fanout[key]
         self._refresh_fanout(conn)
 
     def _refresh_fanout(self, conn: Connection) -> None:
@@ -179,9 +190,8 @@ class DiagramScene(QGraphicsScene):
                 w.update()
 
     def fanout(self, conn: Connection) -> int:
-        return sum(
-            1 for w in self.wires.values() if w.connection.src is conn.src and w.connection.src_port == conn.src_port
-        )
+        """How many wires leave the output that *conn* starts at (looked up: every wire asks when it is painted)."""
+        return self._fanout.get((id(conn.src), conn.src_port), 0)
 
     def block_item_moved(self, item: BlockItem) -> None:
         for w in self.wires.values():
@@ -213,9 +223,11 @@ class DiagramScene(QGraphicsScene):
 
     def _refresh_links_of(self, block: Block) -> None:
         item = self._item(block)
+        if item is None:
+            return
         for k in self.links.values():
-            if item is None:
-                continue
+            if k.link.a is not block and k.link.b is not block:
+                continue  # the others did not move
             if k.link.a is block:
                 k.a = item.physical_port(k.link.a_port) or k.a
             if k.link.b is block:

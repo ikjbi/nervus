@@ -111,14 +111,20 @@ def _cache_dir() -> Path:
     return Path(base) / "nervus" / "tiles"
 
 
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
 def fetch_tile(z: int, x: int, y: int, timeout: float = 10.0, style: str = "Streets") -> bytes | None:
     """A map tile (PNG), from the cache or the tile server of *style* (see :data:`STYLES`); None if it cannot be
-    had (offline, say)."""
+    had (offline, say). Only real PNG images are kept: a Wi-Fi login page answered instead is not cached."""
     url = STYLES.get(style, STYLES["Streets"])[0]
     folder = _cache_dir() if style == "Streets" else _cache_dir() / style.lower()
     path = folder / str(z) / str(x) / f"{y}.png"
     if path.exists():
-        return path.read_bytes()
+        data = path.read_bytes()
+        if data.startswith(PNG_SIGNATURE):
+            return data
+        path.unlink(missing_ok=True)  # not a tile (cached by an older version): fetch it again
     request = urllib.request.Request(url.format(z=z, x=x, y=y),
                                      headers={"User-Agent": f"Nervus/{__version__} (+https://github.com/ikjbi/nervus)"})  # fmt: skip
     try:
@@ -126,36 +132,72 @@ def fetch_tile(z: int, x: int, y: int, timeout: float = 10.0, style: str = "Stre
             data = bytes(answer.read())
     except OSError:
         return None
-    try:
+    if not data.startswith(PNG_SIGNATURE):
+        return None
+    try:  # whole or not at all: another thread or process may read it meanwhile
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        part = path.with_name(f"{path.name}.{threading.get_ident()}.part")
+        part.write_bytes(data)
+        part.replace(path)
     except OSError:
         pass
     return data
 
 
 class _Tiles(QObject):
-    """Loads tiles in a background thread; ``ready`` brings each one to the window's thread."""
+    """Loads tiles one after the other in one background thread; ``ready`` brings each to the window's thread.
+    A tile already waiting or being fetched is not asked for again, and when the view moves to another zoom level
+    or background, the tiles still waiting for the old one are dropped (the tile servers ask for no more requests
+    than needed)."""
 
     ready = Signal(str, int, int, int, bytes)  # the background's name, the zoom level, the tile, the PNG
     failed = Signal()
 
-    def load(self, style: str, z: int, tiles: list[tuple[int, int]], fetch: Any) -> None:
-        def run() -> None:
-            got = missed = 0
-            for tx, ty in tiles:
-                data = fetch(z, tx, ty)
-                if data is None:  # one tile missing (a busy server): the others still come
-                    missed += 1
-                    if missed == 3 and not got:
-                        break  # not one so far: offline, no use trying the rest
-                    continue
-                got += 1
-                self.ready.emit(style, z, tx, ty, data)
-            if missed:
-                self.failed.emit()
+    def __init__(self) -> None:
+        super().__init__()
+        self._lock = threading.Lock()
+        self._queue: list[tuple[str, int, int, int]] = []
+        self._busy: tuple[str, int, int, int] | None = None
+        self._fetch: Any = None
+        self._thread: threading.Thread | None = None
 
-        threading.Thread(target=run, name="map-tiles", daemon=True).start()
+    def queued(self) -> list[tuple[str, int, int, int]]:
+        """The tiles waiting and the one being fetched: (background, zoom, x, y)."""
+        with self._lock:
+            return [*([self._busy] if self._busy else []), *self._queue]
+
+    def load(self, style: str, z: int, tiles: list[tuple[int, int]], fetch: Any) -> None:
+        with self._lock:
+            self._fetch = fetch
+            self._queue = [k for k in self._queue if k[0] == style and k[1] == z]  # the view moved on
+            known = {*self._queue, *([self._busy] if self._busy else [])}
+            self._queue += [k for k in ((style, z, tx, ty) for tx, ty in tiles) if k not in known]
+            if self._queue and (self._thread is None or not self._thread.is_alive()):
+                self._thread = threading.Thread(target=self._run, name="map-tiles", daemon=True)
+                self._thread.start()
+
+    def _run(self) -> None:
+        got = missed = 0
+        while True:
+            with self._lock:
+                if not self._queue:
+                    self._busy = None
+                    self._thread = None
+                    break
+                key = self._busy = self._queue.pop(0)
+                fetch = self._fetch
+            style, z, tx, ty = key
+            data = fetch(z, tx, ty)
+            if data is None:  # one tile missing (a busy server): the others still come
+                missed += 1
+                if missed >= 3 and not got:  # not one so far: offline, no use trying the rest
+                    with self._lock:
+                        self._queue.clear()
+                continue
+            got += 1
+            self.ready.emit(style, z, tx, ty, data)
+        if missed:
+            self.failed.emit()
 
 
 GEAR = "Gear (estimated)"

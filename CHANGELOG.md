@@ -21,6 +21,12 @@ All notable changes to this project are documented here. The format follows
   Disconnect is refused until the flash has finished.
 - **Diagnostics:** a refused or failed trouble-code read keeps the table and says why.
 - **OBD:** Record and the PID test wait while Copy answers is asking the car.
+- **Data Inspector, map:** tiles are fetched by one background thread, each only once (panning asked
+  OpenStreetMap for the same tiles again and again), and only real PNG images are cached (a Wi-Fi login page
+  could stay as a blank tile).
+- **Editor:** a parameter change (or a workspace edit, such as a Tune slider) reroutes only the changed block's
+  wires instead of every wire, and painting a wire no longer counts all the others: large models stay smooth.
+- **Editor:** arrowheads point into flipped and rotated blocks the right way.
 
 ## [0.3.21] - 2026-12-09
 

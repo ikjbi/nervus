@@ -762,10 +762,12 @@
       "summary": "State, runs, reference run and earlier-runs flag; no issues."
     },
     "src/nervus/gui/views/calibration.py": {
-      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
-      "dirty": true,
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
       "focus": [
-        "bugs"
+        "bugs",
+        "performance",
+        "security"
       ],
       "functions": [
         {
@@ -922,39 +924,252 @@
         }
       ],
       "hash": "2abdb3fcf114ad053083dc9f03679a07153b0882",
-      "mode": "diff",
-      "review_count": 10,
-      "reviewed_at": "2026-12-10T03:23:06+00:00",
-      "summary": "Paste/copy keep cell positions; edits start from the ECU; flashing needs Allow writes and survives link errors; variant/A2L changes forget undo."
+      "mode": "recheck",
+      "review_count": 11,
+      "reviewed_at": "2026-12-10T03:49:33+00:00",
+      "summary": "Uses DashboardWidget() and SurfaceView.set_operating_point as they are now."
     },
-    "src/nervus/gui/views/console_panel.py": {
-      "commit": "3bcc914926129dbc6d95e429354545fd7592c44e",
-      "dirty": true,
+    "src/nervus/gui/views/can_monitor.py": {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
       "focus": [
         "bugs",
         "security"
       ],
       "functions": [
         {
+          "name": "CanMonitorWindow._feed",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow._listen_changed",
+          "note": "does not change the bus state"
+        },
+        {
+          "name": "CanMonitorWindow._may_send",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow._periodic",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow._replay_toggled",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.closeEvent",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.connect_bus",
+          "note": "PASSIVE only at connect"
+        },
+        {
+          "name": "CanMonitorWindow.disconnect_bus",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.find_adapters",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.load_dbc",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.on_message",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.poll",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.refresh",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.replay_file",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.send",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.send_selected",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.start_recording",
+          "note": ""
+        },
+        {
+          "name": "CanMonitorWindow.stop_recording",
+          "note": ""
+        },
+        {
+          "name": "parse_bitrate",
+          "note": ""
+        }
+      ],
+      "hash": "27863870819fb5c7c53466748a14357b3e91b458",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T06:12:07+00:00",
+      "summary": "Receiving via a python-can Notifier and a timer; traces bounded; sending guarded by Listen only and a first-send question; disconnect/close stop periodic sending, replay and recording. Listen only is applied to the interface only when connecting."
+    },
+    "src/nervus/gui/views/canvas.py": {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "DiagramScene._finish_wire",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene._free_port",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene._on_connection_added",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene._on_connection_removed",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene._on_params_changed",
+          "note": "reroutes all wires"
+        },
+        {
+          "name": "DiagramScene._refresh_links_of",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene._segment_group",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene.block_item_moved",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene.contextMenuEvent",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene.dropEvent",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene.fanout",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene.keyPressEvent",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene.mousePressEvent",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene.mouseReleaseEvent",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene.obstacles_near",
+          "note": ""
+        },
+        {
+          "name": "DiagramScene.rebuild",
+          "note": ""
+        },
+        {
+          "name": "DiagramView.drawBackground",
+          "note": ""
+        },
+        {
+          "name": "DiagramView.fit",
+          "note": ""
+        },
+        {
+          "name": "DiagramView.wheelEvent",
+          "note": ""
+        },
+        {
+          "name": "_moved",
+          "note": ""
+        },
+        {
+          "name": "_same_line",
+          "note": ""
+        }
+      ],
+      "hash": "e29f8a33968320f170a93bc99fa79557a6684098",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T06:11:30+00:00",
+      "summary": "Targeted rerouting; fanout counts."
+    },
+    "src/nervus/gui/views/console_panel.py": {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "ConsolePanel",
+          "note": ""
+        },
+        {
           "name": "ConsolePanel._namespace",
           "note": ""
         }
       ],
-      "hash": "1628900302e3aabc53a32bfe1a493dcdf7b7abf9",
+      "hash": "4f185ddd6b3c79383640f1ddacae4adae2ef6058",
       "mode": "diff",
-      "review_count": 1,
-      "reviewed_at": "2026-11-30T12:26:33+00:00",
-      "summary": "calibration() in the namespace."
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T03:49:33+00:00",
+      "summary": "can_monitor() added to the console namespace. No findings."
     },
     "src/nervus/gui/views/dashboard.py": {
-      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
-      "dirty": true,
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
       "focus": [
-        "bugs"
+        "bugs",
+        "performance",
+        "security"
       ],
       "functions": [
         {
           "name": "DashboardWidget.rebuild",
+          "note": ""
+        },
+        {
+          "name": "DashboardWidget.set_values",
+          "note": ""
+        },
+        {
+          "name": "DashboardWidget.show_full_screen",
+          "note": ""
+        },
+        {
+          "name": "DashboardWidget.suggest",
+          "note": ""
+        },
+        {
+          "name": "HudWindow",
           "note": ""
         },
         {
@@ -964,23 +1179,29 @@
         {
           "name": "InstrumentWidget._gauge",
           "note": ""
+        },
+        {
+          "name": "InstrumentWidget.mouseDoubleClickEvent",
+          "note": ""
         }
       ],
-      "hash": "355cfad91be73172688deb9225b6c6bf9cca5ca4",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-30T11:56:18+00:00",
-      "summary": "Painted instruments, dialog, grid widget."
+      "hash": "ea0a2bc00d76d069fdef055d915bf4258f835585",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T03:49:33+00:00",
+      "summary": "Full-screen HUD, alarm signal and beep, suggest_from. No findings."
     },
     "src/nervus/gui/views/data_inspector.py": {
-      "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
-      "dirty": true,
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
       "focus": [
-        "bugs"
+        "bugs",
+        "performance",
+        "security"
       ],
       "functions": [
         {
-          "name": "DataInspector._draw_line",
+          "name": "DataInspector.__init__",
           "note": ""
         },
         {
@@ -988,19 +1209,7 @@
           "note": ""
         },
         {
-          "name": "DataInspector._draw_xy",
-          "note": ""
-        },
-        {
-          "name": "DataInspector._restore",
-          "note": ""
-        },
-        {
           "name": "DataInspector._ribbon",
-          "note": ""
-        },
-        {
-          "name": "DataInspector._right_view",
           "note": ""
         },
         {
@@ -1008,48 +1217,12 @@
           "note": ""
         },
         {
-          "name": "DataInspector._series",
-          "note": ""
-        },
-        {
           "name": "DataInspector._signal_changed",
-          "note": ""
-        },
-        {
-          "name": "DataInspector._summary",
-          "note": ""
-        },
-        {
-          "name": "DataInspector.add_line",
-          "note": ""
-        },
-        {
-          "name": "DataInspector.apply_renames",
           "note": ""
         },
         {
           "name": "DataInspector.check_all",
           "note": ""
-        },
-        {
-          "name": "DataInspector.cursor_values",
-          "note": ""
-        },
-        {
-          "name": "DataInspector.dropEvent",
-          "note": ""
-        },
-        {
-          "name": "DataInspector.load_file",
-          "note": ""
-        },
-        {
-          "name": "DataInspector.move_signal",
-          "note": ""
-        },
-        {
-          "name": "DataInspector.open_project",
-          "note": "label collision"
         },
         {
           "name": "DataInspector.rebuild_runs",
@@ -1060,19 +1233,7 @@
           "note": ""
         },
         {
-          "name": "DataInspector.rename_signal",
-          "note": ""
-        },
-        {
-          "name": "DataInspector.save_image",
-          "note": ""
-        },
-        {
-          "name": "DataInspector.save_project",
-          "note": ""
-        },
-        {
-          "name": "DataInspector.save_report",
+          "name": "DataInspector.selection_as_zone",
           "note": ""
         },
         {
@@ -1084,19 +1245,7 @@
           "note": ""
         },
         {
-          "name": "DataInspector.set_right_axis",
-          "note": ""
-        },
-        {
           "name": "DataInspector.set_selection",
-          "note": ""
-        },
-        {
-          "name": "DataInspector.snapshot",
-          "note": ""
-        },
-        {
-          "name": "DataInspector.start_of_day",
           "note": ""
         },
         {
@@ -1104,31 +1253,7 @@
           "note": ""
         },
         {
-          "name": "PlotSettingsDialog.accept",
-          "note": "stale index"
-        },
-        {
-          "name": "_ClockAxis",
-          "note": ""
-        },
-        {
           "name": "_FlowLayout",
-          "note": ""
-        },
-        {
-          "name": "_PlotArea.wheelEvent",
-          "note": ""
-        },
-        {
-          "name": "_View.mouseDragEvent",
-          "note": ""
-        },
-        {
-          "name": "_View.wheelEvent",
-          "note": ""
-        },
-        {
-          "name": "_literal",
           "note": ""
         },
         {
@@ -1136,21 +1261,86 @@
           "note": ""
         }
       ],
-      "hash": "d8c1750efc278617a00475ef1b70661f6e2d8fdf",
+      "hash": "37b211d3fa4e65255da642b3b48889a75edefc4c",
       "mode": "diff",
-      "review_count": 6,
-      "reviewed_at": "2026-11-30T11:15:19+00:00",
-      "summary": "Clock axis, second y axis with margin alignment, report action."
+      "review_count": 7,
+      "reviewed_at": "2026-12-10T03:49:33+00:00",
+      "summary": "Split into mixin modules (reviewed as new files); new toolbar entries, side tabs, units, runs header, hover. No findings in the remaining code."
     },
-    "src/nervus/gui/views/inspector_dialogs.py": {
-      "commit": "85dca3b264a4ca0b3adca9fbdec94def4d7e1e88",
-      "dirty": true,
+    "src/nervus/gui/views/help_browser.py": {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
       "focus": [
+        "security",
         "bugs"
       ],
       "functions": [
         {
+          "name": "HelpBrowser.open_link",
+          "note": ""
+        },
+        {
+          "name": "HelpBrowser.scroll_to_heading",
+          "note": ""
+        },
+        {
+          "name": "HelpBrowser.search_for",
+          "note": ""
+        },
+        {
+          "name": "HelpBrowser.show_page",
+          "note": ""
+        },
+        {
+          "name": "HelpText.loadResource",
+          "note": ""
+        },
+        {
+          "name": "HelpText.show_markdown",
+          "note": ""
+        },
+        {
+          "name": "_HitDelegate.paint",
+          "note": ""
+        },
+        {
+          "name": "help_page",
+          "note": ""
+        },
+        {
+          "name": "translated",
+          "note": ""
+        }
+      ],
+      "hash": "d515000ca1a43c241653dd80d54fe6085e0679d5",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T06:12:29+00:00",
+      "summary": "Shows bundled Markdown pages only; web links (http/https/mailto) go to the system browser, other links stay inside the help; figures come from the package resources. No findings."
+    },
+    "src/nervus/gui/views/inspector_dialogs.py": {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "DerivedDialog._measure_gears",
+          "note": ""
+        },
+        {
           "name": "DerivedDialog.check",
+          "note": ""
+        },
+        {
+          "name": "DerivedDialog.formula_list",
+          "note": ""
+        },
+        {
+          "name": "DerivedDialog.worked_out_unit",
           "note": ""
         },
         {
@@ -1166,6 +1356,10 @@
           "note": ""
         },
         {
+          "name": "PerformanceDialog.compute",
+          "note": ""
+        },
+        {
           "name": "PlotSettingsDialog.accept",
           "note": ""
         },
@@ -1178,17 +1372,18 @@
           "note": ""
         }
       ],
-      "hash": "669377a06e6d16422418e51f8626ec724ae90c15",
+      "hash": "7c9d1cc9df72895b405c39418a6b17b83b79ba56",
       "mode": "diff",
-      "review_count": 4,
-      "reviewed_at": "2026-11-30T09:07:52+00:00",
-      "summary": "XyDialog."
+      "review_count": 5,
+      "reviewed_at": "2026-12-10T03:49:33+00:00",
+      "summary": "Formula list, measure gear ratios, worked-out units, performance dialog. No findings."
     },
     "src/nervus/gui/views/inspector_map.py": {
-      "commit": "85dca3b264a4ca0b3adca9fbdec94def4d7e1e88",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
       "dirty": true,
       "focus": [
-        "bugs"
+        "bugs",
+        "performance"
       ],
       "functions": [
         {
@@ -1201,15 +1396,27 @@
         },
         {
           "name": "MapWindow.load_tiles",
-          "note": ""
+          "note": "duplicate fetches"
         },
         {
           "name": "MapWindow.trip_summary",
           "note": ""
         },
         {
-          "name": "fetch_tile",
+          "name": "_Tiles._run",
           "note": ""
+        },
+        {
+          "name": "_Tiles.load",
+          "note": ""
+        },
+        {
+          "name": "_Tiles.queued",
+          "note": ""
+        },
+        {
+          "name": "fetch_tile",
+          "note": "caches unchecked data"
         },
         {
           "name": "haversine_km",
@@ -1228,17 +1435,19 @@
           "note": ""
         }
       ],
-      "hash": "ed073c279e07636aabe3448856538810093a13f2",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-30T09:07:52+00:00",
-      "summary": "New map window: Mercator, tiles in a thread with cache, coloured route, cursor sync, trip summary (fuel only over logged time)."
+      "hash": "356de6d1e2ef17c00e8618c5ece3cf26f7a787eb",
+      "mode": "diff",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T06:11:30+00:00",
+      "summary": "One tile worker with a queue; PNG-only atomic cache."
     },
     "src/nervus/gui/views/inspector_report.py": {
-      "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
-      "dirty": true,
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
       "focus": [
-        "bugs"
+        "bugs",
+        "performance",
+        "security"
       ],
       "functions": [
         {
@@ -1250,17 +1459,82 @@
           "note": ""
         }
       ],
-      "hash": "1f892e7c18d57d8a5900c529b0f3c1a16172f2fa",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-30T11:15:19+00:00",
-      "summary": "PDF report via QTextDocument and QPdfWriter."
+      "hash": "67ec513d8b6edfe0b6f478b5f6cc1fb939a7cc8a",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T03:49:33+00:00",
+      "summary": "Clock time from the runs; route profile picture. No findings."
     },
-    "src/nervus/gui/views/obd_dialog.py": {
-      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
+    "src/nervus/gui/views/items.py": {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
       "dirty": true,
       "focus": [
-        "bugs"
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "BlockItem.itemChange",
+          "note": ""
+        },
+        {
+          "name": "BlockItem.paint",
+          "note": ""
+        },
+        {
+          "name": "BlockItem.refresh",
+          "note": ""
+        },
+        {
+          "name": "LinkItem.update_path",
+          "note": ""
+        },
+        {
+          "name": "WireItem.boundingRect",
+          "note": ""
+        },
+        {
+          "name": "WireItem.paint",
+          "note": "fanout per paint; arrow always to the right"
+        },
+        {
+          "name": "WireItem.segment_at",
+          "note": ""
+        },
+        {
+          "name": "WireItem.update_path",
+          "note": ""
+        },
+        {
+          "name": "arrow_head",
+          "note": ""
+        },
+        {
+          "name": "block_width",
+          "note": ""
+        },
+        {
+          "name": "port_offset",
+          "note": ""
+        },
+        {
+          "name": "route",
+          "note": ""
+        }
+      ],
+      "hash": "29a86a430b082fcb5612e8d603c1ff28f75d568f",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T06:11:30+00:00",
+      "summary": "arrow_head follows the input's direction."
+    },
+    "src/nervus/gui/views/obd_dialog.py": {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance",
+        "security"
       ],
       "functions": [
         {
@@ -1373,10 +1647,10 @@
         }
       ],
       "hash": "2a5158bf778cf1e3bb28bda35e97e264820336a5",
-      "mode": "diff",
-      "review_count": 6,
-      "reviewed_at": "2026-12-10T03:23:06+00:00",
-      "summary": "Adapter busy flag during Copy answers."
+      "mode": "recheck",
+      "review_count": 7,
+      "reviewed_at": "2026-12-10T03:49:33+00:00",
+      "summary": "Uses DashboardWidget set_values/suggest_from as they are now."
     },
     "src/nervus/gui/views/scope_window.py": {
       "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
@@ -1438,12 +1712,22 @@
       "summary": "Live updates set data on kept curves."
     },
     "src/nervus/gui/views/surface.py": {
-      "commit": "6f511e934c076dcda9bae81833dd7d46576bd20c",
-      "dirty": true,
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
       "focus": [
-        "bugs"
+        "bugs",
+        "performance",
+        "security"
       ],
       "functions": [
+        {
+          "name": "SurfaceView._operating",
+          "note": ""
+        },
+        {
+          "name": "SurfaceView._point_at",
+          "note": ""
+        },
         {
           "name": "SurfaceView._project",
           "note": ""
@@ -1457,15 +1741,19 @@
           "note": ""
         },
         {
+          "name": "SurfaceView.set_operating_point",
+          "note": ""
+        },
+        {
           "name": "SurfaceView.turn",
           "note": ""
         }
       ],
-      "hash": "388c13642c92e2297a7e9b6e69535a4c5d02e305",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-30T12:16:34+00:00",
-      "summary": "Painted 3-D surface: projection, painter's order, labels, picking."
+      "hash": "fbe40f10f4619e957bb0215d27f9af34303ae437",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T03:49:33+00:00",
+      "summary": "Operating point and trail on the 3-D map. No findings."
     },
     "src/nervus/gui/views/sweep_dialog.py": {
       "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
@@ -1638,10 +1926,11 @@
       "summary": "Flash holds the lock; other requests, disconnect and close refused while flashing; read_codes keeps the table on refusal."
     },
     "src/nervus/inspector_project.py": {
-      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
-      "dirty": true,
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
       "focus": [
-        "bugs"
+        "bugs",
+        "performance"
       ],
       "functions": [
         {
@@ -1693,7 +1982,47 @@
           "note": ""
         },
         {
+          "name": "_count",
+          "note": ""
+        },
+        {
+          "name": "_delay",
+          "note": ""
+        },
+        {
+          "name": "_gear_numbers",
+          "note": ""
+        },
+        {
+          "name": "_interp",
+          "note": ""
+        },
+        {
+          "name": "_median",
+          "note": "Python loop per sample"
+        },
+        {
+          "name": "_percentile",
+          "note": ""
+        },
+        {
           "name": "_relative",
+          "note": ""
+        },
+        {
+          "name": "_sample",
+          "note": ""
+        },
+        {
+          "name": "_seconds",
+          "note": ""
+        },
+        {
+          "name": "amplitude_spectrum",
+          "note": ""
+        },
+        {
+          "name": "between_samples",
           "note": ""
         },
         {
@@ -1705,19 +2034,59 @@
           "note": ""
         },
         {
+          "name": "drive_signals",
+          "note": ""
+        },
+        {
           "name": "estimate_gears",
           "note": ""
         },
         {
           "name": "evaluate",
-          "note": ""
+          "note": "list elements that are signals raise TypeError"
         },
         {
           "name": "expression_names",
           "note": ""
         },
         {
+          "name": "expression_unit",
+          "note": ""
+        },
+        {
+          "name": "find_gear_ratios",
+          "note": ""
+        },
+        {
+          "name": "hold_gear",
+          "note": ""
+        },
+        {
+          "name": "lap_passes",
+          "note": ""
+        },
+        {
+          "name": "operating_map",
+          "note": ""
+        },
+        {
+          "name": "order_map",
+          "note": ""
+        },
+        {
+          "name": "performance",
+          "note": ""
+        },
+        {
+          "name": "read_table",
+          "note": ""
+        },
+        {
           "name": "replace_names",
+          "note": ""
+        },
+        {
+          "name": "split_trips",
           "note": ""
         },
         {
@@ -1727,13 +2096,17 @@
         {
           "name": "time_histogram",
           "note": ""
+        },
+        {
+          "name": "wheel_power",
+          "note": ""
         }
       ],
-      "hash": "dea8144a1bdec4a7ee3941071575619ad2d2ad02",
+      "hash": "80dd99305a68007ba76480c5b3e82e82e466596a",
       "mode": "diff",
-      "review_count": 7,
-      "reviewed_at": "2026-11-30T11:56:18+00:00",
-      "summary": "and/or/not in evaluate."
+      "review_count": 8,
+      "reviewed_at": "2026-12-10T03:50:14+00:00",
+      "summary": "New expression functions, gear estimation with car ratios, units, operating maps, spectra, order maps, performance runs, laps and trips. Logic sound; one uncaught TypeError and one slow moving median."
     },
     "src/nervus/logs.py": {
       "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
@@ -2102,7 +2475,7 @@
       "summary": "Multi-PID mode 01 answers."
     },
     "src/nervus/sim/compiler.py": {
-      "commit": "18a3d6ee9f500b5daa8c439bc977a913aba2be9b",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
       "dirty": false,
       "focus": [
         "bugs",
@@ -2167,20 +2540,21 @@
         },
         {
           "name": "compile_diagram",
-          "note": ""
+          "note": "resets global CAN bus state on every compile"
         }
       ],
-      "hash": "e76447f58b270f5939adcff0f2e76df9e7bc31c1",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T22:13:28+00:00",
-      "summary": "Compilation, gates, algebraic loops (Tarjan + tearing + Newton), width/type/sample-time propagation, execution. No issues found; sorting and propagation are fine for realistic model sizes."
+      "hash": "f8c0dad45dd045f0fa172ec8b942737bb5feca4c",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T03:50:14+00:00",
+      "summary": "compile_diagram now resets every simulated CAN bus's bit rates; compiles that are not simulations also do this."
     },
     "src/nervus/sim/result.py": {
-      "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
-      "dirty": true,
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
       "focus": [
-        "bugs"
+        "bugs",
+        "performance"
       ],
       "functions": [
         {
@@ -2192,6 +2566,14 @@
           "note": ""
         },
         {
+          "name": "SimResult.measured_times",
+          "note": ""
+        },
+        {
+          "name": "SimResult.part",
+          "note": ""
+        },
+        {
           "name": "SimResult.save",
           "note": ""
         },
@@ -2200,14 +2582,14 @@
           "note": ""
         }
       ],
-      "hash": "8648012e9d20d4b4fb35fb0e16e1e0b76b446d58",
+      "hash": "6aa0f96d7bcbeaf9010f78aa041d708aa53fdf8f",
       "mode": "diff",
-      "review_count": 3,
-      "reviewed_at": "2026-11-30T11:15:19+00:00",
-      "summary": "start_of_day field, saved and loaded."
+      "review_count": 4,
+      "reviewed_at": "2026-12-10T03:50:14+00:00",
+      "summary": "sample_times for logs, part(), measured_times(), save/load of the sampled times; correct."
     },
     "src/nervus/sim/simulator.py": {
-      "commit": "18a3d6ee9f500b5daa8c439bc977a913aba2be9b",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
       "dirty": false,
       "focus": [
         "bugs",
@@ -2271,11 +2653,11 @@
           "note": ""
         }
       ],
-      "hash": "c0aad143d3a596bd2ae843f40c2748ee89170858",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T22:13:03+00:00",
-      "summary": "Fixed- and variable-step loops, rate scheduler (integer counters), zero crossings with frozen modes and Zeno guard, accelerated runs, logging and aliases. No issues found."
+      "hash": "2c4fae8bb1a969ff8e06b9de8d6aecf6cba91a34",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T03:50:14+00:00",
+      "summary": "Stop inside a variable-step segment ends the run at the last step taken; correct."
     },
     "src/nervus/simulink.py": {
       "commit": "8c79695651525a7c5110a64ad3c3ba3512744d45",
@@ -2413,22 +2795,27 @@
       "summary": "Step metrics; correct for the usual cases. A setpoint with any ramp or filter after its largest jump ends the window at the next tiny change."
     },
     "src/nervus/testing.py": {
-      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
-      "dirty": true,
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "dirty": false,
       "focus": [
-        "bugs"
+        "bugs",
+        "performance"
       ],
       "functions": [
+        {
+          "name": "compare_results",
+          "note": ""
+        },
         {
           "name": "run_test",
           "note": ""
         }
       ],
       "hash": "5b69726871fe294edd827daf1f52d3bbe51aae1b",
-      "mode": "diff",
-      "review_count": 1,
-      "reviewed_at": "2026-12-09T21:04:27+00:00",
-      "summary": "run_test takes should_stop; a stopped case fails with a clear error and skips its checks."
+      "mode": "recheck",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T03:50:14+00:00",
+      "summary": "Call sites of simulate() and SimResult unaffected by the changes."
     },
     "src/nervus/triggers.py": {
       "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
@@ -3310,6 +3697,161 @@
       "suggestion": "Disable Record and the PID tests while the answers are being collected, or share a lock with the recording worker.",
       "title": "Copy answers runs on a thread while a recording can be started on the same adapter",
       "updated_at": "2026-12-10T03:23:06+00:00"
+    },
+    {
+      "category": "performance",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "created_at": "2026-12-10T03:49:33+00:00",
+      "detail": "load_tiles computes the missing tiles from those already placed, not those already being fetched, and _Tiles.load starts a new thread each time. Panning or zooming (called on every range change) starts many threads fetching the same tiles from tile.openstreetmap.org at once, against its tile usage policy (no bulk or duplicate requests; risk of being blocked), and two threads can write the same cache file at the same time (a reader can then get half a PNG).",
+      "file": "src/nervus/gui/views/inspector_map.py",
+      "function": "MapWindow.load_tiles",
+      "id": "F-0040",
+      "line": 1194,
+      "note": "_Tiles: one worker with a queue, in-flight tiles skipped, old zoom/background dropped",
+      "resolved_at": "2026-12-10T06:11:29+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Keep a set of tiles in flight and skip them; use one worker thread with a queue (dropping tiles of an old zoom level); write cache files to a temporary name and rename.",
+      "title": "Every pan or zoom starts a thread that downloads the same missing tiles again",
+      "updated_at": "2026-12-10T06:11:29+00:00"
+    },
+    {
+      "category": "reliability",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "created_at": "2026-12-10T03:49:33+00:00",
+      "detail": "fetch_tile writes any successful answer to the cache without checking it is a PNG. A Wi-Fi login page or a proxy's HTML answered with 200 is stored as the tile and returned from the cache every time after, so that part of the map stays blank until the cache is deleted by hand.",
+      "file": "src/nervus/gui/views/inspector_map.py",
+      "function": "fetch_tile",
+      "id": "F-0041",
+      "line": 114,
+      "note": "fetch_tile caches only PNG data, atomically; non-PNG cache files are refetched",
+      "resolved_at": "2026-12-10T06:11:29+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Cache only answers whose Content-Type is image/* and that start with the PNG signature.",
+      "title": "Whatever the tile server answers is cached as a tile for good",
+      "updated_at": "2026-12-10T06:11:29+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "created_at": "2026-12-10T03:50:14+00:00",
+      "detail": "compile_diagram now calls canbus.default_settings(), and CanBusSetup.configure (run by every compile) calls bus.reset() and connects or disconnects the hardware interface. compile_diagram also runs for the signal annotations (View > Show Data Types, recompiled 300 ms after every edit), the Advisor, Linear Analysis and code generation. With a CAN model open, these reset the bus's bit rates and queued frames. With a real interface configured, they open or close it again each time, and if one runs while a simulation is using the bus, its traffic and load are lost. I haven't reproduced it in the GUI, so whether the Advisor or Analysis can run during a simulation needs checking.",
+      "file": "src/nervus/sim/compiler.py",
+      "function": "compile_diagram",
+      "id": "F-0042",
+      "line": 490,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Move bus setup (default_settings, reset, hardware connection) from compile/configure to the start of a simulation (an init/start hook called by simulate), so compiling has no side effects.",
+      "title": "Every compile resets the simulated CAN buses, including compiles that are not a simulation"
+    },
+    {
+      "category": "bug",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "created_at": "2026-12-10T03:50:14+00:00",
+      "detail": "The ast.List branch does float(ev(e)) outside the try that converts errors. interp({x}, [{a}, 2], [1, 2]) (a signal inside the breakpoint list) raises TypeError ('only length-1 arrays can be converted'), but callers handle ValueError, so the computed-signal dialog or plot gets an unhandled exception instead of a message.",
+      "file": "src/nervus/inspector_project.py",
+      "function": "evaluate",
+      "id": "F-0043",
+      "line": 928,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Raise ValueError('breakpoints must be numbers') when an element is not a scalar (or wrap the conversion).",
+      "title": "A list containing a signal makes evaluate raise TypeError instead of ValueError"
+    },
+    {
+      "category": "performance",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "created_at": "2026-12-10T03:50:14+00:00",
+      "detail": "Each sample computes np.median of its own window in Python: a 2-hour log at 20 Hz is 144 000 iterations, roughly a second or more per evaluation of median(x, 1), repeated whenever the computed signal is evaluated again.",
+      "file": "src/nervus/inspector_project.py",
+      "function": "_median",
+      "id": "F-0044",
+      "line": 519,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Use a sliding-window median (numpy sliding_window_view on a regular grid, or scipy.ndimage.median_filter after resampling), or cache the result per (signal, seconds).",
+      "title": "median() runs a Python loop over every sample"
+    },
+    {
+      "category": "performance",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "created_at": "2026-12-10T03:50:15+00:00",
+      "detail": "_on_params_changed loops over all wires and calls update_path() on each (an obstacle-avoiding route) even though only the changed block's wires can be affected. DiagramModel._workspace_changed emits paramsChanged once for every block with an expression, so one workspace edit (a Tune slider release, a parameter set) costs blocks-with-expressions \u00d7 all-wires routings: hundreds of thousands on a large model, a noticeable freeze each time.",
+      "file": "src/nervus/gui/views/canvas.py",
+      "function": "DiagramScene._on_params_changed",
+      "id": "F-0045",
+      "line": 137,
+      "note": "_on_params_changed and _refresh_links_of update only the block's wires and links",
+      "resolved_at": "2026-12-10T06:11:30+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Update only wires whose src or dst is the block (and only when its ports changed); reroute all at most once per batch.",
+      "title": "A parameter change reroutes every wire of the diagram",
+      "updated_at": "2026-12-10T06:11:30+00:00"
+    },
+    {
+      "category": "performance",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "created_at": "2026-12-10T03:50:15+00:00",
+      "detail": "WireItem.paint calls scene.fanout(self.connection), which iterates over every wire, and the view uses FullViewportUpdate, so every repaint (each hover change, drag step or selection) costs wires\u00b2 comparisons; signal_name() is also recomputed in boundingRect and paint. With a few hundred wires panning and dragging become sluggish.",
+      "file": "src/nervus/gui/views/items.py",
+      "function": "WireItem.paint",
+      "id": "F-0046",
+      "line": 518,
+      "note": "scene keeps a fanout count per (source, port), updated on add/remove/rebuild",
+      "resolved_at": "2026-12-10T06:11:30+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Keep a count per (source block, port) in the scene, updated on connection add/remove, and look it up in paint.",
+      "title": "Painting a wire scans all wires (fanout), so a repaint is quadratic",
+      "updated_at": "2026-12-10T06:11:30+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "created_at": "2026-12-10T03:50:15+00:00",
+      "detail": "The arrowhead polygon is built as end + (-7, \u00b14), i.e. pointing in +x, regardless of self.dst.direction. Into a flipped block (inputs on the right, signal flowing left) or a rotated one (flowing down/up) the arrow points the wrong way or sideways.",
+      "file": "src/nervus/gui/views/items.py",
+      "function": "WireItem.paint",
+      "id": "F-0047",
+      "line": 497,
+      "note": "arrow_head() from the destination port's direction",
+      "resolved_at": "2026-12-10T06:11:30+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Build the triangle from the destination port's direction vector.",
+      "title": "The arrowhead always points right, also into flipped or rotated blocks",
+      "updated_at": "2026-12-10T06:11:30+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "created_at": "2026-12-10T06:12:07+00:00",
+      "detail": "connect_bus puts the bus in BusState.PASSIVE only when Listen only is ticked at connect time. _listen_changed only disables Nervus' own sending: ticking Listen only on a connected interface leaves it acknowledging frames (an active node on the bus), although the checkbox and its tooltip promise not even acknowledging. Unticking it on a bus opened passive leaves the interface passive, so sending then fails with an interface error instead of working.",
+      "file": "src/nervus/gui/views/can_monitor.py",
+      "function": "CanMonitorWindow._listen_changed",
+      "id": "F-0048",
+      "line": 759,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Set bus.state (PASSIVE/ACTIVE, where the interface supports it) in _listen_changed too, or disable the checkbox while connected and say it applies when connecting.",
+      "title": "Ticking Listen only after connecting does not make the interface passive"
+    },
+    {
+      "category": "bug",
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "created_at": "2026-12-10T06:13:29+00:00",
+      "detail": "MainWindow.closeEvent stops simulations and the Test Manager, then accepts. The Diagnostics, Calibration, CAN Monitor and OBD windows are its children and are destroyed without their closeEvent, and the application quits. A UDS flash in progress (which the Diagnostics window itself now refuses to be closed during, F-0038) is killed halfway, leaving the ECU half programmed; a calibration session is not disconnected; periodic CAN frames and a CAN or OBD recording stop without their files being closed properly.",
+      "file": "src/nervus/gui/views/main_window.py",
+      "function": "MainWindow.closeEvent",
+      "id": "F-0049",
+      "line": 1621,
+      "severity": "high",
+      "status": "open",
+      "suggestion": "In closeEvent, close every open tool window first (tool_docking's tools, OBD dialogs) and ignore the event if one refuses (a flash running).",
+      "title": "Quitting Nervus does not ask the tool windows: a running flash, ECU session or CAN sending is cut off"
     }
   ],
   "project": "nervus",
@@ -3680,7 +4222,91 @@
         "bugs"
       ],
       "scope": "fixes for F-0033..F-0039 (calibration, diagnostics, OBD windows)"
+    },
+    {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "date": "2026-12-10T03:49:33+00:00",
+      "files_reviewed": 9,
+      "findings_added": 2,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance",
+        "security"
+      ],
+      "scope": "gui batch 3: changed gui files since 2026-11-30, and their recheck call sites"
+    },
+    {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "date": "2026-12-10T03:50:14+00:00",
+      "files_reviewed": 5,
+      "findings_added": 3,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "batch 2: changed sim files and inspector_project (incremental)"
+    },
+    {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "date": "2026-12-10T03:50:15+00:00",
+      "files_reviewed": 2,
+      "findings_added": 3,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 4: the editor canvas and its items"
+    },
+    {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "date": "2026-12-10T06:11:30+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "fixes for F-0040, F-0041, F-0045..F-0047"
+    },
+    {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "date": "2026-12-10T06:12:07+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "gui batch 5: CAN monitor"
+    },
+    {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "date": "2026-12-10T06:12:29+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "security",
+        "bugs"
+      ],
+      "scope": "gui batch 5: help browser"
+    },
+    {
+      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "date": "2026-12-10T06:13:29+00:00",
+      "files_reviewed": 0,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 5: main window closing (finding only; the file is not fully reviewed yet)"
     }
   ],
-  "updated_at": "2026-12-10T03:23:06+00:00"
+  "updated_at": "2026-12-10T06:13:29+00:00"
 }

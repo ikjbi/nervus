@@ -487,11 +487,10 @@ class WireItem(QGraphicsPathItem):
         )
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPath(self.path())
-        # Arrow head at the destination.
-        end = self.dst.scene_anchor()
+        # Arrow head at the destination, pointing the way the signal goes into the block (also flipped or rotated).
         painter.setBrush(QBrush(color))
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.drawPolygon(QPolygonF([end, end + QPointF(-7, -4), end + QPointF(-7, 4)]))
+        painter.drawPolygon(arrow_head(self.dst.scene_anchor(), self.dst.direction))
         if self.type_label:
             start = self.src.scene_anchor()
             f = QFont(painter.font())
@@ -616,6 +615,13 @@ class LinkItem(QGraphicsPathItem):
     def hoverLeaveEvent(self, event: Any) -> None:
         self.hover = False
         self.update()
+
+
+def arrow_head(end: QPointF, direction: int | Direction) -> QPolygonF:
+    """The arrowhead of a wire ending at *end*, pointing the way the signal flows into the block."""
+    dx, dy = _vec(direction)
+    back, side = QPointF(-7 * dx, -7 * dy), QPointF(-4 * dy, 4 * dx)
+    return QPolygonF([end, end + back + side, end + back - side])
 
 
 def _vec(d: int | Direction) -> Direction:

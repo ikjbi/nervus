@@ -321,3 +321,99 @@ def test_no_recording_while_the_answers_are_collected(window) -> None:  # type: 
     dlg._answers_copied("rpm 0C: 41 0C 0E 10")
     assert not dlg._answering and dlg.record_button.isEnabled()
     dlg.close()
+
+
+# ---------------------------------------------------------------- F-0040, F-0041, F-0045 to F-0047
+
+
+def test_tiles_are_asked_for_once_and_old_ones_dropped(qapp) -> None:  # type: ignore[no-untyped-def]
+    """F-0040: every pan or zoom started a thread fetching the same tiles again."""
+    import threading
+
+    from nervus.gui.views.inspector_map import _Tiles
+
+    gate, asked = threading.Event(), []
+
+    def fetch(z, x, y):  # type: ignore[no-untyped-def]
+        asked.append((z, x, y))
+        gate.wait(5)
+        return b"\x89PNG\r\n\x1a\n"
+
+    tiles = _Tiles()
+    tiles.load("Streets", 5, [(1, 1), (1, 2)], fetch)
+    for _ in range(500):  # the worker has taken the first tile and waits in its fetch
+        if asked:
+            break
+        threading.Event().wait(0.01)
+    assert asked == [(5, 1, 1)]
+    tiles.load("Streets", 5, [(1, 1), (1, 2), (1, 3)], fetch)  # a pan: two of these are already on their way
+    assert len(tiles.queued()) == 3
+    tiles.load("Streets", 6, [(2, 2)], fetch)  # zoomed in: the rest of level 5 is not wanted any more
+    assert [k[1] for k in tiles.queued()[1:]] == [6]
+    gate.set()
+    for _ in range(200):
+        if not tiles.queued():
+            break
+        threading.Event().wait(0.01)
+    assert asked == [(5, 1, 1), (6, 2, 2)]
+
+
+def test_only_real_tiles_are_cached(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """F-0041: a login page answered instead of a tile was cached for good."""
+    import io
+
+    import nervus.gui.views.inspector_map as m
+
+    monkeypatch.setattr(m, "_cache_dir", lambda: tmp_path)
+    answers = [b"<html>log in to the Wi-Fi</html>", m.PNG_SIGNATURE + b"tile"]
+    monkeypatch.setattr(m.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(answers.pop(0)))
+    assert m.fetch_tile(3, 1, 2) is None and not (tmp_path / "3" / "1" / "2.png").exists()
+    assert m.fetch_tile(3, 1, 2) == m.PNG_SIGNATURE + b"tile"
+    assert (tmp_path / "3" / "1" / "2.png").read_bytes() == m.PNG_SIGNATURE + b"tile"
+    (tmp_path / "3" / "1" / "2.png").write_bytes(b"<html>")  # left by an older version
+    answers.append(m.PNG_SIGNATURE + b"again")
+    assert m.fetch_tile(3, 1, 2) == m.PNG_SIGNATURE + b"again"
+
+
+def test_a_parameter_change_reroutes_only_that_blocks_wires(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0045: every wire was routed again for each changed block."""
+    from nervus.gui.views.items import WireItem
+
+    window.files.open(EXAMPLES / "mass_spring_damper_pid.nervus")
+    root = window.diagram_model.root
+    routed: list[object] = []
+    real = WireItem.update_path
+    monkeypatch.setattr(WireItem, "update_path", lambda self: routed.append(self.connection) or real(self))
+    pid = root.block("pid")
+    assert window.editor.set_params(pid, {"N": 50.0})
+    mine = [c for c in root.connections if pid in (c.src, c.dst)]
+    assert routed and all(c in mine for c in routed) and len(mine) < len(root.connections)
+
+
+def test_branch_counts_follow_the_wires(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0046: painting a wire counted every wire of the diagram; the count is kept now."""
+    ed, scene = window.editor, window.scene
+    c = ed.add_block("sources.constant", QPointF(0, 0))
+    g1 = ed.add_block("math.gain", QPointF(200, 0))
+    g2 = ed.add_block("math.gain", QPointF(200, 120))
+    ed.connect_ports(c, 0, g1, 0)
+    conn = window.diagram_model.diagram.connections[0]
+    assert scene.fanout(conn) == 1
+    ed.connect_ports(c, 0, g2, 0)
+    assert scene.fanout(conn) == 2
+    ed.undo_stack.undo()
+    assert scene.fanout(conn) == 1
+    ed.undo_stack.redo()
+    window.diagram_model.set_diagram(window.diagram_model.root)  # rebuilt from the model
+    assert scene.fanout(window.diagram_model.diagram.connections[0]) == 2
+
+
+def test_arrowheads_point_into_the_block(qapp) -> None:  # type: ignore[no-untyped-def]
+    """F-0047: arrowheads always pointed right."""
+    from nervus.gui.views.items import arrow_head
+
+    end = QPointF(100, 100)
+    for direction, behind in (((1, 0), (93, 100)), ((-1, 0), (107, 100)), ((0, 1), (100, 93)), ((0, -1), (100, 107))):
+        tip, a, b = (arrow_head(end, direction)[k] for k in range(3))
+        assert tip == end
+        assert ((a.x() + b.x()) / 2, (a.y() + b.y()) / 2) == behind  # the base is behind the tip
