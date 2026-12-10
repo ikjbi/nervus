@@ -99,11 +99,19 @@ class CompiledModel:
         canbus = sys.modules.get("nervus.canbus")  # loaded only by models with CAN blocks
         if canbus is not None:
             canbus.default_settings()  # a bus set up by the last model (125 kbit/s) is not this model's
-        for name, b in zip(self.names, self.blocks, strict=True):
+        from nervus.core.block import Block as _Block
+
+        for i, (name, b) in enumerate(zip(self.names, self.blocks, strict=True)):
+            if type(b).start is _Block.start:
+                continue
             try:
                 b.start()
+                x0 = np.asarray(b.initial_discrete_state(), dtype=np.float64)  # e.g. an FMU's first outputs
             except (ValueError, TypeError, OSError) as exc:
                 raise ModelError(f"{name}: {exc}", (name,)) from exc
+            if x0.shape == self.xd0[i].shape:
+                self.xd0[i] = x0
+                self.xd[i] = x0.copy()
 
     def reset(self) -> None:
         """Set all states back to their initial values and clear the output buffers."""

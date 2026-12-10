@@ -55,15 +55,17 @@ class FileController(QObject):
         return True
 
     trust: Callable[[Path, list[str]], bool] | None = None
-    """Asks the user whether a model with Python code may run it: ``trust(path, block paths) -> bool``."""
+    """Asks the user whether a model with code (Python Function blocks, FMUs) may run it:
+    ``trust(path, block paths) -> bool``."""
 
     def _check_trust(self, diagram: Diagram, path: Path) -> None:
-        """A model from a file runs its Python Function blocks' code only if the user trusts it (once per file;
-        the examples that come with Nervus are trusted)."""
+        """A model from a file runs its code (Python Function blocks, FMUs) only if the user trusts it (once per
+        file; the examples that come with Nervus are trusted)."""
+        from nervus.blocks.fmi import FMU
         from nervus.blocks.user import PythonFunction
         from nervus.examples import examples_dir
 
-        blocks = [(name, b) for name, b in diagram.walk() if isinstance(b, PythonFunction)]
+        blocks = [(name, b) for name, b in diagram.walk() if isinstance(b, PythonFunction | FMU)]
         if not blocks:
             return
         where = str(path.resolve())

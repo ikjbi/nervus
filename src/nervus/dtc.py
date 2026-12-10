@@ -10,7 +10,7 @@ monitors have run since the codes were last cleared. An inspection usually needs
 complete (in many places one incomplete monitor is allowed, two from 1996-2000 in the US)::
 
     r = readiness(bytes([0x00, 0x07, 0x65, 0x04]))
-    r.ready_for_inspection()      # (False, "1 monitor not complete: EVAP system")
+    r.ready_for_inspection()      # (True, "the lamp is off and all monitors but 1 are complete (EVAP system); ...")
 """
 
 from __future__ import annotations
@@ -223,8 +223,11 @@ class Readiness:
             problems.append(f"{len(missing)} monitors not complete: {', '.join(missing)}")
         if problems:
             return False, "; ".join(problems)
-        note = f" ({len(missing)} monitor not complete: {', '.join(missing)})" if missing else ""
-        return True, "the lamp is off and the monitors are complete" + note
+        if missing:
+            n = len(missing)
+            return True, (f"the lamp is off and all monitors but {n} are complete ({', '.join(missing)}); "
+                          f"{'one is' if n == 1 else f'{n} are'} usually allowed")  # fmt: skip
+        return True, "the lamp is off and the monitors are complete"
 
 
 def readiness(data: bytes) -> Readiness:

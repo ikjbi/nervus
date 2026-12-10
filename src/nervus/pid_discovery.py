@@ -254,8 +254,7 @@ def _snap(drive: Drive, key: int, fit: Fit, t: np.ndarray, v: np.ndarray) -> Fit
             continue
         offset = float(np.median(v - nice * x))
         whole = round(offset)
-        if abs(offset - whole) <= max(0.5, abs(nice) / 2):
-            offset = float(whole)
+        offset = float(whole) if abs(offset - whole) <= 0.05 * max(1.0, abs(nice)) else _round(offset)
         resid = v - (nice * x + offset)
         r2 = 1 - float(np.sum(resid**2)) / max(float(np.sum((v - v.mean()) ** 2)), 1e-12)
         if r2 >= fit.r2 - 0.01 and (best is fit or r2 > best.r2):

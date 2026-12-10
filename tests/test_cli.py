@@ -1,6 +1,7 @@
 """The nervus command without the editor's packages explains how to install them."""
 
 import builtins
+import plistlib
 import shutil
 import sys
 from typing import Any
@@ -43,7 +44,6 @@ def test_version_and_help(capsys: pytest.CaptureFixture[str]) -> None:
 def test_mac_app_starts_this_nervus(tmp_path) -> None:  # type: ignore[no-untyped-def]
     """The app's compiled starter runs Nervus with this Python as its child (macOS then asks the app, which says
     why it wants Bluetooth, instead of the terminal)."""
-    import plistlib
     import subprocess
 
     from nervus import __version__
@@ -58,8 +58,15 @@ def test_mac_app_starts_this_nervus(tmp_path) -> None:  # type: ignore[no-untype
     assert run.returncode == 0 and run.stdout.strip() == f"nervus {__version__}"
     assert make_app(app, sign=False) == app  # made again over its own
     (tmp_path / "Other.app").mkdir()
-    with pytest.raises(MacAppError, match="not an app made by Nervus"):
+    with pytest.raises(MacAppError, match="not made by nervus --mac-app"):
         make_app(tmp_path / "Other.app")
+    released = tmp_path / "Released" / "Nervus.app" / "Contents"  # an installed app with its own Info.plist
+    released.mkdir(parents=True)
+    with open(released / "Info.plist", "wb") as f:
+        plistlib.dump({"CFBundleIdentifier": "io.github.ikjbi.nervus"}, f)
+    with pytest.raises(MacAppError, match="not made by nervus --mac-app"):
+        make_app(released.parent, sign=False)
+    assert (released / "Info.plist").is_file()
 
 
 def test_mac_app_is_for_macos_only(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]

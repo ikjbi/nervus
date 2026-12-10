@@ -87,6 +87,14 @@ def info_plist() -> dict[str, object]:
     }
 
 
+def _bundle_id(plist: Path) -> str:
+    try:
+        with open(plist, "rb") as f:
+            return str(plistlib.load(f).get("CFBundleIdentifier", ""))
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return ""
+
+
 def make_app(dest: str | Path | None = None, python: str | None = None, sign: bool = True) -> Path:
     """Make (or remake) the app at *dest* (default ``~/Applications/Nervus.app``) that starts Nervus with *python*
     (default: this Python). Needs ``clang`` (``xcode-select --install``)."""
@@ -102,8 +110,9 @@ def make_app(dest: str | Path | None = None, python: str | None = None, sign: bo
                           "xcode-select --install")  # fmt: skip
     contents = app / "Contents"
     if app.exists():
-        if not (contents / "Info.plist").is_file():
-            raise MacAppError(f"{app} exists and is not an app made by Nervus: not replaced")
+        if _bundle_id(contents / "Info.plist") != BUNDLE_ID:  # e.g. Nervus.app from the release page
+            raise MacAppError(f"{app} exists and was not made by nervus --mac-app: not replaced (choose another "
+                              "place, or remove it first)")  # fmt: skip
         shutil.rmtree(app)
     (contents / "MacOS").mkdir(parents=True)
     (contents / "Resources").mkdir()

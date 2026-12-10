@@ -97,7 +97,10 @@ class FlashHistory:
             return list(csv.DictReader(fh))
 
     def last_good(self, ecu: str) -> Path | None:
-        """The image of the last flash of this ECU that worked (kept in the history), if any."""
+        """The image of the last flash of this ECU that worked (kept in the history), if any. None for an ECU that
+        did not say who it is (:data:`UNKNOWN_ECU`): any unidentified ECU could have been flashed under that name."""
+        if ecu == UNKNOWN_ECU:
+            return None
         for e in reversed(self.entries()):
             if e["ecu"] == ecu and e["result"] == "ok":
                 path = self.folder / e["image"]
@@ -106,8 +109,12 @@ class FlashHistory:
         return None
 
 
+UNKNOWN_ECU = "ecu"
+"""The history's name for an ECU that gives neither a serial nor a part number (often one left in its bootloader)."""
+
+
 def ecu_name(ident: dict[str, str]) -> str:
-    raw = ident.get("serial number") or ident.get("part number") or "ecu"
+    raw = ident.get("serial number") or ident.get("part number") or UNKNOWN_ECU
     return "".join(c if c.isalnum() or c in "-_" else "_" for c in raw)[:40]
 
 
@@ -152,8 +159,13 @@ def flash_safely(client: Any, image: Any, history: FlashHistory | None = None,
                 message += f"; flashing the software from before back failed too: {again}"
         elif history is not None:
             good = history.last_good(ecu)
-            message += (f"; no backup could be read: the last image that worked is {good}" if good else
-                        "; no backup could be read, and no earlier image is in the history")  # fmt: skip
+            if good:
+                message += f"; no backup could be read: the last image that worked is {good}"
+            elif ecu == UNKNOWN_ECU:
+                message += ("; no backup could be read, and the ECU gave no serial or part number, so no earlier "
+                            "image can be matched to it")  # fmt: skip
+            else:
+                message += "; no backup could be read, and no earlier image is in the history"
         if history is not None and kept is not None:
             history.log(ecu, kept.name, crc, _software(before), "", "restored" if restored else "failed")
         return FlashResult(False, message, before, {}, backup_path, restored)

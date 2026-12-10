@@ -119,6 +119,10 @@ def _close_quietly(conn: Any) -> None:
         conn.close()
 
 
+MAX_LINE = 4096
+"""The most text kept while waiting for a line break (an NMEA sentence is at most 82 characters)."""
+
+
 class GpsReader:
     """Reads NMEA in a thread from a serial port (a USB receiver) or ``tcp:host:port`` (a phone app); the newest
     fix is :attr:`fix` (None until one arrives, or after *stale* seconds without one)."""
@@ -213,7 +217,15 @@ class GpsReader:
                 line, pending = pending.split("\n", 1)
                 fix = parse_nmea(line)
                 if fix is not None:
-                    self._fix = fix
+                    self._fix = self._merged(fix)
+            pending = pending[-MAX_LINE:]  # not NMEA (no line breaks): keep no more than one sentence's worth
+
+    def _merged(self, fix: Fix) -> Fix:
+        """GGA has no speed: it keeps the speed of an RMC up to two seconds old (receivers send RMC, then GGA)."""
+        old = self._fix
+        if math.isnan(fix.speed) and old is not None and not math.isnan(old.speed) and fix.received - old.received < 2:
+            return Fix(fix.latitude, fix.longitude, old.speed, fix.received)
+        return fix
 
     @property
     def fix(self) -> Fix | None:

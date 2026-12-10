@@ -40,6 +40,8 @@ from nervus.core.errors import NervusError
 HEX_SUFFIXES = (".hex", ".ihex", ".ihx")
 SREC_SUFFIXES = (".s19", ".s28", ".s37", ".srec", ".mot", ".sx")
 BIN_SUFFIXES = (".bin", ".ori", ".rom")
+MAX_BIN_GAP = 64 << 20
+"""The most filler a raw binary may need (images far apart, e.g. flash and RAM, would make a huge file)."""
 """Raw images (a read-out of the whole flash, as tuning tools use): the file's bytes from address 0."""
 
 
@@ -148,11 +150,13 @@ class MemoryImage:
     # ---- files
 
     @classmethod
-    def load(cls, path: str | Path) -> MemoryImage:
+    def load(cls, path: str | Path, base: int = 0) -> MemoryImage:
+        """A HEX or S-record file, or a raw binary (``.bin``, ``.ori``, ``.rom``) at the address *base* (the start
+        of the ECU's flash: see :func:`bin_base`)."""
         p = Path(path)
         suffix = p.suffix.lower()
         if suffix in BIN_SUFFIXES:
-            return cls([(0, p.read_bytes())])
+            return cls([(base, p.read_bytes())])
         text = p.read_text(encoding="ascii", errors="replace")
         if suffix in HEX_SUFFIXES or (suffix not in SREC_SUFFIXES and text.lstrip().startswith(":")):
             return cls.from_hex(text)
@@ -169,14 +173,22 @@ class MemoryImage:
         p.write_text(text, encoding="ascii")
         return p
 
-    def to_bin(self, fill: int = 0xFF) -> bytes:
-        """The image as raw bytes from address 0 (gaps filled with *fill*, as erased flash)."""
+    def to_bin(self, fill: int = 0xFF, base: int | None = None) -> bytes:
+        """The image as raw bytes from *base* (default: its lowest address, as a flash read-out starts at the
+        flash's first byte), gaps filled with *fill* as erased flash. Raises :class:`DataSetError` if that needs
+        more than :data:`MAX_BIN_GAP` bytes of filler or *base* is above the image's start."""
         if not self._segs:
             return b""
+        lo = min(a for a, _d in self._segs) if base is None else base
+        if lo > min(a for a, _d in self._segs):
+            raise DataSetError(f"the image starts below 0x{lo:X}")
         end = max(a + len(d) for a, d in self._segs)
-        out = bytearray([fill]) * end
+        if end - lo - sum(len(d) for _a, d in self._segs) > MAX_BIN_GAP:
+            raise DataSetError(f"the image's parts are too far apart for a raw binary (0x{lo:X}..0x{end:X}): save it "
+                               "as Intel HEX or S-records")  # fmt: skip
+        out = bytearray([fill]) * (end - lo)
         for a, d in self._segs:
-            out[a : a + len(d)] = d
+            out[a - lo : a - lo + len(d)] = d
         return bytes(out)
 
     @classmethod
@@ -822,7 +834,13 @@ def load_data(path: str | Path, a2l: Any = None) -> DataSet:
         return read_data_file(p)
     if a2l is None:
         raise DataSetError(f"{p.name}: reading values from a memory image needs the A2L file (--a2l)")
-    return from_image(MemoryImage.load(p), a2l)
+    return from_image(MemoryImage.load(p, bin_base(a2l)), a2l)
+
+
+def bin_base(a2l: Any) -> int:
+    """Where a raw binary of the ECU's flash starts: the lowest FLASH (or ROM) segment of the A2L file, else 0."""
+    starts = [s.address for s in getattr(a2l, "memory_segments", []) if str(s.memory).upper() in ("FLASH", "ROM")]
+    return min(starts, default=0)
 
 
 # ---------------------------------------------------------------------------------------------- command line

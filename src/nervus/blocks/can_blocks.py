@@ -34,14 +34,7 @@ class _CanBlock(Block):
     )
 
     def _path(self) -> Path:
-        p = Path(self.params["dbc_file"])
-        root = self.diagram.root if self.diagram is not None else None
-        source = getattr(root, "source_path", None)
-        if not p.is_absolute() and source is not None:
-            candidate = Path(source).parent / p
-            if candidate.exists():
-                return candidate
-        return p
+        return self.file_path("dbc_file")
 
     def message(self) -> CanMessage:
         if not self.params["dbc_file"]:
@@ -241,10 +234,6 @@ class CanTransmit(_CanBlock):
             return SampleTime.from_value(cycle or 0.01)
         return super().sample_time()
 
-    def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
-
-        super().configure(in_widths, out_widths)
-
     def start(self) -> None:
         from nervus.canbus import bus
 
@@ -323,10 +312,6 @@ class CanReceive(_CanBlock):
 
     def _raw(self) -> bool:
         return self.params["payload"] == "bytes"
-
-    def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
-
-        super().configure(in_widths, out_widths)
 
     def start(self) -> None:
         from nervus.canbus import bus
@@ -594,7 +579,6 @@ class CanRestBus(Block):
         return _CanBlock._path(self)  # type: ignore[arg-type]
 
     def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
-
         super().configure(in_widths, out_widths)
         path = self._path()
         if not path.exists():
@@ -670,7 +654,6 @@ class CanGateway(Block):
             raise ParameterError("the gateway needs two different buses")
 
     def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
-
         super().configure(in_widths, out_widths)
         self._routes = _ids(self.params["ids"])
 
@@ -763,7 +746,6 @@ class XcpSlave(Block):
         return out
 
     def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
-
         super().configure(in_widths, out_widths)
         if any(w != 1 for w in in_widths):
             raise ValueError("measurements must be scalar signals")

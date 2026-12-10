@@ -1110,14 +1110,19 @@ class UdsWindow(QWidget):
 
     def flash_last_good(self, confirm: bool = True, wait: bool = False) -> bool:
         """Flash the image of the last flash of this ECU that worked (from the history)."""
-        from nervus.flashing import ecu_name, identification
+        from nervus.flashing import UNKNOWN_ECU, ecu_name, identification
 
         if self.client is None:
             self._error("Connect first.")
             return False
         if self._refuse_while_flashing("Flash"):
             return False
-        good = flash_history().last_good(ecu_name(identification(self.client)))
+        ecu = ecu_name(identification(self.client))
+        good = flash_history().last_good(ecu)
+        if good is None and ecu == UNKNOWN_ECU:
+            self._error("The ECU gives no serial or part number, so no earlier flash can be matched to it. Choose "
+                        "the image yourself with Flash….")  # fmt: skip
+            return False
         if good is None:
             self._error("No flash of this ECU that worked is in the history (Documents/Nervus/flash).")
             return False

@@ -78,6 +78,31 @@ All notable changes to this project are documented here. The format follows
   a simulation starts. Blocks get a ``start()`` hook for such setup.
 - **Data Inspector, computed signals:** a signal inside a list (``interp({x}, [{a}, 2], …)``) gives a clear error
   instead of an unexpected one, and ``median(x, s)`` is much faster on long logs.
+- **Security: FMUs**: a model with an FMU block no longer runs the FMU's compiled code when it is opened or
+  compiled (for data type labels, the Model Advisor, analysis); the code is loaded when a simulation starts, and a
+  model from a file asks first whether you trust it, as for Python Function blocks.
+- **Security: DoIP over TLS** checks the vehicle's certificate against the maker's CA only, never the public CAs of
+  the computer; without a CA certificate, checking must be turned off explicitly (a test bench).
+- **XCP programming** checks every standard checksum type of the ECU (the ADD types, CRC-16, CRC-16 CCITT), not only
+  CRC-32; a checksum it cannot compute is an error instead of a silent "checked".
+- **Raw binary images** (`.bin`) start at the image's first address instead of address 0 (a TriCore image no longer
+  becomes a 2 GB file), and are opened at the start of the A2L file's flash.
+- **Car profiles**: adding signals from the CAN Monitor's Reverse tab keeps the DBC's comments, value tables and
+  attributes.
+- **GPS**: the speed of receivers that send RMC and then GGA (most USB GPS sticks) is no longer lost.
+- **Calibration**: a change history cut short when the computer died no longer stops the A2L file from loading.
+- **Flashing**: after a failed flash, an ECU that gives no serial or part number is never offered another ECU's
+  "last image that worked".
+- **Drive Cycle and From Workspace** find a CSV file next to the model file, and a Drive Cycle reads its CSV once
+  instead of at every step.
+- **Linear Analysis** on a model that does not compile no longer leaves its In blocks stuck at old values.
+- **Model Advisor** no longer calls a State Chart's calibration parameters unused.
+- **OBD**: freeze frame values are asked from every ECU, not the last manufacturer PID's; a formula with a huge
+  `<<` shift is refused.
+- **Sweeps** go on after a run fails with an empty error message; **automatic calibration** writes back every
+  characteristic it can after a sweep, then names the ones it could not.
+- **Readiness** text no longer says "complete" and "not complete" at once; found PID formulas keep an offset such
+  as 0.4 instead of rounding it away; `nervus --mac-app` no longer replaces a Nervus.app it did not make.
 - **Model checks**: a link to a subsystem's Connection Port that was renamed or deleted is now a clear error instead of a
   crash; the check before every run is much faster on large models; automatic layout handles chains of thousands of
   blocks.

@@ -271,7 +271,7 @@ class FromWorkspace(_Source):
 
     def _table(self) -> tuple[Array, Array]:
         if self.params["csv_file"]:
-            path = Path(self.params["csv_file"])
+            path = self.file_path("csv_file")
             if not path.exists():
                 raise ParameterError(f"CSV file not found: {path}")
             raw = np.genfromtxt(path, delimiter=",", dtype=np.float64)
@@ -357,23 +357,45 @@ class DriveCycle(_Source):
         from nervus.cycles import cycle
 
         if self.params["cycle"] == "csv_file":
-            path = str(self.params["csv_file"]).strip()
-            if not path:
+            if not str(self.params["csv_file"]).strip():
                 raise ParameterError("choose a CSV file (time [s], speed [km/h])")
-            data = np.loadtxt(path, delimiter=",", comments="#")
-            return data[:, 0], data[:, 1]
+            path = self.file_path("csv_file")
+            try:
+                key = (str(path.resolve()), path.stat().st_mtime)
+            except OSError as exc:
+                raise ParameterError(f"CSV file not found: {path}") from exc
+            cached = getattr(self, "_csv", None)
+            if cached is None or cached[0] != key:  # read once, not at every evaluation
+                try:
+                    data = np.atleast_2d(np.loadtxt(path, delimiter=",", comments="#"))
+                except ValueError as exc:
+                    raise ParameterError(f"{path.name}: {exc}") from exc
+                if data.shape[1] < 2 or data.shape[0] < 2:
+                    raise ParameterError(f"{path.name} needs two columns (time s, speed km/h) and two rows or more")
+                self._csv = cached = (key, (data[:, 0], data[:, 1]))
+            return cached[1]
         return cycle(str(self.params["cycle"]))
+
+    def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
+        super().configure(in_widths, out_widths)
+        self._prof = self._profile()
 
     def validate_params(self) -> None:
         if self.params["cycle"] == "csv_file" and not str(self.params["csv_file"]).strip():
             return  # chosen in the editor next
+        if (
+            self.params["cycle"] == "csv_file"
+            and self.diagram is None
+            and not Path(self.params["csv_file"]).is_absolute()
+        ):
+            return  # a relative path: checked once the block is in a model (next to the model file)
         self._profile()
 
     def output_widths(self, in_widths: list[Width]) -> list[Width]:
         return [1, 1]
 
     def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
-        times, v = self._profile()
+        times, v = self.__dict__.get("_prof") or self._profile()  # read in configure (or cached, if called before)
         speed = float(np.interp(t, times, v, right=0.0)) / 3.6
         k = int(np.clip(np.searchsorted(times, t, side="right") - 1, 0, times.size - 2))
         accel = (v[k + 1] - v[k]) / 3.6 / (times[k + 1] - times[k]) if t <= times[-1] else 0.0

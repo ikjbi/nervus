@@ -501,6 +501,8 @@ class CalibrationWindow(QWidget):
         self.history = ChangeHistory.for_a2l(self.a2l_path, self.history_folder)
         self.a2l_label.setText(f"{Path(path).name}: {len(self.a2l.measurements)} measurements, "
                                f"{len(self.a2l.characteristics)} characteristics")  # fmt: skip
+        if self.history.problem:
+            self.a2l_label.setText(f"{self.a2l_label.text()}  ⚠ {self.history.problem}")
         if self.a2l.xcp_ip and self.target.currentIndex() == 1:
             ip = self.a2l.xcp_ip[0]
             self.address.setText(f"{ip.host or '127.0.0.1'}:{ip.port}")
@@ -620,7 +622,9 @@ class CalibrationWindow(QWidget):
                     if not path:
                         return False
                     self.address.setText(path)
-                self.master = ImageMaster(path)
+                from nervus.datasets import bin_base
+
+                self.master = ImageMaster(path, bin_base(self.a2l))
                 info = self.master.connect()
             else:
                 if self.target.currentIndex() == 0:
@@ -717,6 +721,8 @@ class CalibrationWindow(QWidget):
         self.history = ChangeHistory.for_a2l(self.vecu.a2l_path, self.history_folder)
         self.a2l_label.setText(f"{self.vecu.a2l_path.name} (generated): {len(self.a2l.measurements)} measurements, "
                                f"{len(self.a2l.characteristics)} characteristics")  # fmt: skip
+        if self.history.problem:
+            self.a2l_label.setText(f"{self.a2l_label.text()}  ⚠ {self.history.problem}")
         self._fill_tree()
         return UdpTransport("127.0.0.1", self.vecu.udp_port)
 
@@ -1141,7 +1147,7 @@ class CalibrationWindow(QWidget):
             return None
         bar.close()
         size = sum(len(d) for _a, d in segments)
-        self._log(f"programmed {Path(path).name}: {size} bytes in {len(segments)} segment(s), CRC-32 checked")
+        self._log(f"programmed {Path(path).name}: {size} bytes in {len(segments)} segment(s), checksums checked")
         self.master = None  # the ECU started again: a new session
         self.disconnect_ecu()
         self.status.setText(f"Programmed {Path(path).name} ({size} bytes, each segment's CRC-32 checked). The ECU "
@@ -1161,7 +1167,12 @@ class CalibrationWindow(QWidget):
                                               "Intel HEX (*.hex);;S-records (*.s19 *.s28 *.s37);;"
                                               "Raw binary (*.bin)")  # fmt: skip
         if path:
-            self.save_image(path)
+            from nervus.datasets import DataSetError
+
+            try:
+                self.save_image(path)
+            except (DataSetError, OSError) as exc:  # e.g. parts too far apart for a raw binary
+                QMessageBox.warning(self, "Save the image", f"The image was not saved:\n{exc}")
 
     def save_lab(self, path: str) -> str:
         """The measured variables and the shown characteristic as a label list (``.lab``, for INCA and CANape)."""
@@ -1822,11 +1833,11 @@ def _flat(values: list[Any]) -> list[float]:
 class ImageMaster:
     """A memory image (HEX or S-records) in the place of an ECU: the editors read and write it offline."""
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, base: int = 0) -> None:
         from nervus.datasets import MemoryImage
 
         self.path = str(path)
-        self.image = MemoryImage.load(path)
+        self.image = MemoryImage.load(path, base)  # a raw binary is put at *base* (the start of the flash)
 
     def connect(self) -> dict[str, int]:
         return {"max_cto": 0, "max_dto": 0}

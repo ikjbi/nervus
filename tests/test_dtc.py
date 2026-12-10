@@ -26,8 +26,8 @@ def test_readiness() -> None:
     assert [m.name for m in r.monitors] == ["Misfire", "Fuel system", "Components", "Catalyst", "EVAP system",
                                             "Oxygen sensor", "Oxygen sensor heater"]  # fmt: skip
     assert r.incomplete() == ["EVAP system"]
-    assert r.ready_for_inspection() == (True, "the lamp is off and the monitors are complete (1 monitor not "
-                                              "complete: EVAP system)")  # fmt: skip
+    assert r.ready_for_inspection() == (True, "the lamp is off and all monitors but 1 are complete (EVAP system); "
+                                              "one is usually allowed")  # fmt: skip
     assert not r.ready_for_inspection(0)[0]
     lamp = readiness(bytes([0x82, 0x07, 0x65, 0x00]))
     assert lamp.mil and lamp.codes == 2 and "warning lamp" in lamp.ready_for_inspection()[1]

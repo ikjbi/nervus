@@ -102,11 +102,31 @@ class ChangeHistory:
     def __init__(self, path: str | Path | None = None) -> None:
         self.path = Path(path).expanduser() if path is not None else None
         self.changes: list[Change] = []
+        self.problem = ""
+        """Why some of the file could not be read (a line cut short when the computer died while writing), or "".
+        Such lines stay in the file and are skipped."""
+        self._torn = False
         if self.path is not None and self.path.exists():
-            for line in self.path.read_text(encoding="utf-8").splitlines():
+            try:
+                text = self.path.read_text(encoding="utf-8", errors="replace")
+            except OSError as exc:
+                self.problem = f"the change history {self.path.name} could not be read: {exc}"
+                return
+            self._torn = bool(text) and not text.endswith("\n")
+            bad = 0
+            for line in text.splitlines():
                 if line.strip():
-                    data = json.loads(line)
-                    self.changes.append(Change(**{k: v for k, v in data.items() if k in Change.__dataclass_fields__}))
+                    try:
+                        data = json.loads(line)
+                        self.changes.append(
+                            Change(**{k: v for k, v in data.items() if k in Change.__dataclass_fields__})
+                        )
+                    except (ValueError, TypeError, AttributeError):
+                        bad += 1
+            if bad:
+                self.problem = (
+                    f"{bad} line(s) of the change history {self.path.name} could not be read and were skipped"
+                )
 
     @classmethod
     def for_a2l(cls, a2l_path: str | Path, folder: str | Path = DEFAULT_FOLDER) -> ChangeHistory:
@@ -121,6 +141,9 @@ class ChangeHistory:
         if self.path is not None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open("a", encoding="utf-8") as f:
+                if self._torn:  # never append to a line cut short
+                    f.write("\n")
+                    self._torn = False
                 f.write(json.dumps(asdict(change), ensure_ascii=False) + "\n")
         return change
 

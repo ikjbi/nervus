@@ -9,6 +9,7 @@ nervus.Block.coverage_outcomes(self) -> 'list[str]'
 nervus.Block.derivatives(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
 nervus.Block.direct_feedthrough(self) -> 'bool'
 nervus.Block.feedthrough_ports(self) -> 'list[int]'
+nervus.Block.file_path(self, param: 'str') -> 'Path'
 nervus.Block.in_port(self, index: 'int' = 0) -> 'InPort'
 nervus.Block.initial_continuous_state(self) -> 'Array'
 nervus.Block.initial_discrete_state(self) -> 'Array'
@@ -37,6 +38,7 @@ nervus.Block.start(self) -> 'None'
 nervus.Block.suggestions(self, param: 'str') -> 'list[str]'
 nervus.Block.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
 nervus.Block.validate_params(self) -> 'None'
+nervus.Block.workspace_names(self) -> 'set[str]'
 nervus.Block.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
 nervus.Diagram(name: 'str' = 'untitled') -> 'None' [class]
 nervus.Diagram.add(self, block: 'B', name: 'str | None' = None) -> 'B'
@@ -377,7 +379,6 @@ nervus.blocks.CanPack.output_types(self, in_types: 'list[Any]') -> 'list[Any]'
 nervus.blocks.CanPack.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
 nervus.blocks.CanPack.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.CanReceive(name: 'str' = '', **params: 'Any') -> 'None' [class]
-nervus.blocks.CanReceive.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
 nervus.blocks.CanReceive.initial_discrete_state(self) -> 'Array'
 nervus.blocks.CanReceive.num_outputs(self) -> 'int'
 nervus.blocks.CanReceive.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
@@ -392,7 +393,6 @@ nervus.blocks.CanRestBus.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Ar
 nervus.blocks.CanRestBus.start(self) -> 'None'
 nervus.blocks.CanRestBus.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
 nervus.blocks.CanTransmit(name: 'str' = '', **params: 'Any') -> 'None' [class]
-nervus.blocks.CanTransmit.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
 nervus.blocks.CanTransmit.initial_discrete_state(self) -> 'Array'
 nervus.blocks.CanTransmit.input_names(self) -> 'list[str]'
 nervus.blocks.CanTransmit.num_inputs(self) -> 'int'
@@ -506,6 +506,7 @@ nervus.blocks.DiscreteTransferFunction.matrices(self) -> 'tuple[Array, Array, Ar
 nervus.blocks.DiscreteTransferFunction.validate_params(self) -> 'None'
 nervus.blocks.DriveCycle(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.DriveCycle.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.blocks.DriveCycle.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
 nervus.blocks.DriveCycle.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
 nervus.blocks.DriveCycle.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.DriveCycle.validate_params(self) -> 'None'
@@ -545,6 +546,7 @@ nervus.blocks.FMU.num_outputs(self) -> 'int'
 nervus.blocks.FMU.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
 nervus.blocks.FMU.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.FMU.sample_time(self) -> 'SampleTime'
+nervus.blocks.FMU.start(self) -> 'None'
 nervus.blocks.FMU.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
 nervus.blocks.FMU.validate_params(self) -> 'None'
 nervus.blocks.FlowSensor(name: 'str' = '', **params: 'Any') -> 'None' [class]
@@ -840,6 +842,7 @@ nervus.blocks.StateChart.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Ar
 nervus.blocks.StateChart.resolve(self, namespace: 'dict[str, Any]') -> 'None'
 nervus.blocks.StateChart.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
 nervus.blocks.StateChart.validate_params(self) -> 'None'
+nervus.blocks.StateChart.workspace_names(self) -> 'set[str]'
 nervus.blocks.StateSpace(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.StateSpace.initial_state_param(self) -> 'Array'
 nervus.blocks.StateSpace.matrices(self) -> 'tuple[Array, Array, Array, Array]'
@@ -1281,6 +1284,7 @@ nervus.core.Block.coverage_outcomes(self) -> 'list[str]'
 nervus.core.Block.derivatives(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
 nervus.core.Block.direct_feedthrough(self) -> 'bool'
 nervus.core.Block.feedthrough_ports(self) -> 'list[int]'
+nervus.core.Block.file_path(self, param: 'str') -> 'Path'
 nervus.core.Block.in_port(self, index: 'int' = 0) -> 'InPort'
 nervus.core.Block.initial_continuous_state(self) -> 'Array'
 nervus.core.Block.initial_discrete_state(self) -> 'Array'
@@ -1309,6 +1313,7 @@ nervus.core.Block.start(self) -> 'None'
 nervus.core.Block.suggestions(self, param: 'str') -> 'list[str]'
 nervus.core.Block.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
 nervus.core.Block.validate_params(self) -> 'None'
+nervus.core.Block.workspace_names(self) -> 'set[str]'
 nervus.core.Block.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
 nervus.core.CONSTANT: SampleTime
 nervus.core.CONTINUOUS: SampleTime
@@ -1572,17 +1577,18 @@ nervus.datasets.Difference.max_delta: float
 nervus.datasets.Difference.name: str
 nervus.datasets.Difference.what: str
 nervus.datasets.HEX_SUFFIXES: tuple
+nervus.datasets.MAX_BIN_GAP: int
 nervus.datasets.MemoryImage(segments: 'Iterable[tuple[int, bytes]]' = (), start: 'int | None' = None) -> 'None' [class]
 nervus.datasets.MemoryImage.covers(self, address: 'int', n: 'int') -> 'bool'
 nervus.datasets.MemoryImage.differences(self, other: 'MemoryImage') -> 'list[tuple[int, int]]'
 nervus.datasets.MemoryImage.from_hex(cls, text: 'str') -> 'MemoryImage' [classmethod]
 nervus.datasets.MemoryImage.from_srec(cls, text: 'str') -> 'MemoryImage' [classmethod]
-nervus.datasets.MemoryImage.load(cls, path: 'str | Path') -> 'MemoryImage' [classmethod]
+nervus.datasets.MemoryImage.load(cls, path: 'str | Path', base: 'int' = 0) -> 'MemoryImage' [classmethod]
 nervus.datasets.MemoryImage.read(self, address: 'int', n: 'int') -> 'bytes'
 nervus.datasets.MemoryImage.save(self, path: 'str | Path') -> 'Path'
 nervus.datasets.MemoryImage.segments: property
 nervus.datasets.MemoryImage.size: property
-nervus.datasets.MemoryImage.to_bin(self, fill: 'int' = 255) -> 'bytes'
+nervus.datasets.MemoryImage.to_bin(self, fill: 'int' = 255, base: 'int | None' = None) -> 'bytes'
 nervus.datasets.MemoryImage.to_hex(self, width: 'int' = 16) -> 'str'
 nervus.datasets.MemoryImage.to_srec(self, width: 'int' = 16, header: 'str' = 'nervus') -> 'str'
 nervus.datasets.MemoryImage.write(self, address: 'int', data: 'bytes', extend: 'bool' = False) -> 'None'
@@ -1600,6 +1606,7 @@ nervus.datasets.Value.text: str | None
 nervus.datasets.Value.unit: str
 nervus.datasets.Value.values: Any
 nervus.datasets.apply(image: 'MemoryLike', a2l: 'Any', data: 'DataSet', names: 'Iterable[str] | None' = None) -> 'Applied'
+nervus.datasets.bin_base(a2l: 'Any') -> 'int'
 nervus.datasets.cdf_text(data: 'DataSet', name: 'str' = 'nervus') -> 'str'
 nervus.datasets.compare(a: 'DataSet', b: 'DataSet', tolerance: 'float' = 0.0) -> 'list[Difference]'
 nervus.datasets.dcm_text(data: 'DataSet', comment: 'str' = 'written by Nervus') -> 'str'
@@ -2595,7 +2602,7 @@ nervus.xcp.XcpMaster.connect(self) -> 'dict[str, int]'
 nervus.xcp.XcpMaster.disconnect(self) -> 'None'
 nervus.xcp.XcpMaster.download(self, address: 'int', data: 'bytes') -> 'None'
 nervus.xcp.XcpMaster.page(self) -> 'int'
-nervus.xcp.XcpMaster.program(self, segments: 'list[tuple[int, bytes]]', progress: 'Callable[[float], None] | None' = None, reset: 'bool' = True) -> 'list[tuple[int, int]]'
+nervus.xcp.XcpMaster.program(self, segments: 'list[tuple[int, bytes]]', progress: 'Callable[[float], None] | None' = None, reset: 'bool' = True, verify: 'bool' = True) -> 'list[tuple[int, int]]'
 nervus.xcp.XcpMaster.read(self, name: 'str') -> 'float | list[float]'
 nervus.xcp.XcpMaster.read_daq(self, timeout: 'float' = 0.05) -> 'dict[str, list[tuple[float, float]]]'
 nervus.xcp.XcpMaster.resume(self, plan: 'dict[str, Any]') -> 'bool'
@@ -2614,6 +2621,7 @@ nervus.xcp.XcpServer.event(self, channel: 'int' = 0, timestamp: 'float | None' =
 nervus.xcp.XcpServer.handle(self, req: 'bytes') -> 'bytes'
 nervus.xcp.XcpServer.restart(self) -> 'None'
 nervus.xcp.XcpServer.set_page(self, page: 'int') -> 'None'
+nervus.xcp.checksum_of(kind: 'int', data: 'bytes', byte_order: 'str' = 'little') -> 'int | None'
 nervus.xcp.read_a2l(path: 'str | Path') -> 'dict[str, A2lObject]'
 nervus.xcp.serve_can(server: 'XcpServer', bus: 'Any', request_id: 'int' = 2032, response_id: 'int' = 2033, stop: 'threading.Event | None' = None, fd: 'bool' = False) -> 'threading.Thread'
 nervus.xcp.serve_udp(server: 'XcpServer', port: 'int' = 5555, host: 'str' = '127.0.0.1', stop: 'threading.Event | None' = None) -> 'threading.Thread'

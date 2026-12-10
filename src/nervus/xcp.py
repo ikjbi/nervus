@@ -75,6 +75,57 @@ DIRECTION_STIM = 0x02
 """SET_DAQ_LIST_MODE: the list goes from the master to the slave."""
 CRC_32 = 0x09
 """The checksum type XCP calls XCP_CRC_32 (the CRC of zlib and Ethernet)."""
+
+
+def _crc16_table(poly: int, reflected: bool) -> list[int]:
+    table = []
+    for byte in range(256):
+        if reflected:
+            c = byte
+            for _ in range(8):
+                c = (c >> 1) ^ poly if c & 1 else c >> 1
+        else:
+            c = byte << 8
+            for _ in range(8):
+                c = ((c << 1) ^ poly if c & 0x8000 else c << 1) & 0xFFFF
+        table.append(c)
+    return table
+
+
+_CRC16_ARC = _crc16_table(0xA001, True)  # XCP_CRC_16: polynomial 0x8005, reflected, start 0
+_CRC16_CCITT = _crc16_table(0x1021, False)  # XCP_CRC_16_CITT: polynomial 0x1021, start 0xFFFF
+
+
+def checksum_of(kind: int, data: bytes, byte_order: str = "little") -> int | None:
+    """The BUILD_CHECKSUM value of *data* for the checksum type *kind* (ASAM XCP: 1-6 the ADD types, byte, word
+    or double word elements added into a byte, word or double word; 7 CRC-16; 8 CRC-16 CCITT; 9 CRC-32), or None
+    for a type it cannot compute (0xFF: the ECU's own) or a size that is not a whole number of elements."""
+    import zlib
+
+    if kind == CRC_32:
+        return zlib.crc32(data)
+    if kind == 7:
+        crc = 0
+        for b in data:
+            crc = (crc >> 8) ^ _CRC16_ARC[(crc ^ b) & 0xFF]
+        return crc
+    if kind == 8:
+        crc = 0xFFFF
+        for b in data:
+            crc = ((crc << 8) & 0xFFFF) ^ _CRC16_CCITT[((crc >> 8) ^ b) & 0xFF]
+        return crc
+    adds = {1: (1, 1), 2: (1, 2), 3: (1, 4), 4: (2, 2), 5: (2, 4), 6: (4, 4)}  # element size, result size
+    if kind not in adds:
+        return None
+    import numpy as np
+
+    element, result = adds[kind]
+    if len(data) % element:
+        return None
+    dtype = np.dtype({1: "u1", 2: "u2", 4: "u4"}[element]).newbyteorder("<" if byte_order == "little" else ">")
+    return int(np.frombuffer(data, dtype=dtype).sum(dtype=np.uint64)) % (1 << (8 * result))
+
+
 SET_DAQ_PTR, WRITE_DAQ, SET_DAQ_LIST_MODE, START_STOP_DAQ_LIST, START_STOP_SYNCH = 0xE2, 0xE1, 0xE0, 0xDE, 0xDD
 GET_DAQ_PROCESSOR_INFO, FREE_DAQ, ALLOC_DAQ, ALLOC_ODT, ALLOC_ODT_ENTRY = 0xDA, 0xD6, 0xD5, 0xD4, 0xD3
 OK, ERR = 0xFF, 0xFE
@@ -1002,12 +1053,13 @@ class XcpMaster:
     # programming ------------------------------------------------------------------------------------------------
 
     def program(self, segments: list[tuple[int, bytes]], progress: Callable[[float], None] | None = None,
-                reset: bool = True) -> list[tuple[int, int]]:  # fmt: skip
+                reset: bool = True, verify: bool = True) -> list[tuple[int, int]]:  # fmt: skip
         """Flash *segments* ``(address, data)`` into the ECU (XCP PGM): PROGRAM_START, then for each segment
-        PROGRAM_CLEAR, PROGRAM in pieces and a CRC-32 check (BUILD_CHECKSUM), then PROGRAM_RESET (the ECU
-        starts again with them). Unlock with :meth:`unlock` (``RESOURCE_PGM``) first if the ECU asks. Returns
-        each segment's (address, CRC-32); raises :class:`XcpError` if a check fails (the ECU stays in programming,
-        to try again)."""
+        PROGRAM_CLEAR, PROGRAM in pieces and a check of the ECU's checksum (BUILD_CHECKSUM, any standard type: see
+        :func:`checksum_of`), then PROGRAM_RESET (the ECU starts again with them). Unlock with :meth:`unlock`
+        (``RESOURCE_PGM``) first if the ECU asks. Returns each segment's (address, CRC-32 of the image); raises
+        :class:`XcpError` if a check fails, or if the ECU's checksum is its own kind that cannot be checked (the
+        ECU stays in programming, to try again). *verify* False skips the check."""
         import zlib
 
         a = self._cmd(bytes([PROGRAM_START]))
@@ -1025,11 +1077,17 @@ class XcpMaster:
                 if progress is not None:
                     progress(done / total)
             self._cmd(bytes([PROGRAM, 0]))  # the end of the segment
-            kind, crc = self.checksum(address, len(data))
-            want = zlib.crc32(data)
-            if kind == CRC_32 and crc != want:
-                raise XcpError(f"0x{address:X}: the ECU's CRC-32 is 0x{crc:08X}, the image's 0x{want:08X}")
-            out.append((address, want))
+            if verify:
+                kind, crc = self.checksum(address, len(data))
+                want = checksum_of(kind, data, self.byte_order)
+                if want is None:
+                    raise XcpError(f"0x{address:X}: the ECU's checksum is of type 0x{kind:02X}, which Nervus cannot "
+                                   "compute: the segment is written but not checked (program with verify=False to "
+                                   "accept that)")  # fmt: skip
+                if crc != want:
+                    raise XcpError(f"0x{address:X}: the ECU's checksum (type 0x{kind:02X}) is 0x{crc:X}, the image's "
+                                   f"0x{want:X}")  # fmt: skip
+            out.append((address, zlib.crc32(data)))
         if reset:
             with contextlib.suppress(XcpError):  # many ECUs restart without answering
                 self._cmd(bytes([PROGRAM_RESET]))

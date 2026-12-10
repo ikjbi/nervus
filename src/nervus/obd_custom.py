@@ -199,6 +199,8 @@ def compile_formula(formula: str) -> Callable[[bytes], float]:
             right = value(node.right, data)
             if isinstance(node.op, ast.Pow) and abs(right) > 64:
                 raise OverflowError("exponent too large")
+            if isinstance(node.op, ast.LShift | ast.RShift) and not 0 <= right <= 64:
+                raise OverflowError("shift count must be 0 to 64")
             return _BINARY[type(node.op)](value(node.left, data), right)
         if isinstance(node, ast.UnaryOp):
             v = value(node.operand, data)

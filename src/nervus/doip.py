@@ -125,10 +125,17 @@ class TlsOptions:
     alpn: list[str] = field(default_factory=list)
 
     def client_context(self) -> ssl.SSLContext:
-        ctx = ssl.create_default_context(ssl.Purpose.SERVER_AUTH, cafile=self.ca or None)
+        """The TLS settings. The vehicle's certificate is checked against *ca* only, never the public CAs of the
+        system (any web site's certificate would pass as the vehicle's); without *ca*, *verify* must be False."""
+        if self.verify and not self.ca:
+            raise ValueError("give the vehicle maker's CA certificate, or turn checking off (verify=False) on a test "
+                             "bench")  # fmt: skip
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.check_hostname = False  # a vehicle is known by its address, not a host name; its chain is checked
-        if not self.verify:
+        if self.verify:
+            ctx.load_verify_locations(cafile=self.ca)
+        else:
             ctx.verify_mode = ssl.CERT_NONE
         if self.cert:
             ctx.load_cert_chain(self.cert, self.key or None)
@@ -161,7 +168,7 @@ class DoipTransport:
         if tls is not None:
             try:
                 self.sock: Any = tls.client_context().wrap_socket(raw)
-            except (ssl.SSLError, OSError) as exc:
+            except (ssl.SSLError, OSError, ValueError) as exc:
                 raw.close()
                 raise UdsError(f"DoIP: no TLS connection to {host}:{port}: {exc}") from exc
         else:

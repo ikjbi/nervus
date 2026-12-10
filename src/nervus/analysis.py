@@ -274,12 +274,16 @@ class _Evaluator:
         self.outs = sorted((b for b in diagram.blocks if isinstance(b, Outport)), key=lambda b: b.params["port"])
         for b in self.ins:
             b.signal = Signal.constant(np.atleast_1d(np.asarray(b.params["value"], dtype=float)).tolist())
-        self.model: CompiledModel = compile_diagram(diagram)
-        if any(w != 1 for b in self.ins for w in [b.signal.width]):
-            raise ModelError("linearization supports scalar In blocks only")
-        m = self.model
-        m.reset()
-        m.eval_outputs(t, m.xc0, frozenset(range(len(m.rates))), init=True)
+        try:  # a model that does not compile must not keep these signals (they override the In blocks' values)
+            self.model: CompiledModel = compile_diagram(diagram)
+            if any(w != 1 for b in self.ins for w in [b.signal.width]):
+                raise ModelError("linearization supports scalar In blocks only")
+            m = self.model
+            m.reset()
+            m.eval_outputs(t, m.xc0, frozenset(range(len(m.rates))), init=True)
+        except BaseException:
+            self.close()
+            raise
         self.out_nodes = [m.index_of(b) for b in self.outs]
 
     def close(self) -> None:

@@ -195,6 +195,11 @@ def _workspace_unused(d: Diagram, facts: dict[str, object]) -> Iterator[Finding]
     for _path, b in d.walk():
         for expr in b.expressions.values():
             used |= names_in(expr)
+        used |= b.workspace_names()
+        mask = getattr(b, "mask", None)
+        for v in getattr(mask, "variables", []):  # a mask variable may be an expression of workspace variables
+            if isinstance(v.value, str):
+                used |= names_in(v.value)
     for v in d.workspace.variables:
         if isinstance(v.value, str):
             used |= names_in(v.value)

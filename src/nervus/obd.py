@@ -870,6 +870,7 @@ class Elm327:
 
     def freeze_frame(self, pid: Pid, frame: int = 0) -> float | None:
         """The value of ``pid`` stored when the first trouble code was set (mode 02)."""
+        self._set_header("")
         data = parse_response(self.command(f"02{pid.pid:02X}{frame:02X}", f"42{pid.pid:02X}"), 2, pid.pid)
         if data is None or len(data) < pid.n_bytes + 1:
             return None

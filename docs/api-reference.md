@@ -22,6 +22,7 @@ Base class for all blocks.
 - `derivatives`
 - `direct_feedthrough`: Whether outputs depend directly on inputs. Called after :meth:`configure`.
 - `feedthrough_ports`: The input ports that ``outputs`` reads directly (all of them for a direct-feedthrough block). Override when only some ports feed through, e.g. an Integrator's initial-condition input but not its input.
+- `file_path`: The file named by the parameter *param*: a relative path is relative to the model file's folder (if the file is there), else to the current folder.
 - `in_port`
 - `initial_continuous_state`
 - `initial_discrete_state`
@@ -50,6 +51,7 @@ Base class for all blocks.
 - `suggestions`: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).
 - `update`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+- `workspace_names`: Workspace (or mask) variables the block reads by name, besides the names in its parameter expressions (e.g. a State Chart's ``param`` lines). The Model Advisor counts them as used.
 - `zero_crossings`: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. ``u - upper`` for a saturation. Variable-step solvers locate these events precisely. Return ``None`` (the default) if the block has none.
 
 ### Diagram
@@ -220,6 +222,7 @@ Base class for all blocks.
 - `derivatives`
 - `direct_feedthrough`: Whether outputs depend directly on inputs. Called after :meth:`configure`.
 - `feedthrough_ports`: The input ports that ``outputs`` reads directly (all of them for a direct-feedthrough block). Override when only some ports feed through, e.g. an Integrator's initial-condition input but not its input.
+- `file_path`: The file named by the parameter *param*: a relative path is relative to the model file's folder (if the file is there), else to the current folder.
 - `in_port`
 - `initial_continuous_state`
 - `initial_discrete_state`
@@ -248,6 +251,7 @@ Base class for all blocks.
 - `suggestions`: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).
 - `update`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+- `workspace_names`: Workspace (or mask) variables the block reads by name, besides the names in its parameter expressions (e.g. a State Chart's ``param`` lines). The Model Advisor counts them as used.
 - `zero_crossings`: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. ``u - upper`` for a saturation. Variable-step solvers locate these events precisely. Return ``None`` (the default) if the block has none.
 
 ### CONSTANT
@@ -610,7 +614,6 @@ Encodes a CAN frame: one input per signal (physical units), output = the data by
 
 Receives a CAN message from a simulated bus: one output per signal (physical units, the last frame received; with *payload* ``bytes`` one output with the 8 data bytes, e.g. for an E2E Check), then **new** (1 for the sample in which a new frame arrived) and **age** (seconds since the last frame; use it for a timeout monitor, e.g. with a Diagnostic Monitor for U-codes). Until the first frame the signals are 0 and the age counts from the start.
 
-- `configure`: Called once before simulation with the resolved widths. Raise ``ValueError`` if they are invalid.
 - `initial_discrete_state`
 - `num_outputs`
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
@@ -637,7 +640,6 @@ Rest-bus simulation: sends every message of the ECUs (*nodes*) that are not mode
 
 Sends a CAN message on a simulated bus: one input per signal (physical units), packed with the DBC file (with *payload* ``bytes``: one input with the 8 data bytes, e.g. from CAN Pack and E2E Protect).
 
-- `configure`: Called once before simulation with the resolved widths. Raise ``ValueError`` if they are invalid.
 - `initial_discrete_state`
 - `input_names`: Names of the inputs, shown as port tooltips in the editor ("" = no name).
 - `num_inputs`
@@ -883,6 +885,7 @@ Discrete SISO transfer function
 A standard drive cycle as a speed profile (the target for a driver model):
 
 - `breakpoints`: Times where the block's output is discontinuous (e.g. a step). Variable-step solvers stop exactly at these times instead of stepping over them.
+- `configure`: Called once before simulation with the resolved widths. Raise ``ValueError`` if they are invalid.
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
@@ -948,7 +951,7 @@ A switch controlled by a signal: closed (resistance *R_on*) while the input is â
 
 Runs an **FMU** (Functional Mock-up Unit, FMI 2.0 co-simulation) from another tool: Simulink, Dymola, OpenModelica, SimulationX, AMESim, CANoe, or Nervus itself (``Code â–¸ Export FMU``). The block's ports are the FMU's real-valued inputs and outputs, in the order of its model description.
 
-- `configure`: Called once before simulation with the resolved widths. Raise ``ValueError`` if they are invalid.
+- `configure`: Compiling reads the model description only: the FMU's code is loaded when a simulation starts.
 - `description`
 - `initial_discrete_state`
 - `input_names`: Names of the inputs, shown as port tooltips in the editor ("" = no name).
@@ -957,6 +960,7 @@ Runs an **FMU** (Functional Mock-up Unit, FMI 2.0 co-simulation) from another to
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
 - `sample_time`: The sample time as declared (may be inherited, ``-1``).
+- `start`: Load the FMU's compiled code and start an instance (a new one at every simulation).
 - `update`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
 
@@ -1622,6 +1626,7 @@ A state machine (chart) for operating modes, sequences and fault handling, like 
 - `resolve`: Take the values of the chart's ``param`` names from the workspace (or an enclosing mask).
 - `update`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+- `workspace_names`: Workspace (or mask) variables the block reads by name, besides the names in its parameter expressions (e.g. a State Chart's ``param`` lines). The Model Advisor counts them as used.
 
 ### StateSpace
 
@@ -4271,7 +4276,7 @@ UDS over DoIP: a TCP connection to *host*, routing activated for *tester*, reque
 
 How to connect over TLS: *ca* the vehicle maker's CA certificates (PEM) the vehicle's certificate must be signed by; *cert* and *key* the tester's own certificate and key, for vehicles that ask for one. *verify* False accepts any certificate (a test bench only: anyone could pose as the vehicle).
 
-- `client_context`
+- `client_context`: The TLS settings. The vehicle's certificate is checked against *ca* only, never the public CAs of the system (any web site's certificate would pass as the vehicle's); without *ca*, *verify* must be False.
 
 ### VEHICLE_ANNOUNCEMENT
 
@@ -4391,7 +4396,7 @@ A folder with the backups and images of earlier flashes and their log (``flash-l
 
 - `entries`
 - `keep`: Keep a copy of an image (as Intel HEX) in the history.
-- `last_good`: The image of the last flash of this ECU that worked (kept in the history), if any.
+- `last_good`: The image of the last flash of this ECU that worked (kept in the history), if any. None for an ECU that did not say who it is (:data:`UNKNOWN_ECU`): any unidentified ECU could have been flashed under that name.
 - `log`
 
 ### FlashResult
@@ -4749,7 +4754,7 @@ A calibration tool in Python: connect, then read and write memory, or variables 
 - `disconnect`
 - `download`: Write ``data`` at ``address`` (in pieces of up to MAX_CTO - 2 bytes).
 - `page`
-- `program`: Flash *segments* ``(address, data)`` into the ECU (XCP PGM): PROGRAM_START, then for each segment PROGRAM_CLEAR, PROGRAM in pieces and a CRC-32 check (BUILD_CHECKSUM), then PROGRAM_RESET (the ECU starts again with them). Unlock with :meth:`unlock` (``RESOURCE_PGM``) first if the ECU asks. Returns each segment's (address, CRC-32); raises :class:`XcpError` if a check fails (the ECU stays in programming, to try again).
+- `program`: Flash *segments* ``(address, data)`` into the ECU (XCP PGM): PROGRAM_START, then for each segment PROGRAM_CLEAR, PROGRAM in pieces and a check of the ECU's checksum (BUILD_CHECKSUM, any standard type: see :func:`checksum_of`), then PROGRAM_RESET (the ECU starts again with them). Unlock with :meth:`unlock` (``RESOURCE_PGM``) first if the ECU asks. Returns each segment's (address, CRC-32 of the image); raises :class:`XcpError` if a check fails, or if the ECU's checksum is its own kind that cannot be checked (the ECU stays in programming, to try again). *verify* False skips the check.
 - `read`: The value of a measurement or characteristic from the A2L file.
 - `read_daq`: The DAQ values received since the last call: name -> [(time [s], value), ...]. The time is the slave's time stamp, else the time of arrival.
 - `resume`: Connect to an ECU that measures by resume and read its packets again: True if it runs the session of *plan* (from :meth:`store_resume`), then :meth:`read_daq` reads them; False if it does not.
@@ -4774,6 +4779,12 @@ The slave's protocol handler: :meth:`handle` takes a request packet and returns 
 - `handle`
 - `restart`: The ECU starts again (power on, or after programming): no master is connected, protection is back, and the DAQ lists stored for resume start sending by themselves.
 - `set_page`: Switch the calibration memory to the working page (0) or the reference page (1).
+
+### checksum_of
+
+`nervus.xcp.checksum_of(kind: int, data: bytes, byte_order: str = 'little') -> int | None`
+
+The BUILD_CHECKSUM value of *data* for the checksum type *kind* (ASAM XCP: 1-6 the ADD types, byte, word or double word elements added into a byte, word or double word; 7 CRC-16; 8 CRC-16 CCITT; 9 CRC-32), or None for a type it cannot compute (0xFF: the ECU's own) or a size that is not a whole number of elements.
 
 ### read_a2l
 
@@ -5073,6 +5084,10 @@ How a characteristic differs between two data sets.
 
 `nervus.datasets.HEX_SUFFIXES`: tuple
 
+### MAX_BIN_GAP
+
+`nervus.datasets.MAX_BIN_GAP`: int
+
 ### MemoryImage
 
 `nervus.datasets.MemoryImage(segments: Iterable[tuple[int, bytes]] = (), start: int | None = None) -> None`
@@ -5083,12 +5098,12 @@ Memory as a set of contiguous segments (address -> bytes), read from and written
 - `differences`: The address ranges (start, length) whose bytes differ between two images (also where only one has data).
 - `from_hex`: An Intel HEX file (records 00 data, 01 end, 02/04 extended addresses, 03/05 start addresses).
 - `from_srec`: Motorola S-records (S1/S2/S3 data, S7/S8/S9 start address; S0, S5 and S6 are skipped).
-- `load`
+- `load`: A HEX or S-record file, or a raw binary (``.bin``, ``.ori``, ``.rom``) at the address *base* (the start of the ECU's flash: see :func:`bin_base`).
 - `read`
 - `save`
 - `segments`
 - `size`
-- `to_bin`: The image as raw bytes from address 0 (gaps filled with *fill*, as erased flash).
+- `to_bin`: The image as raw bytes from *base* (default: its lowest address, as a flash read-out starts at the flash's first byte), gaps filled with *fill* as erased flash. Raises :class:`DataSetError` if that needs more than :data:`MAX_BIN_GAP` bytes of filler or *base* is above the image's start.
 - `to_hex`: The image as Intel HEX (extended linear addresses for memory above 64 KiB).
 - `to_srec`: The image as S-records: S1, S2 or S3 by the highest address, with a count and a start record.
 - `write`: Write *data* at *address*. Without *extend*, only memory the image already has can be written (an image of an ECU's flash is not made bigger by a calibration).
@@ -5119,6 +5134,12 @@ A characteristic's calibration: *values* (a number, a list, a list of rows ``val
 `nervus.datasets.apply(image: MemoryLike, a2l: Any, data: DataSet, names: Iterable[str] | None = None) -> Applied`
 
 Write a data set (or only *names*) into a memory image. A characteristic with any value outside the limits of the A2L file is not written; nor is one outside a calibration (DATA) memory segment.
+
+### bin_base
+
+`nervus.datasets.bin_base(a2l: Any) -> int`
+
+Where a raw binary of the ECU's flash starts: the lowest FLASH (or ROM) segment of the A2L file, else 0.
 
 ### cdf_text
 

@@ -18,6 +18,7 @@ from __future__ import annotations
 import contextlib
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, ClassVar
 
 import numpy as np
@@ -362,6 +363,21 @@ class Block:
         """Called once before simulation with the resolved widths. Raise ``ValueError`` if they are invalid."""
         self.in_widths = in_widths
         self.out_widths = out_widths
+
+    def file_path(self, param: str) -> Path:
+        """The file named by the parameter *param*: a relative path is relative to the model file's folder (if the
+        file is there), else to the current folder."""
+        p = Path(str(self.params[param]).strip())
+        root = self.diagram.root if self.diagram is not None else None
+        source = getattr(root, "source_path", None)
+        if not p.is_absolute() and source is not None and (Path(source).parent / p).exists():
+            return Path(source).parent / p
+        return p
+
+    def workspace_names(self) -> set[str]:
+        """Workspace (or mask) variables the block reads by name, besides the names in its parameter expressions
+        (e.g. a State Chart's ``param`` lines). The Model Advisor counts them as used."""
+        return set()
 
     def start(self) -> None:
         """Called when a simulation of the compiled model starts (not when it is only compiled: for the data

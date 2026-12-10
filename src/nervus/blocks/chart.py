@@ -685,6 +685,10 @@ class StateChart(Block):
         self._interp = _Interpreter(self.spec)
         self.param_values: dict[str, float] = getattr(self, "param_values", {})
 
+    def workspace_names(self) -> set[str]:
+        spec = getattr(self, "spec", None)
+        return set(spec.params) if spec is not None else set()
+
     def resolve(self, namespace: dict[str, Any]) -> None:
         """Take the values of the chart's ``param`` names from the workspace (or an enclosing mask)."""
         super().resolve(namespace)

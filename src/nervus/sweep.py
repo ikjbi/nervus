@@ -142,7 +142,7 @@ def run_points(
             if keep_results:
                 row["result"] = res
         except (NervusError, ValueError, TypeError, ArithmeticError, KeyError, IndexError) as exc:
-            row["error"] = str(exc).splitlines()[0]
+            row["error"] = (str(exc).splitlines() or [type(exc).__name__])[0]
             res = None
         table.rows.append(row)
         if on_result is not None:

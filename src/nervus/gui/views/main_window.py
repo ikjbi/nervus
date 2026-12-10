@@ -613,10 +613,11 @@ class MainWindow(QMainWindow):
         return dlg
 
     def _ask_trust(self, path: Path, blocks: list[str]) -> bool:
-        """Ask before a model from a file may run its Python code (asked once per file)."""
+        """Ask before a model from a file may run its code: Python Function blocks and FMUs (asked once per file)."""
         listed = "\n".join(f"  • {b}" for b in blocks[:8]) + ("\n  • …" if len(blocks) > 8 else "")
-        box = QMessageBox(QMessageBox.Icon.Warning, "Python code in this model",
-                          f"{path.name} has Python Function blocks:\n\n{listed}\n\nTheir code runs with all the rights "
+        box = QMessageBox(QMessageBox.Icon.Warning, "Code in this model",
+                          f"{path.name} has blocks that run code (Python Function blocks or FMUs):\n\n{listed}\n\n"
+                          "Their code runs with all the rights "
                           "of your user account when you simulate the model, like a program. Trust it only if you know "
                           "where the model comes from. If you do not, the model opens and can be read and edited, "
                           "but these blocks do not run.", parent=self)  # fmt: skip

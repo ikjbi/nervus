@@ -78,21 +78,52 @@ class CarFile:
             self.set_dbc(text, source)
             return len(self.signals())
         have = set(self.signals())
-        blocks = _messages(self.dbc)
-        added = 0
-        for ident, (head, lines) in _messages(text).items():
-            new = [ln for ln in lines if (m := re.match(r"\s*SG_\s+(\w+)", ln)) and m.group(1) not in have]
-            if ident in blocks:
-                blocks[ident][1].extend(new)
+        lines = self.dbc.splitlines()
+        ends: dict[str, int] = {}  # message identifier -> the index of its last line (BO_ or SG_)
+        last, current = -1, None
+        for i, line in enumerate(lines):
+            if m := re.match(r"BO_\s+(\d+)\s", line):
+                current = m.group(1)
+            elif not (current is not None and re.match(r"\s*SG_\s", line)):
+                if line.strip() and not line.startswith(" "):
+                    current = None  # another section (CM_, VAL_ …) ends the message
+                continue
+            ends[current], last = i, i
+        if last < 0:  # no messages yet: new ones go before the comments, attributes and value tables
+            after = [i for i, ln in enumerate(lines) if re.match(r"(CM_|BA_DEF_|BA_|VAL_|SIG_VALTYPE_)\s", ln)]
+            last = (after[0] if after else len(lines)) - 1
+        into: dict[int, list[str]] = {}
+        new_messages: list[str] = []
+        added_names: set[str] = set()
+        for ident, (head, sg_lines) in _messages(text).items():
+            new = []
+            for ln in sg_lines:
+                m = re.match(r"\s*SG_\s+(\w+)", ln)
+                if m and m.group(1) not in have:
+                    have.add(m.group(1))
+                    added_names.add(m.group(1))
+                    new.append(ln)
+                    if source:
+                        self.sources.setdefault(m.group(1), source)
+            if ident in ends:
+                into.setdefault(ends[ident], []).extend(new)
             elif new:
-                blocks[ident] = (head, new)
-            for ln in new:
-                if source and (m := re.match(r"\s*SG_\s+(\w+)", ln)):
-                    self.sources.setdefault(m.group(1), source)
-            added += len(new)
-        preamble = self.dbc.split("\nBO_ ", 1)[0].rstrip()
-        self.dbc = preamble + "\n\n" + "\n\n".join(head + "\n" + "\n".join(lines)
-                                                     for head, lines in blocks.values()) + "\n"  # fmt: skip
+                new_messages += ["", head, *new]
+        if not added_names:
+            return 0
+        # the new signals' comments and value tables come along (the rest of the profile's DBC stays as it is)
+        extra = [ln for ln in text.splitlines()
+                 if (m := re.match(r"(?:CM_\s+SG_|VAL_)\s+\d+\s+(\w+)", ln)) and m.group(1) in added_names]  # fmt: skip
+        out: list[str] = []
+        for i, line in enumerate(lines):
+            out.append(line)
+            out += into.get(i, [])
+            if i == last:
+                out += new_messages
+        if last < 0:
+            out = [*new_messages[1:], "", *out]
+        self.dbc = "\n".join(out).rstrip() + "\n" + ("\n" + "\n".join(extra) + "\n" if extra else "")
+        added = len(added_names)
         return added
 
     def dbc_file(self) -> Path | None:

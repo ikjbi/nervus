@@ -58,12 +58,7 @@ class FMU(Block):
     # ------------------------------------------------------------------ the FMU's description
 
     def _path(self) -> Path:
-        p = Path(str(self.params["fmu_file"]))
-        root = self.diagram.root if self.diagram is not None else None
-        source = getattr(root, "source_path", None)
-        if not p.is_absolute() and source is not None and (Path(source).parent / p).exists():
-            return Path(source).parent / p
-        return p
+        return self.file_path("fmu_file")
 
     def description(self) -> Any:
         try:
@@ -132,11 +127,25 @@ class FMU(Block):
 
     # ------------------------------------------------------------------ running it
 
+    trusted = True
+    """False for a model the user did not trust (the editor asks when it opens a model with an FMU or Python code):
+    the FMU's compiled code is then never loaded, and simulating says so."""
+
     def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
+        """Compiling reads the model description only: the FMU's code is loaded when a simulation starts."""
+        super().configure(in_widths, out_widths)
+        self.description()
+        self._in_vr = [v.valueReference for v in self._vars("input")]
+        self._out_vr = [v.valueReference for v in self._vars("output")]
+
+    def start(self) -> None:
+        """Load the FMU's compiled code and start an instance (a new one at every simulation)."""
         from fmpy import extract
         from fmpy.fmi2 import FMU2Slave
 
-        super().configure(in_widths, out_widths)
+        if not self.trusted:
+            raise ValueError("this model's FMU is not trusted, so its code is not run: open the model again and "
+                             "trust it, if you know where it comes from")  # fmt: skip
         md = self.description()
         old = getattr(self, "_fmu", None)
         if old is not None:
@@ -164,8 +173,6 @@ class FMU(Block):
         fmu.exitInitializationMode()
         self._fmu = fmu
         _OPEN.append(fmu)
-        self._in_vr = [v.valueReference for v in self._vars("input")]
-        self._out_vr = [v.valueReference for v in self._vars("output")]
 
     def initial_discrete_state(self) -> Array:
         fmu = getattr(self, "_fmu", None)

@@ -43,9 +43,10 @@ Every release is tested against the files of all earlier ones: the example model
 suites, results, dashboards, experiments, custom PIDs and Data Inspector projects. A file that opens in one
 version opens in every later one.
 
-!!! warning "Python Function blocks run code"
-    A model with a Python Function block runs that code when it is simulated, with all the rights of your user
-    account. Opening a model never runs it. When the editor opens a model with Python code from a file, it asks
-    once whether you trust it; if you do not, the model can be read and edited, but those blocks do not run. The
+!!! warning "Python Function blocks and FMUs run code"
+    A model with a Python Function block or an FMU runs that code when it is simulated, with all the rights of
+    your user account. Opening or compiling a model never runs it (an FMU's compiled code is loaded only when a
+    simulation starts). When the editor opens a model with such blocks from a file, it asks once whether you trust
+    it; if you do not, the model can be read and edited, but those blocks do not run. The
     examples that come with Nervus are trusted. From Python, `load()` does not run the code either; `simulate()`
     does, so only simulate models you trust.

@@ -96,9 +96,20 @@ def sweep(plan: Sequence[Mapping[str, float]], write: Callable[[str, float], Any
             if progress is not None:
                 progress(k + 1, len(plan), point)
     finally:
-        for name, value in before.items():
-            write(name, value)
+        _restore(write, before)
     return out
+
+
+def _restore(write: Callable[[str, float], Any], before: Mapping[str, float]) -> None:
+    """Write every characteristic back, even when some fail; then one error names the ones that could not be."""
+    failed = []
+    for name, value in before.items():
+        try:
+            write(name, value)
+        except Exception as exc:  # the link dropped, a write check refused it: try the others anyway
+            failed.append(f"{name} ({exc})")
+    if failed:
+        raise RuntimeError("could not write back the value from before the sweep: " + "; ".join(failed))
 
 
 def _terms(n_vars: int, degree: int) -> list[tuple[int, ...]]:
