@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-11
+
+A more polished editor: icons coloured by what they belong to, menus that follow the tool you work in, and
+visible handles between the panels.
+
 ### Added
 
 - **Icons in the menus, the toolbar and the block library** ([Lucide](https://lucide.dev)), coloured by what they
