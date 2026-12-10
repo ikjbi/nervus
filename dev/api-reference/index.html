@@ -26910,6 +26910,7 @@
 <li><code>sample_time</code>: The sample time as declared (may be inherited, <code>-1</code>).</li>
 <li><code>set_param</code>: Set one parameter (a value or a workspace expression), validating it. The old value is kept if validation fails.</li>
 <li><code>set_params</code>: Set several parameters together and validate once, so a combination that is only valid as a whole (a new list of groups and the group to play, say) can be set. All are kept as they were if validation fails.</li>
+<li><code>start</code>: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise <code>ValueError</code> if it cannot be set up.</li>
 <li><code>suggestions</code>: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).</li>
 <li><code>update</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
@@ -27066,6 +27067,7 @@
 <li><code>sample_time</code>: The sample time as declared (may be inherited, <code>-1</code>).</li>
 <li><code>set_param</code>: Set one parameter (a value or a workspace expression), validating it. The old value is kept if validation fails.</li>
 <li><code>set_params</code>: Set several parameters together and validate once, so a combination that is only valid as a whole (a new list of groups and the group to play, say) can be set. All are kept as they were if validation fails.</li>
+<li><code>start</code>: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise <code>ValueError</code> if it cannot be set up.</li>
 <li><code>suggestions</code>: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).</li>
 <li><code>update</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
@@ -27315,10 +27317,10 @@
 <p><code>nervus.blocks.CanBusSetup(name: str = '', **params: Any) -&gt; None</code></p>
 <p>Settings of a simulated CAN bus, and its load: <em>bitrate</em> (125, 250, 500 kbit/s or 1 Mbit/s), and the output is the bus load (0..1) over the last <em>sample_time</em>. A CAN bus should stay below about 50-70 % load, so the lowest-priority messages still get through in time.</p>
 <ul>
-<li><code>configure</code>: Called once before simulation with the resolved widths. Raise <code>ValueError</code> if they are invalid.</li>
 <li><code>initial_discrete_state</code></li>
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
 <li><code>outputs</code></li>
+<li><code>start</code>: The bus's bit rates and its hardware, when the simulation starts (compiling has no side effects).</li>
 <li><code>update</code></li>
 </ul>
 <h3 id="cangateway">CanGateway<a class="headerlink" href="#cangateway" title="Permanent link">&para;</a></h3>
@@ -27329,6 +27331,7 @@
 <li><code>initial_discrete_state</code></li>
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
 <li><code>outputs</code></li>
+<li><code>start</code>: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise <code>ValueError</code> if it cannot be set up.</li>
 <li><code>update</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
 </ul>
@@ -27350,6 +27353,7 @@
 <li><code>num_outputs</code></li>
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
 <li><code>outputs</code></li>
+<li><code>start</code>: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise <code>ValueError</code> if it cannot be set up.</li>
 <li><code>update</code></li>
 </ul>
 <h3 id="canrestbus">CanRestBus<a class="headerlink" href="#canrestbus" title="Permanent link">&para;</a></h3>
@@ -27360,6 +27364,7 @@
 <li><code>initial_discrete_state</code></li>
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
 <li><code>outputs</code></li>
+<li><code>start</code>: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise <code>ValueError</code> if it cannot be set up.</li>
 <li><code>update</code></li>
 </ul>
 <h3 id="cantransmit">CanTransmit<a class="headerlink" href="#cantransmit" title="Permanent link">&para;</a></h3>
@@ -27373,6 +27378,7 @@
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
 <li><code>outputs</code></li>
 <li><code>sample_time</code>: The sample time as declared (may be inherited, <code>-1</code>).</li>
+<li><code>start</code>: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise <code>ValueError</code> if it cannot be set up.</li>
 <li><code>update</code></li>
 </ul>
 <h3 id="canunpack">CanUnpack<a class="headerlink" href="#canunpack" title="Permanent link">&para;</a></h3>
@@ -28363,6 +28369,7 @@
 <li><code>num_outputs</code></li>
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
 <li><code>outputs</code></li>
+<li><code>start</code>: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise <code>ValueError</code> if it cannot be set up.</li>
 <li><code>update</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
 <li><code>write_a2l</code>: An A2L file describing this slave's memory and its CAN identifiers, for INCA/CANape or XcpMaster.</li>
@@ -28423,6 +28430,7 @@
 <li><code>n_continuous_states</code></li>
 <li><code>probe_gates</code>: Read the continuous enable/trigger signals a tiny step <code>probe</code> after <code>t</code>, so the next execution decides the gates by the side the signals move to (right after a zero crossing they sit on zero).</li>
 <li><code>reset</code>: Set all states back to their initial values and clear the output buffers.</li>
+<li><code>start</code>: A simulation starts: the blocks set up what lives outside the model (:meth:<code>Block.start</code>, e.g. the CAN buses). Compiling alone has no such side effects, so compiling for annotations or analysis while a simulation runs does not reset its buses.</li>
 <li><code>start_coverage</code>: Register the decision outcomes of every block with a :class:<code>nervus.coverage.Coverage</code>.</li>
 <li><code>update</code>: Advance the discrete states of every block that has a sample hit now.</li>
 <li><code>zero_crossing_names</code>: Which block each zero-crossing signal belongs to (for messages).</li>
