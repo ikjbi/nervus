@@ -31,6 +31,11 @@ All notable changes to this project are documented here. The format follows
   and closes its recording, and Nervus stays open while a flash is running instead of cutting it off.
 - **CAN Monitor:** ticking or unticking *Listen only* while connected now makes the interface itself passive (no
   acknowledgements) or active again, as it does when ticked before connecting.
+- **Automatic calibration** puts the values from before the sweep back on the ECU also after a wide sweep (the
+  way back was refused as a large step, leaving the ECU at the last sweep point).
+- **OBD:** the adapter is used by one thing at a time (the recording, the PID finder, Copy answers, the diagnosis,
+  the PID test); the others wait and say why, instead of talking to the car at once and mixing up the answers.
+- Showing a block inside a subsystem (from Diagnostics, Find Usages, ...) scrolls the view to it.
 
 ## [0.3.21] - 2026-12-09
 

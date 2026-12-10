@@ -761,6 +761,60 @@
       "reviewed_at": "2026-12-09T20:03:43+00:00",
       "summary": "State, runs, reference run and earlier-runs flag; no issues."
     },
+    "src/nervus/gui/views/autocal_dialog.py": {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "AutocalDialog._read",
+          "note": ""
+        },
+        {
+          "name": "AutocalDialog._restore",
+          "note": ""
+        },
+        {
+          "name": "AutocalDialog._show_points",
+          "note": ""
+        },
+        {
+          "name": "AutocalDialog._values_now",
+          "note": ""
+        },
+        {
+          "name": "AutocalDialog._wait",
+          "note": ""
+        },
+        {
+          "name": "AutocalDialog.find_best",
+          "note": ""
+        },
+        {
+          "name": "AutocalDialog.fit_model",
+          "note": ""
+        },
+        {
+          "name": "AutocalDialog.make_plan",
+          "note": ""
+        },
+        {
+          "name": "AutocalDialog.run",
+          "note": "restore can be refused"
+        },
+        {
+          "name": "AutocalDialog.write_best",
+          "note": ""
+        }
+      ],
+      "hash": "d459cab675db12d2baad4bd5fcf89333027c6765",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T07:30:46+00:00",
+      "summary": "Restore after the sweep with force."
+    },
     "src/nervus/gui/views/calibration.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
       "dirty": false,
@@ -1266,6 +1320,52 @@
       "reviewed_at": "2026-12-10T03:49:33+00:00",
       "summary": "Split into mixin modules (reviewed as new files); new toolbar entries, side tabs, units, runs header, hover. No findings in the remaining code."
     },
+    "src/nervus/gui/views/drive_library.py": {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "DriveLibrary._fill",
+          "note": ""
+        },
+        {
+          "name": "DriveLibrary._filter",
+          "note": ""
+        },
+        {
+          "name": "DriveLibrary._save",
+          "note": ""
+        },
+        {
+          "name": "DriveLibrary.open_row",
+          "note": ""
+        },
+        {
+          "name": "DriveLibrary.scan",
+          "note": ""
+        },
+        {
+          "name": "DriveLibrary.show_trend",
+          "note": ""
+        },
+        {
+          "name": "DriveLibrary.write_reports",
+          "note": "stem collisions"
+        },
+        {
+          "name": "default_folder",
+          "note": ""
+        }
+      ],
+      "hash": "bb1fbfe384d9a5c93d1e539c537b8d92c64021b8",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T07:31:20+00:00",
+      "summary": "Lists the drives of a folder (not recursive), trends, CSV and a PDF report per drive; no file is changed or deleted. Reports of two drives with the same stem overwrite each other."
+    },
     "src/nervus/gui/views/help_browser.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
       "dirty": false,
@@ -1316,6 +1416,69 @@
       "review_count": 1,
       "reviewed_at": "2026-12-10T06:12:29+00:00",
       "summary": "Shows bundled Markdown pages only; web links (http/https/mailto) go to the system browser, other links stay inside the help; figures come from the package resources. No findings."
+    },
+    "src/nervus/gui/views/inspector_data.py": {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "_RunsMixin._between_samples",
+          "note": ""
+        },
+        {
+          "name": "_RunsMixin._derived",
+          "note": ""
+        },
+        {
+          "name": "_RunsMixin._runs_changed",
+          "note": ""
+        },
+        {
+          "name": "_RunsMixin.add_derived",
+          "note": ""
+        },
+        {
+          "name": "_RunsMixin.invalidate",
+          "note": ""
+        },
+        {
+          "name": "_RunsMixin.rebuild_runs",
+          "note": ""
+        },
+        {
+          "name": "_RunsMixin.rename_signal",
+          "note": ""
+        },
+        {
+          "name": "_RunsMixin.smoothed_copy",
+          "note": ""
+        },
+        {
+          "name": "_RunsMixin.split_laps",
+          "note": ""
+        },
+        {
+          "name": "_RunsMixin.split_run",
+          "note": ""
+        },
+        {
+          "name": "_RunsMixin.unit",
+          "note": ""
+        },
+        {
+          "name": "_RunsMixin.values",
+          "note": ""
+        }
+      ],
+      "hash": "91d9eb5b37ef2f699d3159cd3793d6a6339081ee",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T07:09:18+00:00",
+      "summary": "Runs list, splitting into trips/laps, values in preferred units, computed signals (cached per result, pruned with the runs, self-reference stops), renames. No findings."
     },
     "src/nervus/gui/views/inspector_dialogs.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -1376,6 +1539,53 @@
       "review_count": 5,
       "reviewed_at": "2026-12-10T03:49:33+00:00",
       "summary": "Formula list, measure gear ratios, worked-out units, performance dialog. No findings."
+    },
+    "src/nervus/gui/views/inspector_files.py": {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "_FilesMixin._export",
+          "note": ""
+        },
+        {
+          "name": "_FilesMixin.export_view",
+          "note": ""
+        },
+        {
+          "name": "_FilesMixin.load_file",
+          "note": ""
+        },
+        {
+          "name": "_FilesMixin.load_files",
+          "note": ""
+        },
+        {
+          "name": "_FilesMixin.open_project",
+          "note": ""
+        },
+        {
+          "name": "_FilesMixin.save_image",
+          "note": ""
+        },
+        {
+          "name": "_FilesMixin.save_project",
+          "note": ""
+        },
+        {
+          "name": "_FilesMixin.save_report",
+          "note": ""
+        }
+      ],
+      "hash": "80d4f2a449faa29e95e1ad01a9d0c7befa76f641",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T07:09:18+00:00",
+      "summary": "Loading results, MDF and logs (errors shown, nothing executed), exports, pictures, reports, projects (paths relative to the project, resolved on load). No findings."
     },
     "src/nervus/gui/views/inspector_map.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -1528,11 +1738,10 @@
       "summary": "arrow_head follows the input's direction."
     },
     "src/nervus/gui/views/main_window.py": {
-      "commit": "0058816c5df3611e2fc7e3a201d50f5f42928058",
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
       "dirty": true,
       "focus": [
-        "bugs",
-        "security"
+        "bugs"
       ],
       "functions": [
         {
@@ -1688,19 +1897,51 @@
           "note": ""
         }
       ],
-      "hash": "9d737b5e69c145464e443f5c21598b301bcf41c9",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T06:44:12+00:00",
-      "summary": "Assembles models, controllers and views; tool windows, scopes, tune, layouts, help, onboarding, window menu. Opening files goes through confirm-discard and the trust question for Python Function blocks; closing now closes the tool windows (F-0049 fixed). One small finding."
+      "hash": "c7fb2971519d3844b294a5ce2dff7541caed20cc",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T07:30:46+00:00",
+      "summary": "_highlight centres on nested blocks."
+    },
+    "src/nervus/gui/views/obd_diagnosis.py": {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "DiagnosisPanel.clear",
+          "note": ""
+        },
+        {
+          "name": "DiagnosisPanel.read",
+          "note": ""
+        },
+        {
+          "name": "ObdDiagnosis.clear",
+          "note": ""
+        },
+        {
+          "name": "ObdDiagnosis.read",
+          "note": ""
+        },
+        {
+          "name": "ObdDiagnosis.save_report",
+          "note": ""
+        }
+      ],
+      "hash": "59a50969f84a947c16b5162184dc18659b9f5229",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T07:30:46+00:00",
+      "summary": "Claims the adapter to read or clear."
     },
     "src/nervus/gui/views/obd_dialog.py": {
-      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
-      "dirty": false,
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "performance",
-        "security"
+        "bugs"
       ],
       "functions": [
         {
@@ -1744,7 +1985,15 @@
           "note": ""
         },
         {
+          "name": "ObdRecordDialog.adapter_busy",
+          "note": ""
+        },
+        {
           "name": "ObdRecordDialog.car",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.claim_adapter",
           "note": ""
         },
         {
@@ -1773,6 +2022,10 @@
         },
         {
           "name": "ObdRecordDialog.read_custom",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.release_adapter",
           "note": ""
         },
         {
@@ -1812,11 +2065,104 @@
           "note": ""
         }
       ],
-      "hash": "2a5158bf778cf1e3bb28bda35e97e264820336a5",
-      "mode": "recheck",
-      "review_count": 7,
-      "reviewed_at": "2026-12-10T03:49:33+00:00",
-      "summary": "Uses DashboardWidget set_values/suggest_from as they are now."
+      "hash": "039b040d5fe3b719be2fbb62fd593a9164dfd283",
+      "mode": "diff",
+      "review_count": 8,
+      "reviewed_at": "2026-12-10T07:30:46+00:00",
+      "summary": "One adapter guard."
+    },
+    "src/nervus/gui/views/pid_finder.py": {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "PidFinder._claim",
+          "note": ""
+        },
+        {
+          "name": "PidFinder._client",
+          "note": "checks recording only at start"
+        },
+        {
+          "name": "PidFinder._finished",
+          "note": ""
+        },
+        {
+          "name": "PidFinder._release",
+          "note": ""
+        },
+        {
+          "name": "PidFinder._run",
+          "note": ""
+        },
+        {
+          "name": "PidFinder.closeEvent",
+          "note": ""
+        },
+        {
+          "name": "PidFinder.start_scan",
+          "note": ""
+        }
+      ],
+      "hash": "da112a0bc8be2f29a6dab61354a58883a5b2c364",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T07:30:46+00:00",
+      "summary": "Claims the adapter while scanning or driving."
+    },
+    "src/nervus/gui/views/remote_control.py": {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "dirty": false,
+      "focus": [
+        "security",
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "CalibrationRemote.measure",
+          "note": ""
+        },
+        {
+          "name": "CalibrationRemote.read",
+          "note": ""
+        },
+        {
+          "name": "CalibrationRemote.record",
+          "note": ""
+        },
+        {
+          "name": "CalibrationRemote.status",
+          "note": ""
+        },
+        {
+          "name": "CalibrationRemote.value",
+          "note": ""
+        },
+        {
+          "name": "CalibrationRemote.write",
+          "note": ""
+        },
+        {
+          "name": "RemoteDialog._show_state",
+          "note": ""
+        },
+        {
+          "name": "RemoteDialog.toggle",
+          "note": ""
+        },
+        {
+          "name": "_GuiCall",
+          "note": ""
+        }
+      ],
+      "hash": "4c4481fc193a112fee45e798d42aef50498919e2",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T07:31:04+00:00",
+      "summary": "Requests run on the GUI thread through a blocking queued call; writes follow the window's rules (Allow writes, writable segment, limits, large steps refused); the server is local-only with a token (nervus.remote), threads are daemons so stopping it cannot deadlock. No findings."
     },
     "src/nervus/gui/views/scope_window.py": {
       "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
@@ -4034,10 +4380,61 @@
       "function": "MainWindow._highlight",
       "id": "F-0050",
       "line": 942,
+      "note": "_highlight matches items by path too",
+      "resolved_at": "2026-12-10T07:30:46+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Match the items by self.diagram_model.path_of(i.block) in names, as select_blocks does.",
+      "title": "Showing a block inside a subsystem selects it but does not scroll to it",
+      "updated_at": "2026-12-10T07:30:46+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "created_at": "2026-12-10T07:10:09+00:00",
+      "detail": "nervus.autocal.sweep restores the characteristics' first values at the end (also after Stop) through the write function it is given, here cal.write(n, v), which refuses a step of more than a quarter of the allowed range (force False) with PermissionError. A sweep usually ends far from where it started, so the restore is refused: the PermissionError from the finally block replaces the sweep's result, the remaining characteristics are not restored either, and the dialog says 'a write was refused'. The ECU is left at the last sweep point.",
+      "file": "src/nervus/gui/views/autocal_dialog.py",
+      "function": "AutocalDialog.run",
+      "id": "F-0051",
+      "line": 211,
+      "note": "the dialog reads the values before and restores them with force=True; sweep(restore=False)",
+      "resolved_at": "2026-12-10T07:30:46+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Write the restore with force=True (it goes back to the values read before), e.g. pass sweep a restore writer, and report a failed restore separately.",
+      "title": "After a sweep the original values may not be restored: the ECU stays at the last sweep point",
+      "updated_at": "2026-12-10T07:30:46+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "created_at": "2026-12-10T07:10:09+00:00",
+      "detail": "The PID finder's scan and discovery drive (a thread), Copy answers (a thread), the custom PID test, OBD diagnosis (the GUI thread) and the recording all use the OBD dialog's one client. Each checks is_recording (and since F-0039 the recording and PID test check Copy answers) when it starts, but none knows about the finder's thread: a recording, diagnosis or Copy answers started while a scan runs talk to the same ELM327 at once, and both get each other's answers.",
+      "file": "src/nervus/gui/views/pid_finder.py",
+      "function": "PidFinder._client",
+      "id": "F-0052",
+      "line": 196,
+      "note": "ObdRecordDialog.claim_adapter/release_adapter/adapter_busy used by recording, Copy answers, PID test, PID finder and diagnosis",
+      "resolved_at": "2026-12-10T07:30:46+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Give the OBD dialog one 'adapter busy' guard (who is using it) that every user acquires and releases, and disable the others' buttons while it is held.",
+      "title": "The OBD adapter is shared by several features that each only check for a recording",
+      "updated_at": "2026-12-10T07:30:46+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "created_at": "2026-12-10T07:31:20+00:00",
+      "detail": "Each report is written to <folder>/<file stem>.pdf. A folder with drive_0412.csv and drive_0412.mf4 (the same drive logged twice, or a converted copy) writes both reports to drive_0412.pdf: the second silently replaces the first, and the count says two reports were written.",
+      "file": "src/nervus/gui/views/drive_library.py",
+      "function": "DriveLibrary.write_reports",
+      "id": "F-0053",
+      "line": 265,
       "severity": "low",
       "status": "open",
-      "suggestion": "Match the items by self.diagram_model.path_of(i.block) in names, as select_blocks does.",
-      "title": "Showing a block inside a subsystem selects it but does not scroll to it"
+      "suggestion": "Use the whole file name (drive_0412.csv.pdf) or add a number when the name is taken.",
+      "title": "Two drives whose files differ only in their suffix get one report"
     }
   ],
   "project": "nervus",
@@ -4515,7 +4912,65 @@
         "security"
       ],
       "scope": "gui batch 5: main window"
+    },
+    {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "date": "2026-12-10T07:09:18+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "gui batch 6: Data Inspector files and data"
+    },
+    {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "date": "2026-12-10T07:10:09+00:00",
+      "files_reviewed": 3,
+      "findings_added": 2,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "gui batch 6: automatic calibration, PID finder, OBD diagnosis"
+    },
+    {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "date": "2026-12-10T07:30:46+00:00",
+      "files_reviewed": 5,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "fixes for F-0050..F-0052"
+    },
+    {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "date": "2026-12-10T07:31:04+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "security",
+        "bugs"
+      ],
+      "scope": "gui batch 6: remote control"
+    },
+    {
+      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "date": "2026-12-10T07:31:20+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 6: drive library"
     }
   ],
-  "updated_at": "2026-12-10T06:44:12+00:00"
+  "updated_at": "2026-12-10T07:31:20+00:00"
 }

@@ -945,7 +945,8 @@ class MainWindow(QMainWindow):
         elif names:
             self.diagram_model.show(self.diagram_model.root)
         self.scene.select_blocks(names)
-        items = [i for i in self.scene.blocks.values() if i.block.name in names]
+        items = [i for i in self.scene.blocks.values()
+                 if i.block.name in names or self.diagram_model.path_of(i.block) in names]  # fmt: skip
         if items:
             self.view.centerOn(items[0])
 

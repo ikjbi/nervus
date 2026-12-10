@@ -369,6 +369,13 @@ images; and a simulated ECU.
   titles and common messages, and the Getting started, OBD-II and shortcut pages; the other help pages stay English.*
 - **A phone companion** that logs on the phone (which has GPS and is always in the car) and sends the trip to
   Nervus. The current answer is to read logs from phone apps, which already works. (P3)
+- **Animations that show the application at work:** short clips (GIF, or WebM/MP4 where it plays) of the GUI in
+  use beside the screenshots, for the README on GitHub and PyPI and for the documentation: tuning a PID with the
+  Tune panel while the Scope compares the runs, the values under the mouse in the Data Inspector, a drive on the map
+  coloured by gear, the CAN Monitor finding a signal, calibrating an ECU live. Made by a script (like
+  `scripts/screenshots.py`) from made-up data, so they are made again for each release; every GUI feature that is
+  shown off gets its clip. The README's are GIFs of a few MB, linked by full URL (PyPI shows images, not videos).
+  (P1)
 
 ## 0.4 to 0.6: measurement and calibration (the first INCA part; most of it is in 0.3)
 

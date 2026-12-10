@@ -45,6 +45,10 @@ def parse_ranges(text: str) -> list[tuple[int, int]]:
     return out
 
 
+FINDER = "the PID finder"
+"""Who uses the OBD adapter while the finder scans or drives."""
+
+
 class _Worker(QObject):
     """Runs a scan or a discovery drive in a thread (each request takes some 50 ms over Bluetooth)."""
 
@@ -197,8 +201,10 @@ class PidFinder(QWidget):
         client = getattr(self.recorder, "client", None)
         if client is None or not callable(getattr(client, "read_identifier", None)):
             raise ValueError("connect to the car first (an ELM327 or a CAN interface)")
-        if getattr(self.recorder, "is_recording", False):
-            raise ValueError("stop the recording first")
+        busy = self.recorder.adapter_busy() if hasattr(self.recorder, "adapter_busy") else (
+            "stop the recording first" if getattr(self.recorder, "is_recording", False) else "")  # fmt: skip
+        if busy:
+            raise ValueError(busy)
         return client
 
     def start_scan(self, wait: bool = False) -> None:
@@ -369,10 +375,26 @@ class PidFinder(QWidget):
 
     # ------------------------------------------------------------------ threads
 
+    def _claim(self) -> bool:
+        claim = getattr(self.recorder, "claim_adapter", None)
+        return claim(FINDER) if callable(claim) else True
+
+    def _release(self) -> None:
+        release = getattr(self.recorder, "release_adapter", None)
+        if callable(release):
+            release(FINDER)
+
     def _run(self, job: Any, done: Any, wait: bool) -> None:
         self._stop.clear()
+        if not self._claim():  # something else started on the adapter meanwhile
+            self.status.setText(f"Not now: {self.recorder.adapter_busy()}.")
+            self.drive_btn.setChecked(False)
+            return
         if wait:  # tests and scripts: in this thread
-            done(job(lambda _f, _n: None))
+            try:
+                done(job(lambda _f, _n: None))
+            finally:
+                self._release()
             return
         self.scan_btn.setEnabled(False)
         self.stop_btn.setEnabled(True)
@@ -389,6 +411,7 @@ class PidFinder(QWidget):
         thread.start()
 
     def _finished(self) -> None:
+        self._release()
         self.scan_btn.setEnabled(True)
         self.stop_btn.setEnabled(False)
         self._thread = None
@@ -398,4 +421,5 @@ class PidFinder(QWidget):
         if self._thread is not None:
             self._thread.quit()
             self._thread.wait(3000)
+        self._release()
         super().closeEvent(event)

@@ -207,19 +207,51 @@ class AutoCalDialog(QDialog):
         self.progress.setRange(0, len(plan))
         self.progress.setValue(0)
         self.points = []
+        before = self._values_now(list(plan[0]) if plan else [])
+        refused = ""
         try:
             self.points = sweep(plan, lambda n, v: self.cal.write(n, v), self._read, [response],
                                 self.settle.value(), self.average.value(), wait=self._wait,
-                                stop=lambda: self._stop, progress=self._progress)  # fmt: skip
+                                stop=lambda: self._stop, progress=self._progress, restore=False)  # fmt: skip
         except PermissionError as exc:
-            self.model_label.setText(f"Stopped: a write was refused ({exc}).")
-            return False
+            refused = str(exc)
         finally:
             self._running = False
             self.run_button.setText("Run the sweep")
+            not_restored = self._restore(before)
+        if not_restored:
+            self.model_label.setText(f"The values from before could not be written back: {not_restored}. Check the "
+                                     "ECU's calibration in the Calibration window.")  # fmt: skip
+            return False
+        if refused:
+            self.model_label.setText(f"Stopped: a write was refused ({refused}). The values from before are back.")
+            return False
         self._show_points()
         self.fit_model()
         return True
+
+    def _values_now(self, names: list[str]) -> dict[str, float]:
+        """The characteristics' values on the ECU now (those that are one number), to put back after a sweep."""
+        out = {}
+        for name in names:
+            try:
+                value = self._read(name)
+            except Exception:  # not readable: it cannot be put back either
+                continue
+            if isinstance(value, int | float):
+                out[name] = float(value)
+        return out
+
+    def _restore(self, before: dict[str, float]) -> str:
+        """Write the values from before the sweep back. They were on the ECU a moment ago, so the large-step
+        question does not apply (force). Returns what could not be written back ("" if all were)."""
+        failed = []
+        for name, value in before.items():
+            try:
+                self.cal.write(name, value, force=True)
+            except Exception as exc:  # writes turned off meanwhile, the link failed
+                failed.append(f"{name} ({exc})")
+        return ", ".join(failed)
 
     def _progress(self, k: int, _n: int, point: Point) -> None:
         self.progress.setValue(k)

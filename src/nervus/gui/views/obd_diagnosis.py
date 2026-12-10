@@ -76,6 +76,9 @@ def diagnosis_html(d: Diagnosis, for_print: bool = False) -> str:
     return "".join(parts)
 
 
+DIAGNOSIS = "reading or clearing the codes"
+
+
 class DiagnosisPanel(QWidget):
     """Read and show the car's codes and readiness (with :func:`nervus.obd.diagnose`)."""
 
@@ -107,14 +110,19 @@ class DiagnosisPanel(QWidget):
 
     def read(self) -> Diagnosis | None:
         client = self.dialog.client
-        if client is None or self.dialog.is_recording:
-            self.text.setHtml("<p>Connect first (and stop a recording).</p>")
+        if client is None:
+            self.text.setHtml("<p>Connect first.</p>")
+            return None
+        if not self.dialog.claim_adapter(DIAGNOSIS):
+            self.text.setHtml(f"<p>Not now: {html.escape(self.dialog.adapter_busy())}.</p>")
             return None
         try:
             self.result = diagnose(client)
         except Exception as exc:  # the link failed
             self.text.setHtml(f"<p style='color:{current_theme().error}'>{html.escape(str(exc))}</p>")
             return None
+        finally:
+            self.dialog.release_adapter(DIAGNOSIS)
         self.text.setHtml(diagnosis_html(self.result))
         self.report_btn.setEnabled(True)
         return self.result
@@ -124,8 +132,12 @@ class DiagnosisPanel(QWidget):
         from PySide6.QtWidgets import QMessageBox
 
         client = self.dialog.client
-        if client is None or self.dialog.is_recording or not callable(getattr(client, "clear_codes", None)):
-            self.text.setHtml("<p>Connect first (an ELM327 adapter), and stop a recording.</p>")
+        if client is None or not callable(getattr(client, "clear_codes", None)):
+            self.text.setHtml("<p>Connect first (an ELM327 adapter).</p>")
+            return False
+        busy = self.dialog.adapter_busy()
+        if busy:
+            self.text.setHtml(f"<p>Not now: {html.escape(busy)}.</p>")
             return False
         if confirm and QMessageBox.question(
             self, "Clear trouble codes",
@@ -134,11 +146,16 @@ class DiagnosisPanel(QWidget):
             "several days of normal driving). A fault that is still there sets its code again. Do this with the "
             "engine off and the ignition on.") != QMessageBox.StandardButton.Yes:  # fmt: skip
             return False
+        if not self.dialog.claim_adapter(DIAGNOSIS):  # taken while the question was open
+            self.text.setHtml(f"<p>Not now: {html.escape(self.dialog.adapter_busy())}.</p>")
+            return False
         try:
             ok = bool(client.clear_codes())
         except Exception as exc:  # the link failed
             self.text.setHtml(f"<p style='color:{current_theme().error}'>{html.escape(str(exc))}</p>")
             return False
+        finally:
+            self.dialog.release_adapter(DIAGNOSIS)
         self.read()
         prefix = ("<p><b>The codes were cleared.</b> The readiness monitors start again.</p>" if ok else
                   "<p style='color:#c62828'>The car did not confirm the clearing (some cars want the engine "

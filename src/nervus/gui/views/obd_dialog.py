@@ -111,6 +111,9 @@ def _close(client: Any) -> None:
             close()
 
 
+ANSWERS = "copying the car's answers"
+
+
 def recording_path() -> str:
     """Where a recording is written as it comes (a CSV file per drive), so nothing is lost if the link or Nervus
     stops: the Nervus folder in the documents (``~/Documents/Nervus/recordings``)."""
@@ -184,8 +187,9 @@ class ObdRecordDialog(QDialog):
         self.recording: SimResult | None = None
         self._thread: QThread | None = None
         self._stop = threading.Event()
-        self._answering = False
-        """The car's answers are being collected in a thread (Copy answers): the adapter is busy."""
+        self.adapter_user = ""
+        """What uses the adapter besides a recording ("" nobody): Copy answers, the PID finder, the diagnosis.
+        One at a time: two would talk to the car at once and get each other's answers."""
         self._t: list[float] = []
         self._data: dict[str, list[float]] = {}
         self._curves: dict[str, Any] = {}
@@ -597,10 +601,9 @@ class ObdRecordDialog(QDialog):
         read = getattr(self.client, "read_custom", None)
         if self.client is None or not callable(read):
             raise ValueError("connect first (an ELM327 or a CAN interface)")
-        if self.is_recording:
-            raise ValueError("stop the recording first")
-        if self._answering:
-            raise ValueError("wait until the car's answers have been copied")
+        busy = self.adapter_busy()
+        if busy:
+            raise ValueError(busy)
         value = read(pid)
         return None if value is None else float(value)
 
@@ -667,11 +670,12 @@ class ObdRecordDialog(QDialog):
         """Ask the car for every value it reports, each alone, and copy its answers as text (a value that looks
         wrong can then be checked against the bytes the car sent). Only live values: no VIN."""
         ask = getattr(self.client, "raw_answers", None)
-        if not callable(ask) or self.is_recording or self._answering:
-            self.status.setText("Connect first (and not while recording) to copy the car's answers.")
+        if not callable(ask):
+            self.status.setText("Connect first to copy the car's answers.")
             return None
-        self._answering = True  # the adapter is busy: no recording or PID test until the answers are in
-        self.record_button.setEnabled(False)
+        if not self.claim_adapter(ANSWERS):
+            self.status.setText(f"Not now: {self.adapter_busy()}.")
+            return None
         self.status.setText("Asking the car for each value alone…")
         answers = _Answers(self)
         answers.done.connect(self._answers_copied)
@@ -689,8 +693,7 @@ class ObdRecordDialog(QDialog):
 
     @Slot(str)
     def _answers_copied(self, text: str) -> None:
-        self._answering = False
-        self.record_button.setEnabled(self.client is not None)
+        self.release_adapter(ANSWERS)
         if text.startswith("! "):
             self.status.setText(f"<span style='color:{current_theme().error}'>The car's answers: {text[2:]}</span>")
             return
@@ -825,6 +828,27 @@ class ObdRecordDialog(QDialog):
     def is_recording(self) -> bool:
         return self._thread is not None
 
+    def adapter_busy(self) -> str:
+        """Why the adapter cannot be used now ("" when it can)."""
+        if self.is_recording:
+            return "stop the recording first"
+        if self.adapter_user:
+            return f"wait until the adapter is free ({self.adapter_user})"
+        return ""
+
+    def claim_adapter(self, who: str) -> bool:
+        """Use the adapter for *who* (a thread may use it until :meth:`release_adapter`); False if it is busy."""
+        if self.adapter_busy():
+            return False
+        self.adapter_user = who
+        self.record_button.setEnabled(False)
+        return True
+
+    def release_adapter(self, who: str) -> None:
+        if self.adapter_user == who:
+            self.adapter_user = ""
+            self.record_button.setEnabled(self.client is not None)
+
     def toggle(self) -> None:
         if self.is_recording:
             self._stop.set()
@@ -832,8 +856,8 @@ class ObdRecordDialog(QDialog):
             self.start()
 
     def start(self) -> bool:
-        if self._answering:
-            self.status.setText("Wait until the car's answers have been copied, then record.")
+        if self.adapter_user:
+            self.status.setText(f"Wait until the adapter is free ({self.adapter_user}), then record.")
             return False
         pids = self.chosen_pids()
         if self.client is None or not pids:

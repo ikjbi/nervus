@@ -314,12 +314,14 @@ def test_no_recording_while_the_answers_are_collected(window) -> None:  # type: 
 
     dlg = window.show_obd()
     assert dlg.connect_car(Elm327(SimulatedEcu({"rpm": 900.0})))
-    dlg._answering = True
+    from nervus.gui.views.obd_dialog import ANSWERS
+
+    assert dlg.claim_adapter(ANSWERS)
     assert not dlg.start() and "answers" in dlg.status.text()
     with pytest.raises(ValueError, match="answers"):
         dlg.read_custom(object())
     dlg._answers_copied("rpm 0C: 41 0C 0E 10")
-    assert not dlg._answering and dlg.record_button.isEnabled()
+    assert not dlg.adapter_user and dlg.record_button.isEnabled()
     dlg.close()
 
 
@@ -486,3 +488,68 @@ def test_listen_only_applies_to_a_connected_interface(window) -> None:  # type: 
     finally:
         mon.bus = real
         mon.disconnect_bus()
+
+
+# ---------------------------------------------------------------- F-0050 to F-0052
+
+
+def test_a_wide_sweep_puts_the_values_back(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0051: the sweep's restore went through the large-step check and was refused after a wide sweep."""
+    from nervus import load
+
+    window.diagram_model.set_diagram(load(EXAMPLES / "throttle_ecu.nervus"))
+    cal = window.show_calibration()
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    try:
+        kp = cal.a2l.characteristics["ECU_P.Kp"]
+        kp.lower, kp.upper = 0.0, 10.0  # limits as a real A2L file has them: 9.0 back to 1.5 is 75 % of them
+        before = cal.read("ECU_P.Kp")
+        dlg = cal.show_autocal()
+        dlg.set_variable(0, "ECU_P.Kp", 0.5, 9.0, 8)  # small steps between the points, a long way back
+        dlg.response.setCurrentText("ECU_B.error")
+        dlg.settle.setValue(0.05)
+        dlg.average.setValue(0.1)
+        assert dlg.run() and len(dlg.points) == 8
+        assert cal.read("ECU_P.Kp") == pytest.approx(before)
+        dlg.close()
+    finally:
+        cal.disconnect_ecu()
+
+
+def test_one_user_of_the_obd_adapter_at_a_time(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0052: the PID finder, diagnosis, Copy answers and recording could talk to the adapter at once."""
+    from nervus.gui.views.obd_diagnosis import DiagnosisPanel
+    from nervus.gui.views.pid_finder import FINDER
+    from nervus.obd import Elm327
+    from nervus.obd_sim import SimulatedEcu
+
+    dlg = window.show_obd()
+    assert dlg.connect_car(Elm327(SimulatedEcu({"rpm": 900.0})))
+    finder = dlg.find_pids()
+    assert finder._claim() and dlg.adapter_user == FINDER  # a scan running
+    assert not dlg.start() and "PID finder" in dlg.status.text()
+    assert dlg.copy_answers() is None and "PID finder" in dlg.status.text()
+    with pytest.raises(ValueError, match="PID finder"):
+        dlg.read_custom(object())
+    diagnosis = DiagnosisPanel(dlg)
+    assert diagnosis.read() is None and "PID finder" in diagnosis.text.toPlainText()
+    assert not diagnosis.clear(confirm=False)
+    finder._finished()  # the scan is done: the adapter is free again
+    assert dlg.adapter_user == "" and dlg.record_button.isEnabled()
+    assert diagnosis.read() is not None and dlg.adapter_user == ""
+    finder.close()
+    dlg.close()
+
+
+def test_showing_a_block_inside_a_subsystem_scrolls_to_it(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0050: the block was selected, but the view did not move to it."""
+    ed = window.editor
+    g = ed.add_block("math.gain", QPointF(0, 0))
+    sub = ed.create_subsystem([g])
+    centred: list[object] = []
+    monkeypatch.setattr(window.view, "centerOn", lambda item: centred.append(item))
+    window._highlight((f"{sub.name}/{g.name}",))
+    assert window.diagram_model.diagram is sub.system
+    assert [i.block for i in centred] == [g]
