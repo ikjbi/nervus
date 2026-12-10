@@ -29347,8 +29347,8 @@
 <p><code>nervus.can_reverse.obd_references(frames: Sequence[Frame]) -&gt; dict[str, tuple[np.ndarray, np.ndarray, str]]</code></p>
 <p>The OBD-II answers in a capture (a scan tool or Nervus asking the car while the capture ran), as references for :func:<code>fit_signal</code>: {name: (times, values, unit)}.</p>
 <h3 id="read_frames">read_frames<a class="headerlink" href="#read_frames" title="Permanent link">&para;</a></h3>
-<p><code>nervus.can_reverse.read_frames(path: str | Path) -&gt; list[Frame]</code></p>
-<p>The frames of a CAN log (BLF, ASC, TRC, candump .log, python-can CSV) as (time, id, extended, data).</p>
+<p><code>nervus.can_reverse.read_frames(path: str | Path, limit: int | None = None) -&gt; list[Frame]</code></p>
+<p>The frames of a CAN log (BLF, ASC, TRC, candump .log, python-can CSV) as (time, id, extended, data); at most <em>limit</em> of them, if given.</p>
 <h3 id="write_dbc_1">write_dbc<a class="headerlink" href="#write_dbc_1" title="Permanent link">&para;</a></h3>
 <p><code>nervus.can_reverse.write_dbc(signals: Sequence[FoundSignal], path: str | Path, lengths: dict[tuple[int, bool], int] | None = None) -&gt; Path</code></p>
 <p>The found signals as a DBC file: one message per identifier (<code>MSG_0C9</code>), its signals with their scale.</p>

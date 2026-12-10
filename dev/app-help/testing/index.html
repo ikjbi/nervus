@@ -8396,6 +8396,7 @@ a parameter set (calibration), a stop time, and <strong>checks</strong> that dec
 <ul>
 <li><strong>New / Edit…</strong> opens the test case editor.</li>
 <li><strong>Run selected / Run all</strong> runs tests in the background (⌘T / Ctrl+T runs all).</li>
+<li><strong>Stop</strong> ends a test run: the case running now fails as stopped, the rest are not run.</li>
 <li>✓ / ✗ shows the outcome. <em>Details</em> says which check failed and why.</li>
 <li>Double-click a result to see it in the Data Inspector.</li>
 </ul>
@@ -8506,11 +8507,11 @@ value that makes the model invalid) are kept with their error message, so they s
 variables to vary and their values: a list (<code>0.5, 1, 1.5, 3</code>) or <code>linspace(0.5, 3, 6)</code> for a sweep over every
 combination, or <code>normal(mean, std)</code> / <code>uniform(low, high)</code> with a number of runs and a seed for Monte Carlo.
 Choose a signal (an Out block or any block) and a metric of it: final value, max, min, mean, RMS,
-peak-to-peak or the time of the maximum. <strong>Run</strong> simulates in the background (the model is locked meanwhile;
-<strong>Stop</strong> ends early) and shows:</p>
+peak-to-peak or the time of the maximum. <strong>Run</strong> simulates in the background (the model is locked meanwhile,
+and Run, the Tune panel and the Test Manager wait for the sweep; <strong>Stop</strong> ends early) and shows:</p>
 <ul>
 <li><strong>Signal</strong>: the signal of every run on top of each other; with many runs (Monte Carlo) in one transparent
-  colour, so where the runs bunch up is darker;</li>
+  colour, so where the runs bunch up is darker (the first 300 runs are drawn);</li>
 <li><strong>Metric</strong>: the metric against the first variable, one line per value of the second (sweep), or a
   histogram (Monte Carlo);</li>
 <li><strong>Table</strong>: one row per run, with <strong>Export CSV…</strong>.</li>
