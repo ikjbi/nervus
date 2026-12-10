@@ -375,7 +375,8 @@ images; and a simulated ECU.
   coloured by gear, the CAN Monitor finding a signal, calibrating an ECU live. Made by a script (like
   `scripts/screenshots.py`) from made-up data, so they are made again for each release; every GUI feature that is
   shown off gets its clip. The README's are GIFs of a few MB, linked by full URL (PyPI shows images, not videos).
-  (P1)
+  (P1) *Started: `scripts/animations.py` makes the README's clips of building a model, the Tune panel and
+  the Data Inspector cursor; the map, the CAN Monitor and live calibration are next.*
 
 ## 0.4 to 0.6: measurement and calibration (the first INCA part; most of it is in 0.3)
 

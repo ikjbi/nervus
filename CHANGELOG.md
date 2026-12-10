@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Animations in the README**: building and running a model, tuning a PID with the Tune panel, and the Data
+  Inspector's cursor. `scripts/animations.py` makes them again from the examples.
+
 ## [0.4.0] - 2026-12-10
 
 Fixes and security hardening from a code review of the whole package. Changes you may notice: a model with an FMU

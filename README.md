@@ -7,6 +7,21 @@ tool for designing, simulating and eventually generating C code for that kind of
 
 ![The Nervus editor](docs/images/editor.png)
 
+### See it at work
+
+**Build a model and run it**: blocks, wires, and the response in a Scope.
+
+![Building and running a cruise control](https://raw.githubusercontent.com/ikjbi/nervus/main/docs/images/anim-build-model.gif)
+
+**Tune a controller**: drag a slider in the Tune panel; the model runs again, and the Scope keeps the earlier runs
+faded.
+
+![Tuning the integral gain of a PID](https://raw.githubusercontent.com/ikjbi/nervus/main/docs/images/anim-tune-pid.gif)
+
+**Explore a logged drive** in the Data Inspector: the cursor reads every signal at that time.
+
+![The Data Inspector cursor moving along a drive](https://raw.githubusercontent.com/ikjbi/nervus/main/docs/images/anim-inspector-cursor.gif)
+
 > **Status: pre-alpha.** The simulation engine and core blocks are under active development. See
 > [`plan.md`](plan.md) for the roadmap.
 
