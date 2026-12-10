@@ -772,6 +772,45 @@
       "reviewed_at": "2026-12-09T20:03:43+00:00",
       "summary": "State, runs, reference run and earlier-runs flag; no issues."
     },
+    "src/nervus/gui/views/analysis_dialog.py": {
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "AnalysisDialog._plot_locus",
+          "note": ""
+        },
+        {
+          "name": "AnalysisDialog._plot_nyquist",
+          "note": ""
+        },
+        {
+          "name": "AnalysisDialog.apply_gains",
+          "note": "stale tuning"
+        },
+        {
+          "name": "AnalysisDialog.run",
+          "note": ""
+        },
+        {
+          "name": "AnalysisDialog.tune",
+          "note": ""
+        },
+        {
+          "name": "_poly",
+          "note": ""
+        }
+      ],
+      "hash": "0681ddacb03667799739a6841efba560ecbdb606",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:48:45+00:00",
+      "summary": "Linearize, Bode/step/Nyquist/root locus, PID tuning and applying gains. Apply uses the last tuning even after the block or form was changed."
+    },
     "src/nervus/gui/views/autocal_dialog.py": {
       "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
       "dirty": true,
@@ -1084,6 +1123,65 @@
       "reviewed_at": "2026-12-10T06:43:43+00:00",
       "summary": "Listen only applied to a connected interface."
     },
+    "src/nervus/gui/views/can_reverse_panel.py": {
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "ReversePanel._reference",
+          "note": ""
+        },
+        {
+          "name": "ReversePanel._refresh",
+          "note": ""
+        },
+        {
+          "name": "ReversePanel.add",
+          "note": ""
+        },
+        {
+          "name": "ReversePanel.add_to_profile",
+          "note": ""
+        },
+        {
+          "name": "ReversePanel.find_bits",
+          "note": ""
+        },
+        {
+          "name": "ReversePanel.fit",
+          "note": ""
+        },
+        {
+          "name": "ReversePanel.keep",
+          "note": ""
+        },
+        {
+          "name": "ReversePanel.keep_bit",
+          "note": ""
+        },
+        {
+          "name": "ReversePanel.load",
+          "note": "no limit, no try"
+        },
+        {
+          "name": "ReversePanel.save_dbc",
+          "note": ""
+        },
+        {
+          "name": "ReversePanel.show_bits",
+          "note": ""
+        }
+      ],
+      "hash": "119d9db48f759e770b18f478f38094c9b8d9235c",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:48:15+00:00",
+      "summary": "Reverse tab: capture (bounded), bit activity, find an action, fit a field to a reference, DBC / car profile export. Opening a log is unbounded, on the GUI thread and without error handling."
+    },
     "src/nervus/gui/views/canvas.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
       "dirty": true,
@@ -1182,6 +1280,120 @@
       "review_count": 2,
       "reviewed_at": "2026-12-10T06:11:30+00:00",
       "summary": "Targeted rerouting; fanout counts."
+    },
+    "src/nervus/gui/views/chart_editor.py": {
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "ChartEditor._read_text",
+          "note": "ignores text starting with the note"
+        },
+        {
+          "name": "ChartEditor._rename",
+          "note": ""
+        },
+        {
+          "name": "ChartEditor._selection_changed",
+          "note": ""
+        },
+        {
+          "name": "ChartEditor._set_declaration",
+          "note": ""
+        },
+        {
+          "name": "ChartEditor._tab_changed",
+          "note": ""
+        },
+        {
+          "name": "ChartEditor.apply",
+          "note": ""
+        },
+        {
+          "name": "ChartEditor.delete_selected",
+          "note": ""
+        },
+        {
+          "name": "ChartEditor.rebuild",
+          "note": ""
+        },
+        {
+          "name": "ChartScene",
+          "note": ""
+        },
+        {
+          "name": "StateItem",
+          "note": ""
+        },
+        {
+          "name": "TransitionItem.place_label",
+          "note": ""
+        },
+        {
+          "name": "TransitionItem.update_path",
+          "note": ""
+        }
+      ],
+      "hash": "24ba8c9fa51647545188913573b631792afe2884",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:47:26+00:00",
+      "summary": "Graphical State Chart editor (states, transitions, panels, Text tab) writing through set_chart. Sound; the Text tab drops what is typed under the 'not valid yet' note."
+    },
+    "src/nervus/gui/views/codegen_dialog.py": {
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "CodegenDialog._copy",
+          "note": ""
+        },
+        {
+          "name": "CodegenDialog._open_report",
+          "note": ""
+        },
+        {
+          "name": "CodegenDialog._regenerate",
+          "note": ""
+        },
+        {
+          "name": "CodegenDialog._save",
+          "note": "no OSError handling"
+        },
+        {
+          "name": "CodegenDialog._show_code",
+          "note": ""
+        },
+        {
+          "name": "CodegenDialog.run_coverage",
+          "note": ""
+        },
+        {
+          "name": "CodegenDialog.run_misra",
+          "note": ""
+        },
+        {
+          "name": "CodegenDialog.run_sil",
+          "note": ""
+        },
+        {
+          "name": "CodegenDialog.save_to",
+          "note": ""
+        }
+      ],
+      "hash": "24019976c5cd2c962292f6aaffb78d55027e5080",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:48:45+00:00",
+      "summary": "Shows the generated files, regenerates on option change (restores the boxes on failure), runs SIL/MISRA/coverage via in_background. Saving does not catch write errors."
     },
     "src/nervus/gui/views/console_panel.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -1330,6 +1542,57 @@
       "review_count": 7,
       "reviewed_at": "2026-12-10T03:49:33+00:00",
       "summary": "Split into mixin modules (reviewed as new files); new toolbar entries, side tabs, units, runs header, hover. No findings in the remaining code."
+    },
+    "src/nervus/gui/views/dbc_editor.py": {
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "DbcEditor._add_signal_row",
+          "note": ""
+        },
+        {
+          "name": "DbcEditor._fill_messages",
+          "note": "no reselect when the row stays"
+        },
+        {
+          "name": "DbcEditor._select",
+          "note": "drops edits on error"
+        },
+        {
+          "name": "DbcEditor._store",
+          "note": ""
+        },
+        {
+          "name": "DbcEditor.add_message",
+          "note": ""
+        },
+        {
+          "name": "DbcEditor.edited",
+          "note": ""
+        },
+        {
+          "name": "DbcEditor.open_file",
+          "note": ""
+        },
+        {
+          "name": "DbcEditor.remove_message",
+          "note": ""
+        },
+        {
+          "name": "DbcEditor.use",
+          "note": ""
+        }
+      ],
+      "hash": "3bc28116790ae20c069f2c616b32ff05b8e56676",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:48:15+00:00",
+      "summary": "Message and signal tables stored back into CanMessage objects on row change. The signal table goes stale after remove/open, and edits are dropped when the row being left is invalid."
     },
     "src/nervus/gui/views/drive_library.py": {
       "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
@@ -2300,6 +2563,61 @@
       "reviewed_at": "2026-12-09T20:56:59+00:00",
       "summary": "Live updates set data on kept curves."
     },
+    "src/nervus/gui/views/signal_editor.py": {
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "PointsItem",
+          "note": ""
+        },
+        {
+          "name": "SignalEditor._scene_clicked",
+          "note": ""
+        },
+        {
+          "name": "SignalEditor._tab_changed",
+          "note": ""
+        },
+        {
+          "name": "SignalEditor._table_edited",
+          "note": ""
+        },
+        {
+          "name": "SignalEditor.add_signal",
+          "note": ""
+        },
+        {
+          "name": "SignalEditor.apply",
+          "note": ""
+        },
+        {
+          "name": "SignalEditor.delete_group",
+          "note": ""
+        },
+        {
+          "name": "SignalEditor.move_point",
+          "note": ""
+        },
+        {
+          "name": "SignalEditor.rebuild",
+          "note": "reconnects sigMouseClicked"
+        },
+        {
+          "name": "SignalEditor.remove_signal",
+          "note": ""
+        }
+      ],
+      "hash": "11b141694d1bf70d8843faac81d183a3f6dd0a4a",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:47:26+00:00",
+      "summary": "Signal Builder editor (groups, draggable points, table, Text tab). Double-click handler connected again on every rebuild."
+    },
     "src/nervus/gui/views/surface.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
       "dirty": false,
@@ -2345,17 +2663,67 @@
       "summary": "Operating point and trail on the 3-D map. No findings."
     },
     "src/nervus/gui/views/sweep_dialog.py": {
-      "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
-      "dirty": true,
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "dirty": false,
       "focus": [
-        "bugs"
+        "bugs",
+        "performance"
       ],
-      "functions": [],
+      "functions": [
+        {
+          "name": "SweepDialog._fill_table",
+          "note": ""
+        },
+        {
+          "name": "SweepDialog._on_finished",
+          "note": ""
+        },
+        {
+          "name": "SweepDialog._on_progress",
+          "note": "full redraw"
+        },
+        {
+          "name": "SweepDialog._plot_metric",
+          "note": ""
+        },
+        {
+          "name": "SweepDialog._plot_traces",
+          "note": ""
+        },
+        {
+          "name": "SweepDialog.closeEvent",
+          "note": ""
+        },
+        {
+          "name": "SweepDialog.points",
+          "note": ""
+        },
+        {
+          "name": "SweepDialog.start",
+          "note": ""
+        },
+        {
+          "name": "SweepDialog.toggle",
+          "note": ""
+        },
+        {
+          "name": "_Worker.run",
+          "note": "no try/finally"
+        },
+        {
+          "name": "parse_distribution",
+          "note": ""
+        },
+        {
+          "name": "parse_values",
+          "note": ""
+        }
+      ],
       "hash": "0d1446b41b624e11b228b1ef5ef0950c3057c84b",
-      "mode": "diff",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T22:26:58+00:00",
-      "summary": "Thread quit connected directly."
+      "mode": "full",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T09:46:19+00:00",
+      "summary": "Sweep / Monte Carlo on a worker thread with editing disabled; plots each run and the metric. Runs can overlap with Run/Tune/Test Manager on the same blocks; every run redraws all traces; an unexpected exception leaves editing off."
     },
     "src/nervus/gui/views/test_manager.py": {
       "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
@@ -4695,6 +5063,146 @@
       "suggestion": "Connect worker signals only to methods of QObjects that live in the GUI thread (queued there), never to lambdas.",
       "title": "Worker signals connected to lambdas touch widgets from the worker's thread (intermittent hang)",
       "updated_at": "2026-12-10T09:20:33+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "created_at": "2026-12-10T09:46:19+00:00",
+      "detail": "The sweep disables editing and simulates the model on its own thread, but SimulationController.busy_reason only knows the Test Manager: Run, F5 and the Tune panel still compile the diagram on the GUI thread while the sweep's runs resolve parameters on the same Block objects (the race of F-0024), and the Test Manager does not know about the sweep either. Results of either can be wrong, or a run crash.",
+      "file": "src/nervus/gui/views/sweep_dialog.py",
+      "function": "SweepDialog.start",
+      "id": "F-0058",
+      "line": 283,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Make the busy check general (one 'model in use' owner for the simulation, the Test Manager and the sweep), refuse the others with a reason, or have the sweep work on a copy of the diagram.",
+      "title": "A sweep and a Run (or the Tune panel, or the Test Manager) can simulate the same blocks at once"
+    },
+    {
+      "category": "performance",
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "created_at": "2026-12-10T09:46:19+00:00",
+      "detail": "_on_progress appends the trace and calls _plot_traces, which clears the plot and plots every trace again. Monte Carlo allows up to 100 000 runs: the drawing work grows with the square of the runs, and the window becomes unresponsive long before the end.",
+      "file": "src/nervus/gui/views/sweep_dialog.py",
+      "function": "SweepDialog._on_progress",
+      "id": "F-0059",
+      "line": 314,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Add only the new trace's curve (keep the items), and above a few hundred runs draw a sample or an envelope instead of every trace.",
+      "title": "Every finished run redraws all earlier runs (quadratic in the number of runs)"
+    },
+    {
+      "category": "reliability",
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "created_at": "2026-12-10T09:46:19+00:00",
+      "detail": "_Worker.run emits finished only when run_points returns; run_points catches the usual model errors per point, but anything else (a MemoryError, an error building the metric) ends the thread without finished, so editing stays disabled, the button stays 'Stop' and the thread object stays, until Nervus is restarted.",
+      "file": "src/nervus/gui/views/sweep_dialog.py",
+      "function": "_Worker.run",
+      "id": "F-0060",
+      "line": 70,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Wrap run_points in try/except and always emit finished (with what was collected and the error).",
+      "title": "An unexpected error in the sweep leaves editing off for good"
+    },
+    {
+      "category": "bug",
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "created_at": "2026-12-10T09:47:26+00:00",
+      "detail": "All plots of the GraphicsLayoutWidget share one scene, and rebuild() connects scene.sigMouseClicked to _scene_clicked once per signal, on every rebuild (every table edit, signal or group change); plots.clear() does not disconnect. Verified: a block with two signals after one extra rebuild has 5 connections, and a single double-click added the point 5 times (stacked at the same time, so the signal gets jumps the user did not draw). It grows with every edit in the session.",
+      "file": "src/nervus/gui/views/signal_editor.py",
+      "function": "SignalEditor.rebuild",
+      "id": "F-0061",
+      "line": 253,
+      "severity": "high",
+      "status": "open",
+      "suggestion": "Connect sigMouseClicked once in __init__ (the scene stays the same), not in rebuild.",
+      "title": "A double-click adds the point many times (the click handler is connected again on every rebuild)"
+    },
+    {
+      "category": "bug",
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "created_at": "2026-12-10T09:47:26+00:00",
+      "detail": "When the chart is not valid, the Text tab shows only '# The chart is not valid yet: ...' (not the chart). _read_text ignores any text that starts with that note, so a chart the user writes or pastes below it is thrown away without a message when they switch back or press Apply.",
+      "file": "src/nervus/gui/views/chart_editor.py",
+      "function": "ChartEditor._read_text",
+      "id": "F-0062",
+      "line": 815,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Only skip the text when it is unchanged; otherwise parse it (a leading comment line is harmless) and report errors as usual.",
+      "title": "Text typed under the 'not valid yet' note is silently dropped"
+    },
+    {
+      "category": "bug",
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "created_at": "2026-12-10T09:48:15+00:00",
+      "detail": "remove_message and open_file set _current = -1 and call _fill_messages, which selects row 0 again. When row 0 was already current, currentCellChanged does not fire, so _select never runs: the signal table keeps the signals of the removed message (or of the previous file) and _current stays -1. Verified: with messages A and B, removing A leaves 'a_sig' shown while message 0 is B. Edits in that table are never stored (edited() skips _current = -1) and '+ Signal' says 'select a message first'.",
+      "file": "src/nervus/gui/views/dbc_editor.py",
+      "function": "DbcEditor._fill_messages",
+      "id": "F-0063",
+      "line": 86,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Call self._select(row) explicitly at the end of _fill_messages (after blocking/unblocking), instead of relying on the change signal.",
+      "title": "After removing a message or opening a file, the signal table shows the old message's signals and edits there are lost"
+    },
+    {
+      "category": "bug",
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "created_at": "2026-12-10T09:48:15+00:00",
+      "detail": "_select stores the row being left; if _store raises (e.g. a non-number in Bytes), the error is shown but the selection moves on and the signal table is refilled from the new row, so every signal edit of the old message is lost. Verified: renaming a signal and typing 'x' in Bytes, then selecting another message and coming back shows the old signal name. The message table keeps the invalid text, so the next Use/Save fails while the signal edits are already gone.",
+      "file": "src/nervus/gui/views/dbc_editor.py",
+      "function": "DbcEditor._select",
+      "id": "F-0064",
+      "line": 99,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "On a failed store, keep the old row selected (restore the current cell with signals blocked) so the user can fix it, or keep the signal rows of the failed row in a per-message draft.",
+      "title": "Leaving a message with an invalid field throws away its signal edits"
+    },
+    {
+      "category": "reliability",
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "created_at": "2026-12-10T09:48:15+00:00",
+      "detail": "_open calls load -> read_frames on the GUI thread with no try/except: an unreadable or unsupported file raises in the slot (a traceback in the console, nothing in the window). A long BLF is read completely into Python tuples (no MAX_FRAMES limit, unlike a live capture), freezing the window and using a lot of memory.",
+      "file": "src/nervus/gui/views/can_reverse_panel.py",
+      "function": "ReversePanel._open",
+      "id": "F-0065",
+      "line": 208,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Catch errors and show them in the info line; stop at MAX_FRAMES (say so); read big logs on a worker thread with progress.",
+      "title": "Opening a CAN log: no error message, no frame limit, and the window freezes while reading"
+    },
+    {
+      "category": "bug",
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "created_at": "2026-12-10T09:48:45+00:00",
+      "detail": "tune() stores self.tuned and enables Apply; nothing resets it when the Controller block or the Form combo changes. A model with two PID blocks: tune 'pid_speed', select 'pid_position', press Apply -> pid_position gets the gains computed for the other plant. Likewise tuning as PID and switching the form to PI applies the PID's P and I with D = 0, a controller that was never checked for the chosen phase margin.",
+      "file": "src/nervus/gui/views/analysis_dialog.py",
+      "function": "AnalysisDialog.apply_gains",
+      "id": "F-0066",
+      "line": 309,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Remember the block path and form the gains were tuned for, and disable Apply (or say 'tune again') when either combo changes.",
+      "title": "'Apply to Block' writes gains tuned for another controller (or another form)"
+    },
+    {
+      "category": "reliability",
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "created_at": "2026-12-10T09:48:45+00:00",
+      "detail": "_save -> save_to -> code.write raises OSError (read-only folder, disk full, a file open elsewhere on Windows); it is not caught, so the slot ends with a traceback in the console and the dialog says nothing (Open report stays disabled).",
+      "file": "src/nervus/gui/views/codegen_dialog.py",
+      "function": "CodegenDialog._save",
+      "id": "F-0067",
+      "line": 213,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Catch OSError and show it in sil_label.",
+      "title": "Saving the generated code to a folder that cannot be written fails silently"
     }
   ],
   "project": "nervus",
@@ -5296,7 +5804,55 @@
         "bugs"
       ],
       "scope": "fixes for F-0054..F-0057"
+    },
+    {
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "date": "2026-12-10T09:46:19+00:00",
+      "files_reviewed": 1,
+      "findings_added": 3,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 8: parameter sweep"
+    },
+    {
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "date": "2026-12-10T09:47:26+00:00",
+      "files_reviewed": 2,
+      "findings_added": 2,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 9: chart and signal editors"
+    },
+    {
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "date": "2026-12-10T09:48:15+00:00",
+      "files_reviewed": 2,
+      "findings_added": 3,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 10: CAN reverse tab and DBC editor"
+    },
+    {
+      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+      "date": "2026-12-10T09:48:45+00:00",
+      "files_reviewed": 2,
+      "findings_added": 2,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 11: code generation and linear analysis dialogs"
     }
   ],
-  "updated_at": "2026-12-10T09:20:33+00:00"
+  "updated_at": "2026-12-10T09:48:45+00:00"
 }
