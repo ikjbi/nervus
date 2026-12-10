@@ -457,7 +457,17 @@ class Diagram:
                         )
                     )
             issues.extend(sub.system._check_structure(path + "/"))  # type: ignore[attr-defined]
+        for k in self._links:  # a port that went away after the link was made (a renamed Connection Port)
+            for blk, port in ((k.a, k.a_port), (k.b, k.b_port)):
+                if port not in [n for n, _dom in blk.physical_ports()]:
+                    path = prefix + blk.name
+                    issues.append(Issue(Severity.ERROR, f"{path!r} has no physical port {port!r} (the link to it is "
+                                        "dangling: was a Connection Port renamed or deleted?)", (path,)))  # fmt: skip
+        driven: set[tuple[int, int]] = set()
+        used: set[tuple[int, int]] = set()
         for c in self._connections:
+            driven.add((id(c.dst), c.dst_port))
+            used.add((id(c.src), c.src_port))
             src, dst = prefix + c.src.name, prefix + c.dst.name
             if c.src_port >= c.src.num_outputs():
                 issues.append(
@@ -474,10 +484,10 @@ class Diagram:
         for b in self._blocks.values():
             path = prefix + b.name
             for i in range(b.num_inputs()):
-                if self.driver(b, i) is None:
+                if (id(b), i) not in driven:
                     issues.append(Issue(Severity.ERROR, f"input {i} of {path!r} is not connected", (path,)))
             for o in range(b.num_outputs()):
-                if not self.fanout(b, o):
+                if (id(b), o) not in used:
                     issues.append(Issue(Severity.WARNING, f"output {o} of {path!r} is not connected", (path,)))
         return issues
 

@@ -62,6 +62,30 @@ def _feedback_edges(diagram: Diagram) -> set[tuple[int, int]]:
     return back
 
 
+def _levels(nodes: list[int], preds: dict[int, list[int]]) -> dict[int, int]:
+    """Each node's column: one more than its furthest predecessor (0 without any). Iterative, so a long chain
+    of blocks does not exhaust the recursion limit; a predecessor still being worked on (a loop the feedback
+    edges missed) counts as nothing."""
+    depth: dict[int, int] = {}
+    visiting: set[int] = set()
+    for start in nodes:
+        stack = [start]
+        while stack:
+            n = stack[-1]
+            if n in depth:
+                stack.pop()
+                continue
+            visiting.add(n)
+            todo = [p for p in preds[n] if p not in depth and p not in visiting]
+            if todo:
+                stack.extend(todo)
+                continue
+            depth[n] = 1 + max((depth[p] for p in preds[n] if p in depth), default=-1)
+            visiting.discard(n)
+            stack.pop()
+    return depth
+
+
 def auto_layout(diagram: Diagram, only_missing: bool = True, width_of: Callable[[Block], float] | None = None) -> int:
     """Place blocks in columns by signal-flow depth. Returns how many blocks were placed.
 
@@ -81,20 +105,10 @@ def auto_layout(diagram: Diagram, only_missing: bool = True, width_of: Callable[
         if (id(c.src), id(c.dst)) not in back:
             preds[id(c.dst)].append(id(c.src))
 
-    depth: dict[int, int] = {}
-
-    def level(n: int, seen: frozenset[int] = frozenset()) -> int:
-        if n in depth:
-            return depth[n]
-        if n in seen:
-            return 0
-        d = 1 + max((level(p, seen | {n}) for p in preds[n]), default=-1)
-        depth[n] = d
-        return d
-
+    depth = _levels([id(b) for b in blocks], preds)
     columns: dict[int, list[Block]] = {}
     for b in blocks:
-        columns.setdefault(level(id(b)), []).append(b)
+        columns.setdefault(depth[id(b)], []).append(b)
     target_ids = {id(b) for b in targets}
     x = 0.0
     for col in sorted(columns):

@@ -158,7 +158,11 @@ def _add(diagram: Diagram, prefix: str, g: FlatGraph, top: bool) -> dict[int, in
     def end(b: Block, port: str) -> tuple[int, str]:
         if isinstance(b, Subsystem):  # a physical port of a subsystem: its Connection Port block inside
             sub, inner = subs[id(b)]
-            cp = next(c for c in sub.connection_ports() if c.name == port)
+            cp = next((c for c in sub.connection_ports() if c.name == port), None)
+            if cp is None:  # its Connection Port was renamed or deleted after the link was made
+                path = prefix + b.name
+                raise ModelError(f"{path} has no physical port {port!r}: was its Connection Port renamed or deleted?",
+                                 (path,))  # fmt: skip
             return inner[id(cp)], "a"
         return node[id(b)], port
 
