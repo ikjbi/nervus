@@ -8572,6 +8572,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#checksum_of" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        checksum_of
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#read_a2l" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9151,6 +9162,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#max_bin_gap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MAX_BIN_GAP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#memoryimage" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9199,6 +9221,17 @@
     <span class="md-ellipsis">
       
         apply
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bin_base" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bin_base
       
     </span>
   </a>
@@ -24985,6 +25018,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#checksum_of" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        checksum_of
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#read_a2l" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -25564,6 +25608,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#max_bin_gap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MAX_BIN_GAP
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#memoryimage" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -25612,6 +25667,17 @@
     <span class="md-ellipsis">
       
         apply
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bin_base" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bin_base
       
     </span>
   </a>
@@ -26886,6 +26952,7 @@
 <li><code>derivatives</code></li>
 <li><code>direct_feedthrough</code>: Whether outputs depend directly on inputs. Called after :meth:<code>configure</code>.</li>
 <li><code>feedthrough_ports</code>: The input ports that <code>outputs</code> reads directly (all of them for a direct-feedthrough block). Override when only some ports feed through, e.g. an Integrator's initial-condition input but not its input.</li>
+<li><code>file_path</code>: The file named by the parameter <em>param</em>: a relative path is relative to the model file's folder (if the file is there), else to the current folder.</li>
 <li><code>in_port</code></li>
 <li><code>initial_continuous_state</code></li>
 <li><code>initial_discrete_state</code></li>
@@ -26914,6 +26981,7 @@
 <li><code>suggestions</code>: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).</li>
 <li><code>update</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+<li><code>workspace_names</code>: Workspace (or mask) variables the block reads by name, besides the names in its parameter expressions (e.g. a State Chart's <code>param</code> lines). The Model Advisor counts them as used.</li>
 <li><code>zero_crossings</code>: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. <code>u - upper</code> for a saturation. Variable-step solvers locate these events precisely. Return <code>None</code> (the default) if the block has none.</li>
 </ul>
 <h3 id="diagram">Diagram<a class="headerlink" href="#diagram" title="Permanent link">&para;</a></h3>
@@ -27043,6 +27111,7 @@
 <li><code>derivatives</code></li>
 <li><code>direct_feedthrough</code>: Whether outputs depend directly on inputs. Called after :meth:<code>configure</code>.</li>
 <li><code>feedthrough_ports</code>: The input ports that <code>outputs</code> reads directly (all of them for a direct-feedthrough block). Override when only some ports feed through, e.g. an Integrator's initial-condition input but not its input.</li>
+<li><code>file_path</code>: The file named by the parameter <em>param</em>: a relative path is relative to the model file's folder (if the file is there), else to the current folder.</li>
 <li><code>in_port</code></li>
 <li><code>initial_continuous_state</code></li>
 <li><code>initial_discrete_state</code></li>
@@ -27071,6 +27140,7 @@
 <li><code>suggestions</code>: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).</li>
 <li><code>update</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+<li><code>workspace_names</code>: Workspace (or mask) variables the block reads by name, besides the names in its parameter expressions (e.g. a State Chart's <code>param</code> lines). The Model Advisor counts them as used.</li>
 <li><code>zero_crossings</code>: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. <code>u - upper</code> for a saturation. Variable-step solvers locate these events precisely. Return <code>None</code> (the default) if the block has none.</li>
 </ul>
 <h3 id="constant">CONSTANT<a class="headerlink" href="#constant" title="Permanent link">&para;</a></h3>
@@ -27348,7 +27418,6 @@
 <p><code>nervus.blocks.CanReceive(name: str = '', **params: Any) -&gt; None</code></p>
 <p>Receives a CAN message from a simulated bus: one output per signal (physical units, the last frame received; with <em>payload</em> <code>bytes</code> one output with the 8 data bytes, e.g. for an E2E Check), then <strong>new</strong> (1 for the sample in which a new frame arrived) and <strong>age</strong> (seconds since the last frame; use it for a timeout monitor, e.g. with a Diagnostic Monitor for U-codes). Until the first frame the signals are 0 and the age counts from the start.</p>
 <ul>
-<li><code>configure</code>: Called once before simulation with the resolved widths. Raise <code>ValueError</code> if they are invalid.</li>
 <li><code>initial_discrete_state</code></li>
 <li><code>num_outputs</code></li>
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
@@ -27371,7 +27440,6 @@
 <p><code>nervus.blocks.CanTransmit(name: str = '', **params: Any) -&gt; None</code></p>
 <p>Sends a CAN message on a simulated bus: one input per signal (physical units), packed with the DBC file (with <em>payload</em> <code>bytes</code>: one input with the 8 data bytes, e.g. from CAN Pack and E2E Protect).</p>
 <ul>
-<li><code>configure</code>: Called once before simulation with the resolved widths. Raise <code>ValueError</code> if they are invalid.</li>
 <li><code>initial_discrete_state</code></li>
 <li><code>input_names</code>: Names of the inputs, shown as port tooltips in the editor ("" = no name).</li>
 <li><code>num_inputs</code></li>
@@ -27573,6 +27641,7 @@
 <p>A standard drive cycle as a speed profile (the target for a driver model):</p>
 <ul>
 <li><code>breakpoints</code>: Times where the block's output is discontinuous (e.g. a step). Variable-step solvers stop exactly at these times instead of stepping over them.</li>
+<li><code>configure</code>: Called once before simulation with the resolved widths. Raise <code>ValueError</code> if they are invalid.</li>
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
 <li><code>outputs</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
@@ -27625,7 +27694,7 @@
 <p><code>nervus.blocks.FMU(name: str = '', **params: Any) -&gt; None</code></p>
 <p>Runs an <strong>FMU</strong> (Functional Mock-up Unit, FMI 2.0 co-simulation) from another tool: Simulink, Dymola, OpenModelica, SimulationX, AMESim, CANoe, or Nervus itself (<code>Code ▸ Export FMU</code>). The block's ports are the FMU's real-valued inputs and outputs, in the order of its model description.</p>
 <ul>
-<li><code>configure</code>: Called once before simulation with the resolved widths. Raise <code>ValueError</code> if they are invalid.</li>
+<li><code>configure</code>: Compiling reads the model description only: the FMU's code is loaded when a simulation starts.</li>
 <li><code>description</code></li>
 <li><code>initial_discrete_state</code></li>
 <li><code>input_names</code>: Names of the inputs, shown as port tooltips in the editor ("" = no name).</li>
@@ -27634,6 +27703,7 @@
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
 <li><code>outputs</code></li>
 <li><code>sample_time</code>: The sample time as declared (may be inherited, <code>-1</code>).</li>
+<li><code>start</code>: Load the FMU's compiled code and start an instance (a new one at every simulation).</li>
 <li><code>update</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
 </ul>
@@ -28173,6 +28243,7 @@
 <li><code>resolve</code>: Take the values of the chart's <code>param</code> names from the workspace (or an enclosing mask).</li>
 <li><code>update</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+<li><code>workspace_names</code>: Workspace (or mask) variables the block reads by name, besides the names in its parameter expressions (e.g. a State Chart's <code>param</code> lines). The Model Advisor counts them as used.</li>
 </ul>
 <h3 id="statespace">StateSpace<a class="headerlink" href="#statespace" title="Permanent link">&para;</a></h3>
 <p><code>nervus.blocks.StateSpace(name: str = '', **params: Any) -&gt; None</code></p>
@@ -29788,7 +29859,7 @@
 <p><code>nervus.doip.TlsOptions(ca: str = '', cert: str = '', key: str = '', verify: bool = True, alpn: list[str] = &lt;factory&gt;) -&gt; None</code></p>
 <p>How to connect over TLS: <em>ca</em> the vehicle maker's CA certificates (PEM) the vehicle's certificate must be signed by; <em>cert</em> and <em>key</em> the tester's own certificate and key, for vehicles that ask for one. <em>verify</em> False accepts any certificate (a test bench only: anyone could pose as the vehicle).</p>
 <ul>
-<li><code>client_context</code></li>
+<li><code>client_context</code>: The TLS settings. The vehicle's certificate is checked against <em>ca</em> only, never the public CAs of the system (any web site's certificate would pass as the vehicle's); without <em>ca</em>, <em>verify</em> must be False.</li>
 </ul>
 <h3 id="vehicle_announcement">VEHICLE_ANNOUNCEMENT<a class="headerlink" href="#vehicle_announcement" title="Permanent link">&para;</a></h3>
 <p><code>nervus.doip.VEHICLE_ANNOUNCEMENT</code>: int</p>
@@ -29858,7 +29929,7 @@
 <ul>
 <li><code>entries</code></li>
 <li><code>keep</code>: Keep a copy of an image (as Intel HEX) in the history.</li>
-<li><code>last_good</code>: The image of the last flash of this ECU that worked (kept in the history), if any.</li>
+<li><code>last_good</code>: The image of the last flash of this ECU that worked (kept in the history), if any. None for an ECU that did not say who it is (:data:<code>UNKNOWN_ECU</code>): any unidentified ECU could have been flashed under that name.</li>
 <li><code>log</code></li>
 </ul>
 <h3 id="flashresult">FlashResult<a class="headerlink" href="#flashresult" title="Permanent link">&para;</a></h3>
@@ -30060,7 +30131,7 @@
 <li><code>disconnect</code></li>
 <li><code>download</code>: Write <code>data</code> at <code>address</code> (in pieces of up to MAX_CTO - 2 bytes).</li>
 <li><code>page</code></li>
-<li><code>program</code>: Flash <em>segments</em> <code>(address, data)</code> into the ECU (XCP PGM): PROGRAM_START, then for each segment PROGRAM_CLEAR, PROGRAM in pieces and a CRC-32 check (BUILD_CHECKSUM), then PROGRAM_RESET (the ECU starts again with them). Unlock with :meth:<code>unlock</code> (<code>RESOURCE_PGM</code>) first if the ECU asks. Returns each segment's (address, CRC-32); raises :class:<code>XcpError</code> if a check fails (the ECU stays in programming, to try again).</li>
+<li><code>program</code>: Flash <em>segments</em> <code>(address, data)</code> into the ECU (XCP PGM): PROGRAM_START, then for each segment PROGRAM_CLEAR, PROGRAM in pieces and a check of the ECU's checksum (BUILD_CHECKSUM, any standard type: see :func:<code>checksum_of</code>), then PROGRAM_RESET (the ECU starts again with them). Unlock with :meth:<code>unlock</code> (<code>RESOURCE_PGM</code>) first if the ECU asks. Returns each segment's (address, CRC-32 of the image); raises :class:<code>XcpError</code> if a check fails, or if the ECU's checksum is its own kind that cannot be checked (the ECU stays in programming, to try again). <em>verify</em> False skips the check.</li>
 <li><code>read</code>: The value of a measurement or characteristic from the A2L file.</li>
 <li><code>read_daq</code>: The DAQ values received since the last call: name -&gt; [(time [s], value), ...]. The time is the slave's time stamp, else the time of arrival.</li>
 <li><code>resume</code>: Connect to an ECU that measures by resume and read its packets again: True if it runs the session of <em>plan</em> (from :meth:<code>store_resume</code>), then :meth:<code>read_daq</code> reads them; False if it does not.</li>
@@ -30084,6 +30155,9 @@
 <li><code>restart</code>: The ECU starts again (power on, or after programming): no master is connected, protection is back, and the DAQ lists stored for resume start sending by themselves.</li>
 <li><code>set_page</code>: Switch the calibration memory to the working page (0) or the reference page (1).</li>
 </ul>
+<h3 id="checksum_of">checksum_of<a class="headerlink" href="#checksum_of" title="Permanent link">&para;</a></h3>
+<p><code>nervus.xcp.checksum_of(kind: int, data: bytes, byte_order: str = 'little') -&gt; int | None</code></p>
+<p>The BUILD_CHECKSUM value of <em>data</em> for the checksum type <em>kind</em> (ASAM XCP: 1-6 the ADD types, byte, word or double word elements added into a byte, word or double word; 7 CRC-16; 8 CRC-16 CCITT; 9 CRC-32), or None for a type it cannot compute (0xFF: the ECU's own) or a size that is not a whole number of elements.</p>
 <h3 id="read_a2l">read_a2l<a class="headerlink" href="#read_a2l" title="Permanent link">&para;</a></h3>
 <p><code>nervus.xcp.read_a2l(path: str | Path) -&gt; dict[str, A2lObject]</code></p>
 <p>The measurements and characteristics of an A2L file with their address and data type (a subset of ASAM MCD-2 MC: enough for the files Nervus writes and simple ECU files).</p>
@@ -30264,6 +30338,8 @@
 <p>How a characteristic differs between two data sets.</p>
 <h3 id="hex_suffixes">HEX_SUFFIXES<a class="headerlink" href="#hex_suffixes" title="Permanent link">&para;</a></h3>
 <p><code>nervus.datasets.HEX_SUFFIXES</code>: tuple</p>
+<h3 id="max_bin_gap">MAX_BIN_GAP<a class="headerlink" href="#max_bin_gap" title="Permanent link">&para;</a></h3>
+<p><code>nervus.datasets.MAX_BIN_GAP</code>: int</p>
 <h3 id="memoryimage">MemoryImage<a class="headerlink" href="#memoryimage" title="Permanent link">&para;</a></h3>
 <p><code>nervus.datasets.MemoryImage(segments: Iterable[tuple[int, bytes]] = (), start: int | None = None) -&gt; None</code></p>
 <p>Memory as a set of contiguous segments (address -&gt; bytes), read from and written to HEX and S-record files.</p>
@@ -30272,12 +30348,12 @@
 <li><code>differences</code>: The address ranges (start, length) whose bytes differ between two images (also where only one has data).</li>
 <li><code>from_hex</code>: An Intel HEX file (records 00 data, 01 end, 02/04 extended addresses, 03/05 start addresses).</li>
 <li><code>from_srec</code>: Motorola S-records (S1/S2/S3 data, S7/S8/S9 start address; S0, S5 and S6 are skipped).</li>
-<li><code>load</code></li>
+<li><code>load</code>: A HEX or S-record file, or a raw binary (<code>.bin</code>, <code>.ori</code>, <code>.rom</code>) at the address <em>base</em> (the start of the ECU's flash: see :func:<code>bin_base</code>).</li>
 <li><code>read</code></li>
 <li><code>save</code></li>
 <li><code>segments</code></li>
 <li><code>size</code></li>
-<li><code>to_bin</code>: The image as raw bytes from address 0 (gaps filled with <em>fill</em>, as erased flash).</li>
+<li><code>to_bin</code>: The image as raw bytes from <em>base</em> (default: its lowest address, as a flash read-out starts at the flash's first byte), gaps filled with <em>fill</em> as erased flash. Raises :class:<code>DataSetError</code> if that needs more than :data:<code>MAX_BIN_GAP</code> bytes of filler or <em>base</em> is above the image's start.</li>
 <li><code>to_hex</code>: The image as Intel HEX (extended linear addresses for memory above 64 KiB).</li>
 <li><code>to_srec</code>: The image as S-records: S1, S2 or S3 by the highest address, with a count and a start record.</li>
 <li><code>write</code>: Write <em>data</em> at <em>address</em>. Without <em>extend</em>, only memory the image already has can be written (an image of an ECU's flash is not made bigger by a calibration).</li>
@@ -30300,6 +30376,9 @@
 <h3 id="apply">apply<a class="headerlink" href="#apply" title="Permanent link">&para;</a></h3>
 <p><code>nervus.datasets.apply(image: MemoryLike, a2l: Any, data: DataSet, names: Iterable[str] | None = None) -&gt; Applied</code></p>
 <p>Write a data set (or only <em>names</em>) into a memory image. A characteristic with any value outside the limits of the A2L file is not written; nor is one outside a calibration (DATA) memory segment.</p>
+<h3 id="bin_base">bin_base<a class="headerlink" href="#bin_base" title="Permanent link">&para;</a></h3>
+<p><code>nervus.datasets.bin_base(a2l: Any) -&gt; int</code></p>
+<p>Where a raw binary of the ECU's flash starts: the lowest FLASH (or ROM) segment of the A2L file, else 0.</p>
 <h3 id="cdf_text">cdf_text<a class="headerlink" href="#cdf_text" title="Permanent link">&para;</a></h3>
 <p><code>nervus.datasets.cdf_text(data: DataSet, name: str = 'nervus') -&gt; str</code></p>
 <p>A data set as an ASAM CDF 2.0 file.</p>
