@@ -3848,11 +3848,10 @@
       "summary": "FMI 2.0 co-simulation export: escaped model description, real-valued variables with conversion to stored types, wrapper with one instance and whole-base-period steps, compile and zip. Sound."
     },
     "src/nervus/codegen/functions.py": {
-      "commit": "1e1c5fc45b1e507faba0241d069a60c7ff3608bc",
-      "dirty": true,
+      "commit": "7078b67c56e8140c3041ca88d5fcc0bf611ac966",
+      "dirty": false,
       "focus": [
-        "bugs",
-        "security"
+        "bugs"
       ],
       "functions": [
         {
@@ -3880,14 +3879,14 @@
           "note": ""
         }
       ],
-      "hash": "417bd70cb5bddec356948f20c9e10b9d5571f629",
+      "hash": "91d9a6971d0cca8701a7bd0fbc016c95ba4f4922",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-12-10T13:40:42+00:00",
-      "summary": "Clashing instance names refused with both paths. Sound."
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T14:05:59+00:00",
+      "summary": "Variable rename in the clash check (mypy). Sound."
     },
     "src/nervus/codegen/generator.py": {
-      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "commit": "7078b67c56e8140c3041ca88d5fcc0bf611ac966",
       "dirty": false,
       "focus": [
         "bugs"
@@ -3907,10 +3906,10 @@
         }
       ],
       "hash": "e9b7f4d030f7e04cef3830bdfa08cf62d1060f22",
-      "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-12-10T12:13:03+00:00",
-      "summary": "Lookup fields remember their input signals (only when one per axis); shared breakpoints take the first table's. Sound."
+      "mode": "recheck",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T14:05:59+00:00",
+      "summary": "replace_with_calls/has_functions calls unchanged. Sound."
     },
     "src/nervus/codegen/integer.py": {
       "commit": "aeb6760c782e60530eb182876a3fe3620b07c0ad",
@@ -4114,7 +4113,7 @@
       "summary": "Uses generate_c/GeneratedCode as before (plus model.start from F-0042). Sound."
     },
     "src/nervus/codegen/templates.py": {
-      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "commit": "7078b67c56e8140c3041ca88d5fcc0bf611ac966",
       "dirty": false,
       "focus": [
         "bugs"
@@ -4134,10 +4133,10 @@
         }
       ],
       "hash": "be848d0589b58882e6ba3409e2cb872ad07048e6",
-      "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-12-10T12:13:03+00:00",
-      "summary": "1-D and 2-D lookups pass their input variables. Sound."
+      "mode": "recheck",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T14:05:59+00:00",
+      "summary": "FunctionCall/instance_name use unchanged. Sound."
     },
     "src/nervus/core/__init__.py": {
       "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
@@ -12145,8 +12144,8 @@
       "summary": "SPICE number suffixes (meg before m), continuation lines, .param/.model/.tran, R C L V I D Q M E G to blocks with node sensors, and writing a netlist back with union-find nets. Sound."
     },
     "src/nervus/stateflow.py": {
-      "commit": "8c79695651525a7c5110a64ad3c3ba3512744d45",
-      "dirty": true,
+      "commit": "7078b67c56e8140c3041ca88d5fcc0bf611ac966",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
@@ -12193,10 +12192,10 @@
         }
       ],
       "hash": "df1189ee30e7114465fe6d08258148c90fdcdebb",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T22:05:51+00:00",
-      "summary": "Stateflow chart conversion. % stripped as a comment in C-language charts. Fixed."
+      "mode": "recheck",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T14:05:59+00:00",
+      "summary": "Import use unchanged. Sound."
     },
     "src/nervus/step_response.py": {
       "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
@@ -16490,7 +16489,18 @@
         "security"
       ],
       "scope": "fixes F-0101..F-0107"
+    },
+    {
+      "commit": "7078b67c56e8140c3041ca88d5fcc0bf611ac966",
+      "date": "2026-12-10T14:05:59+00:00",
+      "files_reviewed": 4,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "follow-up"
     }
   ],
-  "updated_at": "2026-12-10T13:40:42+00:00"
+  "updated_at": "2026-12-10T14:05:59+00:00"
 }
