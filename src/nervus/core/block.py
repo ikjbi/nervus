@@ -363,6 +363,11 @@ class Block:
         self.in_widths = in_widths
         self.out_widths = out_widths
 
+    def start(self) -> None:
+        """Called when a simulation of the compiled model starts (not when it is only compiled: for the data
+        type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model
+        here, e.g. a CAN bus and its hardware. Raise ``ValueError`` if it cannot be set up."""
+
     def direct_feedthrough(self) -> bool:
         """Whether outputs depend directly on inputs. Called after :meth:`configure`."""
         return self.DIRECT_FEEDTHROUGH

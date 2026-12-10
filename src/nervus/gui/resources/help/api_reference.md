@@ -46,6 +46,7 @@ Base class for all blocks.
 - `sample_time`: The sample time as declared (may be inherited, ``-1``).
 - `set_param`: Set one parameter (a value or a workspace expression), validating it. The old value is kept if validation fails.
 - `set_params`: Set several parameters together and validate once, so a combination that is only valid as a whole (a new list of groups and the group to play, say) can be set. All are kept as they were if validation fails.
+- `start`: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise ``ValueError`` if it cannot be set up.
 - `suggestions`: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).
 - `update`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
@@ -243,6 +244,7 @@ Base class for all blocks.
 - `sample_time`: The sample time as declared (may be inherited, ``-1``).
 - `set_param`: Set one parameter (a value or a workspace expression), validating it. The old value is kept if validation fails.
 - `set_params`: Set several parameters together and validate once, so a combination that is only valid as a whole (a new list of groups and the group to play, say) can be set. All are kept as they were if validation fails.
+- `start`: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise ``ValueError`` if it cannot be set up.
 - `suggestions`: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).
 - `update`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
@@ -571,10 +573,10 @@ Adds a constant: ``y = u + bias``.
 
 Settings of a simulated CAN bus, and its load: *bitrate* (125, 250, 500 kbit/s or 1 Mbit/s), and the output is the bus load (0..1) over the last *sample_time*. A CAN bus should stay below about 50-70 % load, so the lowest-priority messages still get through in time.
 
-- `configure`: Called once before simulation with the resolved widths. Raise ``ValueError`` if they are invalid.
 - `initial_discrete_state`
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
+- `start`: The bus's bit rates and its hardware, when the simulation starts (compiling has no side effects).
 - `update`
 
 ### CanGateway
@@ -587,6 +589,7 @@ Forwards frames from one bus to another, like the central gateway between the po
 - `initial_discrete_state`
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
+- `start`: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise ``ValueError`` if it cannot be set up.
 - `update`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
 
@@ -612,6 +615,7 @@ Receives a CAN message from a simulated bus: one output per signal (physical uni
 - `num_outputs`
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
+- `start`: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise ``ValueError`` if it cannot be set up.
 - `update`
 
 ### CanRestBus
@@ -624,6 +628,7 @@ Rest-bus simulation: sends every message of the ECUs (*nodes*) that are not mode
 - `initial_discrete_state`
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
+- `start`: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise ``ValueError`` if it cannot be set up.
 - `update`
 
 ### CanTransmit
@@ -639,6 +644,7 @@ Sends a CAN message on a simulated bus: one input per signal (physical units), p
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
 - `sample_time`: The sample time as declared (may be inherited, ``-1``).
+- `start`: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise ``ValueError`` if it cannot be set up.
 - `update`
 
 ### CanUnpack
@@ -1859,6 +1865,7 @@ Makes the simulated ECU reachable for a calibration tool over **XCP on CAN** (IN
 - `num_outputs`
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
+- `start`: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise ``ValueError`` if it cannot be set up.
 - `update`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
 - `write_a2l`: An A2L file describing this slave's memory and its CAN identifiers, for INCA/CANape or XcpMaster.
@@ -1971,6 +1978,7 @@ CompiledModel(diagram: 'Diagram', blocks: 'list[Block]', names: 'list[str]', ori
 - `n_continuous_states`
 - `probe_gates`: Read the continuous enable/trigger signals a tiny step ``probe`` after ``t``, so the next execution decides the gates by the side the signals move to (right after a zero crossing they sit on zero).
 - `reset`: Set all states back to their initial values and clear the output buffers.
+- `start`: A simulation starts: the blocks set up what lives outside the model (:meth:`Block.start`, e.g. the CAN buses). Compiling alone has no such side effects, so compiling for annotations or analysis while a simulation runs does not reset its buses.
 - `start_coverage`: Register the decision outcomes of every block with a :class:`nervus.coverage.Coverage`.
 - `update`: Advance the discrete states of every block that has a sample hit now.
 - `zero_crossing_names`: Which block each zero-crossing signal belongs to (for messages).

@@ -411,3 +411,35 @@ def test_the_cars_gear_ratios_number_every_drive_the_same() -> None:
     assert [g.ratio for g in gears] == pytest.approx(ratios, rel=0.03)
     assert sum(g.share for g in gears) == pytest.approx(1.0, abs=0.05) and gears[-1].speed == pytest.approx(90, abs=3)
     assert find_gear_ratios([], 6) == []
+
+
+def test_review_fixes_of_evaluate_and_median() -> None:
+    """F-0043: a signal in a list raised TypeError (the dialogs expect ValueError); F-0044: median() looped in
+    Python over every sample (now in chunks with numpy, same values)."""
+    import time
+
+    import numpy as np
+
+    from nervus.inspector_project import _median, evaluate
+
+    t = np.arange(0.0, 10.0, 0.05)
+    x = np.sin(t)
+    with pytest.raises(ValueError, match="numbers, not signals"):
+        evaluate("interp({x}, [{x}, 2], [1, 2])", t, lambda _n: x)
+    rng = np.random.default_rng(1)
+    t = np.cumsum(rng.uniform(0.02, 0.08, 2000))
+    x = rng.normal(size=2000)
+    x[rng.random(2000) < 0.2] = np.nan
+    x[100:160] = np.nan
+    lo = np.searchsorted(t, t - 0.5, side="left")
+    hi = np.searchsorted(t, t + 0.5, side="right")
+    expected = []
+    for k in range(len(x)):
+        w = x[lo[k] : hi[k]]
+        w = w[np.isfinite(w)]
+        expected.append(np.median(w) if w.size else np.nan)
+    np.testing.assert_allclose(_median(t, x, 1.0), expected, equal_nan=True)
+    long_t = np.arange(144_000) / 20.0  # two hours at 20 Hz
+    start = time.perf_counter()
+    _median(long_t, rng.normal(size=long_t.size), 1.0)
+    assert time.perf_counter() - start < 2.0

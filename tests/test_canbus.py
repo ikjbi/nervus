@@ -275,3 +275,21 @@ def test_a_bus_set_up_by_one_model_is_not_the_next_models() -> None:
     second.connect(second.add(Constant(value=1.0)), second.add(Scope()))
     simulate(second)
     assert bus("leak_body").bitrate == 500_000.0
+
+
+def test_compiling_does_not_touch_the_buses() -> None:
+    """F-0042: every compile (data type annotations, advisor, analysis, code generation) reset the buses and opened
+    or closed their hardware, also while a simulation used them. Now only a simulation's start does."""
+    from nervus.sim import compile_diagram
+
+    d = Diagram("compile_only")
+    d.settings.t_final = 0.2
+    setup = d.add(CanBusSetup(bus="compile_only_bus", bitrate=125_000.0, sample_time=0.1), name="setup")
+    d.connect(setup, d.add(Scope()))
+    b = bus("compile_only_bus")
+    b.bitrate = 250_000.0
+    b.trace.append("a frame of a simulation running now")  # type: ignore[arg-type]
+    compile_diagram(d)
+    assert b.bitrate == 250_000.0 and b.trace == ["a frame of a simulation running now"]
+    simulate(d)
+    assert b.bitrate == 125_000.0 and "a frame of a simulation running now" not in b.trace

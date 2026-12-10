@@ -92,6 +92,19 @@ class CompiledModel:
 
     # ------------------------------------------------------------------ execution
 
+    def start(self) -> None:
+        """A simulation starts: the blocks set up what lives outside the model (:meth:`Block.start`, e.g. the
+        CAN buses). Compiling alone has no such side effects, so compiling for annotations or analysis while a
+        simulation runs does not reset its buses."""
+        canbus = sys.modules.get("nervus.canbus")  # loaded only by models with CAN blocks
+        if canbus is not None:
+            canbus.default_settings()  # a bus set up by the last model (125 kbit/s) is not this model's
+        for name, b in zip(self.names, self.blocks, strict=True):
+            try:
+                b.start()
+            except (ValueError, TypeError, OSError) as exc:
+                raise ModelError(f"{name}: {exc}", (name,)) from exc
+
     def reset(self) -> None:
         """Set all states back to their initial values and clear the output buffers."""
         self.xd = [x.copy() for x in self.xd0]
@@ -487,9 +500,6 @@ def compile_diagram(
     out_w = _propagate_widths(blocks, inputs, names)
     in_w = [[out_w[s][p] for s, p in row] for row in inputs]
 
-    canbus = sys.modules.get("nervus.canbus")  # loaded only by models with CAN blocks
-    if canbus is not None:
-        canbus.default_settings()  # a bus set up by the last model (125 kbit/s) is not this model's
     for i, b in enumerate(blocks):
         try:
             b.configure(list(in_w[i]), list(out_w[i]))

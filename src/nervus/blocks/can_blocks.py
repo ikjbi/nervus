@@ -242,9 +242,12 @@ class CanTransmit(_CanBlock):
         return super().sample_time()
 
     def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
-        from nervus.canbus import bus
 
         super().configure(in_widths, out_widths)
+
+    def start(self) -> None:
+        from nervus.canbus import bus
+
         bus(str(self.params["bus"])).reset()  # a new simulation starts
 
     def _raw(self) -> bool:
@@ -322,9 +325,12 @@ class CanReceive(_CanBlock):
         return self.params["payload"] == "bytes"
 
     def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
-        from nervus.canbus import bus
 
         super().configure(in_widths, out_widths)
+
+    def start(self) -> None:
+        from nervus.canbus import bus
+
         bus(str(self.params["bus"])).reset()  # a new simulation starts
 
     def num_outputs(self) -> int:
@@ -392,10 +398,10 @@ class CanBusSetup(Block):
     def output_widths(self, in_widths: list[Width]) -> list[Width]:
         return [1]
 
-    def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
+    def start(self) -> None:
+        """The bus's bit rates and its hardware, when the simulation starts (compiling has no side effects)."""
         from nervus.canbus import bus
 
-        super().configure(in_widths, out_widths)
         b = bus(str(self.params["bus"]))
         b.reset()
         b.bitrate = float(self.params["bitrate"])
@@ -588,7 +594,6 @@ class CanRestBus(Block):
         return _CanBlock._path(self)  # type: ignore[arg-type]
 
     def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
-        from nervus.canbus import bus
 
         super().configure(in_widths, out_widths)
         path = self._path()
@@ -611,7 +616,11 @@ class CanRestBus(Block):
             self._schedule.append((m.frame_id, every, bytes(int(x) for x in pack(m, values)[: m.length]), m.sender))
         if not self._schedule:
             raise ValueError(f"no messages sent by {', '.join(sorted(nodes))} in {path.name}")
-        bus(str(self.params["bus"])).reset()
+
+    def start(self) -> None:
+        from nervus.canbus import bus
+
+        bus(str(self.params["bus"])).reset()  # a new simulation starts
 
     def initial_discrete_state(self) -> Array:
         return np.zeros(1)  # tick counter
@@ -661,12 +670,15 @@ class CanGateway(Block):
             raise ParameterError("the gateway needs two different buses")
 
     def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
-        from nervus.canbus import bus
 
         super().configure(in_widths, out_widths)
         self._routes = _ids(self.params["ids"])
+
+    def start(self) -> None:
+        from nervus.canbus import bus
+
         bus(str(self.params["from_bus"])).reset()
-        bus(str(self.params["to_bus"])).reset()
+        bus(str(self.params["to_bus"])).reset()  # a new simulation starts
 
     def initial_discrete_state(self) -> Array:
         return np.array([-1.0])  # time up to which frames were forwarded
@@ -751,13 +763,16 @@ class XcpSlave(Block):
         return out
 
     def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
-        from nervus.canbus import bus
 
         super().configure(in_widths, out_widths)
         if any(w != 1 for w in in_widths):
             raise ValueError("measurements must be scalar signals")
         self._initial = self._cal_values()
-        bus(str(self.params["bus"])).reset()
+
+    def start(self) -> None:
+        from nervus.canbus import bus
+
+        bus(str(self.params["bus"])).reset()  # a new simulation starts
 
     def initial_discrete_state(self) -> Array:
         try:

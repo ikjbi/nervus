@@ -1392,14 +1392,38 @@
       "reviewed_at": "2026-12-10T10:13:12+00:00",
       "summary": "CLI XCP read/watch/write over python-can; disconnect skipped on Ctrl+C (example)."
     },
-    "src/nervus/a2l.py": {
-      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
-      "dirty": true,
+    "src/nervus/__init__.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "572bd5e3a556728936f1a1faef0fa49d3335fb85",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:00:14+00:00",
+      "summary": "Public API re-exports. Sound."
+    },
+    "src/nervus/a2l.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
       ],
       "functions": [
+        {
+          "name": "A2lFile.choose_variant",
+          "note": ""
+        },
+        {
+          "name": "A2lFile.variant_address",
+          "note": ""
+        },
+        {
+          "name": "A2lFile.virtual_value",
+          "note": ""
+        },
         {
           "name": "AxisPts.decode",
           "note": ""
@@ -1417,11 +1441,23 @@
           "note": ""
         },
         {
+          "name": "CompuMethod.text",
+          "note": ""
+        },
+        {
           "name": "CompuMethod.to_physical",
           "note": ""
         },
         {
           "name": "CompuMethod.to_raw",
+          "note": ""
+        },
+        {
+          "name": "_formula",
+          "note": ""
+        },
+        {
+          "name": "_invert",
           "note": ""
         },
         {
@@ -1433,11 +1469,874 @@
           "note": ""
         }
       ],
-      "hash": "4b3353b6a5660eb0e35a4ab30869dc2aa6f7e529",
+      "hash": "eeeba67b4dd1f72e718a3c95d7d5206bb9479415",
+      "mode": "recheck",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T12:13:03+00:00",
+      "summary": "Call sites of codegen.a2l unchanged in signature. Sound."
+    },
+    "src/nervus/about.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "contributors",
+          "note": ""
+        },
+        {
+          "name": "contributors_file",
+          "note": ""
+        },
+        {
+          "name": "environment",
+          "note": ""
+        },
+        {
+          "name": "parse_contributors",
+          "note": ""
+        }
+      ],
+      "hash": "8ecc8005aea0cd17448912a20214f2f851c067ff",
       "mode": "full",
       "review_count": 1,
-      "reviewed_at": "2026-11-29T21:19:25+00:00",
-      "summary": "A2L parser and record decoding. Unused record-layout items were not counted in offsets. Fixed."
+      "reviewed_at": "2026-12-10T12:00:57+00:00",
+      "summary": "Links, contributors table parsing, environment versions without importing Qt. Sound."
+    },
+    "src/nervus/advisor.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Finding",
+          "note": ""
+        },
+        {
+          "name": "_antiwindup",
+          "note": ""
+        },
+        {
+          "name": "_chart_shadowed",
+          "note": ""
+        },
+        {
+          "name": "_chart_unreachable",
+          "note": ""
+        },
+        {
+          "name": "_default_names",
+          "note": ""
+        },
+        {
+          "name": "_division",
+          "note": ""
+        },
+        {
+          "name": "_float_equality",
+          "note": ""
+        },
+        {
+          "name": "_implicit_sampling",
+          "note": ""
+        },
+        {
+          "name": "_lookup_extrapolation",
+          "note": ""
+        },
+        {
+          "name": "_requirements",
+          "note": ""
+        },
+        {
+          "name": "_types",
+          "note": ""
+        },
+        {
+          "name": "_workspace_docs",
+          "note": ""
+        },
+        {
+          "name": "_workspace_unused",
+          "note": "chart params not counted"
+        },
+        {
+          "name": "advise",
+          "note": ""
+        },
+        {
+          "name": "rule",
+          "note": ""
+        }
+      ],
+      "hash": "eb024a1cf250f09cbdfb70e50bf907f12b8d30e3",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:05:48+00:00",
+      "summary": "Static modelling rules (float equality, division, chart reachability/shadowing, anti-windup, implicit sampling, workspace docs/unused, extrapolation, default names, requirements). The unused-variable rule ignores State Chart params."
+    },
+    "src/nervus/analysis.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "LinearModel.bode",
+          "note": ""
+        },
+        {
+          "name": "LinearModel.margins",
+          "note": ""
+        },
+        {
+          "name": "LinearModel.transfer_function",
+          "note": ""
+        },
+        {
+          "name": "_Evaluator.__init__",
+          "note": "no cleanup on failure"
+        },
+        {
+          "name": "_Evaluator.close",
+          "note": ""
+        },
+        {
+          "name": "_LoopEvaluator",
+          "note": ""
+        },
+        {
+          "name": "_low_frequency",
+          "note": ""
+        },
+        {
+          "name": "_pid_candidate",
+          "note": ""
+        },
+        {
+          "name": "feedback",
+          "note": ""
+        },
+        {
+          "name": "linearize",
+          "note": ""
+        },
+        {
+          "name": "minreal",
+          "note": ""
+        },
+        {
+          "name": "phase_deg",
+          "note": ""
+        },
+        {
+          "name": "pid_transfer",
+          "note": ""
+        },
+        {
+          "name": "plant_at",
+          "note": ""
+        },
+        {
+          "name": "root_locus",
+          "note": ""
+        },
+        {
+          "name": "tf_margins",
+          "note": ""
+        },
+        {
+          "name": "trim",
+          "note": ""
+        },
+        {
+          "name": "tune_pid",
+          "note": ""
+        }
+      ],
+      "hash": "a999386cccb2a1e7e40a79d2b50cc2c1d8793c54",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:10:05+00:00",
+      "summary": "Linear models (poles, zeros, Bode with branch-correct phase, margins, Nyquist, root locus, step), linearize/trim by central differences, loop opening at a controller, PID tuning. _Evaluator leaves the In blocks' signals attached when compiling or its width check fails."
+    },
+    "src/nervus/api.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "public_names",
+          "note": ""
+        },
+        {
+          "name": "snapshot",
+          "note": ""
+        }
+      ],
+      "hash": "92e3594a4aa0f7d7b495962ddd0ea44014e41a6b",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:03:57+00:00",
+      "summary": "Public module list and the API snapshot. Sound."
+    },
+    "src/nervus/autocal.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Model._design",
+          "note": ""
+        },
+        {
+          "name": "Model.predict",
+          "note": ""
+        },
+        {
+          "name": "_terms",
+          "note": ""
+        },
+        {
+          "name": "curve_values",
+          "note": ""
+        },
+        {
+          "name": "fit",
+          "note": ""
+        },
+        {
+          "name": "grid",
+          "note": ""
+        },
+        {
+          "name": "latin_hypercube",
+          "note": ""
+        },
+        {
+          "name": "map_values",
+          "note": ""
+        },
+        {
+          "name": "optimum",
+          "note": ""
+        },
+        {
+          "name": "sweep",
+          "note": "restore loop not guarded"
+        }
+      ],
+      "hash": "5de3dea9ca1cab03854d5fb24633fef401b954df",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:04:24+00:00",
+      "summary": "Grid/LHS plans, sweep with settle/average and restore, scaled polynomial fit with R2/RMSE, grid-refined optimum, map/curve values. One failed restore write stops the other restores."
+    },
+    "src/nervus/blocks/can_blocks.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "CanBusSetup.start",
+          "note": ""
+        },
+        {
+          "name": "CanGateway.start",
+          "note": ""
+        },
+        {
+          "name": "CanReceive.start",
+          "note": ""
+        },
+        {
+          "name": "CanRestBus.start",
+          "note": ""
+        },
+        {
+          "name": "CanTransmit.start",
+          "note": ""
+        },
+        {
+          "name": "XcpSlave.start",
+          "note": ""
+        }
+      ],
+      "hash": "2bf7fa3684a0caf1f851b899b0f231f633840339",
+      "mode": "diff",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T11:59:43+00:00",
+      "summary": "Bus resets and CanBusSetup's bit rates/hardware moved from configure to start."
+    },
+    "src/nervus/blocks/continuous.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Integrator._rate",
+          "note": ""
+        },
+        {
+          "name": "Integrator.compute_mode",
+          "note": ""
+        },
+        {
+          "name": "Integrator.major_step",
+          "note": ""
+        },
+        {
+          "name": "Integrator.zero_crossings",
+          "note": ""
+        },
+        {
+          "name": "_StateSpaceBase.configure",
+          "note": ""
+        },
+        {
+          "name": "_check_ss",
+          "note": ""
+        },
+        {
+          "name": "_tf_to_ss",
+          "note": ""
+        }
+      ],
+      "hash": "286ebd297bbddbc7af6a31fd052e9fd05ec300df",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:36+00:00",
+      "summary": "Integrator (limits, resets, external x0, modes), derivative, TF/state space; correct."
+    },
+    "src/nervus/blocks/control.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "DiscretePID.update",
+          "note": ""
+        },
+        {
+          "name": "DiscretePID.validate_params",
+          "note": ""
+        },
+        {
+          "name": "PID.compute_mode",
+          "note": ""
+        },
+        {
+          "name": "PID.derivatives",
+          "note": ""
+        },
+        {
+          "name": "PID.zero_crossings",
+          "note": ""
+        },
+        {
+          "name": "_PIDBase._initial",
+          "note": ""
+        },
+        {
+          "name": "_PIDBase._law",
+          "note": ""
+        },
+        {
+          "name": "_PIDBase.validate_params",
+          "note": ""
+        },
+        {
+          "name": "_pid_hits",
+          "note": ""
+        },
+        {
+          "name": "_pid_outcomes",
+          "note": ""
+        }
+      ],
+      "hash": "2f767239210b2ac8fa9e8d66ccdcdd4d88569e52",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:35+00:00",
+      "summary": "Continuous and discrete PID (parallel, filtered D), clamping (boundary layer in variable step) and back-calculation anti-windup, zero crossings and modes, N\u00b7T check, coverage outcomes. Sound."
+    },
+    "src/nervus/blocks/discontinuities.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "DeadZone.outputs",
+          "note": ""
+        },
+        {
+          "name": "Quantizer.outputs",
+          "note": ""
+        },
+        {
+          "name": "RateLimiter._limit",
+          "note": ""
+        },
+        {
+          "name": "Relay._state",
+          "note": ""
+        }
+      ],
+      "hash": "fc1ba0b79165ae60a7f67ebcaf5b644db9677b4a",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:36+00:00",
+      "summary": "Dead zone, quantizer (nearbyint in C matches np.round), relay, rate limiter; correct."
+    },
+    "src/nervus/blocks/discrete.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Counter.update",
+          "note": ""
+        },
+        {
+          "name": "Debounce._next",
+          "note": ""
+        },
+        {
+          "name": "DiscreteFilter.outputs",
+          "note": ""
+        },
+        {
+          "name": "DiscreteIntegrator.outputs",
+          "note": ""
+        },
+        {
+          "name": "DiscreteIntegrator.update",
+          "note": ""
+        },
+        {
+          "name": "IntegerDelay.update",
+          "note": ""
+        },
+        {
+          "name": "MovingAverage.outputs",
+          "note": ""
+        },
+        {
+          "name": "RateTransition.update",
+          "note": ""
+        }
+      ],
+      "hash": "5c543fa71d015f7e515b70dbbcbb091163927a9a",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:36+00:00",
+      "summary": "Unit delay, ZOH, integrator with reset, TF, delays, counter, edge, debounce, PT1, moving average, rate transition; correct."
+    },
+    "src/nervus/blocks/fmi.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "FMU._parameter_values",
+          "note": ""
+        },
+        {
+          "name": "FMU._path",
+          "note": ""
+        },
+        {
+          "name": "FMU._vars",
+          "note": ""
+        },
+        {
+          "name": "FMU.configure",
+          "note": "runs native code at compile"
+        },
+        {
+          "name": "FMU.description",
+          "note": ""
+        },
+        {
+          "name": "FMU.initial_discrete_state",
+          "note": ""
+        },
+        {
+          "name": "FMU.sample_time",
+          "note": ""
+        },
+        {
+          "name": "FMU.update",
+          "note": ""
+        },
+        {
+          "name": "FMU.validate_params",
+          "note": ""
+        },
+        {
+          "name": "_close_all",
+          "note": ""
+        }
+      ],
+      "hash": "105c9c7c6dea10e297ef37cbbcae53555e415d89",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:23:57+00:00",
+      "summary": "FMI 2.0 co-simulation block via fmpy: description cache, ports, parameters, step. The FMU's native library is loaded and started in configure (every compile), and the trust check covers only Python Function blocks."
+    },
+    "src/nervus/blocks/logic.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "LogicalOperator.condition_values",
+          "note": ""
+        },
+        {
+          "name": "LogicalOperator.outputs",
+          "note": ""
+        },
+        {
+          "name": "RelationalOperator.outputs",
+          "note": ""
+        }
+      ],
+      "hash": "91134024e1f25ddfdfc4dc2dad6ffe082a042e79",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:36+00:00",
+      "summary": "Relational, compare-to-constant, logical operators; correct."
+    },
+    "src/nervus/blocks/lookup.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "AdaptiveMap.weights",
+          "note": ""
+        },
+        {
+          "name": "Interpolation.outputs",
+          "note": ""
+        },
+        {
+          "name": "Lookup1D.outputs",
+          "note": ""
+        },
+        {
+          "name": "Lookup2D.outputs",
+          "note": ""
+        },
+        {
+          "name": "_Lists.get",
+          "note": ""
+        },
+        {
+          "name": "locate",
+          "note": ""
+        },
+        {
+          "name": "locate_scalar",
+          "note": ""
+        }
+      ],
+      "hash": "15d6e2cbb56be35f3bacf673f2cbe59b3da0a373",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:36+00:00",
+      "summary": "1-D/2-D tables, prelookup, n-D interpolation, adaptive map; scalar and vector paths agree."
+    },
+    "src/nervus/blocks/math_ops.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Gain.configure",
+          "note": ""
+        },
+        {
+          "name": "MathFunction.outputs",
+          "note": ""
+        },
+        {
+          "name": "MinMax.outputs",
+          "note": ""
+        },
+        {
+          "name": "Product.outputs",
+          "note": ""
+        },
+        {
+          "name": "Saturation.outputs",
+          "note": ""
+        },
+        {
+          "name": "Sum.outputs",
+          "note": ""
+        }
+      ],
+      "hash": "5ffcdf21373fb8bae78dd6ba8f743e7dc77f76d0",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:36+00:00",
+      "summary": "Gain, sum, product, abs, saturation, math functions, minmax, bias; correct."
+    },
+    "src/nervus/blocks/physical_ports.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "ConnectionPort.physical_ports",
+          "note": ""
+        }
+      ],
+      "hash": "ad57b501d00fad132a6689a2f5ee9ba64cd14943",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:09+00:00",
+      "summary": "Connection Port block. Sound."
+    },
+    "src/nervus/blocks/registry.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "categories",
+          "note": ""
+        },
+        {
+          "name": "create_block",
+          "note": ""
+        },
+        {
+          "name": "get_block_class",
+          "note": ""
+        },
+        {
+          "name": "register",
+          "note": ""
+        }
+      ],
+      "hash": "87a064ba5801094f3d8fd684d03997e18402fb2f",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:09+00:00",
+      "summary": "type_id registry with duplicate check. Sound."
+    },
+    "src/nervus/blocks/routing.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Demux.output_widths",
+          "note": ""
+        },
+        {
+          "name": "InitialCondition.outputs",
+          "note": ""
+        },
+        {
+          "name": "Switch._passed",
+          "note": ""
+        },
+        {
+          "name": "Switch.compute_mode",
+          "note": ""
+        }
+      ],
+      "hash": "df0ae50d902b4413394b95b04e3a84af2569868b",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:36+00:00",
+      "summary": "Mux, demux, switch, type conversion, initial condition; correct."
+    },
+    "src/nervus/blocks/sensors.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "ActuatorModel.update",
+          "note": ""
+        },
+        {
+          "name": "SensorModel.update",
+          "note": ""
+        },
+        {
+          "name": "_noise",
+          "note": ""
+        }
+      ],
+      "hash": "040b380dfcf9b59004e45c80eaafc5858214ae51",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:36+00:00",
+      "summary": "Sensor and actuator models with delays, noise and faults; correct."
+    },
+    "src/nervus/blocks/signal_builder.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Signal.check",
+          "note": ""
+        },
+        {
+          "name": "Signal.value",
+          "note": ""
+        },
+        {
+          "name": "SignalBuilder.active_group",
+          "note": ""
+        },
+        {
+          "name": "SignalBuilder.breakpoints",
+          "note": ""
+        },
+        {
+          "name": "SignalBuilder.configure",
+          "note": ""
+        },
+        {
+          "name": "SignalBuilder.outputs",
+          "note": ""
+        },
+        {
+          "name": "parse_signals",
+          "note": ""
+        },
+        {
+          "name": "signals_to_text",
+          "note": ""
+        }
+      ],
+      "hash": "fc54b9b975557d359bf137f6014e3e0ef0857064",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:44+00:00",
+      "summary": "Signal text format with groups, checks (increasing times, at most two points per jump, same signals per group), evaluation with the later value at a jump, breakpoints for variable step. Sound."
+    },
+    "src/nervus/blocks/sinks.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Assertion.check_major",
+          "note": ""
+        },
+        {
+          "name": "StopSimulation.check_major",
+          "note": ""
+        }
+      ],
+      "hash": "eec56d6654c252a83b8da4534e13bd9cc582ae41",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:36+00:00",
+      "summary": "Scope, To Workspace, stop, assertion; correct."
+    },
+    "src/nervus/blocks/sources.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "DriveCycle._profile",
+          "note": "np.loadtxt per call"
+        },
+        {
+          "name": "DriveCycle.outputs",
+          "note": ""
+        },
+        {
+          "name": "FromWorkspace._table",
+          "note": "path relative to cwd"
+        },
+        {
+          "name": "Pulse.breakpoints",
+          "note": ""
+        },
+        {
+          "name": "Pulse.outputs",
+          "note": ""
+        },
+        {
+          "name": "RepeatingSequence.outputs",
+          "note": ""
+        },
+        {
+          "name": "Step.configure",
+          "note": ""
+        }
+      ],
+      "hash": "f0b798d28b8531f95edbbdaafa94b68be5b92549",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:36+00:00",
+      "summary": "Sources. Drive Cycle re-reads its CSV on every evaluation; From Workspace and Drive Cycle CSV paths are relative to the working directory, not the model."
     },
     "src/nervus/blocks/user.py": {
       "commit": "e7f0790916fbda92846f95ac58254baf45360aff",
@@ -1465,12 +2364,61 @@
       "reviewed_at": "2026-11-30T05:06:43+00:00",
       "summary": "Python Function: syntax check on load, code runs lazily, untrusted blocks refuse to run."
     },
-    "src/nervus/can.py": {
-      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+    "src/nervus/cal_history.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
       "dirty": false,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Change.summary",
+          "note": ""
+        },
+        {
+          "name": "ChangeHistory.__init__",
+          "note": "no tolerance for a bad line"
+        },
+        {
+          "name": "ChangeHistory.as_comment",
+          "note": ""
+        },
+        {
+          "name": "ChangeHistory.for_a2l",
+          "note": ""
+        },
+        {
+          "name": "ChangeHistory.record",
+          "note": ""
+        },
+        {
+          "name": "ChangeHistory.state_before",
+          "note": ""
+        },
+        {
+          "name": "_plain",
+          "note": ""
+        },
+        {
+          "name": "_short",
+          "note": ""
+        },
+        {
+          "name": "who_am_i",
+          "note": ""
+        }
+      ],
+      "hash": "3799f0377298fe4e47b9035d40d908aedfba87b6",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:01:21+00:00",
+      "summary": "Append-only JSON-lines change history. One torn or malformed line makes the whole file unreadable."
+    },
+    "src/nervus/can.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
       ],
       "functions": [
         {
@@ -1479,6 +2427,10 @@
         },
         {
           "name": "CanSignal.segments",
+          "note": ""
+        },
+        {
+          "name": "dbc_text",
           "note": ""
         },
         {
@@ -1498,11 +2450,197 @@
           "note": ""
         }
       ],
-      "hash": "788b19131206a5d4aa977ef1f7fa6afec58061db",
+      "hash": "9248a25bf33869eba623399a7da06e851d825e53",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T12:10:45+00:00",
+      "summary": "dbc_text writer: signals with multiplexing, comments, cycle times, start values, FD frame format, value tables. Sound."
+    },
+    "src/nervus/can_elm.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "ElmBus.__init__",
+          "note": ""
+        },
+        {
+          "name": "ElmBus._ask_car",
+          "note": ""
+        },
+        {
+          "name": "ElmBus._command",
+          "note": ""
+        },
+        {
+          "name": "ElmBus._put",
+          "note": ""
+        },
+        {
+          "name": "ElmBus._read",
+          "note": ""
+        },
+        {
+          "name": "ElmBus.detect",
+          "note": ""
+        },
+        {
+          "name": "ElmBus.shutdown",
+          "note": ""
+        },
+        {
+          "name": "parse_line",
+          "note": ""
+        }
+      ],
+      "hash": "1d4a7d183544cee5ec4d7d723353fc717adff1c9",
       "mode": "full",
       "review_count": 1,
-      "reviewed_at": "2026-11-29T21:19:25+00:00",
-      "summary": "DBC loading and bit-exact pack/unpack; no issues found."
+      "reviewed_at": "2026-12-10T12:03:02+00:00",
+      "summary": "ELM327/STN monitor mode as a receive-only python-can bus: line parsing, protocol detection, filters, periodic OBD questions, overflow restart, bounded queue. Sound."
+    },
+    "src/nervus/can_gateway.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Gateway._run",
+          "note": ""
+        },
+        {
+          "name": "Gateway.save_log",
+          "note": ""
+        },
+        {
+          "name": "Gateway.set_rules",
+          "note": ""
+        },
+        {
+          "name": "Gateway.stop",
+          "note": ""
+        },
+        {
+          "name": "Rule.applies",
+          "note": ""
+        },
+        {
+          "name": "_bus",
+          "note": ""
+        },
+        {
+          "name": "_main",
+          "note": ""
+        },
+        {
+          "name": "apply",
+          "note": ""
+        },
+        {
+          "name": "parse_rule",
+          "note": ""
+        },
+        {
+          "name": "parse_rules",
+          "note": ""
+        }
+      ],
+      "hash": "315c5ae8a32d3bf76104f5dc83cfbaa14be536bf",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:05:07+00:00",
+      "summary": "Two-bus man-in-the-middle with block/change/id rules (first match), per-side threads, bounded log, ASC/BLF save on one clock, CLI. The counters are updated from both threads without the lock (statistics only). Sound."
+    },
+    "src/nervus/can_monitor.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "BusMonitor._decode",
+          "note": ""
+        },
+        {
+          "name": "BusMonitor.feed",
+          "note": ""
+        },
+        {
+          "name": "BusMonitor.load",
+          "note": ""
+        },
+        {
+          "name": "BusMonitor.rate",
+          "note": ""
+        },
+        {
+          "name": "BusMonitor.rows",
+          "note": ""
+        },
+        {
+          "name": "BusMonitor.set_dbc",
+          "note": ""
+        },
+        {
+          "name": "BusMonitor.watch",
+          "note": ""
+        },
+        {
+          "name": "IsoTp.feed",
+          "note": ""
+        },
+        {
+          "name": "Transmit.frame",
+          "note": ""
+        },
+        {
+          "name": "_matcher",
+          "note": ""
+        },
+        {
+          "name": "bus_state",
+          "note": ""
+        },
+        {
+          "name": "describe_frame",
+          "note": ""
+        },
+        {
+          "name": "describe_payload",
+          "note": ""
+        },
+        {
+          "name": "frame_bits",
+          "note": ""
+        },
+        {
+          "name": "parse_data",
+          "note": ""
+        },
+        {
+          "name": "parse_filter",
+          "note": ""
+        },
+        {
+          "name": "read_error_frame",
+          "note": ""
+        },
+        {
+          "name": "replay",
+          "note": ""
+        }
+      ],
+      "hash": "5478bbb860ad9fea80c04de1474cac719f433db7",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:09:36+00:00",
+      "summary": "Thread-safe per-identifier stats, trace, load and rate, DBC decoding with multiplexing and history, filters, error frames (SocketCAN layout), sending, replay with timing, diagnostic frame descriptions and ISO-TP joining. Sound (a frame shorter than its DBC decodes the missing bytes as zero; rare)."
     },
     "src/nervus/can_reverse.py": {
       "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
@@ -1523,11 +2661,10 @@
       "summary": "read_frames(limit=)."
     },
     "src/nervus/canbus.py": {
-      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -1555,19 +2692,235 @@
           "note": ""
         },
         {
+          "name": "default_settings",
+          "note": ""
+        },
+        {
           "name": "frame_bits",
           "note": ""
         }
       ],
-      "hash": "63ecb31cd37b112bd84f54b44966421509ff9314",
+      "hash": "dec962bd37ff02873756706fc7b707d054e4f1b1",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T12:11:12+00:00",
+      "summary": "default_settings (now called at simulation start, F-0042). Sound."
+    },
+    "src/nervus/car.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "CarProfile.from_dict",
+          "note": ""
+        },
+        {
+          "name": "estimate_fuel",
+          "note": ""
+        },
+        {
+          "name": "estimate_power",
+          "note": ""
+        },
+        {
+          "name": "fuel_from_maf",
+          "note": ""
+        },
+        {
+          "name": "maf_from_map",
+          "note": ""
+        }
+      ],
+      "hash": "7bd9afb80148bbec85d528b3c2d63d10a87e8842",
       "mode": "full",
       "review_count": 1,
-      "reviewed_at": "2026-11-29T21:19:25+00:00",
-      "summary": "Simulated bus. Extended IDs lost to hardware and logs; delivered_between quadratic. Fixed."
+      "reviewed_at": "2026-12-10T12:00:57+00:00",
+      "summary": "Car profile; fuel from MAF or speed-density (formulas and the 3.3 L/h example checked), wheel power. Sound."
+    },
+    "src/nervus/car_file.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "CarFile.add_dbc",
+          "note": "drops CM_/VAL_/BA_ sections"
+        },
+        {
+          "name": "CarFile.add_pids",
+          "note": ""
+        },
+        {
+          "name": "CarFile.dbc_file",
+          "note": ""
+        },
+        {
+          "name": "CarFile.from_dict",
+          "note": ""
+        },
+        {
+          "name": "CarFile.load",
+          "note": ""
+        },
+        {
+          "name": "CarFile.merge",
+          "note": ""
+        },
+        {
+          "name": "CarFile.save",
+          "note": ""
+        },
+        {
+          "name": "CarFile.set_dbc",
+          "note": ""
+        },
+        {
+          "name": "_messages",
+          "note": ""
+        }
+      ],
+      "hash": "05956178f48c382cf58598af9b0235099005be73",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:03:25+00:00",
+      "summary": "The .nervcar profile: PIDs, DBC text, car data, sources; merge and DBC export. add_dbc rebuilds the DBC from its preamble and message blocks only."
+    },
+    "src/nervus/ccp.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "CcpMaster._cmd",
+          "note": ""
+        },
+        {
+          "name": "CcpMaster._keep",
+          "note": ""
+        },
+        {
+          "name": "CcpMaster.connect",
+          "note": ""
+        },
+        {
+          "name": "CcpMaster.download",
+          "note": ""
+        },
+        {
+          "name": "CcpMaster.read_daq",
+          "note": ""
+        },
+        {
+          "name": "CcpMaster.start_daq_lists",
+          "note": ""
+        },
+        {
+          "name": "CcpMaster.stop_daq",
+          "note": ""
+        },
+        {
+          "name": "CcpMaster.unlock",
+          "note": ""
+        },
+        {
+          "name": "CcpMaster.upload",
+          "note": ""
+        },
+        {
+          "name": "CcpSlave._handle",
+          "note": ""
+        },
+        {
+          "name": "CcpSlave._run",
+          "note": ""
+        },
+        {
+          "name": "CcpSlave._send_daq",
+          "note": ""
+        },
+        {
+          "name": "CcpSlave._start_daq",
+          "note": ""
+        }
+      ],
+      "hash": "af4a1d9a0b3b1d140c502124e378b2854096686b",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:09:01+00:00",
+      "summary": "CCP 2.1 master (connect, version, seed/key per resource, short upload, MTA download, DAQ lists packed into 7-byte ODTs with 1/2/4-byte elements, prescalers) and a simulated slave with access checks. Sound."
+    },
+    "src/nervus/circuit.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "OperatingPointResult",
+          "note": ""
+        },
+        {
+          "name": "dc_sweep",
+          "note": ""
+        },
+        {
+          "name": "operating_point",
+          "note": ""
+        }
+      ],
+      "hash": "02056e33583b8afff16ac0418ba9c895f8329bba",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:01:21+00:00",
+      "summary": "Operating point from trim and network solve; DC sweep restoring the parameter. Sound."
+    },
+    "src/nervus/cli.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_print",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "1d1cdd5f3fcb576207c02a8315d6d70a8c829bf6",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:00:21+00:00",
+      "summary": "nervus command: help, version, copy examples, mac app, GUI start with a missing-PySide6 message. Sound."
+    },
+    "src/nervus/codegen/__init__.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "76423c1c6a936ef7f4950d98049c02233000d186",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:09+00:00",
+      "summary": "Re-exports. Sound."
     },
     "src/nervus/codegen/a2l.py": {
-      "commit": "6f511e934c076dcda9bae81833dd7d46576bd20c",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
@@ -1579,17 +2932,21 @@
         {
           "name": "_unit_method",
           "note": ""
+        },
+        {
+          "name": "generate_a2l",
+          "note": ""
         }
       ],
-      "hash": "f73c96813a0a10a71ba9e775af6ae16bacfc63ad",
+      "hash": "2209401aaac47a31a7dad4ccec0181d34674f43f",
       "mode": "diff",
-      "review_count": 1,
-      "reviewed_at": "2026-11-30T12:16:34+00:00",
-      "summary": "AXIS_PTS/CURVE/MAP with COLUMN_DIR layout; unit method names made distinct (bug: % and \u00b0 collided)."
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T12:13:03+00:00",
+      "summary": "Map and curve axes get their INPUT_QUANTITY (the measured signal), else NO_INPUT_QUANTITY. Sound."
     },
     "src/nervus/codegen/generator.py": {
-      "commit": "6f511e934c076dcda9bae81833dd7d46576bd20c",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
@@ -1601,21 +2958,47 @@
         {
           "name": "CGenerator.mark_lookup",
           "note": ""
+        },
+        {
+          "name": "_Field",
+          "note": ""
         }
       ],
-      "hash": "76f4d46c6f5f3b82e264f6d405802668f4aa981b",
+      "hash": "e9b7f4d030f7e04cef3830bdfa08cf62d1060f22",
       "mode": "diff",
-      "review_count": 1,
-      "reviewed_at": "2026-11-30T12:16:34+00:00",
-      "summary": "Field.axes/is_axis, mark_lookup, kept on re-add."
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T12:13:03+00:00",
+      "summary": "Lookup fields remember their input signals (only when one per axis); shared breakpoints take the first table's. Sound."
     },
-    "src/nervus/codegen/templates.py": {
-      "commit": "6f511e934c076dcda9bae81833dd7d46576bd20c",
+    "src/nervus/codegen/sil.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
       "dirty": true,
       "focus": [
         "bugs"
       ],
       "functions": [
+        {
+          "name": "run_python",
+          "note": ""
+        }
+      ],
+      "hash": "e349c13231a282be54ee40d11e01332859bd9a94",
+      "mode": "recheck",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T12:13:03+00:00",
+      "summary": "Uses generate_c/GeneratedCode as before (plus model.start from F-0042). Sound."
+    },
+    "src/nervus/codegen/templates.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_locate_c",
+          "note": ""
+        },
         {
           "name": "_lookup1d",
           "note": ""
@@ -1625,11 +3008,609 @@
           "note": ""
         }
       ],
-      "hash": "b2e96c76c353316defd9aa666b4ca77f48326cee",
+      "hash": "be848d0589b58882e6ba3409e2cb872ad07048e6",
       "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T12:13:03+00:00",
+      "summary": "1-D and 2-D lookups pass their input variables. Sound."
+    },
+    "src/nervus/core/__init__.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "8aa5f1b8ea8f7a41ed53b0f4dc43576dd95f3d20",
+      "mode": "full",
       "review_count": 1,
-      "reviewed_at": "2026-11-30T12:16:34+00:00",
-      "summary": "Lookup 1-D/2-D mark their tables."
+      "reviewed_at": "2026-12-10T12:24:09+00:00",
+      "summary": "Re-exports. Sound."
+    },
+    "src/nervus/core/block.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Block.__init__",
+          "note": ""
+        },
+        {
+          "name": "Block._assign",
+          "note": ""
+        },
+        {
+          "name": "Block.output_types",
+          "note": ""
+        },
+        {
+          "name": "Block.resolve",
+          "note": ""
+        },
+        {
+          "name": "Block.set_param",
+          "note": ""
+        },
+        {
+          "name": "Block.set_params",
+          "note": ""
+        },
+        {
+          "name": "Block.start",
+          "note": ""
+        },
+        {
+          "name": "broadcast_widths",
+          "note": ""
+        }
+      ],
+      "hash": "d55684f88fafb3ce056919b6fe81e2f19d15238d",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T11:59:43+00:00",
+      "summary": "Block.start hook (no-op)."
+    },
+    "src/nervus/core/datatypes.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "DataType.quantize",
+          "note": ""
+        },
+        {
+          "name": "common_type",
+          "note": ""
+        },
+        {
+          "name": "handle_overflow",
+          "note": ""
+        },
+        {
+          "name": "parse_datatype",
+          "note": ""
+        },
+        {
+          "name": "round_values",
+          "note": ""
+        }
+      ],
+      "hash": "b81864920bcd8520f4d5206d8b7770a23e10388c",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T11:59:17+00:00",
+      "summary": "Data types, quantization, fixdt parsing; matches C rounding."
+    },
+    "src/nervus/core/diagram.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Diagram._check_structure",
+          "note": "driver()/fanout() scan all connections per port"
+        },
+        {
+          "name": "Diagram.add",
+          "note": ""
+        },
+        {
+          "name": "Diagram.check",
+          "note": ""
+        },
+        {
+          "name": "Diagram.connect",
+          "note": ""
+        },
+        {
+          "name": "Diagram.link",
+          "note": ""
+        },
+        {
+          "name": "Diagram.namespace",
+          "note": ""
+        },
+        {
+          "name": "Diagram.rename",
+          "note": ""
+        },
+        {
+          "name": "Diagram.resolve_parameters",
+          "note": ""
+        },
+        {
+          "name": "Diagram.usages",
+          "note": ""
+        },
+        {
+          "name": "Diagram.walk_namespaces",
+          "note": ""
+        }
+      ],
+      "hash": "7451722c1ac975558495f3f493f0e93cf9923088",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T12:05:18+00:00",
+      "summary": "Dangling physical links reported; port checks use sets built once."
+    },
+    "src/nervus/core/dictionary.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "DataDictionary.copy",
+          "note": ""
+        },
+        {
+          "name": "DataDictionary.replace",
+          "note": ""
+        },
+        {
+          "name": "SignalObject.__post_init__",
+          "note": ""
+        },
+        {
+          "name": "SignalObject.range_problems",
+          "note": ""
+        },
+        {
+          "name": "named_signals",
+          "note": ""
+        },
+        {
+          "name": "signal_names",
+          "note": ""
+        }
+      ],
+      "hash": "4244f245d6e8893f9634131681e88bbbe9b3d750",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:29+00:00",
+      "summary": "Signal objects with type/range validation and range warnings, ordered dictionary with replace, signal names per block and model-wide uniqueness. Sound."
+    },
+    "src/nervus/core/errors.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "install_hint",
+          "note": ""
+        }
+      ],
+      "hash": "6db9a3f2edcb3c652e2b9736e30b2ff9d8eeb755",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:09+00:00",
+      "summary": "Exception hierarchy and install hints. Sound."
+    },
+    "src/nervus/core/expressions.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "_elements",
+          "note": ""
+        },
+        {
+          "name": "_eval",
+          "note": ""
+        },
+        {
+          "name": "_matlab_to_python",
+          "note": ""
+        },
+        {
+          "name": "format_value",
+          "note": ""
+        },
+        {
+          "name": "names_in",
+          "note": ""
+        },
+        {
+          "name": "parse_value",
+          "note": ""
+        }
+      ],
+      "hash": "7060463bde9b74156ae7fd0de27cc692474af7a1",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T11:59:17+00:00",
+      "summary": "Whitelisted AST evaluator; no code execution; errors converted cleanly."
+    },
+    "src/nervus/core/layout.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "_feedback_edges",
+          "note": ""
+        },
+        {
+          "name": "_levels",
+          "note": ""
+        },
+        {
+          "name": "auto_layout",
+          "note": "recursive level()"
+        }
+      ],
+      "hash": "26d539ca4566017e963fc7ad58c699cca57b86e9",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T12:05:18+00:00",
+      "summary": "Iterative level computation."
+    },
+    "src/nervus/core/params.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Param._convert",
+          "note": ""
+        },
+        {
+          "name": "Param.coerce",
+          "note": ""
+        },
+        {
+          "name": "to_jsonable",
+          "note": ""
+        }
+      ],
+      "hash": "d204b9e75efcd4a99ee65fc30734253eb87371a7",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T11:59:17+00:00",
+      "summary": "Param coercion and JSON conversion; sound."
+    },
+    "src/nervus/core/requirements.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Requirement.__post_init__",
+          "note": ""
+        },
+        {
+          "name": "Requirements",
+          "note": ""
+        },
+        {
+          "name": "block_links",
+          "note": ""
+        },
+        {
+          "name": "read_csv",
+          "note": ""
+        },
+        {
+          "name": "test_links",
+          "note": ""
+        },
+        {
+          "name": "trace",
+          "note": ""
+        },
+        {
+          "name": "unknown_links",
+          "note": ""
+        },
+        {
+          "name": "write_csv",
+          "note": ""
+        },
+        {
+          "name": "write_report",
+          "note": ""
+        }
+      ],
+      "hash": "a36e5baba196e0047dc366eb2477cd745ce7e0f9",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:23+00:00",
+      "summary": "Requirements, block and test links, status trace, unknown links, CSV import/export, escaped HTML report. Sound."
+    },
+    "src/nervus/core/sample_time.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "SampleTime.from_value",
+          "note": ""
+        }
+      ],
+      "hash": "d9fd09309a75851d21b11c3e43ba059f889213c1",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T11:59:17+00:00",
+      "summary": "Sample time parsing; sound."
+    },
+    "src/nervus/core/settings.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "SimulationSettings.from_dict",
+          "note": ""
+        },
+        {
+          "name": "SimulationSettings.validate",
+          "note": ""
+        }
+      ],
+      "hash": "4ac4d0f5083b7d1def937f813c3824f0aaa51179",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T11:59:17+00:00",
+      "summary": "Simulation settings validation; sound."
+    },
+    "src/nervus/core/signals.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Signal.__call__",
+          "note": ""
+        },
+        {
+          "name": "Signal.coerce",
+          "note": ""
+        },
+        {
+          "name": "Signal.from_csv",
+          "note": ""
+        }
+      ],
+      "hash": "113f30b6c4390e1fc9a0698995303e6042b0ce5e",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T11:59:17+00:00",
+      "summary": "Input signals; from_csv raises IndexError/ValueError on short or malformed rows (minor)."
+    },
+    "src/nervus/core/testcase.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Check.describe",
+          "note": ""
+        },
+        {
+          "name": "TestCase.from_dict",
+          "note": ""
+        },
+        {
+          "name": "TestCase.to_dict",
+          "note": ""
+        }
+      ],
+      "hash": "3aed4a6ee5e47dac5e67bc9b42e1ee79699f1f50",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T11:59:17+00:00",
+      "summary": "Test case and check data; sound."
+    },
+    "src/nervus/core/types.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "as_signal",
+          "note": ""
+        },
+        {
+          "name": "widened",
+          "note": ""
+        }
+      ],
+      "hash": "43a7a4064aef91f611ab4e228556c6bce8a13a81",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:09+00:00",
+      "summary": "Array alias, as_signal fast path, widened copies. Sound."
+    },
+    "src/nervus/core/workspace.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "ParameterSet.load",
+          "note": ""
+        },
+        {
+          "name": "ParameterSet.save",
+          "note": ""
+        },
+        {
+          "name": "Variable.from_dict",
+          "note": ""
+        },
+        {
+          "name": "Variable.quantize",
+          "note": ""
+        },
+        {
+          "name": "Workspace.apply",
+          "note": ""
+        },
+        {
+          "name": "Workspace.namespace",
+          "note": ""
+        },
+        {
+          "name": "Workspace.rename",
+          "note": ""
+        },
+        {
+          "name": "Workspace.replace",
+          "note": ""
+        }
+      ],
+      "hash": "4d7f9fc4d86722d3e553d0364171ac4d00c63975",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T11:59:17+00:00",
+      "summary": "Variables, namespace evaluation, parameter sets; sound."
+    },
+    "src/nervus/coverage.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "BlockCoverage",
+          "note": ""
+        },
+        {
+          "name": "ConditionCoverage.condition_outcomes",
+          "note": ""
+        },
+        {
+          "name": "ConditionCoverage.independent",
+          "note": ""
+        },
+        {
+          "name": "ConditionCoverage.needed",
+          "note": ""
+        },
+        {
+          "name": "ConditionCoverage.record",
+          "note": ""
+        },
+        {
+          "name": "Coverage._mcdc_html",
+          "note": ""
+        },
+        {
+          "name": "Coverage.hit",
+          "note": ""
+        },
+        {
+          "name": "Coverage.mcdc_missing",
+          "note": ""
+        },
+        {
+          "name": "Coverage.register",
+          "note": ""
+        },
+        {
+          "name": "Coverage.summary",
+          "note": ""
+        },
+        {
+          "name": "Coverage.to_html",
+          "note": ""
+        },
+        {
+          "name": "_evaluate",
+          "note": ""
+        }
+      ],
+      "hash": "3bd0a9594a88d06a7bec8521f68810e8cf42eeb5",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:05:00+00:00",
+      "summary": "Decision coverage counts, condition coverage and unique-cause MC/DC with the cheapest missing pair, escaped HTML report. Sound."
+    },
+    "src/nervus/cycles.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "cycle",
+          "note": ""
+        },
+        {
+          "name": "cycle_stats",
+          "note": ""
+        }
+      ],
+      "hash": "cc43c912337d8f210a88f26f49bde04d3d3a8479",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:00:14+00:00",
+      "summary": "Drive cycle tables (cached; the one caller does not mutate the arrays) and their statistics. Sound."
     },
     "src/nervus/dashboard.py": {
       "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
@@ -1658,8 +3639,8 @@
       "summary": "Instrument levels (up/down limits), suggest, .nervdash IO."
     },
     "src/nervus/datasets.py": {
-      "commit": "49d4780c889c9de2e03278db807e98f5186749bc",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
@@ -1671,6 +3652,18 @@
         {
           "name": "MemoryImage.from_srec",
           "note": ""
+        },
+        {
+          "name": "MemoryImage.load",
+          "note": ""
+        },
+        {
+          "name": "MemoryImage.save",
+          "note": ""
+        },
+        {
+          "name": "MemoryImage.to_bin",
+          "note": "from address 0"
         },
         {
           "name": "MemoryImage.to_hex",
@@ -1729,15 +3722,222 @@
           "note": ""
         }
       ],
-      "hash": "32efffab2c152e29d83a9c6d7af34419986882ea",
-      "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-29T22:36:07+00:00",
-      "summary": "CDF 2.0 read/write, suffix dispatch, convert for data sets."
+      "hash": "3eef2fc216360862f99aa9b6ce16d5c01153ccda",
+      "mode": "recheck",
+      "review_count": 4,
+      "reviewed_at": "2026-12-10T12:13:03+00:00",
+      "summary": "codegen.a2l use unchanged. Sound."
+    },
+    "src/nervus/deprecation.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "deprecated",
+          "note": ""
+        },
+        {
+          "name": "moved",
+          "note": ""
+        }
+      ],
+      "hash": "b38556d614ae740af54f54a653cbe9c72252d8c6",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:00:21+00:00",
+      "summary": "Deprecated aliases for functions/classes and module attributes. Sound."
+    },
+    "src/nervus/doip.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "DoipServer.__init__",
+          "note": ""
+        },
+        {
+          "name": "DoipServer._accept",
+          "note": ""
+        },
+        {
+          "name": "DoipServer._identify",
+          "note": ""
+        },
+        {
+          "name": "DoipServer._serve",
+          "note": ""
+        },
+        {
+          "name": "DoipServer.close",
+          "note": ""
+        },
+        {
+          "name": "DoipTransport.__init__",
+          "note": ""
+        },
+        {
+          "name": "DoipTransport._read",
+          "note": ""
+        },
+        {
+          "name": "DoipTransport.receive",
+          "note": ""
+        },
+        {
+          "name": "DoipTransport.request",
+          "note": ""
+        },
+        {
+          "name": "DoipTransport.send",
+          "note": ""
+        },
+        {
+          "name": "TlsOptions.client_context",
+          "note": "public CAs without hostname check"
+        },
+        {
+          "name": "discover",
+          "note": ""
+        },
+        {
+          "name": "message",
+          "note": ""
+        },
+        {
+          "name": "parse_announcement",
+          "note": ""
+        },
+        {
+          "name": "parse_header",
+          "note": ""
+        },
+        {
+          "name": "tls_description",
+          "note": ""
+        }
+      ],
+      "hash": "b1197f2c74ed35265baed4c0f741a515e7684f9b",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:08:36+00:00",
+      "summary": "DoIP framing, UDP discovery, routing activation with codes, diagnostic messages with ACK/NACK and alive checks, TLS client/server (TLS 1.2+), simulated entity. Without a CA, TLS falls back to the public CAs while host names are not checked."
+    },
+    "src/nervus/drives.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_integral",
+          "note": ""
+        },
+        {
+          "name": "_standard",
+          "note": ""
+        },
+        {
+          "name": "monthly",
+          "note": ""
+        },
+        {
+          "name": "read_any",
+          "note": ""
+        },
+        {
+          "name": "row",
+          "note": ""
+        },
+        {
+          "name": "scan",
+          "note": ""
+        },
+        {
+          "name": "summarize",
+          "note": ""
+        },
+        {
+          "name": "value",
+          "note": ""
+        },
+        {
+          "name": "write_csv",
+          "note": ""
+        }
+      ],
+      "hash": "1d786d3b5e18c5414f80c313fbfd997c858e8510",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:03:57+00:00",
+      "summary": "Folder scan of logs with standard names, distance/fuel/consumption, extra means and maxima, distance-weighted monthly means, CSV. Sound."
+    },
+    "src/nervus/dtc.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Readiness.incomplete",
+          "note": ""
+        },
+        {
+          "name": "Readiness.ready_for_inspection",
+          "note": "contradictory message"
+        },
+        {
+          "name": "_family",
+          "note": ""
+        },
+        {
+          "name": "describe",
+          "note": ""
+        },
+        {
+          "name": "readiness",
+          "note": ""
+        }
+      ],
+      "hash": "957d50bba5ccf6ea3314613bde627c6c4e85d7d8",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:04:52+00:00",
+      "summary": "Generic code meanings, numbered families (misfire, injector, coil, O2 sensor ranges checked), generic vs maker codes, readiness decoding (J1979 bit layout checked). The module docstring's example result is wrong and the pass message contradicts itself."
+    },
+    "src/nervus/examples.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "copy_examples",
+          "note": ""
+        },
+        {
+          "name": "examples_dir",
+          "note": ""
+        }
+      ],
+      "hash": "6d04e0a49003afd6add6bb69d94e6bf0c49d2202",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:00:14+00:00",
+      "summary": "Examples folder (checkout or package) and copying into an empty folder. Sound."
     },
     "src/nervus/experiment.py": {
-      "commit": "6157be864498cf0ba6d243cf403d47d1afa409a6",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
@@ -1753,13 +3953,164 @@
         {
           "name": "Experiment.to_dict",
           "note": ""
+        },
+        {
+          "name": "read_lab",
+          "note": ""
+        },
+        {
+          "name": "write_lab",
+          "note": ""
         }
       ],
-      "hash": "4404b854c28bf5c17372debcc837aa63b52b3ade",
+      "hash": "5b31379f03ef34e4bd1592d8e8dcf0a0ce13d39e",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-30T12:36:21+00:00",
-      "summary": "rates saved."
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T12:10:45+00:00",
+      "summary": "Label list (.lab) write/read with sections and comments. Sound."
+    },
+    "src/nervus/flashing.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "FlashHistory.keep",
+          "note": ""
+        },
+        {
+          "name": "FlashHistory.last_good",
+          "note": "matches by a possibly generic name"
+        },
+        {
+          "name": "FlashHistory.log",
+          "note": ""
+        },
+        {
+          "name": "ecu_name",
+          "note": ""
+        },
+        {
+          "name": "flash_safely",
+          "note": ""
+        },
+        {
+          "name": "identification",
+          "note": ""
+        },
+        {
+          "name": "image_crc",
+          "note": ""
+        },
+        {
+          "name": "scan_ecus",
+          "note": ""
+        },
+        {
+          "name": "scan_report_html",
+          "note": ""
+        }
+      ],
+      "hash": "33e47de09044d6617a440e703507f312c8d350ac",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:04:12+00:00",
+      "summary": "Identification, backup by read-memory, flash with restore, CSV log, last good image; ECU scan and HTML report (escaped). The fallback ECU name 'ecu' lets last_good point at another ECU's image."
+    },
+    "src/nervus/gps.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "GpsReader.__init__",
+          "note": ""
+        },
+        {
+          "name": "GpsReader._read_socket",
+          "note": ""
+        },
+        {
+          "name": "GpsReader._reconnect",
+          "note": ""
+        },
+        {
+          "name": "GpsReader._run",
+          "note": "last sentence wins"
+        },
+        {
+          "name": "GpsReader.close",
+          "note": ""
+        },
+        {
+          "name": "GpsReader.fix",
+          "note": ""
+        },
+        {
+          "name": "GpsReader.values",
+          "note": ""
+        },
+        {
+          "name": "_checksum_ok",
+          "note": ""
+        },
+        {
+          "name": "_degrees",
+          "note": ""
+        },
+        {
+          "name": "explain",
+          "note": ""
+        },
+        {
+          "name": "parse_nmea",
+          "note": ""
+        },
+        {
+          "name": "resolve_source",
+          "note": ""
+        },
+        {
+          "name": "try_source",
+          "note": ""
+        }
+      ],
+      "hash": "6c0a117f0fd458c6afbb72423328f09444ee0d68",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:05:32+00:00",
+      "summary": "NMEA RMC/GGA parsing with checksum, serial/TCP (reconnecting)/UDP readers, stale fixes, user-facing link explanations, try_source. A GGA after the RMC replaces the fix and loses the speed."
+    },
+    "src/nervus/gpx.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "_time",
+          "note": ""
+        },
+        {
+          "name": "read_gpx",
+          "note": ""
+        },
+        {
+          "name": "write_gpx",
+          "note": ""
+        }
+      ],
+      "hash": "25cc5d11a029f4b150c5bf8368055935cea241ce",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:00:57+00:00",
+      "summary": "GPX track read (haversine speed, local start of day) and write with escaped names; expat's entity limits apply. Sound."
     },
     "src/nervus/gui/__init__.py": {
       "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
@@ -2138,11 +4489,10 @@
       "summary": "busy_reason hook; is_running is a flag from run() to finished."
     },
     "src/nervus/gui/i18n.py": {
-      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
       "dirty": false,
       "focus": [
-        "bugs",
-        "security"
+        "bugs"
       ],
       "functions": [
         {
@@ -2167,10 +4517,10 @@
         }
       ],
       "hash": "beb45d323f0a34e2e5ebe07f3212d85028f33926",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T10:11:46+00:00",
-      "summary": "Application-wide event filter translating widgets on show/polish; Qt's own translations. Combo items are not translated, so text comparisons in the code stay valid. Sound."
+      "mode": "recheck",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T12:13:03+00:00",
+      "summary": "templates import unaffected. Sound."
     },
     "src/nervus/gui/i18n_messages.py": {
       "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
@@ -2591,12 +4941,10 @@
       "summary": "Background build/flash, flash errors."
     },
     "src/nervus/gui/views/calibration.py": {
-      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
       "dirty": false,
       "focus": [
-        "bugs",
-        "performance",
-        "security"
+        "bugs"
       ],
       "functions": [
         {
@@ -2754,9 +5102,9 @@
       ],
       "hash": "2abdb3fcf114ad053083dc9f03679a07153b0882",
       "mode": "recheck",
-      "review_count": 11,
-      "reviewed_at": "2026-12-10T03:49:33+00:00",
-      "summary": "Uses DashboardWidget() and SurfaceView.set_operating_point as they are now."
+      "review_count": 12,
+      "reviewed_at": "2026-12-10T12:13:03+00:00",
+      "summary": "codegen.a2l calls unchanged. Sound."
     },
     "src/nervus/gui/views/can_monitor.py": {
       "commit": "0058816c5df3611e2fc7e3a201d50f5f42928058",
@@ -6360,9 +8708,168 @@
       "reviewed_at": "2026-12-10T08:46:22+00:00",
       "summary": "Table of workspace variables; edits go through update_variable and are put back on refusal; DBC import, parameter sets. Renaming a used variable is not guarded (filed under editor_controller)."
     },
-    "src/nervus/inspector_project.py": {
-      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
+    "src/nervus/help.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
       "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_app_link",
+          "note": ""
+        },
+        {
+          "name": "_fmt_default",
+          "note": ""
+        },
+        {
+          "name": "admonitions_to_quotes",
+          "note": ""
+        },
+        {
+          "name": "app_markdown",
+          "note": ""
+        },
+        {
+          "name": "app_page_for_docs",
+          "note": ""
+        },
+        {
+          "name": "block_doc",
+          "note": ""
+        },
+        {
+          "name": "block_help_markdown",
+          "note": ""
+        },
+        {
+          "name": "docs_page_for_app",
+          "note": ""
+        },
+        {
+          "name": "heading_anchor",
+          "note": ""
+        },
+        {
+          "name": "latex_to_text",
+          "note": ""
+        },
+        {
+          "name": "plain_text",
+          "note": ""
+        },
+        {
+          "name": "reference_pages",
+          "note": ""
+        },
+        {
+          "name": "sections",
+          "note": ""
+        }
+      ],
+      "hash": "d2547710ffdf7b8169a7fff67f873d517b74a048",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:07:55+00:00",
+      "summary": "Block help from docstrings and params, LaTeX to text, docs-to-app page conversion (links to in-app pages or the online site, figures, admonitions), search sections. Checked by the up-to-date tests. Sound."
+    },
+    "src/nervus/hwcheck.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "Step.line",
+          "note": ""
+        },
+        {
+          "name": "_main",
+          "note": ""
+        },
+        {
+          "name": "_step",
+          "note": ""
+        },
+        {
+          "name": "_value",
+          "note": ""
+        },
+        {
+          "name": "check_can",
+          "note": ""
+        },
+        {
+          "name": "check_obd",
+          "note": ""
+        },
+        {
+          "name": "report",
+          "note": ""
+        }
+      ],
+      "hash": "f2bab87d657917fa69fe567750513a1f07228dd6",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:05:55+00:00",
+      "summary": "Step-by-step OBD and CAN checks with a Markdown report; read-only requests, the VIN and codes not written into the report, listen-only CAN. Sound."
+    },
+    "src/nervus/image_checksums.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "ChecksumBlock.__post_init__",
+          "note": ""
+        },
+        {
+          "name": "ChecksumBlock.compute",
+          "note": ""
+        },
+        {
+          "name": "ChecksumBlock.stored",
+          "note": ""
+        },
+        {
+          "name": "_main",
+          "note": ""
+        },
+        {
+          "name": "check",
+          "note": ""
+        },
+        {
+          "name": "correct",
+          "note": ""
+        },
+        {
+          "name": "load_blocks",
+          "note": ""
+        },
+        {
+          "name": "parse_blocks",
+          "note": ""
+        },
+        {
+          "name": "save_blocks",
+          "note": ""
+        }
+      ],
+      "hash": "662c43a0c04e9c088c75c36ba1cc217c1fce7ea2",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:03:39+00:00",
+      "summary": "Checksum blocks (sums, word sums, xor, CRC-16/CCITT-FALSE, CRC-32; plain/complement/negate), own bytes counted as zero, check/correct in order, CLI. Sound."
+    },
+    "src/nervus/inspector_project.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": true,
       "focus": [
         "bugs",
         "performance"
@@ -6537,15 +9044,472 @@
           "note": ""
         }
       ],
-      "hash": "80dd99305a68007ba76480c5b3e82e82e466596a",
+      "hash": "878bb2c51bda76101983e5bd1cf94649ddb77c82",
       "mode": "diff",
-      "review_count": 8,
-      "reviewed_at": "2026-12-10T03:50:14+00:00",
-      "summary": "New expression functions, gear estimation with car ratios, units, operating maps, spectra, order maps, performance runs, laps and trips. Logic sound; one uncaught TypeError and one slow moving median."
+      "review_count": 9,
+      "reviewed_at": "2026-12-10T11:59:43+00:00",
+      "summary": "List items must be numbers; vectorised moving median."
+    },
+    "src/nervus/io/__init__.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "e5176ae797c40ede106bcdb01faa4f0615a6064b",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:09+00:00",
+      "summary": "Re-exports. Sound."
+    },
+    "src/nervus/io/model_file.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "_block_dict",
+          "note": ""
+        },
+        {
+          "name": "_fill_system",
+          "note": ""
+        },
+        {
+          "name": "dumps",
+          "note": ""
+        },
+        {
+          "name": "from_dict",
+          "note": ""
+        },
+        {
+          "name": "load",
+          "note": ""
+        },
+        {
+          "name": "loads",
+          "note": ""
+        },
+        {
+          "name": "migrate",
+          "note": ""
+        },
+        {
+          "name": "save",
+          "note": ""
+        },
+        {
+          "name": "system_from_dict",
+          "note": ""
+        },
+        {
+          "name": "system_to_dict",
+          "note": ""
+        },
+        {
+          "name": "to_dict",
+          "note": ""
+        }
+      ],
+      "hash": "949c0ad639cfc865691a3561116712596de5bd75",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:23:57+00:00",
+      "summary": "JSON model format with migrations, subsystems, masks, library links, variants, physical links, atomic save; loading builds blocks and resolves expressions with the safe evaluator. Sound."
+    },
+    "src/nervus/j1939.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "J1939.describe",
+          "note": ""
+        },
+        {
+          "name": "J1939.feed",
+          "note": ""
+        },
+        {
+          "name": "_dm_text",
+          "note": ""
+        },
+        {
+          "name": "dm1_bytes",
+          "note": ""
+        },
+        {
+          "name": "frames",
+          "note": ""
+        },
+        {
+          "name": "make_id",
+          "note": ""
+        },
+        {
+          "name": "parse_dm1",
+          "note": ""
+        },
+        {
+          "name": "pgn_name",
+          "note": ""
+        },
+        {
+          "name": "request",
+          "note": ""
+        },
+        {
+          "name": "send_bam",
+          "note": ""
+        },
+        {
+          "name": "split_id",
+          "note": ""
+        }
+      ],
+      "hash": "ecc2039ff5c290eb139c45c28b5cb99563a4fb1f",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:04:34+00:00",
+      "summary": "29-bit identifier split/make (PDU1/PDU2, data page), BAM and RTS/CTS joining per sender/destination with sequence check, DM1 parsing/encoding (SPN conversion method 4 checked), BAM sending, requests. Sound."
+    },
+    "src/nervus/kline.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "KLineTransport._message",
+          "note": ""
+        },
+        {
+          "name": "KLineTransport._read",
+          "note": ""
+        },
+        {
+          "name": "KLineTransport._write",
+          "note": ""
+        },
+        {
+          "name": "KLineTransport.fast_init",
+          "note": ""
+        },
+        {
+          "name": "KLineTransport.receive",
+          "note": ""
+        },
+        {
+          "name": "KLineTransport.request",
+          "note": ""
+        },
+        {
+          "name": "KLineTransport.slow_init",
+          "note": ""
+        },
+        {
+          "name": "SimulatedKLine._levels_done",
+          "note": ""
+        },
+        {
+          "name": "SimulatedKLine.write",
+          "note": ""
+        },
+        {
+          "name": "checksum",
+          "note": ""
+        },
+        {
+          "name": "frame",
+          "note": ""
+        },
+        {
+          "name": "parse",
+          "note": ""
+        }
+      ],
+      "hash": "00bfb350df74a58c6cfa3a98eac3676230e781ff",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:05+00:00",
+      "summary": "ISO 14230 framing and checksum, fast and 5-baud init (ISO 9141 key-byte handshake), echo check, message reading, simulated cable. Sound."
+    },
+    "src/nervus/kwp.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "KwpClient.clear_dtcs",
+          "note": ""
+        },
+        {
+          "name": "KwpClient.dtcs",
+          "note": ""
+        },
+        {
+          "name": "KwpClient.read_did",
+          "note": ""
+        },
+        {
+          "name": "KwpClient.request",
+          "note": ""
+        },
+        {
+          "name": "KwpClient.session",
+          "note": ""
+        },
+        {
+          "name": "KwpClient.unlock",
+          "note": ""
+        },
+        {
+          "name": "KwpClient.write_did",
+          "note": ""
+        },
+        {
+          "name": "KwpDtc",
+          "note": ""
+        },
+        {
+          "name": "KwpServer._codes",
+          "note": ""
+        },
+        {
+          "name": "KwpServer._service",
+          "note": ""
+        },
+        {
+          "name": "KwpServer.handle",
+          "note": ""
+        }
+      ],
+      "hash": "a18d20c20122cf7cef6398fdabd2c2749a639576",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:03:46+00:00",
+      "summary": "KWP2000 client with the UdsClient interface (identification, local ids, DTCs by status, security, clear) and a simulated server. Sound."
+    },
+    "src/nervus/library.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "LibraryLink.resolve",
+          "note": ""
+        },
+        {
+          "name": "_apply",
+          "note": ""
+        },
+        {
+          "name": "_component",
+          "note": ""
+        },
+        {
+          "name": "_copy_block",
+          "note": ""
+        },
+        {
+          "name": "components",
+          "note": ""
+        },
+        {
+          "name": "instantiate",
+          "note": ""
+        },
+        {
+          "name": "linked_subsystems",
+          "note": ""
+        },
+        {
+          "name": "load_library",
+          "note": ""
+        },
+        {
+          "name": "locked_by",
+          "note": ""
+        },
+        {
+          "name": "refresh_links",
+          "note": ""
+        },
+        {
+          "name": "save_to_library",
+          "note": ""
+        }
+      ],
+      "hash": "5bf8cb500cfbe98ff19191c924af20cd560adf0d",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:03:31+00:00",
+      "summary": "Library cache by mtime, linked copies keeping mask values, refresh with fallback to the stored copy, save to library. Sound."
+    },
+    "src/nervus/lin.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Encoding.raw",
+          "note": ""
+        },
+        {
+          "name": "Encoding.text",
+          "note": ""
+        },
+        {
+          "name": "Encoding.value",
+          "note": ""
+        },
+        {
+          "name": "Frame.decode",
+          "note": ""
+        },
+        {
+          "name": "Frame.encode",
+          "note": ""
+        },
+        {
+          "name": "Frame.unpack",
+          "note": ""
+        },
+        {
+          "name": "_blocks",
+          "note": ""
+        },
+        {
+          "name": "_main",
+          "note": ""
+        },
+        {
+          "name": "check_schedule",
+          "note": ""
+        },
+        {
+          "name": "checksum",
+          "note": ""
+        },
+        {
+          "name": "decode",
+          "note": ""
+        },
+        {
+          "name": "frame_time",
+          "note": ""
+        },
+        {
+          "name": "is_frame_log",
+          "note": ""
+        },
+        {
+          "name": "load_ldf",
+          "note": ""
+        },
+        {
+          "name": "parse_ldf",
+          "note": ""
+        },
+        {
+          "name": "protected_id",
+          "note": ""
+        },
+        {
+          "name": "read_frames",
+          "note": ""
+        },
+        {
+          "name": "read_lin_log",
+          "note": ""
+        },
+        {
+          "name": "simulate",
+          "note": ""
+        },
+        {
+          "name": "write_frames",
+          "note": ""
+        }
+      ],
+      "hash": "084fadfde8c943f0d7f1533a672a15252b47406d",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:10:23+00:00",
+      "summary": "LIN protected identifier parity and checksums (classic/enhanced, checked), frame times, LDF parsing, encodings, signal pack/unpack, schedule checks, master simulation, decoding with checksum errors, CSV logs, CLI. Sound."
+    },
+    "src/nervus/log_formats.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "_cell_index",
+          "note": ""
+        },
+        {
+          "name": "_frame_channels",
+          "note": ""
+        },
+        {
+          "name": "is_racechrono",
+          "note": ""
+        },
+        {
+          "name": "read_mat",
+          "note": ""
+        },
+        {
+          "name": "read_other",
+          "note": ""
+        },
+        {
+          "name": "read_parquet",
+          "note": ""
+        },
+        {
+          "name": "read_racechrono",
+          "note": ""
+        },
+        {
+          "name": "read_tdms",
+          "note": ""
+        },
+        {
+          "name": "read_vbo",
+          "note": ""
+        },
+        {
+          "name": "xlsx_rows",
+          "note": ""
+        }
+      ],
+      "hash": "51318a99b75371ef4786fc8d97a04cb7a613f3dd",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:08:08+00:00",
+      "summary": "MATLAB (vectors with a time vector, Simulink structures), xlsx via its XML, VBOX (minutes to degrees, west-positive longitude, midnight wrap), RaceChrono, Parquet, TDMS. Data-only parsers. Sound."
     },
     "src/nervus/logs.py": {
-      "commit": "a79a7b1e0ada9a6c9948568968cc28519c4480ef",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
@@ -6599,6 +9563,10 @@
           "note": ""
         },
         {
+          "name": "_read",
+          "note": ""
+        },
+        {
           "name": "_rows",
           "note": ""
         },
@@ -6621,24 +9589,57 @@
         {
           "name": "read_log",
           "note": ""
+        },
+        {
+          "name": "table_channels",
+          "note": ""
         }
       ],
-      "hash": "4a63a0338544aa48bb8ea6500c2647eb80bdb12e",
+      "hash": "3ac88a3f6e4777dd3e5660ccb838bbd102c78d09",
       "mode": "diff",
-      "review_count": 3,
-      "reviewed_at": "2026-11-30T11:15:19+00:00",
-      "summary": "start_of_day carried from the time column."
+      "review_count": 4,
+      "reviewed_at": "2026-12-10T12:11:12+00:00",
+      "summary": "GPX, LIN (with an LDF), other formats, table_channels; OBD answers decoded with every value of a PID. Sound."
     },
-    "src/nervus/mdf.py": {
-      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
+    "src/nervus/mac_app.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
       "dirty": false,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
+          "name": "info_plist",
+          "note": ""
+        },
+        {
+          "name": "make_app",
+          "note": "replaces apps it did not make"
+        }
+      ],
+      "hash": "545f56d93dbd0baa3d04c5c0dee0ba3009242293",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:01:35+00:00",
+      "summary": "macOS starter app with a Bluetooth usage string, compiled C starter, ad hoc signing. Replaces any app at the destination that has an Info.plist."
+    },
+    "src/nervus/mdf.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "LazyChannels",
+          "note": ""
+        },
+        {
           "name": "_channel_index",
+          "note": ""
+        },
+        {
+          "name": "open_mdf",
           "note": ""
         },
         {
@@ -6650,21 +9651,37 @@
           "note": ""
         }
       ],
-      "hash": "d4303659f0b37a2f1e82e3bfe07ae6723a429b9d",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T21:19:25+00:00",
-      "summary": "MDF4 read/write via asammdf; no issues found."
+      "hash": "8c6abb4d38d8dcf6099066dc55889875cc0e8cc2",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T12:10:45+00:00",
+      "summary": "Lazy channel mapping and open_mdf for large files (time base of the largest group, interpolation, non-numeric channels as NaN); read_mdf switches to it above 100 MB. The file stays open with the result (by design). Sound."
     },
     "src/nervus/obd.py": {
-      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
       "functions": [
         {
+          "name": "Elm327._empty_sensors",
+          "note": ""
+        },
+        {
           "name": "Elm327._read",
+          "note": ""
+        },
+        {
+          "name": "Elm327._read_number",
+          "note": ""
+        },
+        {
+          "name": "Elm327._set_header",
+          "note": ""
+        },
+        {
+          "name": "Elm327.clear_codes",
           "note": ""
         },
         {
@@ -6672,7 +9689,15 @@
           "note": "no input flush"
         },
         {
+          "name": "Elm327.ecus",
+          "note": ""
+        },
+        {
           "name": "Elm327.freeze_frame",
+          "note": "no header reset"
+        },
+        {
+          "name": "Elm327.freeze_frame_code",
           "note": ""
         },
         {
@@ -6680,7 +9705,27 @@
           "note": ""
         },
         {
+          "name": "Elm327.monitor_tests",
+          "note": ""
+        },
+        {
+          "name": "Elm327.o2_tests",
+          "note": ""
+        },
+        {
+          "name": "Elm327.raw_answers",
+          "note": ""
+        },
+        {
           "name": "Elm327.read",
+          "note": ""
+        },
+        {
+          "name": "Elm327.read_custom",
+          "note": ""
+        },
+        {
+          "name": "Elm327.read_identifier",
           "note": ""
         },
         {
@@ -6688,7 +9733,23 @@
           "note": ""
         },
         {
+          "name": "Elm327.readiness",
+          "note": ""
+        },
+        {
+          "name": "Elm327.trouble_codes",
+          "note": ""
+        },
+        {
+          "name": "Elm327.vin",
+          "note": ""
+        },
+        {
           "name": "Pid.encode",
+          "note": ""
+        },
+        {
+          "name": "Pid.value",
           "note": ""
         },
         {
@@ -6700,11 +9761,23 @@
           "note": ""
         },
         {
+          "name": "_frames",
+          "note": ""
+        },
+        {
+          "name": "_linear",
+          "note": ""
+        },
+        {
           "name": "_main",
           "note": ""
         },
         {
           "name": "_multi_values",
+          "note": ""
+        },
+        {
+          "name": "_parts",
           "note": ""
         },
         {
@@ -6720,11 +9793,23 @@
           "note": ""
         },
         {
+          "name": "answer_data",
+          "note": ""
+        },
+        {
           "name": "decode_dtc",
           "note": ""
         },
         {
           "name": "describe_dtc",
+          "note": ""
+        },
+        {
+          "name": "diagnose",
+          "note": ""
+        },
+        {
+          "name": "monitor_name",
           "note": ""
         },
         {
@@ -6736,7 +9821,15 @@
           "note": ""
         },
         {
+          "name": "parse_tests",
+          "note": ""
+        },
+        {
           "name": "parse_vin",
+          "note": ""
+        },
+        {
+          "name": "part_values",
           "note": ""
         },
         {
@@ -6748,21 +9841,37 @@
           "note": ""
         }
       ],
-      "hash": "a0fb076d35324f1a74dd99f10feef77539ffbfda",
+      "hash": "fe5b1e9c21da8c7e7f786f45e133ca786a576539",
       "mode": "diff",
-      "review_count": 6,
-      "reviewed_at": "2026-11-30T11:56:18+00:00",
-      "summary": "record(trigger=), duration from the start, start_of_day."
+      "review_count": 7,
+      "reviewed_at": "2026-12-10T12:12:33+00:00",
+      "summary": "PIDs of several values with support bytes (including short Kia answers), multi-frame answers, frame counts, empty sensors, headers per ECU, manufacturer PIDs and identifiers, raw answers, ECU list, codes per ECU, clearing, mode 05/06, readiness, freeze frame code, diagnosis. freeze_frame does not reset the header."
     },
     "src/nervus/obd_can.py": {
-      "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
       "functions": [
         {
+          "name": "CanObd.freeze_frame_code",
+          "note": ""
+        },
+        {
           "name": "CanObd.read",
+          "note": ""
+        },
+        {
+          "name": "CanObd.read_custom",
+          "note": ""
+        },
+        {
+          "name": "CanObd.read_identifier",
+          "note": ""
+        },
+        {
+          "name": "CanObd.readiness",
           "note": ""
         },
         {
@@ -6782,15 +9891,74 @@
           "note": ""
         }
       ],
-      "hash": "781c45a6a1867c9d71c4791d32061f46308a1d1d",
+      "hash": "2fdfb6c12e23ab1981d57ccbbff1e63793472e91",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-29T21:26:31+00:00",
-      "summary": "formatting after the fix"
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T12:11:27+00:00",
+      "summary": "Physical addressing, manufacturer identifiers and custom PIDs (11-bit), readiness, freeze frame code, multi-value PIDs. Sound."
+    },
+    "src/nervus/obd_custom.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "CustomPid.__post_init__",
+          "note": ""
+        },
+        {
+          "name": "CustomPid.decode",
+          "note": ""
+        },
+        {
+          "name": "CustomPid.from_dict",
+          "note": ""
+        },
+        {
+          "name": "_byte_index",
+          "note": ""
+        },
+        {
+          "name": "bytes_needed",
+          "note": ""
+        },
+        {
+          "name": "compile_formula",
+          "note": "unbounded <<"
+        },
+        {
+          "name": "export_torque_csv",
+          "note": ""
+        },
+        {
+          "name": "import_torque_csv",
+          "note": ""
+        },
+        {
+          "name": "load_pids",
+          "note": ""
+        },
+        {
+          "name": "parse_reply",
+          "note": ""
+        },
+        {
+          "name": "save_pids",
+          "note": ""
+        }
+      ],
+      "hash": "b3fabd32f0cac0cf7cebfe5d20668eb9e1a48c5a",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:07:43+00:00",
+      "summary": "CustomPid with a whitelisted AST formula evaluator (never executed), Torque CSV import/export, .nervpid files, reply parsing. The power operator is capped, the left shift is not."
     },
     "src/nervus/obd_link.py": {
-      "commit": "6050239ea91ffaa97c125e04a56979e8de0db3ec",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
@@ -6836,6 +10004,10 @@
           "note": "leftover partial reply after timeout"
         },
         {
+          "name": "_bleak",
+          "note": ""
+        },
+        {
           "name": "_looks_like_address",
           "note": ""
         },
@@ -6860,22 +10032,37 @@
           "note": ""
         }
       ],
-      "hash": "d7f045506584d898854797a7445922c3d608566a",
+      "hash": "aa28554a5d8955d1c4861e3d42d3fd09c20b0e4d",
       "mode": "diff",
-      "review_count": 3,
-      "reviewed_at": "2026-11-29T22:56:07+00:00",
-      "summary": "check_bluetooth_access: probe in a child process before CoreBluetooth use."
+      "review_count": 4,
+      "reviewed_at": "2026-12-10T12:11:12+00:00",
+      "summary": "Bluetooth permission message. Sound."
     },
     "src/nervus/obd_sim.py": {
-      "commit": "4626c17182bca6f4f331c54efc80f40982575074",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
           "name": "SimulatedEcu._answer",
+          "note": ""
+        },
+        {
+          "name": "SimulatedEcu._format",
+          "note": ""
+        },
+        {
+          "name": "SimulatedEcu._identifier",
+          "note": ""
+        },
+        {
+          "name": "SimulatedEcu._pid_data",
+          "note": ""
+        },
+        {
+          "name": "SimulatedEcu.command",
           "note": ""
         },
         {
@@ -6884,6 +10071,10 @@
         },
         {
           "name": "SimulatedEcu.read_until",
+          "note": ""
+        },
+        {
+          "name": "SimulatedEcu.request",
           "note": ""
         },
         {
@@ -6903,15 +10094,405 @@
           "note": ""
         }
       ],
-      "hash": "26806b42ed4bd5cc07159244a82731ce21110253",
+      "hash": "73b32f472bc6c5b38a6e7e5ecba66f9cbb427ed0",
       "mode": "diff",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T12:11:27+00:00",
+      "summary": "Simulated ECU: multi-value PIDs, freeze frame, manufacturer identifiers, mode 05/06, several ECUs, headers and multi-frame formatting, STN, answer counts. Sound."
+    },
+    "src/nervus/odx.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "OdxDatabase.dtc_text",
+          "note": ""
+        },
+        {
+          "name": "OdxDid.decode",
+          "note": ""
+        },
+        {
+          "name": "OdxDid.text",
+          "note": ""
+        },
+        {
+          "name": "OdxService.changes_the_ecu",
+          "note": ""
+        },
+        {
+          "name": "OdxService.decode",
+          "note": ""
+        },
+        {
+          "name": "OdxService.request_bytes",
+          "note": ""
+        },
+        {
+          "name": "OdxValue.decode",
+          "note": ""
+        },
+        {
+          "name": "OdxValue.encode",
+          "note": ""
+        },
+        {
+          "name": "_roots",
+          "note": ""
+        },
+        {
+          "name": "load_odx",
+          "note": ""
+        }
+      ],
+      "hash": "f86b20facfba18c08298d6118680b7b89570c941",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:09:13+00:00",
+      "summary": "ODX/PDX: DTC texts, read-data services with coded types and compu methods (identical, linear, text table), routines, every service with request parameters and encoding; ID-REF resolution across files. Data only. Sound."
+    },
+    "src/nervus/odx_flash.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "Session.image",
+          "note": ""
+        },
+        {
+          "name": "Session.problems",
+          "note": ""
+        },
+        {
+          "name": "_children",
+          "note": ""
+        },
+        {
+          "name": "_crc",
+          "note": ""
+        },
+        {
+          "name": "_flashdata",
+          "note": ""
+        },
+        {
+          "name": "_idents",
+          "note": ""
+        },
+        {
+          "name": "describe",
+          "note": ""
+        },
+        {
+          "name": "load_flash_container",
+          "note": ""
+        },
+        {
+          "name": "missing_idents",
+          "note": ""
+        },
+        {
+          "name": "parse_flash_container",
+          "note": ""
+        }
+      ],
+      "hash": "af2d9579d4b348a6e59ddd7cb4465cc69b067770",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:07:16+00:00",
+      "summary": "ODX-F/PDX sessions, data blocks and segments, internal/external flash data (hex, Intel HEX, S-records, binary), CRC-32 checks, signatures reported, expected identifiers; zip entries size-limited, external files only beside the container. Sound."
+    },
+    "src/nervus/pid_discovery.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Found",
+          "note": ""
+        },
+        {
+          "name": "Suggestion.custom_pid",
+          "note": ""
+        },
+        {
+          "name": "Suggestion.formula",
+          "note": ""
+        },
+        {
+          "name": "_field",
+          "note": ""
+        },
+        {
+          "name": "_field_values",
+          "note": ""
+        },
+        {
+          "name": "_round",
+          "note": ""
+        },
+        {
+          "name": "_snap",
+          "note": "offset always rounded"
+        },
+        {
+          "name": "changes",
+          "note": ""
+        },
+        {
+          "name": "match",
+          "note": ""
+        },
+        {
+          "name": "record_drive",
+          "note": ""
+        },
+        {
+          "name": "scan",
+          "note": ""
+        }
+      ],
+      "hash": "eb11c3d58ad7df02beb9d2d7210b2bdeda96994f",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:06:30+00:00",
+      "summary": "Read-only scan of services 22/21, drive recording, field fits against standard values with nice-factor snapping, action changes, PID suggestions. The offset is rounded to a whole number unconditionally."
+    },
+    "src/nervus/practice_car.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "PracticeCar.frames",
+          "note": ""
+        },
+        {
+          "name": "PracticeCar.rpm",
+          "note": ""
+        },
+        {
+          "name": "PracticeCar.step",
+          "note": ""
+        },
+        {
+          "name": "PracticeCarRunner._run",
+          "note": ""
+        },
+        {
+          "name": "PracticeCarRunner.stop",
+          "note": ""
+        }
+      ],
+      "hash": "cd5107e14c04ca6e6bd0bb7790e31fd1548052f3",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:01:35+00:00",
+      "summary": "Made-up car on a virtual bus; frame layout matches the docstring table; runner thread sends under the lock. Sound."
+    },
+    "src/nervus/remote.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "RemoteServer.__init__",
+          "note": ""
+        },
+        {
+          "name": "RemoteServer.close",
+          "note": ""
+        },
+        {
+          "name": "_Server.server_bind",
+          "note": ""
+        },
+        {
+          "name": "dispatch",
+          "note": ""
+        }
+      ],
+      "hash": "a4270c002bedaa4476c5d9afdd4f9f7ccb28ef5a",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:01:56+00:00",
+      "summary": "Token-protected localhost JSON API (constant-time compare, JSON object bodies, errors answered); writes go through the window's checks via the GUI-thread handler. Sound."
+    },
+    "src/nervus/romraider.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_Rom.add",
+          "note": ""
+        },
+        {
+          "name": "_Rom.axis",
+          "note": ""
+        },
+        {
+          "name": "_Rom.scaled",
+          "note": ""
+        },
+        {
+          "name": "_Rom.storage",
+          "note": ""
+        },
+        {
+          "name": "_Table.merged",
+          "note": ""
+        },
+        {
+          "name": "_expression",
+          "note": ""
+        },
+        {
+          "name": "_hex",
+          "note": ""
+        },
+        {
+          "name": "_info",
+          "note": ""
+        },
+        {
+          "name": "_tables",
+          "note": ""
+        },
+        {
+          "name": "find_rom",
+          "note": ""
+        },
+        {
+          "name": "is_romraider",
+          "note": ""
+        },
+        {
+          "name": "load_romraider",
+          "note": ""
+        },
+        {
+          "name": "rom_list",
+          "note": ""
+        },
+        {
+          "name": "romraider_to_a2l",
+          "note": ""
+        }
+      ],
+      "hash": "1d28629436e3e4428499f76593e307be348d21f6",
+      "mode": "recheck",
       "review_count": 2,
-      "reviewed_at": "2026-11-30T04:47:53+00:00",
-      "summary": "Multi-PID mode 01 answers."
+      "reviewed_at": "2026-12-10T12:13:03+00:00",
+      "summary": "Reviewed in full this session. Sound."
+    },
+    "src/nervus/routines.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Routine.data_bytes",
+          "note": ""
+        },
+        {
+          "name": "load_routines",
+          "note": ""
+        },
+        {
+          "name": "save_routines",
+          "note": ""
+        }
+      ],
+      "hash": "1cb44fab4f7255653ffae4dda31a3075186634ff",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:00:14+00:00",
+      "summary": "Routine library JSON load/save, hex start data. Sound."
+    },
+    "src/nervus/seedkey.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "LibrarySeedKey.__call__",
+          "note": ""
+        },
+        {
+          "name": "LibrarySeedKey.__init__",
+          "note": ""
+        },
+        {
+          "name": "load_seed_key",
+          "note": ""
+        }
+      ],
+      "hash": "f6ef6f49c9e5f42ce44a4385640ea91707fdb05b",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:00:46+00:00",
+      "summary": "Seed-key from a Python file or a supplier library (KeyGen, XCP, CCP interfaces); the GUI asks before a library or an experiment's key file is loaded, so opening files does not run code unasked. Sound."
+    },
+    "src/nervus/signal_names.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_key",
+          "note": ""
+        },
+        {
+          "name": "standard_name",
+          "note": ""
+        }
+      ],
+      "hash": "21000862a28ca187d73b90c4f7c22036cea546bb",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:00:21+00:00",
+      "summary": "Standard names of logged values in three languages, unit-checked. Sound."
+    },
+    "src/nervus/sim/__init__.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "620b48fb426183d822072d116d590519c0d133e6",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:09+00:00",
+      "summary": "Re-exports. Sound."
     },
     "src/nervus/sim/compiler.py": {
-      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
-      "dirty": false,
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": true,
       "focus": [
         "bugs",
         "performance"
@@ -6939,6 +10520,10 @@
         },
         {
           "name": "CompiledModel.reset",
+          "note": ""
+        },
+        {
+          "name": "CompiledModel.start",
           "note": ""
         },
         {
@@ -6978,11 +10563,42 @@
           "note": "resets global CAN bus state on every compile"
         }
       ],
-      "hash": "f8c0dad45dd045f0fa172ec8b942737bb5feca4c",
+      "hash": "3765aa7492da4de56b1bcb5258157f0b23f4fc50",
+      "mode": "diff",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T11:59:43+00:00",
+      "summary": "No bus side effects in compile; CompiledModel.start."
+    },
+    "src/nervus/sim/flatten.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "_add",
+          "note": "end() uses next() without a default"
+        },
+        {
+          "name": "_new_node",
+          "note": ""
+        },
+        {
+          "name": "_physical_networks",
+          "note": ""
+        },
+        {
+          "name": "flatten",
+          "note": ""
+        }
+      ],
+      "hash": "c0c4735653ae943909e95f11c038e118e9d9965f",
       "mode": "diff",
       "review_count": 2,
-      "reviewed_at": "2026-12-10T03:50:14+00:00",
-      "summary": "compile_diagram now resets every simulated CAN bus's bit rates; compiles that are not simulations also do this."
+      "reviewed_at": "2026-12-10T12:05:18+00:00",
+      "summary": "end() raises ModelError for a missing subsystem physical port."
     },
     "src/nervus/sim/result.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -7024,8 +10640,8 @@
       "summary": "sample_times for logs, part(), measured_times(), save/load of the sampled times; correct."
     },
     "src/nervus/sim/simulator.py": {
-      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
-      "dirty": false,
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": true,
       "focus": [
         "bugs",
         "performance"
@@ -7088,11 +10704,11 @@
           "note": ""
         }
       ],
-      "hash": "2c4fae8bb1a969ff8e06b9de8d6aecf6cba91a34",
+      "hash": "f9dfb82acb4734952a78a80df94f173ba3dcd930",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-12-10T03:50:14+00:00",
-      "summary": "Stop inside a variable-step segment ends the run at the last step taken; correct."
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T11:59:43+00:00",
+      "summary": "model.start() at the beginning of a run."
     },
     "src/nervus/simulink.py": {
       "commit": "8c79695651525a7c5110a64ad3c3ba3512744d45",
@@ -7143,6 +10759,179 @@
       "review_count": 1,
       "reviewed_at": "2026-11-29T22:05:51+00:00",
       "summary": "Simulink .slx/.mdl import. A mask parameter hid a workspace variable of the same name. Fixed."
+    },
+    "src/nervus/solvers/__init__.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "0155784436461524583f507f574da1337bf75c94",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:09+00:00",
+      "summary": "Re-exports. Sound."
+    },
+    "src/nervus/solvers/fixed.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "euler_step",
+          "note": ""
+        },
+        {
+          "name": "rk4_step",
+          "note": ""
+        }
+      ],
+      "hash": "f2eb1902f2254ecf63c4e29e701e42b67f4c8850",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:09+00:00",
+      "summary": "Euler and RK4 steps. Sound."
+    },
+    "src/nervus/solvers/variable.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_crossed",
+          "note": ""
+        },
+        {
+          "name": "_locate",
+          "note": ""
+        },
+        {
+          "name": "integrate_variable",
+          "note": ""
+        }
+      ],
+      "hash": "281e482b6f4c05eb90cffa03c5b8467b581586c9",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:24:14+00:00",
+      "summary": "scipy solver loop with solve_ivp's crossing rule, robust crossing location on the dense output, stop between steps. Sound."
+    },
+    "src/nervus/someip.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_ip_payload",
+          "note": ""
+        },
+        {
+          "name": "_main",
+          "note": ""
+        },
+        {
+          "name": "_packets",
+          "note": ""
+        },
+        {
+          "name": "_pcapng",
+          "note": ""
+        },
+        {
+          "name": "_sd",
+          "note": ""
+        },
+        {
+          "name": "decode",
+          "note": ""
+        },
+        {
+          "name": "message_bytes",
+          "note": ""
+        },
+        {
+          "name": "parse_messages",
+          "note": ""
+        },
+        {
+          "name": "read_capture",
+          "note": ""
+        },
+        {
+          "name": "sd_entries",
+          "note": ""
+        },
+        {
+          "name": "summary",
+          "note": ""
+        },
+        {
+          "name": "write_pcap",
+          "note": ""
+        }
+      ],
+      "hash": "b6f0ea91d09a900764fc8a1730409fa6715909a9",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:08:48+00:00",
+      "summary": "pcap/pcapng parsing (both byte orders, ns/us, interface resolution), Ethernet/VLAN/raw IP, IPv4/IPv6 UDP/TCP, SOME/IP messages with length checks, SD entries and endpoint options, summary, payload decoding by a layout, pcap writing, CLI. Bounds checked; sound."
+    },
+    "src/nervus/spice.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_grid",
+          "note": ""
+        },
+        {
+          "name": "_kv",
+          "note": ""
+        },
+        {
+          "name": "_lines",
+          "note": ""
+        },
+        {
+          "name": "_models",
+          "note": ""
+        },
+        {
+          "name": "_stimulus",
+          "note": ""
+        },
+        {
+          "name": "format_number",
+          "note": ""
+        },
+        {
+          "name": "parse_number",
+          "note": ""
+        },
+        {
+          "name": "read_netlist",
+          "note": ""
+        },
+        {
+          "name": "write_netlist",
+          "note": ""
+        }
+      ],
+      "hash": "9d611e546abfbeaeaee5315b3ad3f6fc9d13a263",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:08:18+00:00",
+      "summary": "SPICE number suffixes (meg before m), continuation lines, .param/.model/.tran, R C L V I D Q M E G to blocks with node sensors, and writing a netlist back with union-find nets. Sound."
     },
     "src/nervus/stateflow.py": {
       "commit": "8c79695651525a7c5110a64ad3c3ba3512744d45",
@@ -7229,6 +11018,49 @@
       "reviewed_at": "2026-12-09T20:03:43+00:00",
       "summary": "Step metrics; correct for the usual cases. A setpoint with any ramp or filter after its largest jump ends the window at the next tiny change."
     },
+    "src/nervus/sweep.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "SweepTable",
+          "note": ""
+        },
+        {
+          "name": "grid_points",
+          "note": ""
+        },
+        {
+          "name": "metric",
+          "note": ""
+        },
+        {
+          "name": "monte_carlo",
+          "note": ""
+        },
+        {
+          "name": "random_points",
+          "note": ""
+        },
+        {
+          "name": "run_points",
+          "note": "splitlines()[0] on an empty message"
+        },
+        {
+          "name": "sweep",
+          "note": ""
+        }
+      ],
+      "hash": "343a1cdc8a2683c3e3113c8a0a3fd174eef777e2",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:01:56+00:00",
+      "summary": "Grid/random points, run_points with per-run error rows, metrics, CSV. A failure with an empty message escapes."
+    },
     "src/nervus/testing.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
       "dirty": false,
@@ -7278,9 +11110,35 @@
       "reviewed_at": "2026-11-30T11:56:18+00:00",
       "summary": "Trigger, holds, TriggerGate; lead-up trimmed at the start (off-by-one fixed with a test)."
     },
+    "src/nervus/tutorials.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Tutorial.help_page",
+          "note": ""
+        },
+        {
+          "name": "by_slug",
+          "note": ""
+        },
+        {
+          "name": "ordered",
+          "note": ""
+        }
+      ],
+      "hash": "4ddcc27bb25e90a79a78bd411ebaab79359464c5",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:07:55+00:00",
+      "summary": "Tutorial metadata and ordering. Data; sound."
+    },
     "src/nervus/uds.py": {
-      "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
@@ -7298,11 +11156,27 @@
           "note": ""
         },
         {
+          "name": "UdsClient.io_control",
+          "note": ""
+        },
+        {
+          "name": "UdsClient.read_memory",
+          "note": ""
+        },
+        {
           "name": "UdsClient.request",
           "note": ""
         },
         {
+          "name": "UdsClient.snapshot",
+          "note": ""
+        },
+        {
           "name": "UdsClient.unlock",
+          "note": ""
+        },
+        {
+          "name": "UdsServer._did",
           "note": ""
         },
         {
@@ -7330,6 +11204,14 @@
           "note": ""
         },
         {
+          "name": "UdsServer.handle",
+          "note": ""
+        },
+        {
+          "name": "_did_length",
+          "note": ""
+        },
+        {
           "name": "_flow_control",
           "note": ""
         },
@@ -7348,17 +11230,44 @@
         {
           "name": "serve_can",
           "note": ""
+        },
+        {
+          "name": "snapshot_values",
+          "note": ""
         }
       ],
-      "hash": "63b405bfeeffb3d3f05b32b9667565da11fd77e9",
+      "hash": "03910c8ab8dd9cbf2ed5c1e77ba376354aa8c253",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-29T22:26:58+00:00",
-      "summary": "flash() client and simulated bootloader; flash CLI."
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T12:11:44+00:00",
+      "summary": "DoIP pending answers, snapshot records with OBD identifier lengths, read memory by address (0x44 format), I/O control with simulated outputs (extended session and security), server read memory and snapshot, CLI flashing of containers through flash_safely with expected identifiers. Sound."
+    },
+    "src/nervus/units.py": {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "convert",
+          "note": ""
+        },
+        {
+          "name": "quantity",
+          "note": ""
+        }
+      ],
+      "hash": "686ff167be11761d427e4ba1c2fc74cbb142f2e7",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T12:00:46+00:00",
+      "summary": "Unit preferences and conversion of everyday units; exotic units stay. Bare 'c'/'f' aliases would also catch coulomb/farad, but only logged signal units are converted (not seen in practice)."
     },
     "src/nervus/vecu.py": {
-      "commit": "6f511e934c076dcda9bae81833dd7d46576bd20c",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
@@ -7381,20 +11290,24 @@
         }
       ],
       "hash": "39a0860c61ab2a2eb83e9a44c7e7704cdd5723aa",
-      "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-11-30T12:16:34+00:00",
-      "summary": "Axis points are readable/calibratable memory."
+      "mode": "recheck",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T12:13:03+00:00",
+      "summary": "Generates the A2L through generate_a2l; new optional parameters only. Sound."
     },
     "src/nervus/xcp.py": {
-      "commit": "6157be864498cf0ba6d243cf403d47d1afa409a6",
-      "dirty": true,
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
       "focus": [
         "bugs"
       ],
       "functions": [
         {
           "name": "CanTransport.request",
+          "note": ""
+        },
+        {
+          "name": "CanTransport.send",
           "note": ""
         },
         {
@@ -7406,7 +11319,19 @@
           "note": ""
         },
         {
+          "name": "XcpMaster._daq_signal",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster._encode",
+          "note": ""
+        },
+        {
           "name": "XcpMaster._timestamp",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster.checksum",
           "note": ""
         },
         {
@@ -7414,7 +11339,15 @@
           "note": ""
         },
         {
+          "name": "XcpMaster.program",
+          "note": "unverified unless CRC-32"
+        },
+        {
           "name": "XcpMaster.read_daq",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster.resume",
           "note": ""
         },
         {
@@ -7423,6 +11356,18 @@
         },
         {
           "name": "XcpMaster.start_daq_lists",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster.stim",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster.store_resume",
+          "note": ""
+        },
+        {
+          "name": "XcpMaster.unlock",
           "note": ""
         },
         {
@@ -7438,11 +11383,35 @@
           "note": ""
         },
         {
+          "name": "XcpServer._in_flash",
+          "note": ""
+        },
+        {
+          "name": "XcpServer._pgm_command",
+          "note": ""
+        },
+        {
+          "name": "XcpServer._set_request",
+          "note": ""
+        },
+        {
+          "name": "XcpServer._stim",
+          "note": ""
+        },
+        {
+          "name": "XcpServer._within_flash",
+          "note": ""
+        },
+        {
           "name": "XcpServer.event",
           "note": ""
         },
         {
           "name": "XcpServer.handle",
+          "note": ""
+        },
+        {
+          "name": "XcpServer.restart",
           "note": ""
         },
         {
@@ -7462,11 +11431,89 @@
           "note": ""
         }
       ],
-      "hash": "7cf6169e484cf4ab5345d9927edcbf1ebdda1d06",
+      "hash": "d18e5353b55cfa3a2a4225f747ccfdb9e4f755ce",
       "mode": "diff",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T12:12:02+00:00",
+      "summary": "Simulated slave: BUILD_CHECKSUM, STIM, resume (SET_REQUEST), PGM with flash regions; master: checksum, STIM lists and sending, resume, programming with a per-segment check, DAQ encoders, stale-packet guard. The programming check only happens for CRC-32."
+    },
+    "src/nervus/xdf.py": {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_Builder.axis",
+          "note": ""
+        },
+        {
+          "name": "_Builder.constant",
+          "note": ""
+        },
+        {
+          "name": "_Builder.conversion",
+          "note": ""
+        },
+        {
+          "name": "_Builder.data",
+          "note": ""
+        },
+        {
+          "name": "_Builder.document",
+          "note": ""
+        },
+        {
+          "name": "_Builder.layout",
+          "note": ""
+        },
+        {
+          "name": "_Builder.limits",
+          "note": ""
+        },
+        {
+          "name": "_Builder.table",
+          "note": ""
+        },
+        {
+          "name": "_datatype",
+          "note": ""
+        },
+        {
+          "name": "_formula",
+          "note": ""
+        },
+        {
+          "name": "_formula_range",
+          "note": ""
+        },
+        {
+          "name": "_int",
+          "note": ""
+        },
+        {
+          "name": "_num",
+          "note": ""
+        },
+        {
+          "name": "load_xdf",
+          "note": ""
+        },
+        {
+          "name": "parse_with_skipped",
+          "note": ""
+        },
+        {
+          "name": "xdf_to_a2l",
+          "note": ""
+        }
+      ],
+      "hash": "a9d6779fd492d15466c428c396db60c66bca990f",
+      "mode": "recheck",
       "review_count": 2,
-      "reviewed_at": "2026-11-30T12:36:21+00:00",
-      "summary": "start_daq_lists: one DAQ list per (event, prescaler); start_daq wraps it."
+      "reviewed_at": "2026-12-10T12:13:03+00:00",
+      "summary": "Reviewed in full this session. Sound."
     }
   },
   "findings": [
@@ -8176,10 +12223,13 @@
       "function": "compile_diagram",
       "id": "F-0042",
       "line": 490,
+      "note": "Block.start hook; CompiledModel.start (default_settings + block starts) called by _simulate_compiled and sil.run_python; CAN blocks reset/connect in start, not configure",
+      "resolved_at": "2026-12-10T11:59:43+00:00",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Move bus setup (default_settings, reset, hardware connection) from compile/configure to the start of a simulation (an init/start hook called by simulate), so compiling has no side effects.",
-      "title": "Every compile resets the simulated CAN buses, including compiles that are not a simulation"
+      "title": "Every compile resets the simulated CAN buses, including compiles that are not a simulation",
+      "updated_at": "2026-12-10T11:59:43+00:00"
     },
     {
       "category": "bug",
@@ -8190,10 +12240,13 @@
       "function": "evaluate",
       "id": "F-0043",
       "line": 928,
+      "note": "non-scalar list items raise ValueError",
+      "resolved_at": "2026-12-10T11:59:43+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Raise ValueError('breakpoints must be numbers') when an element is not a scalar (or wrap the conversion).",
-      "title": "A list containing a signal makes evaluate raise TypeError instead of ValueError"
+      "title": "A list containing a signal makes evaluate raise TypeError instead of ValueError",
+      "updated_at": "2026-12-10T11:59:43+00:00"
     },
     {
       "category": "performance",
@@ -8204,10 +12257,13 @@
       "function": "_median",
       "id": "F-0044",
       "line": 519,
+      "note": "chunked nanmedian over index windows; same values, 2 h at 20 Hz in 0.12 s",
+      "resolved_at": "2026-12-10T11:59:43+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Use a sliding-window median (numpy sliding_window_view on a regular grid, or scipy.ndimage.median_filter after resampling), or cache the result per (signal, seconds).",
-      "title": "median() runs a Python loop over every sample"
+      "title": "median() runs a Python loop over every sample",
+      "updated_at": "2026-12-10T11:59:43+00:00"
     },
     {
       "category": "performance",
@@ -8786,6 +12842,323 @@
       "suggestion": "Name the integrator fuel_g, or add a Gain of 1000 named fuel_mg (and update the saved model).",
       "title": "The model's 'fuel_mg' block holds grams",
       "updated_at": "2026-12-10T10:35:59+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T11:59:17+00:00",
+      "detail": "A subsystem's physical port is named after the Connection Port block inside it, and links outside store that name. Renaming (or deleting) the Connection Port inside leaves the outer link pointing at a port that no longer exists; end() then does next(...) without a default and raises StopIteration. Reproduced: a subsystem with Connection Port p1 linked to a Voltage Source compiles; after sub.system.rename(cp, 'p2'), compile_diagram raises StopIteration. Diagram.check does not catch this, and SimulationController.run and the other callers catch only ModelError, so pressing Run gives an unhandled exception instead of a message.",
+      "file": "src/nervus/sim/flatten.py",
+      "function": "_add",
+      "id": "F-0079",
+      "line": 160,
+      "note": "flatten raises ModelError; Diagram.check reports dangling physical links (tests/test_review_core.py)",
+      "resolved_at": "2026-12-10T12:05:17+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "In end(), raise ModelError(f\"{b.name}: no physical port {port!r} (was its Connection Port renamed or deleted?)\") when not found, and report dangling links in Diagram._check_structure. Ideally the editor renames the outer link's port with the block.",
+      "title": "Renaming a subsystem's Connection Port crashes the compile with StopIteration",
+      "updated_at": "2026-12-10T12:05:17+00:00"
+    },
+    {
+      "category": "performance",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T11:59:17+00:00",
+      "detail": "For every input and output port of every block, driver() and fanout() scan the whole connection list. check() runs on every compile (every Run, every Tune slider release, the type annotations after every edit), so a model with a few thousand blocks and connections spends seconds in it.",
+      "file": "src/nervus/core/diagram.py",
+      "function": "Diagram._check_structure",
+      "id": "F-0080",
+      "line": 455,
+      "note": "_check_structure builds driven/used sets once: linear",
+      "resolved_at": "2026-12-10T12:05:17+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Build dicts of drivers {(dst, port): conn} and fan-outs {(src, port): count} once per diagram in _check_structure.",
+      "title": "The structure check is quadratic in the number of connections",
+      "updated_at": "2026-12-10T12:05:17+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T11:59:17+00:00",
+      "detail": "level() recurses along predecessors, with a frozenset copy at each level. A chain of more than about 1000 blocks without positions (an imported Simulink model, a generated diagram) raises RecursionError, and the frozenset copies make long chains quadratic.",
+      "file": "src/nervus/core/layout.py",
+      "function": "auto_layout",
+      "id": "F-0081",
+      "line": 92,
+      "note": "auto_layout levels computed iteratively (_levels); same columns for all 99 example diagrams",
+      "resolved_at": "2026-12-10T12:05:18+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Compute the levels iteratively (Kahn's topological order over the edges without the feedback edges).",
+      "title": "auto_layout recurses once per block in a chain and can hit the recursion limit",
+      "updated_at": "2026-12-10T12:05:18+00:00"
+    },
+    {
+      "category": "reliability",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:01:21+00:00",
+      "detail": "The history is appended to line by line; if Nervus or the laptop dies during a write (a laptop in a car), the last line is cut short. ChangeHistory.__init__ then raises JSONDecodeError (verified), and a line with a missing field raises TypeError. CalibrationWindow.load_a2l and _start_vecu create the history after their try blocks, so the exception escapes: the A2L is half loaded (label and tree not updated) every time, for that ECU software, until the user finds and repairs the history file by hand.",
+      "file": "src/nervus/cal_history.py",
+      "function": "ChangeHistory.__init__",
+      "id": "F-0082",
+      "line": 109,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Skip lines that do not parse (keep them in the file; say how many were skipped), and catch OSError/ValueError around the history in the Calibration window so a broken history never blocks calibration.",
+      "title": "A torn last line in a .calhistory file stops the A2L file (and the virtual ECU) from loading in the Calibration window"
+    },
+    {
+      "category": "bug",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:01:35+00:00",
+      "detail": "Before making the app, an existing destination is removed if it has Contents/Info.plist, meant as 'an app made by Nervus'. Every macOS app has an Info.plist, so a released Nervus.app installed from the release page into ~/Applications (the default destination) is deleted without a word and replaced by the local starter, as would any other app at a path the user names.",
+      "file": "src/nervus/mac_app.py",
+      "function": "make_app",
+      "id": "F-0083",
+      "line": 102,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Replace only when the existing Info.plist's CFBundleIdentifier is BUNDLE_ID; otherwise refuse and name the app found.",
+      "title": "nervus --mac-app deletes an installed Nervus.app it did not make"
+    },
+    {
+      "category": "bug",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:01:56+00:00",
+      "detail": "The error row is str(exc).splitlines()[0]; for an exception without a message (raise ValueError(), a KeyError() or IndexError() from a metric) splitlines() is empty, so an IndexError is raised inside the except block and escapes run_points: the sweep stops and the rows so far are lost (verified with a metric raising ValueError()).",
+      "file": "src/nervus/sweep.py",
+      "function": "run_points",
+      "id": "F-0084",
+      "line": 155,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Use (str(exc).splitlines() or [type(exc).__name__])[0].",
+      "title": "A run that fails with an empty error message ends the whole sweep"
+    },
+    {
+      "category": "bug",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:03:25+00:00",
+      "detail": "add_dbc rebuilds self.dbc from the text before the first BO_ plus the BO_ and SG_ lines of each message. Everything after the messages (CM_ comments, VAL_ value tables, BA_ attributes such as cycle times) and any other line inside a message is dropped. Verified: a profile whose DBC has a comment and a gear value table ('0 N, 1 first') loses both when one signal from the CAN Monitor's Reverse tab is added (CanReversePanel.add_to_profile). The user's hand-written knowledge about the car disappears from the file on save.",
+      "file": "src/nervus/car_file.py",
+      "function": "CarFile.add_dbc",
+      "id": "F-0085",
+      "line": 78,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Insert the new SG_ lines and BO_ blocks into the existing text (after each message's last SG_, new messages before the first non-message section) instead of rebuilding it; or parse and write with the DBC library, keeping comments and value tables.",
+      "title": "Adding found signals to a car profile deletes its DBC comments and value tables"
+    },
+    {
+      "category": "bug",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:04:12+00:00",
+      "detail": "The history matches flashes by ecu_name(identification), which falls back to 'ecu' when the ECU gives neither a serial nor a part number. An ECU left in its bootloader by a failed flash often answers no identification, so every such ECU is 'ecu': last_good('ecu') returns the newest working image of any ECU flashed while unidentified, and flash_safely's message tells the user that this is the image to go back to. Flashing another ECU's software into it can make it unusable.",
+      "file": "src/nervus/flashing.py",
+      "function": "ecu_name",
+      "id": "F-0086",
+      "line": 106,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Never use last_good for an unidentified ECU (say that no earlier image can be matched to it), and log the identification (part number, hardware number) with each flash so a match needs the same hardware.",
+      "title": "After a failed flash, the 'last image that worked' may be another ECU's"
+    },
+    {
+      "category": "reliability",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:04:24+00:00",
+      "detail": "The finally block writes each characteristic's value from before in turn; if one write raises (the link dropped, a write check refused it), the loop ends there and the exception replaces the one that ended the sweep. The remaining characteristics stay at the sweep's last setting on the ECU, which a script user may not notice. (The GUI's own restore passes force=True since F-0052, but the error handling is the same.)",
+      "file": "src/nervus/autocal.py",
+      "function": "sweep",
+      "id": "F-0087",
+      "line": 92,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Try every restore, collect the failures, and raise one error naming the characteristics that could not be restored (chained to the sweep's own error, if any).",
+      "title": "If one characteristic cannot be written back after a sweep, the others are not restored either"
+    },
+    {
+      "category": "maintainability",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:04:52+00:00",
+      "detail": "The module docstring shows readiness(bytes([0x00, 0x07, 0x65, 0x04])).ready_for_inspection() as (False, '1 monitor not complete: EVAP system'); with the default allowed_incomplete=1 it returns (True, 'the lamp is off and the monitors are complete (1 monitor not complete: EVAP system)') (verified). A user reading their car's readiness gets a sentence that says both.",
+      "file": "src/nervus/dtc.py",
+      "function": "Readiness.ready_for_inspection",
+      "id": "F-0088",
+      "line": 196,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Fix the example, and when monitors are missing within the allowance say 'the lamp is off and all but 1 monitor are complete (EVAP system); usually allowed'.",
+      "title": "Readiness: the docstring's example gives the opposite result, and the pass message says 'complete' and 'not complete' at once"
+    },
+    {
+      "category": "bug",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:05:32+00:00",
+      "detail": "Every parsed sentence replaces self._fix. RMC carries the speed; GGA has none (NaN). u-blox receivers, the chip in most USB GPS sticks, send RMC first and GGA after it every second, so between seconds the fix is the GGA one and values()['Speed (GPS)'] is NaN almost always. Verified: an RMC at 27 knots followed by a GGA gives Speed (GPS) = nan. The recording's GPS speed column (used for distance when the car reports no speed, and for the speed comparison) is empty. Also, a stream without newlines makes the pending text grow without bound.",
+      "file": "src/nervus/gps.py",
+      "function": "GpsReader._run",
+      "id": "F-0089",
+      "line": 228,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Keep the newest position from either sentence and the newest speed from RMC (fresh if within a second or two) separately; cap the pending buffer (drop text beyond, say, 4 kB without a newline).",
+      "title": "Speed (GPS) is lost when the receiver sends GGA after RMC (u-blox receivers do)"
+    },
+    {
+      "category": "bug",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:05:48+00:00",
+      "detail": "The rule collects the names in block parameter expressions and in variable values, but a State Chart reads workspace variables through its 'param' lines (by name, not through an expression). Verified: abs_braking reports slip_hold and slip_release as 'not used by any block', engine_modes all eight of its thresholds. A user tidying the workspace as advised deletes calibration data the chart needs (the model then fails to compile).",
+      "file": "src/nervus/advisor.py",
+      "function": "_workspace_unused",
+      "id": "F-0090",
+      "line": 189,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Count the names a chart declares as params (spec.params, or the block's referenced names) as used; check other blocks that read the workspace by name (masks, Data Store, Python Function parameters) the same way.",
+      "title": "The Model Advisor calls a State Chart's calibration parameters unused"
+    },
+    {
+      "category": "bug",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:06:30+00:00",
+      "detail": "The offset is meant to become a whole number 'if close to one', but the test is abs(offset - whole) <= max(0.5, |factor|/2), which is always true for the nearest whole number. Verified: a field that is exactly A*0.5+10.4 is suggested as A*0.5+10 (0.4 too low everywhere); over a wide range the R\u00b2 hardly changes, so the snapped fit is accepted and goes into the car profile. Offsets such as -273.15, 0.5 or 10.4 come out wrong by up to half a unit.",
+      "file": "src/nervus/pid_discovery.py",
+      "function": "_snap",
+      "id": "F-0091",
+      "line": 245,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Round only when the difference is small, e.g. abs(offset - whole) <= 0.02 * max(1, |nice|), and otherwise keep the fitted offset (rounded with _round).",
+      "title": "Suggested PID formulas round every offset to a whole number, not only one that is close"
+    },
+    {
+      "category": "performance",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:06:36+00:00",
+      "detail": "outputs() calls _profile(), which for cycle = csv_file runs np.loadtxt each time (the built-in cycles are cached with functools.cache). Measured: 69 \u00b5s per evaluation for a 195-row file against 7 \u00b5s for a built-in cycle, and it grows with the file. An 1800 s WLTC run from a CSV makes hundreds of thousands of evaluations, adding tens of seconds of file reading.",
+      "file": "src/nervus/blocks/sources.py",
+      "function": "DriveCycle.outputs",
+      "id": "F-0092",
+      "line": 330,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Load the profile once in configure() (as From Workspace does) and use the stored arrays in outputs() and breakpoints().",
+      "title": "Drive Cycle with a CSV file reads the file again at every evaluation"
+    },
+    {
+      "category": "bug",
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "created_at": "2026-12-10T12:06:36+00:00",
+      "detail": "FromWorkspace._table uses Path(csv_file) and DriveCycle._profile passes the path straight to np.loadtxt, so a relative path like data.csv next to the model only works when Nervus was started in that folder. The CAN (DBC) and FMU blocks resolve relative paths against the model file (root.source_path). Opening the same model from the app or another folder gives 'CSV file not found' (From Workspace) or an OSError (Drive Cycle).",
+      "file": "src/nervus/blocks/sources.py",
+      "function": "FromWorkspace._table",
+      "id": "F-0093",
+      "line": 252,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Resolve relative CSV paths against self.diagram.root.source_path's folder, as can_blocks.py and fmi.py do, with a shared helper.",
+      "title": "From Workspace and Drive Cycle CSV paths are relative to the working directory, not the model"
+    },
+    {
+      "category": "security",
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "created_at": "2026-12-10T12:07:43+00:00",
+      "detail": "Formulas are evaluated from their syntax and '**' refuses exponents above 64, but '<<' has no limit. A formula such as 'A << 10000000000' in a Torque CSV or .nervpid file from a forum is accepted on loading (only compiled) and, when the value is read from the car, builds an integer of 1.25 GB before the float conversion fails (MemoryError is not caught: the recording stops; larger shifts exhaust memory). 'A << 100000000' already allocates 12.5 MB per read.",
+      "file": "src/nervus/obd_custom.py",
+      "function": "compile_formula",
+      "id": "F-0094",
+      "line": 196,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Refuse shift counts above 64 (and below 0) as the power operator does, raising OverflowError (decode turns it into NaN).",
+      "title": "A shared PID list can make Nervus build a gigabyte-sized number (unbounded << in formulas)"
+    },
+    {
+      "category": "security",
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "created_at": "2026-12-10T12:08:36+00:00",
+      "detail": "check_hostname is off (a vehicle has no host name; its chain is meant to be checked against the maker's CA), but with ca='' create_default_context loads the system's public CAs. Then any certificate from a public CA, whatever its name (a free web-site certificate), passes as the vehicle's, and tls_description reports it as a checked 'vehicle certificate'. The docs say the vehicle's certificate is checked against the maker's CA.",
+      "file": "src/nervus/doip.py",
+      "function": "TlsOptions.client_context",
+      "id": "F-0095",
+      "line": 126,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "With verify=True, require a CA file (raise 'give the maker's CA certificate, or verify=False on a test bench'), and never load the default public CAs for DoIP.",
+      "title": "DoIP over TLS without a CA file accepts any publicly trusted certificate as the vehicle"
+    },
+    {
+      "category": "bug",
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "created_at": "2026-12-10T12:10:05+00:00",
+      "detail": "_Evaluator attaches a constant Signal to every top-level In block, then compiles; if compile_diagram raises (a model with an error: Linear Analysis on a model that does not compile is common) or the scalar-width check fails, close() is never called (linearize/trim create the evaluator outside their try). The In blocks keep that signal, which overrides their 'value' parameter: verified, after a failed linearize the value is changed from [1, 2] to [3, 4] and simulate still gives y = [1, 2]. In the editor every later Run, test and sweep uses the stale inputs until Nervus is restarted, with no sign of it. (_LoopEvaluator does clean up.)",
+      "file": "src/nervus/analysis.py",
+      "function": "_Evaluator.__init__",
+      "id": "F-0096",
+      "line": 276,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "In _Evaluator.__init__, wrap the compile and the check in try/except that calls self.close() before re-raising (as _LoopEvaluator does).",
+      "title": "A failed linearization leaves the model's In blocks fixed at their old values (later runs are wrong)"
+    },
+    {
+      "category": "bug",
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "created_at": "2026-12-10T12:11:12+00:00",
+      "detail": "to_bin writes bytes from address 0 to the image's end, filling the gaps with 0xFF. Many engine ECUs (Infineon TriCore: flash at 0x80000000 or 0xA0000000) have their HEX/S-record images at such addresses, so saving one as Raw binary (offered in the Calibration window's save dialog) allocates and writes over 2 GB of 0xFF before the data, slowly or until memory runs out, and the result is not the flash read-out a programmer or tuning tool expects (that starts at the flash base). Loading a .bin likewise puts it at address 0, so it does not line up with an A2L file's addresses.",
+      "file": "src/nervus/datasets.py",
+      "function": "MemoryImage.to_bin",
+      "id": "F-0097",
+      "line": 172,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Write a .bin from the image's lowest address (or a chosen base, e.g. the A2L's memory segment start) and say so; when loading a .bin together with an A2L file, ask for (or take from the A2L) the base address; refuse a .bin of more than, say, 64 MB of padding.",
+      "title": "Saving an image as .bin pads it from address 0: a TriCore image becomes a 2 GB file"
+    },
+    {
+      "category": "reliability",
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "created_at": "2026-12-10T12:12:02+00:00",
+      "detail": "After each segment program() asks BUILD_CHECKSUM and compares only if the ECU answers type 9 (CRC-32); for any other type (XCP_ADD_44, XCP_CRC_16_CITT and the other standard types are common in ECUs) the comparison is skipped without a word and the segment is returned as if verified, so a corrupted flash can pass as checked.",
+      "file": "src/nervus/xcp.py",
+      "function": "XcpMaster.program",
+      "id": "F-0098",
+      "line": 1010,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Compute the standard checksum types (ADD_11..ADD_44, CRC-16, CRC-16 CITT, CRC-32) for the comparison, and for an unknown (user-defined) type return or raise 'not verified' instead of success.",
+      "title": "XCP programming reports a flash as checked when the ECU's checksum is not CRC-32"
+    },
+    {
+      "category": "bug",
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "created_at": "2026-12-10T12:12:33+00:00",
+      "detail": "Reading a manufacturer PID or identifier sets the adapter's header to that ECU (ATSH7E1 for the gearbox, say). Every other standard request calls _set_header('') first to go back to the functional address, but freeze_frame() does not: its mode 02 request then goes to that one ECU, which usually has no freeze frame for the engine's code, so the values are missing (or the gearbox's).",
+      "file": "src/nervus/obd.py",
+      "function": "Elm327.freeze_frame",
+      "id": "F-0099",
+      "line": 817,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Call self._set_header('') at the start of freeze_frame(), as the other standard requests do.",
+      "title": "Freeze frame values are asked from the last manufacturer PID's ECU instead of every ECU"
+    },
+    {
+      "category": "security",
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "created_at": "2026-12-10T12:23:57+00:00",
+      "detail": "FMU.configure extracts the FMU and instantiates it (loads its .dylib/.dll/.so and calls into it) at every compile. Compiles happen on Run, but also without the user asking to run anything: when 'Show Data Types', 'Show Signal Widths' or 'Sample Time Colours' is on, opening a model compiles it (MainWindow._on_current_changed -> refresh_types), and after every edit; the Model Advisor and Linear Analysis compile too. The editor's trust question (FileController._check_trust) only covers Python Function blocks, so a downloaded model with an FMU next to it runs arbitrary native code on open or on the first Run without any question, against the rule that opening files never runs code.",
+      "file": "src/nervus/blocks/fmi.py",
+      "function": "FMU.configure",
+      "id": "F-0100",
+      "line": 135,
+      "severity": "high",
+      "status": "open",
+      "suggestion": "Treat FMU blocks like Python Function blocks in _check_trust (untrusted: refuse to instantiate, with a clear error), and move instantiation from configure to Block.start (the simulation start hook added for F-0042), so compiling for annotations, the advisor or analysis never loads the FMU's binary.",
+      "title": "A model with an FMU runs the FMU's native code without asking, even just by being opened"
     }
   ],
   "project": "nervus",
@@ -9850,7 +14223,649 @@
         "bugs"
       ],
       "scope": "fixes for F-0068..F-0078"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T11:59:17+00:00",
+      "files_reviewed": 12,
+      "findings_added": 3,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "batch 3: core model classes and flatten"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T11:59:43+00:00",
+      "files_reviewed": 6,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "fixes for F-0042..F-0044"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:00:14+00:00",
+      "files_reviewed": 4,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 1: examples, package init, routines, cycles"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:00:21+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 2: cli, signal names, deprecation"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:00:46+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "top-level batch 3: seed and key, units"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:00:57+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "top-level batch 4: about, car, gpx"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:01:21+00:00",
+      "files_reviewed": 2,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 5: circuit, calibration history"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:01:35+00:00",
+      "files_reviewed": 2,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 6: mac app, practice car"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:01:56+00:00",
+      "files_reviewed": 2,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "top-level batch 7: remote, sweep"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:03:02+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 8: ELM327 CAN monitor bus"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:03:25+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 9: car profile file"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:03:31+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 10: component libraries"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:03:39+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 11: image checksums"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:03:46+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 12: KWP2000"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:03:57+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 13: public API list, drive library"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:04:12+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 14: safe flashing"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:04:24+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 15: automatic calibration"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:04:34+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 16: J1939"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:04:52+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 17: trouble codes and readiness"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:05:00+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 18: coverage"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:05:07+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 19: CAN gateway"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:05:18+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "fixes F-0079..F-0081 (diff)"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:05:32+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 20: GPS"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:05:48+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 21: Model Advisor"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:05:55+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "top-level batch 22: hardware check"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:06:05+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 23: K-line"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:06:30+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 24: PID discovery"
+    },
+    {
+      "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
+      "date": "2026-12-10T12:06:36+00:00",
+      "files_reviewed": 10,
+      "findings_added": 2,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "batch 4: blocks (discrete, continuous, discontinuities, lookup, math, routing, logic, sources, sinks, sensors)"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:06:56+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "top-level batch 25: TunerPro XDF"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:07:06+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 26: RomRaider"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:07:16+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "top-level batch 27: ODX-F flash containers"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:07:43+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "top-level batch 28: manufacturer PIDs"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:07:55+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 29: help generation, tutorials list"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:08:08+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "top-level batch 30: other log formats"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:08:18+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 31: SPICE netlists"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:08:36+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "top-level batch 32: DoIP"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:08:48+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 33: SOME/IP"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:09:01+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 34: CCP"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:09:13+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 35: ODX"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:09:36+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 36: CAN monitor core"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:10:05+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 37: linear analysis"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:10:23+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level batch 38: LIN"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:10:45+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level diffs 1: experiment, mdf, can"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:11:12+00:00",
+      "files_reviewed": 4,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level diffs 2: obd_link, canbus, datasets, logs"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:11:27+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level diffs 3: obd_can, obd_sim"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:11:35+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "top-level diffs 4: a2l"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:11:44+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level diffs 5: uds"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:12:02+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level diffs 6: xcp"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:12:33+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "top-level diffs 7: obd"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:13:03+00:00",
+      "files_reviewed": 11,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "codegen diffs and rechecks"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:23:57+00:00",
+      "files_reviewed": 2,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "subpackages 1: model files, FMU block"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:24:09+00:00",
+      "files_reviewed": 10,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "subpackages 2: small core/solver/package files"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:24:14+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "subpackages 3: variable-step solver"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:24:23+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "subpackages 4: requirements"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:24:29+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "subpackages 5: data dictionary"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:24:35+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "subpackages 6: controller blocks"
+    },
+    {
+      "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
+      "date": "2026-12-10T12:24:44+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "subpackages 7: signal builder"
     }
   ],
-  "updated_at": "2026-12-10T10:35:59+00:00"
+  "updated_at": "2026-12-10T12:24:44+00:00"
 }

@@ -73,6 +73,14 @@ All notable changes to this project are documented here. The format follows
 - **Examples:** the electronic throttle's feed-forward includes the return spring's preload; the traction control
   tutorial gives this tyre's peak correctly (about 18 % slip); the injector model's fuel integrator is named for
   grams (``injected_g``).
+- **CAN models:** compiling a model (for the data type annotations, the Model Advisor, Linear Analysis or code
+  generation) no longer resets the simulated CAN buses or opens and closes a real CAN interface; that happens when
+  a simulation starts. Blocks get a ``start()`` hook for such setup.
+- **Data Inspector, computed signals:** a signal inside a list (``interp({x}, [{a}, 2], …)``) gives a clear error
+  instead of an unexpected one, and ``median(x, s)`` is much faster on long logs.
+- **Model checks**: a link to a subsystem's Connection Port that was renamed or deleted is now a clear error instead of a
+  crash; the check before every run is much faster on large models; automatic layout handles chains of thousands of
+  blocks.
 
 ## [0.3.21] - 2026-12-09
 

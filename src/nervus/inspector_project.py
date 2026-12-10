@@ -523,11 +523,17 @@ def _median(t: np.ndarray, x: np.ndarray, seconds: float = 1.0) -> np.ndarray:
         return x
     lo = np.searchsorted(t, t - seconds / 2, side="left")
     hi = np.searchsorted(t, t + seconds / 2, side="right")
+    width = int(np.max(hi - lo))
+    padded = np.concatenate((x, [np.nan]))  # index len(x): the filler for windows shorter than the widest
     out = np.empty_like(x)
-    for k in range(len(x)):
-        window = x[lo[k] : hi[k]]
-        window = window[np.isfinite(window)]
-        out[k] = float(np.median(window)) if window.size else np.nan
+    rows = max(1, 4_000_000 // max(width, 1))  # windows at a time: a few million values in memory at most
+    offsets = np.arange(width)
+    for start in range(0, len(x), rows):
+        idx = lo[start : start + rows, None] + offsets
+        idx = np.where(idx < hi[start : start + rows, None], idx, len(x))
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)  # an all-NaN window: NaN, as wanted
+            out[start : start + rows] = np.nanmedian(padded[idx], axis=1)
     return out
 
 
@@ -926,7 +932,10 @@ def evaluate(expression: str, t: np.ndarray, signal: Callable[[str], np.ndarray 
         if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
             return float(node.value)
         if isinstance(node, ast.List):  # breakpoints: [0, 10, 20]
-            return np.array([float(ev(e)) for e in node.elts])
+            items = [np.asarray(ev(e), dtype=float) for e in node.elts]
+            if any(v.ndim for v in items):  # a signal in the list: a ValueError the dialogs show, not a TypeError
+                raise ValueError("a list (breakpoints, table values) holds numbers, not signals")
+            return np.array([float(v) for v in items])
         if isinstance(node, ast.Name):
             if node.id in braced:
                 return value(braced[node.id])

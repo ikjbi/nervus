@@ -117,6 +117,7 @@ def run_python(code: GeneratedCode, inputs: dict[str, Any], steps: int) -> dict[
     """Step the Python model at the base period with the same inputs (the reference for SIL)."""
     model: CompiledModel = code.model
     model.reset()
+    model.start()
     tables = _input_table(code, inputs, steps)
     in_nodes = sorted(
         ((i, b) for i, b in enumerate(model.blocks) if isinstance(b, Inport)), key=lambda x: x[1].params["port"]
