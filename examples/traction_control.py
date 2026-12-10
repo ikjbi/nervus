@@ -4,7 +4,7 @@ A tyre transmits force only through **slip**: the driven wheel turns a little fa
 
     slip = (ω_wheel · r - v) / max(ω_wheel · r, v)
 
-The force rises with slip up to a peak (about 10 % slip) and then falls: a spinning wheel pushes less and
+The force rises with slip up to a peak (here at about 18 % slip; 10 % already gives 96 % of it) and then falls: a spinning wheel pushes less and
 loses its side grip. The **magic formula** (Pacejka) describes this curve; the road's friction μ scales it.
 
 The car (signal blocks, continuous): engine torque at the driven wheels, the wheels' inertia, the tyre force,

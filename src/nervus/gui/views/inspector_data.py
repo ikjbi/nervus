@@ -486,9 +486,12 @@ class _RunsMixin(InspectorPart):
             self.smoothed_copy(name, "average", seconds)
 
     def move_signal(self, name: str, plot: int) -> None:
+        had_signals = {id(p) for p in self.project.plots if p.signals}
         self.project.add_signal(name, plot)
         target = self.project.plots[plot]
-        self.project.plots = [p for p in self.project.plots if p.signals or p is target]
+        # the plot the signal left goes if it is empty now; a plot empty before, or with lines, zones or notes, stays
+        self.project.plots = [p for p in self.project.plots if p.signals or p is target or id(p) not in had_signals
+                              or p.lines or p.zones or p.notes]  # fmt: skip
         self.active = self.project.plots.index(target)
         self._runs_changed()
 

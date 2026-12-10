@@ -436,8 +436,8 @@
       "summary": "Scanner log analysis and an inspector project (made-up log). Sound."
     },
     "examples/electronic_throttle.py": {
-      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
-      "dirty": false,
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "dirty": true,
       "focus": [
         "bugs"
       ],
@@ -459,11 +459,11 @@
           "note": ""
         }
       ],
-      "hash": "9500a912835486a6111e58cdcc4b787bc091f661",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T10:14:02+00:00",
-      "summary": "Drive-by-wire with motor, H-bridge, gear, preloaded return spring; PID plus spring feed-forward that leaves out the preload."
+      "hash": "52513d92488a56cee476a33cb311e6df4e388d07",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T10:35:59+00:00",
+      "summary": "Preload feed-forward."
     },
     "examples/engine_library.py": {
       "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
@@ -817,8 +817,8 @@
       "summary": "Advance map, knock retard/recover, knock-limit and MBT maps, quadratic torque loss. Sound."
     },
     "examples/injector_driver.py": {
-      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
-      "dirty": false,
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "dirty": true,
       "focus": [
         "bugs"
       ],
@@ -836,11 +836,11 @@
           "note": ""
         }
       ],
-      "hash": "1c3ff857d55cd9fe5b37999fd87ffe166cffcdfd",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T10:15:19+00:00",
-      "summary": "Low-side injector stage with clamp or freewheel diode; tau 0.83 ms verified. The fuel integrator block is named fuel_mg but holds grams."
+      "hash": "de0b9f4c11a83a1e1ddd132120510b8b89032e12",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T10:35:59+00:00",
+      "summary": "injected_g."
     },
     "examples/inverted_pendulum.py": {
       "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
@@ -1279,8 +1279,8 @@
       "summary": "Discrete PI throttle; 'tight' calibration verified to overshoot less (0.3 % vs 5 %). Sound."
     },
     "examples/traction_control.py": {
-      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
-      "dirty": false,
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "dirty": true,
       "focus": [
         "bugs"
       ],
@@ -1302,11 +1302,11 @@
           "note": ""
         }
       ],
-      "hash": "c81cb6a1ae28b59c5349c46b7d8b93ba121016b2",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T10:14:48+00:00",
-      "summary": "Launch with tyre slip and a PI TCS. The docstring (and the tutorial) put this tyre's peak at about 10 % slip; with B=10, C=1.9, E=0.97 it is at 18 %."
+      "hash": "7993613c53966912d8681a540f54430b8e878378",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T10:35:59+00:00",
+      "summary": "Peak at 18 % in the text."
     },
     "examples/truck.py": {
       "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
@@ -2366,11 +2366,10 @@
       "summary": "Crash log hooks and the on-demand PyPI version check. Sound."
     },
     "src/nervus/gui/theme.py": {
-      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
-      "dirty": false,
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "security"
+        "bugs"
       ],
       "functions": [
         {
@@ -2402,11 +2401,11 @@
           "note": ""
         }
       ],
-      "hash": "b0b6c3186643223bbe903d0e7068be1d1f2160ed",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T10:11:46+00:00",
-      "summary": "Light/dark themes, stylesheet, palette, ThemeManager following the system scheme. SVG assets go to a fixed folder in the shared temp directory."
+      "hash": "7d26835b1845102ab4f951d1980388173479da71",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T10:35:59+00:00",
+      "summary": "Per-user asset folder, no write through links."
     },
     "src/nervus/gui/views/__init__.py": {
       "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
@@ -2562,11 +2561,10 @@
       "summary": "Restore after the sweep with force."
     },
     "src/nervus/gui/views/board_dialog.py": {
-      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
-      "dirty": false,
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -2586,11 +2584,11 @@
           "note": ""
         }
       ],
-      "hash": "9f0759b55e0391b8acdf8361869b33731ace9566",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T10:09:17+00:00",
-      "summary": "Board project create/build/flash (io.c kept). Build and flash are subprocesses on the GUI thread; flash errors are not caught."
+      "hash": "d6aacdfe57b8d62cf7e75ae831bedf1400191049",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T10:35:59+00:00",
+      "summary": "Background build/flash, flash errors."
     },
     "src/nervus/gui/views/calibration.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -3683,13 +3681,16 @@
       "summary": "Bookmarks and notes tables in the project. Sound."
     },
     "src/nervus/gui/views/inspector_data.py": {
-      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
-      "dirty": false,
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "security"
+        "bugs"
       ],
       "functions": [
+        {
+          "name": "_DataMixin.move_signal",
+          "note": ""
+        },
         {
           "name": "_RunsMixin._between_samples",
           "note": ""
@@ -3739,11 +3740,11 @@
           "note": ""
         }
       ],
-      "hash": "91d9eb5b37ef2f699d3159cd3793d6a6339081ee",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T07:09:18+00:00",
-      "summary": "Runs list, splitting into trips/laps, values in preferred units, computed signals (cached per result, pruned with the runs, self-reference stops), renames. No findings."
+      "hash": "2f08177bab7f3fea2b66cb5c3a2b7927034ce9f4",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T10:35:59+00:00",
+      "summary": "move_signal keeps plots empty before or with marks."
     },
     "src/nervus/gui/views/inspector_dialogs.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -3997,8 +3998,8 @@
       "summary": "Hover read-out with dots, reused items, escaped HTML. Sound."
     },
     "src/nervus/gui/views/inspector_layout.py": {
-      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
-      "dirty": false,
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "dirty": true,
       "focus": [
         "bugs"
       ],
@@ -4068,11 +4069,11 @@
           "note": ""
         }
       ],
-      "hash": "89e2d3ccbbb58c24ae611758d2bdffed74e5413f",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T10:09:44+00:00",
-      "summary": "Plot add/remove/move, drop menu, fit/zoom/pan, heights, spectrum/histogram toggles, engine orders. Dropping signals deletes every empty plot."
+      "hash": "92e4596f3ed014a66d26f164dd5ab9b87d7aa41d",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T10:35:59+00:00",
+      "summary": "Emptied plots by identity."
     },
     "src/nervus/gui/views/inspector_map.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -4252,11 +4253,10 @@
       "summary": "Lines, zones, notes, cursors A/B, overlay values, statistics, drop handling. Sound."
     },
     "src/nervus/gui/views/inspector_opmap.py": {
-      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
-      "dirty": false,
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -4288,11 +4288,11 @@
           "note": "any statistic, stale values"
         }
       ],
-      "hash": "e8679fdb0d50521c43adc10cb65b90521ca6e6cf",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T10:08:28+00:00",
-      "summary": "Operating map over two signals, copy, and writing into the Calibration window's map. Writes whatever statistic is shown."
+      "hash": "65c1fc4867d4ca4b1239f808885b91e06aa021ea",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T10:35:59+00:00",
+      "summary": "Write only a mean; failed compute clears."
     },
     "src/nervus/gui/views/inspector_orders.py": {
       "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
@@ -4389,8 +4389,8 @@
       "summary": "Runs list columns (date, start, length, size) and their header. Sound."
     },
     "src/nervus/gui/views/inspector_side.py": {
-      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
-      "dirty": false,
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "dirty": true,
       "focus": [
         "bugs"
       ],
@@ -4468,11 +4468,11 @@
           "note": ""
         }
       ],
-      "hash": "52fe68177d014021d00804baac10dc5ffd24edfc",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T10:10:06+00:00",
-      "summary": "Side pages (map, dashboard, table, video, bookmarks), floating/docking, layout persistence, run shifts and alignment, cursor moves, lines/zones/notes drawing. The dashboard ignores a run's shift."
+      "hash": "617cb3846cda28a34fd866f91287c82b16b72b20",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T10:35:59+00:00",
+      "summary": "Dashboard in shown time."
     },
     "src/nervus/gui/views/inspector_table.py": {
       "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
@@ -4774,11 +4774,10 @@
       "summary": "Block and component library tree with search, drag, context menu. Sound."
     },
     "src/nervus/gui/views/live_map.py": {
-      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
-      "dirty": false,
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -4794,6 +4793,10 @@
           "note": ""
         },
         {
+          "name": "LiveMap._tiles_failed",
+          "note": ""
+        },
+        {
           "name": "LiveMap.add",
           "note": ""
         },
@@ -4806,11 +4809,11 @@
           "note": ""
         }
       ],
-      "hash": "84e962f5008429c885d00d2e33c54dc6ab18d5cf",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T09:57:37+00:00",
-      "summary": "Live route over OSM tiles while recording. A lambda on the tile thread's failed signal touches a label; tiles are never dropped while following."
+      "hash": "ff2f52e0642678e68ca0466377e0b5a5b25d815d",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T10:35:59+00:00",
+      "summary": "Method slot for failed tiles; old tiles dropped."
     },
     "src/nervus/gui/views/main_window.py": {
       "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
@@ -6240,8 +6243,8 @@
       "summary": "Variant table with original names for renames, active variant choice. Sound."
     },
     "src/nervus/gui/views/video_export.py": {
-      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
-      "dirty": false,
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "dirty": true,
       "focus": [
         "bugs"
       ],
@@ -6275,11 +6278,11 @@
           "note": ""
         }
       ],
-      "hash": "c12c76196bc71278f71d81cf8444d0462c6871d3",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T10:12:22+00:00",
-      "summary": "Overlay painting, seeking frame reader, frame-input MP4 writer, export loop. Exporting onto the source file is not refused."
+      "hash": "02c7dfe9ee4c3f36584a870fedc11e4dc2cc1e52",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T10:35:59+00:00",
+      "summary": "Refuses exporting onto the source."
     },
     "src/nervus/gui/views/welcome.py": {
       "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
@@ -8606,10 +8609,13 @@
       "function": "LiveMap.__init__",
       "id": "F-0068",
       "line": 56,
+      "note": "failed -> LiveMap._tiles_failed (method slot)",
+      "resolved_at": "2026-12-10T10:35:57+00:00",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Connect failed to a method of LiveMap (as the inspector's map does), e.g. _tiles_failed.",
-      "title": "A failed map tile sets the status label from the tile thread (the F-0057 hang)"
+      "title": "A failed map tile sets the status label from the tile thread (the F-0057 hang)",
+      "updated_at": "2026-12-10T10:35:57+00:00"
     },
     {
       "category": "performance",
@@ -8620,10 +8626,13 @@
       "function": "LiveMap.load_tiles",
       "id": "F-0069",
       "line": 112,
+      "note": "tiles not in view dropped once there are 4x more than needed",
+      "resolved_at": "2026-12-10T10:35:58+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Drop tiles that are far outside the view (e.g. more than one view away) in load_tiles.",
-      "title": "Map tiles are kept for the whole drive while following the car"
+      "title": "Map tiles are kept for the whole drive while following the car",
+      "updated_at": "2026-12-10T10:35:58+00:00"
     },
     {
       "category": "bug",
@@ -8634,10 +8643,13 @@
       "function": "OperatingMapDialog.write_to_calibration",
       "id": "F-0070",
       "line": 245,
+      "note": "write only for the mean (button disabled otherwise); failed compute clears the values",
+      "resolved_at": "2026-12-10T10:35:58+00:00",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Enable the button only for the mean (or mean/min/max with a confirmation naming the statistic), and clear self.values on a failed compute.",
-      "title": "'Write into the Calibration map' writes the time spent (or the sample count) when that is what the table shows"
+      "title": "'Write into the Calibration map' writes the time spent (or the sample count) when that is what the table shows",
+      "updated_at": "2026-12-10T10:35:58+00:00"
     },
     {
       "category": "reliability",
@@ -8648,10 +8660,13 @@
       "function": "BoardDialog.build",
       "id": "F-0071",
       "line": 120,
+      "note": "build and flash through in_background; flash errors caught and shown",
+      "resolved_at": "2026-12-10T10:35:58+00:00",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Run build and flash through codegen_controller.in_background (as the SIL check does) with a timeout, and catch OSError/subprocess errors in flash.",
-      "title": "Building and flashing a board freeze Nervus for minutes, and a flash error is not caught"
+      "title": "Building and flashing a board freeze Nervus for minutes, and a flash error is not caught",
+      "updated_at": "2026-12-10T10:35:58+00:00"
     },
     {
       "category": "bug",
@@ -8662,10 +8677,13 @@
       "function": "_PlotsMixin.drop_signals",
       "id": "F-0072",
       "line": 147,
+      "note": "only plots emptied by the drop go (compared by identity), never ones with lines/zones/notes; move_signal too",
+      "resolved_at": "2026-12-10T10:35:58+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Remove only plots that had signals before the drop and have none now, and never one with lines, zones or notes.",
-      "title": "Dropping a signal deletes every empty plot, with its lines, zones and notes"
+      "title": "Dropping a signal deletes every empty plot, with its lines, zones and notes",
+      "updated_at": "2026-12-10T10:35:58+00:00"
     },
     {
       "category": "bug",
@@ -8676,10 +8694,13 @@
       "function": "_SideMixin._update_dashboard",
       "id": "F-0073",
       "line": 360,
+      "note": "_update_dashboard uses run_t",
+      "resolved_at": "2026-12-10T10:35:58+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Use self.run_t(run) in _update_dashboard.",
-      "title": "The dashboard shows the values at the wrong time when the first run is shifted"
+      "title": "The dashboard shows the values at the wrong time when the first run is shifted",
+      "updated_at": "2026-12-10T10:35:58+00:00"
     },
     {
       "category": "security",
@@ -8690,10 +8711,13 @@
       "function": "_assets",
       "id": "F-0074",
       "line": 120,
+      "note": "per-user cache folder (QStandardPaths), links replaced not written through",
+      "resolved_at": "2026-12-10T10:35:58+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Use a per-user cache folder (QStandardPaths CacheLocation), or embed the SVGs as data: URLs in the stylesheet / Qt resources, and do not follow symlinks.",
-      "title": "Theme images are written to a fixed folder in the shared /tmp (Linux: another user's folder breaks startup, or redirects the write)"
+      "title": "Theme images are written to a fixed folder in the shared /tmp (Linux: another user's folder breaks startup, or redirects the write)",
+      "updated_at": "2026-12-10T10:35:58+00:00"
     },
     {
       "category": "bug",
@@ -8704,10 +8728,13 @@
       "function": "export_video",
       "id": "F-0075",
       "line": 201,
+      "note": "export_video refuses target == source",
+      "resolved_at": "2026-12-10T10:35:59+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Refuse a target that resolves to the source (say so in the status), in export_video or VideoPanel.export_dialog.",
-      "title": "Exporting the video onto its own file destroys the original"
+      "title": "Exporting the video onto its own file destroys the original",
+      "updated_at": "2026-12-10T10:35:59+00:00"
     },
     {
       "category": "maintainability",
@@ -8718,10 +8745,13 @@
       "function": "build_ecu",
       "id": "F-0076",
       "line": 75,
+      "note": "preload_ff Bias after spring_ff (response unchanged: the integrator made up for it)",
+      "resolved_at": "2026-12-10T10:35:59+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Add the preload: duty_ff = (spring_preload + k_spring\u00b7\u03b8\u00b7\u03c0/180)/n_gear\u00b7R_motor/k_motor/12 (a Bias after the gain), or say in the comment that the preload is left to the integrator.",
-      "title": "The spring feed-forward leaves out the spring's preload, though its comment says it holds the plate"
+      "title": "The spring feed-forward leaves out the spring's preload, though its comment says it holds the plate",
+      "updated_at": "2026-12-10T10:35:59+00:00"
     },
     {
       "category": "maintainability",
@@ -8732,10 +8762,13 @@
       "function": "",
       "id": "F-0077",
       "line": 5,
+      "note": "docstring and tutorial: peak at about 18 %, 10 % gives 96 %",
+      "resolved_at": "2026-12-10T10:35:59+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Say the peak is at about 18 % (and that 10 % keeps 96 % of the force with more side grip), or choose B/C/E that peak near 10 % (e.g. B = 14, C = 1.9, E = 0.97) and regenerate the model and the tutorial numbers.",
-      "title": "Traction control: the text says the tyre force peaks at about 10 % slip; this tyre peaks at 18 %"
+      "title": "Traction control: the text says the tyre force peaks at about 10 % slip; this tyre peaks at 18 %",
+      "updated_at": "2026-12-10T10:35:59+00:00"
     },
     {
       "category": "maintainability",
@@ -8746,10 +8779,13 @@
       "function": "build",
       "id": "F-0078",
       "line": 77,
+      "note": "integrator renamed injected_g",
+      "resolved_at": "2026-12-10T10:35:59+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Name the integrator fuel_g, or add a Gain of 1000 named fuel_mg (and update the saved model).",
-      "title": "The model's 'fuel_mg' block holds grams"
+      "title": "The model's 'fuel_mg' block holds grams",
+      "updated_at": "2026-12-10T10:35:59+00:00"
     }
   ],
   "project": "nervus",
@@ -9803,7 +9839,18 @@
         "bugs"
       ],
       "scope": "examples batch 15: PID lab"
+    },
+    {
+      "commit": "943726e44eacac6474c2d891c0a9702c75a45621",
+      "date": "2026-12-10T10:35:59+00:00",
+      "files_reviewed": 11,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "fixes for F-0068..F-0078"
     }
   ],
-  "updated_at": "2026-12-10T10:17:40+00:00"
+  "updated_at": "2026-12-10T10:35:59+00:00"
 }

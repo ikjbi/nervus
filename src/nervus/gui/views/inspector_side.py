@@ -364,7 +364,7 @@ class _SideMixin(InspectorPart):
         if dash is None or not self.side_open("dashboard") or not runs or self.cursor_t is None:
             return
         run = runs[0]
-        t = np.asarray(run.result.t, dtype=float)
+        t = self.run_t(run)  # shown time: the cursor's, with the run's shift
         at = np.array([self.cursor_t])
         values: dict[str, float] = {}
         for name in dash.dashboard.signals():

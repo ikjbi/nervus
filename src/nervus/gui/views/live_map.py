@@ -8,7 +8,7 @@ from typing import Any
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QSettings, Qt, QTimer
+from PySide6.QtCore import QSettings, Qt, QTimer, Slot
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QCheckBox, QGraphicsPixmapItem, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
@@ -53,7 +53,8 @@ class LiveMap(QWidget):
         self.status.setWordWrap(True)
         self.loader = _Tiles()
         self.loader.ready.connect(self._place_tile)
-        self.loader.failed.connect(lambda: self.status.setText("Some map tiles could not be loaded (no internet?)."))
+        # a method, not a lambda: the loader's thread emits it, and a lambda would touch the label from there
+        self.loader.failed.connect(self._tiles_failed)
         self._tile_timer = QTimer(self)
         self._tile_timer.setSingleShot(True)
         self._tile_timer.setInterval(400)
@@ -110,9 +111,17 @@ class LiveMap(QWidget):
                 self.plot.removeItem(item)
             self._tiles.clear()
             self._zoom = z
+        wanted = set(tiles)
+        if len(self._tiles) > 4 * len(wanted) + 16:  # following the car: drop the tiles it left behind
+            for key in [k for k in self._tiles if (k[1], k[2]) not in wanted]:
+                self.plot.removeItem(self._tiles.pop(key))
         missing = [(tx, ty) for tx, ty in tiles if (z, tx, ty) not in self._tiles]
         if missing:
             self.loader.load("Streets", z, missing, self.fetch)
+
+    @Slot()
+    def _tiles_failed(self) -> None:
+        self.status.setText("Some map tiles could not be loaded (no internet?).")
 
     def _place_tile(self, _style: str, z: int, tx: int, ty: int, data: bytes) -> None:
         if z != self._zoom or (z, tx, ty) in self._tiles or not self.background.isChecked():

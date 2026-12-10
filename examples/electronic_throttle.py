@@ -25,6 +25,7 @@ from nervus import Diagram, SimResult, save, simulate
 from nervus.blocks import (
     AngleSensor,
     Battery,
+    Bias,
     DCMotor,
     DiscretePID,
     ElectricalReference,
@@ -82,18 +83,20 @@ def build_ecu() -> Subsystem:
     err = s.add(Sum(signs="+-"), name="error")
     pid = s.add(DiscretePID(P="Kp_etc", I="Ki_etc", D="Kd_etc", N=1000.0, upper=1.0, lower=-1.0,
                             anti_windup="clamping", sample_time=0.001), name="pid")  # fmt: skip
-    # Feed-forward: the duty that holds the plate against the spring at the target angle.
+    # Feed-forward: the duty that holds the plate against the spring at the target angle: its preload plus its
+    # stiffness times the angle (the torque at the plate, through the gear, as motor current and voltage).
     ff = s.add(Gain(gain="(k_spring * pi / 180) / n_gear * R_motor / k_motor / 12"), name="spring_ff")
+    preload = s.add(Bias(bias="spring_preload / n_gear * R_motor / k_motor / 12"), name="preload_ff")
     total = s.add(Sum(signs="++"), name="duty_sum")
     s.connect(target, (err, 0))
     s.connect(measured, (err, 1))
     s.chain(err, pid)
-    s.chain(target, ff)
+    s.chain(target, ff, preload)
     s.connect(pid, (total, 0))
-    s.connect(ff, (total, 1))
+    s.connect(preload, (total, 1))
     s.connect(total, s.add(Outport(port=1), name="duty"))
     positions = {"target_deg": (0, 0), "tps_deg": (0, 100), "error": (130, 40), "pid": (250, 40),
-                 "spring_ff": (250, 150), "duty_sum": (400, 80), "duty": (520, 80)}  # fmt: skip
+                 "spring_ff": (250, 150), "preload_ff": (330, 150), "duty_sum": (430, 80), "duty": (550, 80)}  # fmt: skip
     for name, (x, y) in positions.items():
         s.block(name).meta["position"] = [float(x), float(y)]
     return Subsystem(system=s, sample_time=0.001)

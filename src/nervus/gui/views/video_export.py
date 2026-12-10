@@ -198,6 +198,8 @@ def export_video(source: str | Path, target: str | Path, start: float, end: floa
     time, the video time + *offset*) drawn on every frame. *fps*: the video's (up to 30) if not given; *width*:
     at most this wide. *progress* gets 0..1 and stops the export by returning False. Returns the frames written;
     raises OSError if the video cannot be read or written."""
+    if Path(target).resolve() == Path(source).resolve():
+        raise OSError("the video cannot be exported onto itself: choose another file name")
     reader = FrameReader(source)
     if not reader.ok or reader.image is None:
         reader.close()

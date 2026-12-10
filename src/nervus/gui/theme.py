@@ -117,8 +117,13 @@ DARK = Theme(
 
 def _assets(t: Theme) -> dict[str, str]:
     """Small SVG images the stylesheet needs (arrows, the check mark), written once per theme to a cache folder."""
-    folder = Path(tempfile.gettempdir()) / f"nervus-theme-{t.name}"
-    folder.mkdir(exist_ok=True)
+    # a folder of this user's (not the shared temp folder: another user's folder there could not be written, or
+    # could hold links to files elsewhere)
+    from PySide6.QtCore import QStandardPaths
+
+    base = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.CacheLocation)
+    folder = Path(base or tempfile.mkdtemp(prefix="nervus-")) / f"theme-{t.name}"
+    folder.mkdir(parents=True, exist_ok=True)
     chevron = "<polyline points='{}' fill='none' stroke='{}' stroke-width='1.6' stroke-linecap='round' " \
               "stroke-linejoin='round'/>"  # fmt: skip
     images = {
@@ -132,7 +137,8 @@ def _assets(t: Theme) -> dict[str, str]:
     for name, body in images.items():
         path = folder / f"{name}.svg"
         svg = f"<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'>{body}</svg>"
-        if not path.exists() or path.read_text() != svg:
+        if path.is_symlink() or not path.is_file() or path.read_text() != svg:
+            path.unlink(missing_ok=True)  # a link is replaced, never written through
             path.write_text(svg)
         paths[name] = path.as_posix()
     return paths

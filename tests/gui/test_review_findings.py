@@ -881,3 +881,178 @@ def test_saving_generated_code_says_when_it_cannot(window, tmp_path, monkeypatch
     assert "Could not save" in dlg.sil_label.text() and "read-only" in dlg.sil_label.text()
     assert not dlg.report_button.isEnabled()
     dlg.close()
+
+
+# ---------------------------------------------------------------- F-0068 to F-0078
+
+
+def test_the_live_map_hears_of_failed_tiles_in_the_gui_thread(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    """F-0068: a lambda on the tile thread's signal touched the status label from that thread (as in F-0057);
+    F-0069: tiles left behind while following the car were kept for the whole drive."""
+    import threading
+
+    from PySide6.QtWidgets import QGraphicsPixmapItem
+
+    dlg = window.show_obd()
+    m = dlg.live_map
+    m.background.setChecked(False)
+    threads: list[str] = []
+    real = m.status.setText
+    m.status.setText = lambda text: threads.append(threading.current_thread().name) or real(text)
+    worker = threading.Thread(target=m.loader.failed.emit, name="map-tiles")
+    worker.start()
+    worker.join()
+    qtbot.waitUntil(lambda: bool(threads), timeout=5000)
+    assert threads == [threading.main_thread().name] and "could not be loaded" in m.status.text()
+    # tiles far from the view are dropped
+    m.add(59.33, 18.06)
+    m.redraw()
+    m.fetch = lambda *_a: None
+    m.background.blockSignals(True)
+    m.background.setChecked(True)
+    m.background.blockSignals(False)
+    m.load_tiles()
+    for k in range(200):  # tiles the car passed long ago, at this zoom
+        item = QGraphicsPixmapItem()
+        m.plot.addItem(item, ignoreBounds=True)
+        m._tiles[(m._zoom, 10**6 + k, 10**6)] = item
+    m.load_tiles()
+    assert not any(key[1] >= 10**6 for key in m._tiles)
+    m.background.setChecked(False)
+    dlg.close()
+
+
+def test_the_operating_map_writes_only_a_mean(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0070: 'Write into the Calibration map' wrote the time spent or the sample count when shown."""
+    from nervus.examples import examples_dir
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    dlg = insp.operating_map()
+    dlg.stat.setCurrentIndex(dlg.stat.findData("time"))
+    assert not dlg.to_cal.isEnabled() and not dlg.write_to_calibration()
+    assert "Only the mean" in dlg.message.text()
+    dlg.stat.setCurrentIndex(dlg.stat.findData("mean"))
+    assert dlg.to_cal.isEnabled()
+    dlg.xb.setText("3000, 1000")  # not going up: the old table must not be written
+    dlg.compute()
+    assert dlg.values.size == 0 and not dlg.to_cal.isEnabled() and not dlg.write_to_calibration()
+    dlg.close()
+
+
+def test_board_build_and_flash_run_in_the_background(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0071: building and flashing froze the window, and a missing flasher was not caught."""
+    import subprocess
+
+    import nervus.gui.views.board_dialog as bd
+
+    calls: list[str] = []
+
+    def background(text, work):  # type: ignore[no-untyped-def]
+        calls.append(text)
+        return work()
+
+    monkeypatch.setattr(bd, "in_background", background)
+    monkeypatch.setattr(bd, "create_project", lambda *_a, **_k: tmp_path)
+    monkeypatch.setattr(bd, "build", lambda *_a: subprocess.CompletedProcess([], 0, "built", ""))
+    monkeypatch.setattr(bd, "fill_a2l_addresses", lambda _out: tmp_path / "x.a2l")
+
+    def no_flasher(*_a):  # type: ignore[no-untyped-def]
+        raise FileNotFoundError("st-flash not found")
+
+    monkeypatch.setattr(bd, "flash", no_flasher)
+    dlg = bd.BoardDialog(window.diagram_model.root, window)
+    dlg.flash()
+    assert len(calls) == 2  # the build and the flashing
+    assert "Could not flash: st-flash not found" in dlg.output.toPlainText()
+    dlg.close()
+
+
+def test_dropping_a_signal_keeps_empty_plots_that_were_empty(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0072: dropping a signal deleted every empty plot, also new ones and ones holding notes."""
+    from nervus.examples import examples_dir
+    from nervus.inspector_project import Note, Plot
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    insp.plot_signals([["Speed (OBD)"], ["Engine RPM"]])
+    insp.project.plots.append(Plot())  # just added, to fill next
+    insp.project.plots.append(Plot(notes=[Note(10.0, 1.0, "look here")]))
+    insp.drop_signals(["Engine RPM"], 0)  # moved: its old plot is now empty and goes
+    plots = insp.project.plots
+    assert len(plots) == 3 and plots[0].signals == ["Speed (OBD)", "Engine RPM"]
+    assert plots[1].signals == [] and plots[2].notes[0].text == "look here"
+
+
+def test_the_dashboard_follows_a_shifted_run(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0073: the dashboard looked values up in the run's own time, not the shown (shifted) time."""
+    import numpy as np
+
+    from nervus.examples import examples_dir
+
+    insp = window.show_inspector()
+    window.sim_model.clear_runs()
+    assert insp.load_file(str(examples_dir() / "data" / "obd_scanner_log.csv"))
+    insp.plot_signals([["Speed (OBD)"]])
+    dash = insp.dashboard_panel()
+    run = insp.checked_runs()[0]
+    insp.shift_run(run.label, 5.0)
+    shown: list[dict[str, float]] = []
+    monkeypatch.setattr(dash, "set_values", lambda values: shown.append(dict(values)))
+    insp.move_cursor_to(60.0)
+    insp._update_dashboard()
+    raw = np.asarray(run.result.t, dtype=float)
+    expected = float(np.interp(55.0, raw[np.isfinite(insp.values(run, "Speed (OBD)"))],
+                               insp.values(run, "Speed (OBD)")[np.isfinite(insp.values(run, "Speed (OBD)"))]))  # fmt: skip
+    assert shown and shown[-1]["Speed (OBD)"] == pytest.approx(expected, abs=1.0)
+
+
+def test_theme_images_are_in_a_folder_of_the_user(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """F-0074: the theme's images went to a fixed folder in the shared temp folder, and were written through a
+    link put there."""
+    import tempfile
+
+    from nervus.gui.theme import LIGHT, _assets
+
+    paths = _assets(LIGHT)
+    folder = Path(paths["down"]).parent
+    assert not folder.is_relative_to(Path(tempfile.gettempdir()) / "nervus-theme-light")
+    victim = tmp_path / "victim.txt"
+    victim.write_text("keep me")
+    link = folder / "down.svg"
+    link.unlink()
+    link.symlink_to(victim)
+    _assets(LIGHT)
+    assert victim.read_text() == "keep me" and not link.is_symlink() and "<svg" in link.read_text()
+
+
+def test_a_video_is_not_exported_onto_itself(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """F-0075: exporting onto the source file destroyed the original video."""
+    from nervus.gui.views.video_export import export_video
+
+    video = tmp_path / "drive.mp4"
+    video.write_bytes(b"not really a video")
+    with pytest.raises(OSError, match="onto itself"):
+        export_video(video, tmp_path / "." / "drive.mp4", 0.0, 1.0, 0.0, None)
+    assert video.read_bytes() == b"not really a video"
+
+
+def test_example_fixes() -> None:
+    """F-0076: the throttle's feed-forward has the spring preload; F-0077: the traction text has this tyre's peak;
+    F-0078: the injector model's fuel integrator is named for grams."""
+    import importlib.util
+
+    def example(name: str):  # type: ignore[no-untyped-def]
+        spec = importlib.util.spec_from_file_location(name, EXAMPLES / f"{name}.py")
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    ecu = example("electronic_throttle").build().block("ECU").system
+    assert "spring_preload" in str(ecu.block("preload_ff").param_source("bias"))
+    assert "18 %" in (example("traction_control").__doc__ or "")
+    names = {b.name for b in example("injector_driver").build().blocks}
+    assert "injected_g" in names and "fuel_mg" not in names

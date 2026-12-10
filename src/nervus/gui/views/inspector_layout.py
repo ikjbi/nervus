@@ -146,6 +146,7 @@ class _PlotsMixin(InspectorPart):
         it (moved there from another plot, if one showed them). *plot* = the number of plots: a new one at the
         end."""
         plots = self.project.plots
+        had_signals = {id(p) for p in plots if p.signals}
         if where in ("above", "below"):
             plots.insert(plot + (where == "below"), Plot())
             plot += where == "below"
@@ -156,9 +157,12 @@ class _PlotsMixin(InspectorPart):
             self.project.add_signal(name, plots.index(target))
             if where == "right" and name not in target.right:
                 target.right.append(name)
-        emptied = [p for p in plots if not p.signals and p is not target]  # a plot whose signals all moved away
+        # a plot whose signals all moved away goes; one that was empty before, or keeps lines, zones or notes, stays
+        emptied = [p for p in plots if not p.signals and p is not target and id(p) in had_signals
+                   and not (p.lines or p.zones or p.notes)]  # fmt: skip
         if emptied and len(plots) > 1:
-            self.project.plots = [p for p in plots if p not in emptied] or [target]
+            gone = {id(p) for p in emptied}  # by identity: an emptied plot equals every other empty Plot()
+            self.project.plots = [p for p in plots if id(p) not in gone] or [target]
         self.active = self.project.plots.index(target)
         self._runs_changed()
         self.projectChanged.emit()

@@ -170,7 +170,12 @@ class OperatingMapDialog(QDialog):
             values, seconds = operating_map(insp.run_t(run), x, y, z, xb, yb, stat)
         except ValueError as exc:
             self.message.setText(f"<span style='color:{current_theme().error}'>{exc}</span>")
+            self.values, self.seconds = np.zeros((0, 0)), np.zeros((0, 0))  # nothing to write
+            self._axes: tuple[list[float], list[float]] = ([], [])
+            self.table.setRowCount(0)
+            self.to_cal.setEnabled(False)
             return self.values
+        self.to_cal.setEnabled(stat == "mean")  # only a mean is a value for the map; time or counts are not
         values = np.where(seconds >= self.min_time.value(), values, np.nan)
         self.values, self.seconds, self._axes = values, seconds, (xb, yb)
         self._show(values, xb, yb)
@@ -234,6 +239,10 @@ class OperatingMapDialog(QDialog):
 
     def write_to_calibration(self, force: bool | None = None) -> bool:
         """The cells reached into the Calibration window's map (the others keep their values)."""
+        if str(self.stat.currentData()) != "mean" or not self.values.size:
+            self.message.setText("Only the mean of a value can go into a calibration map: choose “Mean of the "
+                                 "value”.")  # fmt: skip
+            return False
         cal = self._calibration()
         if cal is None:
             return False

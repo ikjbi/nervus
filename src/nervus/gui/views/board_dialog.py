@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from nervus.codegen.boards import BOARDS, build, create_project, fill_a2l_addresses, flash, missing_tool
+from nervus.gui.controllers.codegen_controller import in_background
 
 
 class BoardDialog(QDialog):
@@ -117,8 +118,8 @@ class BoardDialog(QDialog):
         if out is None:
             return False
         self._say(f"Building: {' '.join(BOARDS[self.key].build)} …")
-        try:
-            proc = build(out, self.key)
+        try:  # in the background: a first build can take minutes, the window keeps redrawing
+            proc = in_background("Building the board project…", lambda: build(out, self.key))
         except Exception as exc:  # missing tools
             self._say(str(exc))
             return False
@@ -137,5 +138,11 @@ class BoardDialog(QDialog):
         if not self.build():
             return
         self._say(f"Flashing: {' '.join(BOARDS[self.key].flash)} …")
-        proc = flash(self.folder.text(), self.key)
+        try:
+            proc = in_background("Flashing the board…", lambda: flash(self.folder.text(), self.key))
+        except Exception as exc:  # the flasher is missing, or the board does not answer
+            self._say(f"Could not flash: {exc}")
+            return
         self._say((proc.stdout + proc.stderr)[-4000:] or "Done.")
+        if proc.returncode != 0:
+            self._say("The flashing failed (see above).")

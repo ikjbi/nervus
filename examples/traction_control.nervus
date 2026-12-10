@@ -346,7 +346,8 @@
         "sample_time": 0.01,
         "enable_port": false,
         "when_enabled": "held",
-        "trigger": "none"
+        "trigger": "none",
+        "function_name": ""
       },
       "meta": {
         "position": [

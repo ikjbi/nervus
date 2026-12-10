@@ -60,6 +60,19 @@ All notable changes to this project are documented here. The format follows
 - **Linear Analysis, PID Tuning:** *Apply to Block* only gives the gains to the controller and form they were tuned
   for.
 - **C code dialog:** saving to a folder that cannot be written says so.
+- **A hang** in the OBD window's live map: when map tiles could not be loaded (no internet in the car), the tile
+  thread changed the status line (as in the OBD recorder before). Tiles the car left behind are now let go.
+- **Operating map:** only the mean of a value can be written into a calibration map (not the time spent or the
+  number of samples), and nothing is written after a failed computation.
+- **Board project:** building and flashing run in the background, so Nervus does not freeze for the minutes a
+  first build takes; a missing flasher is reported.
+- **Data Inspector:** dropping a signal no longer deletes empty plots that were empty before or hold lines, zones
+  or notes; the dashboard shows the cursor's values also when the run is shifted.
+- **Video export:** a video cannot be exported onto itself (that destroyed the original).
+- **Theme:** its small images are kept in the user's own cache folder, not in the shared temporary folder.
+- **Examples:** the electronic throttle's feed-forward includes the return spring's preload; the traction control
+  tutorial gives this tyre's peak correctly (about 18 % slip); the injector model's fuel integrator is named for
+  grams (``injected_g``).
 
 ## [0.3.21] - 2026-12-09
 

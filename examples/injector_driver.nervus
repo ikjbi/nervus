@@ -223,7 +223,7 @@
       }
     },
     {
-      "name": "fuel_mg",
+      "name": "injected_g",
       "type": "continuous.integrator",
       "params": {
         "initial": 0.0,
@@ -335,7 +335,7 @@
     {
       "src": "injector",
       "src_port": 1,
-      "dst": "fuel_mg",
+      "dst": "injected_g",
       "dst_port": 0
     },
     {
@@ -381,7 +381,7 @@
       "dst_port": 0
     },
     {
-      "src": "fuel_mg",
+      "src": "injected_g",
       "src_port": 0,
       "dst": "fuel_g",
       "dst_port": 0

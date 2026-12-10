@@ -74,7 +74,7 @@ def build() -> Diagram:
     d.connect(cmd, switch)
     r_fit = d.add(Constant(value="0.01 + (1 - freewheel) * 1e6"), name="diode_fitted")
     d.connect(r_fit, fitted)
-    fuel = d.add(Integrator(), name="fuel_mg")  # g/s integrated over seconds → g; shown in mg
+    fuel = d.add(Integrator(), name="injected_g")  # g/s integrated over seconds: grams (fuel_g, the Out block)
     d.connect((inj, 1), fuel)
     scope = d.add(Scope(num_inputs=3), name="scope")
     d.connect(cmd, (scope, 0))

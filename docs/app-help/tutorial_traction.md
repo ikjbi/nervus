@@ -21,8 +21,8 @@ A tyre transmits force only through **slip**: the driven wheel turns a little fa
 
 $$ \lambda = \frac{\omega r - v}{\max(\omega r,\ v)} $$
 
-The force rises steeply with slip, peaks at about 10 %, then falls slowly; a spinning tyre also loses its side
-grip, so the car can no longer be steered. Pacejka's **magic formula** fits this curve:
+The force rises steeply with slip, peaks at about 18 % for this tyre (10 % already gives 96 % of the peak), then
+falls slowly; a spinning tyre also loses its side grip, so the car can no longer be steered. Pacejka's **magic formula** fits this curve:
 
 $$ F_x = \mu\,F_z\,\sin\!\big(C \arctan(B\lambda - E(B\lambda - \arctan B\lambda))\big) $$
 
