@@ -8272,8 +8272,8 @@ roads, and a traction control (TCS) ECU that keeps the driven wheels from spinni
 <h2 id="slip-and-the-magic-formula">Slip and the magic formula<a class="headerlink" href="#slip-and-the-magic-formula" title="Permanent link">&para;</a></h2>
 <p>A tyre transmits force only through <strong>slip</strong>: the driven wheel turns a little faster than the car moves,</p>
 <div class="arithmatex">\[ \lambda = \frac{\omega r - v}{\max(\omega r,\ v)} \]</div>
-<p>The force rises steeply with slip, peaks at about 10 %, then falls slowly; a spinning tyre also loses its side
-grip, so the car can no longer be steered. Pacejka's <strong>magic formula</strong> fits this curve:</p>
+<p>The force rises steeply with slip, peaks at about 18 % for this tyre (10 % already gives 96 % of the peak), then
+falls slowly; a spinning tyre also loses its side grip, so the car can no longer be steered. Pacejka's <strong>magic formula</strong> fits this curve:</p>
 <div class="arithmatex">\[ F_x = \mu\,F_z\,\sin\!\big(C \arctan(B\lambda - E(B\lambda - \arctan B\lambda))\big) \]</div>
 <p>with B = 10, C = 1.9, E = 0.97 here, and the road's friction μ (dry 1.0, wet 0.5, snow 0.2) scaling it.</p>
 <p>The car: the engine torque at the wheels turns the driven wheels (their inertia includes the engine's, reflected
