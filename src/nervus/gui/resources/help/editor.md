@@ -10,7 +10,8 @@
 | **Model Workspace** (bottom, tab) | Named parameters that blocks can use. See [Workspace and calibrations](workspace.md). |
 | **Diagnostics** (bottom) | Problems in the model, such as unconnected inputs or algebraic loops. Click an entry to select the blocks involved. |
 
-Panels can be moved, closed and reopened from the **View** menu.
+Panels can be moved, closed and reopened from the **View** menu. Drag the small grip between two panels to give
+one of them more room.
 
 ## Windows
 

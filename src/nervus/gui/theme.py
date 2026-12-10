@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication, QPalette
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QObject, QRectF, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication, QPainter, QPalette
+from PySide6.QtWidgets import QApplication, QProxyStyle, QStyle, QStyleFactory, QStyleOption, QWidget
 
 
 class ThemeMode(Enum):
@@ -156,8 +156,7 @@ def _stylesheet(t: Theme) -> str:
     }}
 
     /* Panels */
-    QMainWindow::separator {{ background: {t.window}; width: 6px; height: 6px; }}
-    QMainWindow::separator:hover {{ background: {t.accent_soft}; }}
+    /* QMainWindow::separator and QSplitter::handle: drawn by GripStyle (a grip that shows they can be dragged) */
     QDockWidget {{ titlebar-close-icon: none; }}
     QDockWidget::title {{
         background: {t.window}; padding: 8px 8px 6px 8px; color: {t.text_secondary}; font-weight: 600;
@@ -167,8 +166,6 @@ def _stylesheet(t: Theme) -> str:
         background: {t.panel}; border: 1px solid {t.border}; border-radius: 8px;
     }}
     QScrollArea > QWidget > QWidget {{ background: {t.panel}; }}
-    QSplitter::handle {{ background: {t.window}; }}
-    QSplitter::handle:hover {{ background: {t.accent_soft}; }}
     QGroupBox {{
         border: 1px solid {t.border}; border-radius: 8px; margin-top: 18px; padding: 12px 8px 8px 8px;
     }}
@@ -378,9 +375,70 @@ class ThemeManager(QObject):
         self._theme = self._resolve()
         app = QApplication.instance()
         if isinstance(app, QApplication):
+            if not has_grips(app):
+                global _GRIP_STYLE
+                _GRIP_STYLE = GripStyle(QStyleFactory.create(app.style().name()) or QStyleFactory.create("Fusion"))
+                app.setStyle(_GRIP_STYLE)  # the reference keeps its Python methods alive
             app.setPalette(_palette(self._theme))
             app.setStyleSheet(_stylesheet(self._theme))
         self.themeChanged.emit(self._theme)
+
+
+_GRIP_STYLE: QProxyStyle | None = None
+
+GRIP_LENGTH, GRIP_WIDTH, HANDLE = 32.0, 4.0, 8
+"""The grip on the handles between panels (pixels), and the handles' thickness."""
+
+
+class GripStyle(QProxyStyle):
+    """The application's style with visible drag handles: the separators between the main window's panels and
+    the handles of splitters get a small rounded grip in their middle (muted; in the accent colour under the
+    mouse), so it is clear that they can be dragged without drawing lines between the panels."""
+
+    def pixelMetric(self, metric: QStyle.PixelMetric, option: QStyleOption | None = None,
+                    widget: QWidget | None = None) -> int:  # fmt: skip
+        if metric in (QStyle.PixelMetric.PM_SplitterWidth, QStyle.PixelMetric.PM_DockWidgetSeparatorExtent):
+            return HANDLE
+        return super().pixelMetric(metric, option, widget)
+
+    def drawPrimitive(self, element: QStyle.PrimitiveElement, option: QStyleOption, painter: QPainter,
+                      widget: QWidget | None = None) -> None:  # fmt: skip
+        if element == QStyle.PrimitiveElement.PE_IndicatorDockWidgetResizeHandle:
+            draw_grip(option, painter)
+            return
+        super().drawPrimitive(element, option, painter, widget)
+
+    def drawControl(self, element: QStyle.ControlElement, option: QStyleOption, painter: QPainter,
+                    widget: QWidget | None = None) -> None:  # fmt: skip
+        if element == QStyle.ControlElement.CE_Splitter:
+            draw_grip(option, painter)
+            return
+        super().drawControl(element, option, painter, widget)
+
+
+def has_grips(app: QApplication) -> bool:
+    """Whether the application's style is :class:`GripStyle` (recognised by what it does: a style sheet wraps the
+    style in one of Qt's own, so neither its type nor its name shows)."""
+    return app.style().pixelMetric(QStyle.PixelMetric.PM_DockWidgetSeparatorExtent) == HANDLE
+
+
+def draw_grip(option: QStyleOption, painter: QPainter) -> None:
+    """A handle between panels: the window colour with a rounded grip across its middle."""
+    t = current_theme()
+    r = QRectF(option.rect)
+    hover = bool(option.state & QStyle.StateFlag.State_MouseOver)
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.fillRect(r, t.color("accent_soft") if hover else t.color("window"))
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(t.color("accent") if hover else t.color("text_muted"))
+    length, width = min(GRIP_LENGTH, max(r.width(), r.height()) - 4), GRIP_WIDTH
+    if r.width() < r.height():  # a handle between panels side by side: an upright grip
+        grip = QRectF(r.center().x() - width / 2, r.center().y() - length / 2, width, length)
+    else:
+        grip = QRectF(r.center().x() - length / 2, r.center().y() - width / 2, length, width)
+    painter.drawRoundedRect(grip, width / 2, width / 2)
+    painter.restore()
 
 
 def current_theme() -> Theme:

@@ -43,3 +43,23 @@ def test_colours_follow_the_category_and_the_theme(window) -> None:  # type: ign
         assert not icon("can_monitor").isNull()
     finally:
         manager.set_mode(ThemeMode.LIGHT)
+
+
+def test_handles_between_panels_have_a_grip(window) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtWidgets import QApplication, QSplitter, QStyle
+
+    from nervus.gui.theme import HANDLE, has_grips
+
+    style = QApplication.instance().style()  # type: ignore[union-attr]
+    assert has_grips(QApplication.instance())  # type: ignore[arg-type]  # installed with the theme
+    assert style.pixelMetric(QStyle.PixelMetric.PM_DockWidgetSeparatorExtent) == HANDLE
+    ThemeManager.instance().set_mode(ThemeMode.DARK)
+    ThemeManager.instance().set_mode(ThemeMode.LIGHT)
+    assert has_grips(QApplication.instance())  # type: ignore[arg-type]  # and kept when it changes
+    inspector = window.show_inspector()
+    splitter = inspector.findChildren(QSplitter)[0]
+    assert splitter.handleWidth() == HANDLE
+    pixmap = splitter.handle(1).grab()  # the grip is drawn: not one plain colour
+    image = pixmap.toImage()
+    colours = {image.pixel(x, y) for x in range(image.width()) for y in range(0, image.height(), 4)}
+    assert len(colours) > 1
