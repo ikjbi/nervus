@@ -8564,8 +8564,20 @@ uv<span class="w"> </span>run<span class="w"> </span>nervus<span class="w"> </sp
 </tbody>
 </table>
 <p>Dark mode follows the system setting, or choose it under <strong>View → Theme</strong>. Both themes use the same colour tokens
-(one accent colour, tinted selections), so the panels, the canvas and the plots always match:</p>
+(one accent colour, tinted selections), so the panels, the canvas and the plots always match.</p>
+<p>The menus, the toolbar and the library's categories have icons (<a href="https://lucide.dev">Lucide</a>) in the colour of
+what they belong to: <strong>blue</strong> for simulation and the signal blocks, <strong>teal</strong> for the Data Inspector and Scopes,
+<strong>orange</strong> for analysis, <strong>dark green</strong> for OBD-II, UDS and CAN, <strong>amber</strong> for calibration, <strong>purple</strong> for the
+Simulink import and state charts, <strong>slate</strong> for code generation and <strong>rose</strong> for physical networks (electrical,
+rotational, hydraulic, thermal). Green and red stay for Run and Stop. The colours are an accent beside the text,
+lighter in dark mode:</p>
 <p><img alt="The editor in dark mode" src="../images/editor-dark.png" /></p>
+<p><strong>The menus follow what you work in.</strong> Click in a tool (the Data Inspector, Calibration, the CAN Monitor,
+Diagnostics), docked or in its own window, and the commands that only act on the model (cut and paste of blocks,
+rotating, zooming the canvas, ...) are greyed out; <strong>Undo</strong> and <strong>Redo</strong> undo the tool's changes where it has its
+own; and a menu named after the tool appears before <strong>Window</strong>, with its commands (the Data Inspector's are the
+groups of its ribbon). Click in the model again and everything is as before. Commands are greyed out, never hidden,
+so the menus keep their places.</p>
 <h2 id="blocks">Blocks<a class="headerlink" href="#blocks" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Select</strong>: click, or drag a rectangle on empty canvas. Shift-click adds to the selection.</li>
