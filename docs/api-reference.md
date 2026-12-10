@@ -3515,9 +3515,9 @@ The OBD-II answers in a capture (a scan tool or Nervus asking the car while the 
 
 ### read_frames
 
-`nervus.can_reverse.read_frames(path: str | Path) -> list[Frame]`
+`nervus.can_reverse.read_frames(path: str | Path, limit: int | None = None) -> list[Frame]`
 
-The frames of a CAN log (BLF, ASC, TRC, candump .log, python-can CSV) as (time, id, extended, data).
+The frames of a CAN log (BLF, ASC, TRC, candump .log, python-can CSV) as (time, id, extended, data); at most *limit* of them, if given.
 
 ### write_dbc
 

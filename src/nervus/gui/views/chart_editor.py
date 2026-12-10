@@ -814,12 +814,13 @@ class ChartEditor(QDialog):
                 self.text.setPlainText(self.chart.to_text())
             except ParameterError as exc:
                 self.text.setPlainText(f"# The chart is not valid yet: {exc}\n")
+            self._shown_text = self.text.toPlainText()
         else:
             self._read_text()
 
     def _read_text(self) -> bool:
         text = self.text.toPlainText()
-        if not text.strip() or text.startswith("# The chart is not valid yet"):
+        if not text.strip() or text == getattr(self, "_shown_text", None):  # nothing written: the diagram stands
             return True
         try:
             self.chart = from_text(text, self.chart.layout)

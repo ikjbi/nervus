@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 import traceback
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
@@ -57,13 +58,18 @@ class TestController(QObject):
         """Model coverage of the last test run."""
         self._thread: QThread | None = None
         self._stop = threading.Event()
+        self._busy = False
+        self.busy_reason: Callable[[], str] = lambda: ""
+        """Why tests cannot start now ("" when they can): the main window says when a parameter sweep is
+        simulating the same blocks."""
 
     @property
     def is_running(self) -> bool:
-        return self._thread is not None and self._thread.isRunning()
+        """From run() (before ``started``) until ``finished``: the time the tests use the model's blocks."""
+        return self._busy
 
     def run(self, cases: list[TestCase]) -> bool:
-        if self.is_running or self.sim.is_running or not cases:
+        if self.is_running or self.sim.is_running or not cases or self.busy_reason():
             return False
         self._stop.clear()
         self.editor.set_editing_enabled(False)  # tests resolve parameters and drive In blocks
@@ -79,6 +85,7 @@ class TestController(QObject):
         thread.finished.connect(self._thread_finished)  # queued: runs here, before the thread is deleted
         thread.finished.connect(thread.deleteLater)
         self._thread, self._worker = thread, worker
+        self._busy = True
         self.started.emit()
         thread.start()
         return True
@@ -142,5 +149,6 @@ class TestController(QObject):
 
     @Slot()
     def _on_done(self) -> None:
+        self._busy = False
         self.editor.set_editing_enabled(True)
         self.finished.emit()

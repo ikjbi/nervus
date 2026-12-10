@@ -47,6 +47,19 @@ All notable changes to this project are documented here. The format follows
   one undo step; before, the blocks kept the old name and the model no longer compiled.
 - **Properties:** a refused change from a checkbox, a list or a number box (while a simulation runs, say) goes
   back to the block's value and says why, instead of staying shown.
+- **Parameter Sweep:** while a sweep runs, Run, the Tune panel and the Test Manager wait (and a sweep waits for
+  them), instead of simulating the same blocks at once. A large Monte Carlo sweep stays responsive (each run is
+  drawn once; the plot shows the first 300 runs), and an unexpected error ends the sweep with a message instead of
+  leaving editing switched off.
+- **Signal Builder editor:** a double-click adds one point (it added one more for every earlier edit).
+- **Chart editor:** a chart written in the Text tab under the "not valid yet" note is read, not dropped.
+- **DBC editor:** after removing a message or opening a file the signal table shows the right message, and leaving
+  a message with an invalid field keeps it selected (with its edits) so it can be fixed.
+- **CAN Monitor, Reverse tab:** opening a log reads it in the background, keeps at most 2 million frames, and says
+  why a file could not be read.
+- **Linear Analysis, PID Tuning:** *Apply to Block* only gives the gains to the controller and form they were tuned
+  for.
+- **C code dialog:** saving to a folder that cannot be written says so.
 
 ## [0.3.21] - 2026-12-09
 

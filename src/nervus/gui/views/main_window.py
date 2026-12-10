@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from nervus.core import Block, Connection, Diagram, Link, NervusError
 from nervus.core.expressions import format_value, parse_value
@@ -548,12 +549,12 @@ class MainWindow(QMainWindow):
         sb.addPermanentWidget(self.zoom_label)
 
     def _wire(self) -> None:
-        self.simulation.busy_reason = lambda: (
-            "The Test Manager is running tests on this model: wait for them, or stop them, before running."
-            if self.tests.is_running else ""
-        )  # fmt: skip
-        self.tests.started.connect(lambda: self._tests_running(True))
-        self.tests.finished.connect(lambda: self._tests_running(False))
+        # Only one of the simulation, the Test Manager and a parameter sweep may use the model's blocks at a time.
+        self._sweeps: list[SweepDialog] = []
+        self.simulation.busy_reason = lambda: self.model_busy("run")
+        self.tests.busy_reason = lambda: self.model_busy("tests")
+        self.tests.started.connect(self._model_use_changed)
+        self.tests.finished.connect(self._model_use_changed)
         self.library.addRequested.connect(self._add_from_library)
         self.library.librariesChanged.connect(self._store_libraries)
         self.library.openLibraryRequested.connect(self._open_path)
@@ -745,8 +746,25 @@ class MainWindow(QMainWindow):
 
     def show_sweep(self) -> SweepDialog:
         dlg = SweepDialog(self.diagram_model.root, self.editor, self)
+        dlg.busy_reason = lambda: self.model_busy("sweep")
+        dlg.runningChanged.connect(self._model_use_changed)
+        dlg.destroyed.connect(lambda _o=None, d=dlg: self._sweeps.remove(d) if d in self._sweeps else None)
+        self._sweeps.append(dlg)
         dlg.show()
         return dlg
+
+    def _sweep_running(self) -> bool:
+        return any(isValid(d) and d.is_running for d in self._sweeps)
+
+    def model_busy(self, asking: str) -> str:
+        """Why *asking* ("run", "tests" or "sweep") cannot use the model now, or "" if it can."""
+        if asking != "tests" and self.tests.is_running:
+            return "The Test Manager is running tests on this model: wait for them, or stop them, first."
+        if asking != "sweep" and self._sweep_running():
+            return "A parameter sweep is running on this model: wait for it, or stop it, first."
+        if asking != "run" and self.simulation.is_running:
+            return "A simulation is running: wait for it, or stop it, first."
+        return ""
 
     def show_analysis(self) -> AnalysisDialog:
         dlg = AnalysisDialog(self.diagram_model.root, self, self.editor)
@@ -1267,11 +1285,14 @@ class MainWindow(QMainWindow):
             self.status_label.setText("The model has errors — see Diagnostics.")
             self.diagnostics_dock.show()
 
-    def _tests_running(self, running: bool) -> None:
-        """While the Test Manager runs, nothing else may simulate (or change) the same blocks."""
-        self.act_run.setEnabled(not running and not self.simulation.is_running)
-        self.tune_panel.setEnabled(not running)
-        self.tune_panel.setToolTip("Waiting for the Test Manager's tests to finish" if running else "")
+    def _model_use_changed(self, *_args: object) -> None:
+        """While the Test Manager or a parameter sweep runs, nothing else may simulate (or change) the same
+        blocks."""
+        reason = self.model_busy("run")
+        busy = bool(reason) and not self.simulation.is_running
+        self.act_run.setEnabled(not busy and not self.simulation.is_running)
+        self.tune_panel.setEnabled(not busy)
+        self.tune_panel.setToolTip(reason if busy else "")
 
     def edit_settings(self) -> None:
         dlg = SettingsDialog(self.diagram_model.root.settings, self)
@@ -1280,7 +1301,7 @@ class MainWindow(QMainWindow):
 
     def _sim_state_changed(self, state: SimulationState) -> None:
         running = state is SimulationState.RUNNING
-        self.act_run.setEnabled(not running)
+        self.act_run.setEnabled(not running and not self.model_busy("run"))
         self.act_stop.setEnabled(running)
         self.progress.setVisible(running)
         self.stop_time.setEnabled(not running)

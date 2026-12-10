@@ -206,6 +206,8 @@ class SignalEditor(QDialog):
         for b in self.findChildren(QPushButton):
             b.setAutoDefault(False)  # Enter in the table must not press a button
         self.points: list[PointsItem] = []
+        # once: every plot is in this one scene, and a connection per rebuild added a point per connection
+        self.plots.scene().sigMouseClicked.connect(self._scene_clicked)
         self._refresh_groups()
         self.rebuild()
 
@@ -249,7 +251,6 @@ class SignalEditor(QDialog):
             span = (hi - lo) or max(abs(hi), 1.0)
             plot.setYRange(lo - 0.15 * span, hi + 0.15 * span, padding=0)
             plot.vb.setMouseEnabled(x=True, y=False)
-            plot.scene().sigMouseClicked.connect(self._scene_clicked)
         self._refresh_table()
         self._validate()
 

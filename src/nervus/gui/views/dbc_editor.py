@@ -86,18 +86,25 @@ class DbcEditor(QDialog):
             for c, text in enumerate((ident, m.name, str(m.length),
                                       f"{m.cycle_time * 1000:g}" if m.cycle_time else "", m.sender)):  # fmt: skip
                 self.msg_table.setItem(r, c, QTableWidgetItem(text))
+        row = max(0, min(self._current, len(self.messages) - 1)) if self.messages else -1
+        if row >= 0:
+            self.msg_table.setCurrentCell(row, 0)
         self.msg_table.blockSignals(False)
-        if self.messages:
-            self.msg_table.setCurrentCell(max(0, min(self._current, len(self.messages) - 1)), 0)
-        else:
-            self.sig_table.setRowCount(0)
+        # always, not through currentCellChanged: that does not fire when the row stays the same (after removing
+        # the first message, or opening a file), and the signal table would show the old message
+        self._select(row)
 
     def _select(self, row: int) -> None:
         if self._current >= 0 and self._current != row and self._current < len(self.messages):
             try:
                 self._store(self._current)
             except ValueError as exc:
+                # stay on the message, so it can be fixed: moving on would refill the signal table and lose its edits
                 self._say(str(exc), error=True)
+                self.msg_table.blockSignals(True)
+                self.msg_table.setCurrentCell(self._current, 0)
+                self.msg_table.blockSignals(False)
+                return
         self._current = row
         self.sig_table.setRowCount(0)
         if not 0 <= row < len(self.messages):

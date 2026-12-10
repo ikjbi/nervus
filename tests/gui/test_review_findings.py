@@ -667,3 +667,217 @@ def test_the_test_manager_can_stop(window, qtbot) -> None:  # type: ignore[no-un
         panel.stop_button.click()
     assert not panel.stop_button.isEnabled() and window.act_run.isEnabled()
     assert "stopped at t =" in window.tests.results[root.tests[0].name].error
+
+
+# ---------------------------------------------------------------- F-0058 to F-0067
+
+
+def test_a_sweep_and_a_run_do_not_use_the_model_together(window, qtbot, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0058: a sweep and Run, the Tune panel or the Test Manager simulated the same blocks at once."""
+    import threading
+
+    import nervus.gui.views.sweep_dialog as sd
+
+    release = threading.Event()
+
+    def held(*_a, **_k):  # type: ignore[no-untyped-def]
+        release.wait(20)
+        raise RuntimeError("held")
+
+    monkeypatch.setattr(sd, "run_points", held)
+    window.files.open(EXAMPLES / "mass_spring_damper_pid.nervus")
+    dlg = window.show_sweep()
+    dlg.add_parameter("Kp", "1, 2")
+    assert dlg.start()
+    try:
+        assert "parameter sweep" in window.model_busy("run")
+        assert not window.act_run.isEnabled() and not window.tune_panel.isEnabled()
+        assert not window.simulation.run()  # Run and the Tune panel
+        assert not window.tests.run(window.diagram_model.root.tests)  # the Test Manager
+        window.test_panel.run_all()
+        assert not window.tests.is_running
+    finally:
+        release.set()
+    qtbot.waitUntil(lambda: not dlg.is_running, timeout=10000)
+    assert window.model_busy("run") == "" and window.act_run.isEnabled() and window.tune_panel.isEnabled()
+    # and the other way round: no sweep while the Test Manager runs
+    monkeypatch.setattr(window.tests, "busy_reason", lambda: "")
+    monkeypatch.setattr(type(window.tests), "is_running", property(lambda _self: True))
+    assert not dlg.start() and "Test Manager" in dlg.status.text()
+    dlg.close()
+
+
+def test_a_failed_sweep_gives_editing_back(window, qtbot, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0060: an unexpected error ended the sweep's thread without 'finished': editing stayed off."""
+    import nervus.gui.views.sweep_dialog as sd
+
+    monkeypatch.setattr(sd, "run_points", lambda *_a, **_k: (_ for _ in ()).throw(MemoryError("out of memory")))
+    window.files.open(EXAMPLES / "mass_spring_damper_pid.nervus")
+    dlg = window.show_sweep()
+    dlg.add_parameter("Kp", "1, 2")
+    assert dlg.start()
+    qtbot.waitUntil(lambda: not dlg.is_running, timeout=10000)
+    assert window.editor.editing_enabled and dlg.run_button.text() == "Run"
+    assert "out of memory" in dlg.status.text()
+    dlg.close()
+
+
+def test_a_sweep_draws_each_run_once(window, qtbot, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0059: every run redrew all earlier runs (the window slowed down with the square of the runs)."""
+    import nervus.gui.views.sweep_dialog as sd
+
+    monkeypatch.setattr(sd, "MAX_DRAWN", 12)
+    window.files.open(EXAMPLES / "mass_spring_damper_pid.nervus")
+    window.diagram_model.root.settings.stop_time = 0.5
+    dlg = window.show_sweep()
+    dlg.mode.setCurrentText(sd.MONTE_CARLO)
+    dlg.add_parameter("Kp", "uniform(30, 50)")
+    dlg.runs.setValue(20)
+    redraws: list[int] = []
+    real = dlg._plot_traces
+    monkeypatch.setattr(dlg, "_plot_traces", lambda: redraws.append(1) or real())
+    assert dlg.start()
+    qtbot.waitUntil(lambda: dlg.table is not None, timeout=60000)
+    assert len(dlg.traces) == 20 and len(redraws) <= 2
+    assert len(dlg.signal_plot.getPlotItem().listDataItems()) == 12  # the first MAX_DRAWN runs
+    assert "first 12 runs" in dlg.status.text()
+    dlg.close()
+
+
+def test_a_double_click_adds_one_point(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0061: the double-click handler was connected again on every rebuild: one double-click, many points."""
+    from nervus.gui.views.signal_editor import SignalEditor
+
+    ed = window.editor
+    block = ed.add_block("sources.signal_builder", QPointF(0, 0))
+    dlg = SignalEditor(block, ed)
+    dlg.add_signal("u2")
+    dlg.rebuild()
+    dlg.rebuild()
+    before = len(dlg.signal(0).times)
+
+    class DoubleClick:
+        def double(self) -> bool:
+            return True
+
+        def scenePos(self):  # type: ignore[no-untyped-def]  # noqa: N802
+            return dlg.points[0].getViewBox().sceneBoundingRect().center()
+
+        def accept(self) -> None:
+            pass
+
+    dlg.plots.scene().sigMouseClicked.emit(DoubleClick())
+    assert len(dlg.signal(0).times) == before + 1
+    dlg.close()
+
+
+def test_text_written_under_the_chart_note_is_read(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0062: a chart typed under the 'not valid yet' note in the Text tab was dropped."""
+    window.files.open(EXAMPLES / "gear_shift.nervus")
+    block = next(x for _p, x in window.diagram_model.root.walk() if x.name == "shift_logic")
+    good = str(block.params["definition"])
+    ed = window.open_chart_editor(block)
+    ed.scene.clearSelection()
+    ed.transition_items[0].setSelected(True)
+    ed._set_transition_field("guard", "nonsense > 1")  # not valid: the Text tab shows only the note
+    ed.tabs.setCurrentIndex(1)
+    assert ed.text.toPlainText().startswith("# The chart is not valid yet")
+    ed.text.setPlainText(ed.text.toPlainText() + good)  # the user writes the chart under the note
+    assert ed.apply()
+    assert parse_spec(str(block.params["definition"])) == parse_spec(good)
+    ed.close()
+
+
+def parse_spec(text: str):  # type: ignore[no-untyped-def]
+    from nervus.blocks.chart import parse_chart
+
+    spec = parse_chart(text)
+    return sorted(s.name for s in spec.states), len(spec.transitions)
+
+
+def test_the_dbc_editor_keeps_its_tables_right(qtbot) -> None:  # type: ignore[no-untyped-def]
+    """F-0063 and F-0064: a stale signal table after removing a message; edits lost when leaving an invalid one."""
+    from nervus.can import CanMessage, CanSignal
+    from nervus.gui.views.dbc_editor import DbcEditor
+
+    a = CanMessage("A", 0x100, 8, (CanSignal("a_sig", 0, 8, True, False, 1.0, 0.0),))
+    b = CanMessage("B", 0x200, 8, (CanSignal("b_sig", 0, 8, True, False, 1.0, 0.0),))
+    d = DbcEditor([a, b])
+    qtbot.addWidget(d)
+    d.msg_table.setCurrentCell(0, 0)
+    d.remove_message()
+    assert d._current == 0 and d.sig_table.item(0, 0).text() == "b_sig"
+
+    d = DbcEditor([a, b])
+    qtbot.addWidget(d)
+    d.sig_table.item(0, 0).setText("renamed")
+    d.msg_table.item(0, 2).setText("x")  # not a number
+    d.msg_table.setCurrentCell(1, 0)
+    assert d.msg_table.currentRow() == 0 and d.sig_table.item(0, 0).text() == "renamed"  # stays, to be fixed
+    assert "must be numbers" in d.message.text()
+    d.msg_table.item(0, 2).setText("8")
+    d.msg_table.setCurrentCell(1, 0)
+    assert d.messages[0].signals[0].name == "renamed" and d.sig_table.item(0, 0).text() == "b_sig"
+
+
+def test_opening_a_can_log_is_bounded_and_says_what_failed(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0065: an unreadable log failed silently; a long one was read whole on the GUI thread."""
+    import can
+    from PySide6.QtWidgets import QFileDialog
+
+    import nervus.gui.views.can_reverse_panel as rp
+
+    log = tmp_path / "drive.asc"
+    with can.ASCWriter(str(log)) as w:
+        for k in range(10):
+            w.on_message_received(can.Message(timestamp=k * 0.01, arbitration_id=0x100, data=[k] * 8,
+                                              is_extended_id=False))  # fmt: skip
+    monitor = window.show_can_monitor()
+    panel = monitor.reverse
+    monkeypatch.setattr(rp, "MAX_FRAMES", 4)
+    assert panel.load(str(log)) == 4 and "first 4 frames" in panel.info.text()
+    bad = tmp_path / "broken.blf"
+    bad.write_bytes(b"not a log")
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *_a, **_k: (str(bad), ""))
+    panel._open()
+    assert "Could not read broken.blf" in panel.info.text()
+    monitor.close()
+
+
+def test_tuned_gains_only_go_to_what_they_were_tuned_for(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0066: Apply wrote the last tuning to whichever controller and form were chosen now."""
+    window.files.open(EXAMPLES / "throttle_pi.nervus")
+    ws = window.diagram_model.root.workspace
+    before = (ws["Kp"], ws["Ki"])
+    dlg = window.show_analysis()
+    assert dlg.tune() is not None and dlg.pid_apply.isEnabled()
+    dlg.pid_form.setCurrentText("PID")  # tuned as PI
+    assert not dlg.pid_apply.isEnabled() and not dlg.apply_gains()
+    assert (ws["Kp"], ws["Ki"]) == before
+    dlg.pid_form.setCurrentText("PI")
+    assert dlg.pid_apply.isEnabled() and dlg.apply_gains()
+    dlg.close()
+
+
+def test_saving_generated_code_says_when_it_cannot(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0067: a folder that cannot be written failed silently."""
+    from PySide6.QtWidgets import QFileDialog
+
+    ed = window.editor
+    u = ed.add_block("ports.inport", QPointF(0, 0))
+    z = ed.add_block("discrete.zero_order_hold", QPointF(150, 0), sample_time=0.01)
+    y = ed.add_block("ports.outport", QPointF(300, 0))
+    ed.connect_ports(u, 0, z, 0)
+    ed.connect_ports(z, 0, y, 0)
+    dlg = window.generate_code()
+    assert dlg is not None
+
+    def refuse(*_a, **_k):  # type: ignore[no-untyped-def]
+        raise PermissionError("read-only folder")
+
+    monkeypatch.setattr(dlg.controller, "save", refuse)
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *_a, **_k: str(tmp_path))
+    dlg._save()
+    assert "Could not save" in dlg.sil_label.text() and "read-only" in dlg.sil_label.text()
+    assert not dlg.report_button.isEnabled()
+    dlg.close()

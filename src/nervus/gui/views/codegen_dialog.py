@@ -207,7 +207,11 @@ class CodegenDialog(QDialog):
     def _save(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Save generated code")
         if folder:
-            self.save_to(folder)
+            try:
+                self.save_to(folder)
+            except OSError as exc:  # a read-only folder, a full disk, a file open in another program
+                self.sil_label.setText(f"Could not save to {folder}: {exc}")
+                return
             self.sil_label.setText(f"Saved {len(self.code.files)} files to {folder}")
 
     def _open_report(self) -> None:

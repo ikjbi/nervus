@@ -60,7 +60,7 @@ def parse_distribution(text: str) -> tuple[str, float, float]:
 
 class _Worker(QObject):
     progress = Signal(int, object, object)  # run index, row, (t, y) of the plotted signal or None
-    finished = Signal(object)  # SweepTable
+    finished = Signal(object)  # SweepTable, or the exception that ended the sweep
 
     def __init__(
         self, diagram: Diagram, points: list[dict[str, Any]], signal: str, stat: str, stop: threading.Event
@@ -79,19 +79,30 @@ class _Worker(QObject):
                 trace = (res.t, y if y.ndim == 1 else y[:, 0])
             self.progress.emit(k, row, trace)
 
-        table = run_points(
-            self.diagram,
-            self.points,
-            {name: metric(self.signal, self.stat)},
-            on_result=on_result,
-            should_stop=self.stop.is_set,
-        )
-        self.finished.emit(table)
+        table: Any = None
+        try:
+            table = run_points(
+                self.diagram,
+                self.points,
+                {name: metric(self.signal, self.stat)},
+                on_result=on_result,
+                should_stop=self.stop.is_set,
+            )
+        except Exception as exc:  # never leave the window waiting (and editing off) for a result that will not come
+            table = exc
+        finally:
+            self.finished.emit(table)
+
+
+MAX_DRAWN = 300
+"""The signal plot shows the first runs only: thousands of curves would make the window slow and say no more."""
 
 
 class SweepDialog(QDialog):
     """Analysis → Parameter Sweep: vary workspace variables over a grid or randomly, plot a signal of every run
     and a metric (final value, maximum, ...) against the parameters."""
+
+    runningChanged = Signal(bool)
 
     def __init__(self, diagram: Diagram, editor: EditorController, parent: QWidget | None = None) -> None:
         super().__init__(parent, Qt.WindowType.Window)
@@ -104,6 +115,9 @@ class SweepDialog(QDialog):
         self._thread: QThread | None = None
         self._worker: _Worker | None = None
         self._stop = threading.Event()
+        self.busy_reason: Any = lambda: ""
+        """Why a sweep cannot start now ("" when it can): the main window says when a simulation or the Test
+        Manager uses the same blocks."""
 
         self.mode = QComboBox()
         self.mode.addItems([SWEEP, MONTE_CARLO])
@@ -266,6 +280,10 @@ class SweepDialog(QDialog):
             self.start()
 
     def start(self) -> bool:
+        reason = self.busy_reason()
+        if reason:
+            self.status.setText(reason)
+            return False
         try:
             points = self.points()
         except ValueError as exc:
@@ -296,6 +314,7 @@ class SweepDialog(QDialog):
         thread.finished.connect(worker.deleteLater)
         self._thread, self._worker = thread, worker
         thread.start()
+        self.runningChanged.emit(True)
         return True
 
     def wait(self, timeout_ms: int = 60000) -> None:
@@ -307,15 +326,25 @@ class SweepDialog(QDialog):
         self.progress.setValue(k + 1)
         if trace is not None:
             self.traces.append((row, trace))
-            self._plot_traces()
+            n = len(self.traces)
+            if n == 1 or n == len(current_theme().series) + 1:  # the first, or from now on in one hue: draw all
+                self._plot_traces()
+            elif n <= MAX_DRAWN:  # only the new curve: redrawing every run each time grows with their square
+                self._add_trace(n - 1, row, trace, self._many())
 
     @Slot(object)
-    def _on_finished(self, table: SweepTable) -> None:
-        self.table = table
+    def _on_finished(self, table: SweepTable | Exception) -> None:
         self._thread = None
         self.editor.set_editing_enabled(True)
         self.run_button.setText("Run")
-        self.status.setText(table.summary().replace("\n", " · "))
+        self.runningChanged.emit(False)
+        if isinstance(table, Exception):
+            self.status.setText(f"<span style='color:{current_theme().error}'>The sweep stopped: "
+                                f"{type(table).__name__}: {table}</span>")  # fmt: skip
+            return
+        self.table = table
+        note = f" · the plot shows the first {MAX_DRAWN} runs" if len(self.traces) > MAX_DRAWN else ""
+        self.status.setText(table.summary().replace("\n", " · ") + note)
         self._plot_metric()
         self._fill_table()
 
@@ -327,18 +356,26 @@ class SweepDialog(QDialog):
     def _plot_traces(self) -> None:
         t = current_theme()
         self.signal_plot.clear()
-        many = len(self.traces) > len(t.series) or self.mode.currentText() == MONTE_CARLO
+        many = self._many()
         legend = self.signal_plot.addLegend(offset=(-10, 10)) if not many else None  # top right
-        for k, (row, (time, y)) in enumerate(self.traces):
-            if many:  # one hue, transparent: where the runs bunch up is darker
-                color = pg.mkColor(t.series[0])
-                color.setAlpha(70)
-                self.signal_plot.plot(time, y, pen=pg.mkPen(color, width=1.5))
-            else:
-                self.signal_plot.plot(time, y, pen=pg.mkPen(t.series[k], width=2), name=self._label(row))
+        for k, (row, trace) in enumerate(self.traces[:MAX_DRAWN]):
+            self._add_trace(k, row, trace, many)
         if legend is not None:
             legend.setLabelTextColor(t.text_secondary)
         self.signal_plot.setLabel("left", self.signal.currentText())
+
+    def _many(self) -> bool:
+        return len(self.traces) > len(current_theme().series) or self.mode.currentText() == MONTE_CARLO
+
+    def _add_trace(self, k: int, row: dict[str, Any], trace: tuple[np.ndarray, np.ndarray], many: bool) -> None:
+        t = current_theme()
+        time, y = trace
+        if many:  # one hue, transparent: where the runs bunch up is darker
+            color = pg.mkColor(t.series[0])
+            color.setAlpha(70)
+            self.signal_plot.plot(time, y, pen=pg.mkPen(color, width=1.5))
+        else:
+            self.signal_plot.plot(time, y, pen=pg.mkPen(t.series[k], width=2), name=self._label(row))
 
     def _plot_metric(self) -> None:
         tab = self.table

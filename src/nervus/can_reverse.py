@@ -29,8 +29,9 @@ import numpy as np
 Frame = tuple[float, int, bool, bytes]
 
 
-def read_frames(path: str | Path) -> list[Frame]:
-    """The frames of a CAN log (BLF, ASC, TRC, candump .log, python-can CSV) as (time, id, extended, data)."""
+def read_frames(path: str | Path, limit: int | None = None) -> list[Frame]:
+    """The frames of a CAN log (BLF, ASC, TRC, candump .log, python-can CSV) as (time, id, extended, data); at
+    most *limit* of them, if given."""
     import can
 
     frames: list[Frame] = []
@@ -40,6 +41,8 @@ def read_frames(path: str | Path) -> list[Frame]:
             continue
         t0 = float(msg.timestamp) if t0 is None else t0
         frames.append((float(msg.timestamp) - t0, msg.arbitration_id, bool(msg.is_extended_id), bytes(msg.data)))
+        if limit is not None and len(frames) >= limit:
+            break
     return frames
 
 

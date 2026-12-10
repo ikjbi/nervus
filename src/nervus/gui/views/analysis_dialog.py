@@ -258,6 +258,10 @@ class AnalysisDialog(QDialog):
         self.pid_tune.clicked.connect(self.tune)
         self.pid_apply.clicked.connect(self.apply_gains)
         self.tuned: PIDGains | None = None
+        self._tuned_for: tuple[str, str] | None = None
+        """The controller block and the form the gains were tuned for: Apply only gives them to that."""
+        self.pid_block.currentIndexChanged.connect(self._tuning_choice_changed)
+        self.pid_form.currentIndexChanged.connect(self._tuning_choice_changed)
         return tab
 
     def tune(self) -> PIDGains | None:
@@ -275,6 +279,7 @@ class AnalysisDialog(QDialog):
             self.pid_apply.setEnabled(False)
             return None
         self.tuned = gains
+        self._tuned_for = (path, self.pid_form.currentText())
         gnum, gden = plant.transfer_function()
         p = block.params
         t = current_theme()
@@ -305,10 +310,18 @@ class AnalysisDialog(QDialog):
         self.pid_apply.setEnabled(self.editor is not None)
         return gains
 
+    def _tuning_choice_changed(self, _index: int = 0) -> None:
+        tuned_here = self._tuned_for == (self.pid_block.currentText(), self.pid_form.currentText())
+        self.pid_apply.setEnabled(tuned_here and self.tuned is not None and self.editor is not None)
+        self.pid_apply.setToolTip("" if tuned_here else "Tune again: the gains shown were tuned for another "
+                                                         "controller or form")  # fmt: skip
+
     def apply_gains(self) -> bool:
         """Write the tuned gains into the block; a gain given as a workspace variable updates the variable."""
         if self.tuned is None or self.editor is None:
             return False
+        if self._tuned_for != (self.pid_block.currentText(), self.pid_form.currentText()):
+            return False  # tuned for another block or form
         block = dict(self.diagram.walk()).get(self.pid_block.currentText())
         if block is None:
             return False

@@ -1,6 +1,1397 @@
 {
   "created_at": "2026-11-29T20:04:50+00:00",
   "files": {
+    "examples/abs_braking.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        }
+      ],
+      "hash": "3861a8147fa31f42b37797f4dd4aab1bc0549f48",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:14:48+00:00",
+      "summary": "Quarter-car ABS with a threshold chart; tyre curve verified (peak 14.6 % slip, 71 % locked). Sound."
+    },
+    "examples/boost_control.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_make_room",
+          "note": ""
+        },
+        {
+          "name": "available_boost",
+          "note": ""
+        },
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "feedforward_map",
+          "note": ""
+        }
+      ],
+      "hash": "5e3cc6a42a52abaaaaf85757d9803fc6fdaf7dda",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:15:02+00:00",
+      "summary": "Wastegate feed-forward map plus limited PI, overboost protection, turbo lag; '2.2 bar only above about 2300 rpm' verified (2330 rpm). Sound."
+    },
+    "examples/can_network.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_cluster",
+          "note": ""
+        },
+        {
+          "name": "build_ecm",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "ca0c79d7749c521ebed7d147287966cb444a59bc",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:16:06+00:00",
+      "summary": "Two buses, gateway, E2E, U0100 timeout. The docstring puts the bus-off at 3 s in the run; it is only in the third test case (the tutorial says so correctly). Sound otherwise."
+    },
+    "examples/catalyst_control.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_ecu",
+          "note": ""
+        }
+      ],
+      "hash": "c4f5c8f2599f7044934ea17523b87e8f4eb164d5",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:16:06+00:00",
+      "summary": "Inner/outer lambda loops with oxygen storage and rear sensor map. Sound."
+    },
+    "examples/charge_air_cooler.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_compressor",
+          "note": ""
+        },
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_ecu",
+          "note": ""
+        },
+        {
+          "name": "effectiveness",
+          "note": ""
+        }
+      ],
+      "hash": "f7093492e74cfe748b1374e69792151c7770eb53",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:16:06+00:00",
+      "summary": "Compressor outlet temperature (133 \u00b0C at 2.2 bar verified), effectiveness map, derating, density, efficiency monitor. Sound."
+    },
+    "examples/charging_system.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "296566f8699bdbada23b2d77eb958331d43447f3",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:15:35+00:00",
+      "summary": "Winter-night load balance with energy management chart; 70 A load, 24 A at idle and 42 A at 1100 rpm verified against the alternator curve. Sound."
+    },
+    "examples/circuits.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "23252bb7105b0149f3926c24e3c85032b4b832ac",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:15:35+00:00",
+      "summary": "Rectifier from a netlist, relay driver with/without freewheel, buck converter, Sallen-Key filter. Sound."
+    },
+    "examples/coolant_fan.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "report",
+          "note": ""
+        }
+      ],
+      "hash": "5785e9c4cb082433e90faa745db64fe9c0cc84f6",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "Fan relay with hysteresis on a thermal model. Sound."
+    },
+    "examples/coupled_tanks.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "equilibrium",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "settling",
+          "note": ""
+        }
+      ],
+      "hash": "db9783a752eb554d67541aa444ef9c51849b563d",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:41+00:00",
+      "summary": "Nonlinear coupled tanks with PI; Ti = tank time constant (15.2 s) and V_open (9.25 V) verified. Sound."
+    },
+    "examples/cruise_control.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "fd96cd0559c06669a6751a57798ab900a1682879",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "First tutorial model; units in the docstring check out. Sound."
+    },
+    "examples/cruise_tolerance.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "report",
+          "note": ""
+        },
+        {
+          "name": "settling_time",
+          "note": ""
+        },
+        {
+          "name": "study",
+          "note": ""
+        }
+      ],
+      "hash": "b6a0885ab6a7c8406caf2cead258ef0ce4838263",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "Monte Carlo robustness of the cruise control. Sound."
+    },
+    "examples/data_sets.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "factory_image",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "tuned",
+          "note": ""
+        }
+      ],
+      "hash": "4cafc7936a792746f7f6bcdb437d6b67fd1c2097",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "Flash image, DCM, compare and write back within A2L limits. Sound."
+    },
+    "examples/dc_motor_lab.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_base",
+          "note": ""
+        },
+        {
+          "name": "_plant",
+          "note": ""
+        },
+        {
+          "name": "build_position",
+          "note": ""
+        },
+        {
+          "name": "build_speed",
+          "note": ""
+        }
+      ],
+      "hash": "807e49828494ba3cd7fab8f66289053f346a4985",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:41+00:00",
+      "summary": "DC motor speed PI (tau_cl 34 ms) and position PD (wn 39 rad/s, zeta 0.69) verified. Sound."
+    },
+    "examples/diesel_smoke_limit.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_ecu",
+          "note": ""
+        }
+      ],
+      "hash": "47229f5068b1dabc489f02ae93dc07a997700fad",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:16:06+00:00",
+      "summary": "Smoke limiter min(request, air/(14.5 lambda_min)); air per stroke, 292.5 N\u00b7m and 263 N\u00b7m verified. Sound."
+    },
+    "examples/discrete_control.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_aliasing",
+          "note": ""
+        },
+        {
+          "name": "dominant_frequency",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "overshoot",
+          "note": ""
+        }
+      ],
+      "hash": "e3105f7e564810e421e75ed9d2c70fa384411db4",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:41+00:00",
+      "summary": "Continuous vs discrete PI with pole cancellation; aliasing demo. Sound."
+    },
+    "examples/drive_cycle.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_driver",
+          "note": ""
+        },
+        {
+          "name": "build_vehicle",
+          "note": ""
+        }
+      ],
+      "hash": "cb2182380cc9dc221a688f4d58c960ad0aebec2e",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:16:37+00:00",
+      "summary": "ECE-15 (994 m verified from the corner points) / WLTC / FTP-75 with PI driver, power-limited traction, road loads. Sound."
+    },
+    "examples/drive_log.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "analyse",
+          "note": ""
+        }
+      ],
+      "hash": "3b6810213b426755a3eedcd5d83e0f81a6b8a30c",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "Scanner log analysis and an inspector project (made-up log). Sound."
+    },
+    "examples/electronic_throttle.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_ecu",
+          "note": "feed-forward without preload"
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "tests",
+          "note": ""
+        }
+      ],
+      "hash": "9500a912835486a6111e58cdcc4b787bc091f661",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:14:02+00:00",
+      "summary": "Drive-by-wire with motor, H-bridge, gear, preloaded return spring; PID plus spring feed-forward that leaves out the preload."
+    },
+    "examples/engine_library.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_library",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "mean_value_engine",
+          "note": ""
+        },
+        {
+          "name": "throttle_actuator",
+          "note": ""
+        }
+      ],
+      "hash": "86dd1602c8d9392fad87e17e14aa90de16a98663",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:16:52+00:00",
+      "summary": "Masked mean-value engine and throttle actuator in a .nervlib, instantiated twice. Sound."
+    },
+    "examples/engine_modes.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "18f7dca2a4cfae5e46bc2a410be0d5b839dcff32",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:16:52+00:00",
+      "summary": "Engine mode chart; transitions and thresholds consistent with the docstring. Sound."
+    },
+    "examples/ev_range.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_drive_cycle",
+          "note": ""
+        },
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "consumption",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "49b6c6d19313784a38c34cf552c99c4be17b490e",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:16:20+00:00",
+      "summary": "WLTC energy chain with regen and heater; 15.5 kWh/100 km, 387 km, 274 km winter, +22 % without regen all consistent. Sound."
+    },
+    "examples/exhaust_brake.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "back_pressure",
+          "note": ""
+        },
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_ecu",
+          "note": ""
+        },
+        {
+          "name": "valve_map",
+          "note": ""
+        }
+      ],
+      "hash": "1d2ac6038b973e6362a9168dfa6b0e499b62f220",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:17:06+00:00",
+      "summary": "Exhaust brake with feed-forward valve map, PI on back pressure, valve-float protection; T = dp V_d/(4 pi), gear and aero constants checked. Sound."
+    },
+    "examples/fixed_point_sensor.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "939453065db3737859c635923f22d8bb2a746fe6",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "Double vs fixdt(0,16,6) sensor chain; constants consistent with the docstring. Sound."
+    },
+    "examples/fmi_exchange.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build_plant_with_fmu",
+          "note": ""
+        },
+        {
+          "name": "export",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "run_in_fmpy",
+          "note": ""
+        }
+      ],
+      "hash": "b77e096e92a35972985c577e2c1b8da1f2e7c8bd",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "FMU export, fmpy run, FMU block in place of the ECU. Sound."
+    },
+    "examples/fuel_film.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_ecu",
+          "note": ""
+        },
+        {
+          "name": "lambda_excursion",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "b3bb5aa89eda1decca207d24b41d60d28f3065ab",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:17:06+00:00",
+      "summary": "x-tau wall wetting with inverse compensation, switching sensor, adaptive long-term trim per load cell. Sound."
+    },
+    "examples/gear_shift.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_tcu",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "f83d9cb680680657fdb25591c747598142347b33",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:17:28+00:00",
+      "summary": "TCU shift chart with pedal-dependent maps; the hysteresis claim holds for every gear and pedal column. Sound."
+    },
+    "examples/generated/ECU/ECU.c": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "ECU_initialize",
+          "note": ""
+        },
+        {
+          "name": "ECU_step",
+          "note": ""
+        }
+      ],
+      "hash": "21c8ef686b753456e7baf8aff41b03a28393f89a",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:14:18+00:00",
+      "summary": "Generated throttle PI: identical to today's generator apart from the version line (ignored by the test). Clamping anti-windup matches the model. Sound."
+    },
+    "examples/generated/ECU/ECU.h": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "d6019f0681a853f4366f1c997d38483913075433",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:14:18+00:00",
+      "summary": "Interface structs. Sound."
+    },
+    "examples/generated/ECU/main_example.c": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "ECU_task",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "6fe11d4fe48d691661f78acf44e5edfed0821b9d",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:14:18+00:00",
+      "summary": "Target template. Sound."
+    },
+    "examples/idle_requirements.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "14bef839315003edc93b23332e0e45fcbfc940cc",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "Requirements import, links, coverage-found test, reports. Sound."
+    },
+    "examples/idle_speed_control.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_ecu",
+          "note": ""
+        }
+      ],
+      "hash": "231bdb3324eda612c6bb7bee8cf3b30e88a832f4",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:16:37+00:00",
+      "summary": "Mean-value engine model (choked-flow constant 0.6847 verified), idle PI with base and AC feed-forward. Sound."
+    },
+    "examples/ignition_knock.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_ecu",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "7fa831a8cc7c9c60b9081409a9622ea51a89099b",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:17:06+00:00",
+      "summary": "Advance map, knock retard/recover, knock-limit and MBT maps, quadratic torque loss. Sound."
+    },
+    "examples/injector_driver.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": "fuel_mg holds grams"
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "timing",
+          "note": ""
+        }
+      ],
+      "hash": "1c3ff857d55cd9fe5b37999fd87ffe166cffcdfd",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:15:19+00:00",
+      "summary": "Low-side injector stage with clamp or freewheel diode; tau 0.83 ms verified. The fuel integrator block is named fuel_mg but holds grams."
+    },
+    "examples/inverted_pendulum.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "linear_model",
+          "note": ""
+        },
+        {
+          "name": "lqr_gain",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "131d469c9a092416b1d3a156b26a96deca6c0ac7",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:41+00:00",
+      "summary": "Cart-pole with LQR; linearization consistent with the nonlinear dynamics term by term. Sound."
+    },
+    "examples/lambda_control.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        }
+      ],
+      "hash": "beb4c0652a0d616bd4b58e4554b2f0e895f2e715",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:15:02+00:00",
+      "summary": "STFT/LTFT fuel trims with dead time, exhaust delay, sensor lag, unmetered leak. Sound."
+    },
+    "examples/lambda_two_point.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_ecu",
+          "note": ""
+        }
+      ],
+      "hash": "c5031e7dac4cf9cb66fd1bbe8664b51fa7a14ecd",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:16:20+00:00",
+      "summary": "Jump-and-ramp as a PI on the rich/lean sign, switching delays, Nernst step. Sound."
+    },
+    "examples/mass_spring_damper_pid.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "report",
+          "note": ""
+        }
+      ],
+      "hash": "32c99704a80944c6c5d63cc43b2837059b11e2cf",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "Mass-spring-damper PID lab. Sound."
+    },
+    "examples/ntc_sensor.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "r_ntc",
+          "note": ""
+        },
+        {
+          "name": "table",
+          "note": ""
+        },
+        {
+          "name": "v_sig",
+          "note": ""
+        }
+      ],
+      "hash": "be1c6cfee0a58482aa35ac5dff668db20948781e",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:15:19+00:00",
+      "summary": "NTC divider, RC filter, ADC table, range checks with substitute value, fault injection. Sound."
+    },
+    "examples/obd_ecu.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        }
+      ],
+      "hash": "063de8d08a1a8f343871540c0d46f4de0b787630",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "Engine ECU with diagnostic monitors and OBD responder. Sound."
+    },
+    "examples/pid_lab.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Lab",
+          "note": ""
+        },
+        {
+          "name": "Model",
+          "note": ""
+        },
+        {
+          "name": "above",
+          "note": ""
+        },
+        {
+          "name": "ball_beam",
+          "note": ""
+        },
+        {
+          "name": "battery_charger",
+          "note": ""
+        },
+        {
+          "name": "battery_cooling",
+          "note": ""
+        },
+        {
+          "name": "below",
+          "note": ""
+        },
+        {
+          "name": "buck_converter",
+          "note": ""
+        },
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "conveyor",
+          "note": ""
+        },
+        {
+          "name": "drone_altitude",
+          "note": ""
+        },
+        {
+          "name": "flow_valve",
+          "note": ""
+        },
+        {
+          "name": "greenhouse",
+          "note": ""
+        },
+        {
+          "name": "grid_frequency",
+          "note": ""
+        },
+        {
+          "name": "heat_exchanger",
+          "note": ""
+        },
+        {
+          "name": "hotend",
+          "note": ""
+        },
+        {
+          "name": "hydraulic",
+          "note": ""
+        },
+        {
+          "name": "lane_keeping",
+          "note": ""
+        },
+        {
+          "name": "maglev",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "motor_cascade",
+          "note": ""
+        },
+        {
+          "name": "numbers",
+          "note": ""
+        },
+        {
+          "name": "oven",
+          "note": ""
+        },
+        {
+          "name": "ph",
+          "note": ""
+        },
+        {
+          "name": "pressure_tank",
+          "note": ""
+        },
+        {
+          "name": "quad_attitude",
+          "note": ""
+        },
+        {
+          "name": "report",
+          "note": ""
+        },
+        {
+          "name": "robot_arm",
+          "note": ""
+        },
+        {
+          "name": "ship_heading",
+          "note": ""
+        },
+        {
+          "name": "shower",
+          "note": ""
+        },
+        {
+          "name": "surge_tank",
+          "note": ""
+        },
+        {
+          "name": "wind_turbine",
+          "note": ""
+        },
+        {
+          "name": "within",
+          "note": ""
+        }
+      ],
+      "hash": "ae8ed03c200c0fb3a9358b192d47e88ba7dbb6a8",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:17:40+00:00",
+      "summary": "24 PID plants on a shared Lab helper, per-tutorial step tables, gain overrides (workspace and @block.param), step-response report (first test case's checks). The plant claims were verified when the tutorials were written in this session. Sound."
+    },
+    "examples/rc_rlc.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_circuit",
+          "note": ""
+        },
+        {
+          "name": "bode_point",
+          "note": ""
+        },
+        {
+          "name": "build_rc",
+          "note": ""
+        },
+        {
+          "name": "build_rlc",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "resonance",
+          "note": ""
+        }
+      ],
+      "hash": "bc7177f8ddddf28571c25ebc671fdaea85824e9a",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:41+00:00",
+      "summary": "RC and RLC circuits; f0 503 Hz, zeta 0.16, 60 % overshoot, 63 % at RC all verified. Sound."
+    },
+    "examples/scripting.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build_first_order",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "overshoot",
+          "note": ""
+        }
+      ],
+      "hash": "32345613e456ac126f96d25683e1ebf700eb91be",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "Scripting tutorial steps. Sound."
+    },
+    "examples/starter_motor.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "777a05910584fe79765102c1d45122f8008901e9",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:15:35+00:00",
+      "summary": "Cranking with battery sag and compression torque. Sound."
+    },
+    "examples/throttle_ecu.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_ecu",
+          "note": ""
+        },
+        {
+          "name": "generate",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "test_cases",
+          "note": ""
+        }
+      ],
+      "hash": "5901b12389d67aa1dabccb4535abb4e830e86aa4",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:14:02+00:00",
+      "summary": "Throttle PI as an ECU subsystem, stored tests, generated C, back-to-back. Sound."
+    },
+    "examples/throttle_pi.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "report",
+          "note": ""
+        }
+      ],
+      "hash": "f065d0254f57e4fec285c33a7b795d5dd920e946",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "Discrete PI throttle; 'tight' calibration verified to overshoot less (0.3 % vs 5 %). Sound."
+    },
+    "examples/traction_control.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "build_tcs",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "time_to",
+          "note": ""
+        }
+      ],
+      "hash": "c81cb6a1ae28b59c5349c46b7d8b93ba121016b2",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:14:48+00:00",
+      "summary": "Launch with tyre slip and a PI TCS. The docstring (and the tutorial) put this tyre's peak at about 10 % slip; with B=10, C=1.9, E=0.97 it is at 18 %."
+    },
+    "examples/truck.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        }
+      ],
+      "hash": "559b241b6e08505416aa96f3804189661656a30e",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:17:28+00:00",
+      "summary": "40 t truck with AMT, cruise PI and exhaust brake; the '98 km/h on the descent' claim verified by simulation (98.4). Sound."
+    },
+    "examples/uds_diagnostics.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "seed_key",
+          "note": ""
+        }
+      ],
+      "hash": "add3a583816d642b496a8ff828a4efb1a4d9c7f4",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "UDS server for the simulated ECU on a virtual bus and a tester session; buses shut down in finally. Sound."
+    },
+    "examples/xcp_calibration.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "build",
+          "note": ""
+        },
+        {
+          "name": "main",
+          "note": ""
+        },
+        {
+          "name": "session",
+          "note": ""
+        }
+      ],
+      "hash": "3da864919cabc50d3e879bd61839ca13d1a61f8d",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "Cruise control with an XCP slave; scripted tool session in a thread following the ECU clock. Sound."
+    },
+    "examples/xcp_tool.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "2a8081ae7f62fe29eb19044347504d436839a2c7",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:13:12+00:00",
+      "summary": "CLI XCP read/watch/write over python-can; disconnect skipped on Ctrl+C (example)."
+    },
     "src/nervus/a2l.py": {
       "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
       "dirty": true,
@@ -112,6 +1503,24 @@
       "review_count": 1,
       "reviewed_at": "2026-11-29T21:19:25+00:00",
       "summary": "DBC loading and bit-exact pack/unpack; no issues found."
+    },
+    "src/nervus/can_reverse.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "read_frames",
+          "note": ""
+        }
+      ],
+      "hash": "6498e7b524864162b2363678d4d85bee5bae4d46",
+      "mode": "diff",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:56:25+00:00",
+      "summary": "read_frames(limit=)."
     },
     "src/nervus/canbus.py": {
       "commit": "339199ae51842eee5a5be00f0e9019da29a5a1e5",
@@ -351,6 +1760,50 @@
       "review_count": 2,
       "reviewed_at": "2026-11-30T12:36:21+00:00",
       "summary": "rates saved."
+    },
+    "src/nervus/gui/__init__.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "59e272f62cb6056e61f1516c6c037d0265b303f5",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:18+00:00",
+      "summary": "Docstring only."
+    },
+    "src/nervus/gui/__main__.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "e785b61b421824a359d3e91681f29d4d95a9dc1b",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:18+00:00",
+      "summary": "Runs main."
+    },
+    "src/nervus/gui/app.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "main",
+          "note": ""
+        }
+      ],
+      "hash": "e3a7c5b8d74eabdd7455037842f3764482dd3fb8",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:18+00:00",
+      "summary": "Startup: plugins fix, GUI-thread GC, crash log, theme, language, splash, window. Sound."
     },
     "src/nervus/gui/controllers/__init__.py": {
       "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
@@ -631,7 +2084,7 @@
       "summary": "busy_reason refuses runs during tests; finished threads released."
     },
     "src/nervus/gui/controllers/test_controller.py": {
-      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
       "dirty": true,
       "focus": [
         "bugs"
@@ -651,6 +2104,10 @@
         },
         {
           "name": "TestController.import_suite",
+          "note": ""
+        },
+        {
+          "name": "TestController.is_running",
           "note": ""
         },
         {
@@ -674,11 +2131,60 @@
           "note": "simulates the live Diagram (mutates its blocks) off the GUI thread"
         }
       ],
-      "hash": "9b5b997afd3fb91e9d4366c86205c6538f2b4476",
+      "hash": "716a3b7894650cb05728b1f74289019a4419d486",
       "mode": "diff",
-      "review_count": 4,
-      "reviewed_at": "2026-12-09T21:04:27+00:00",
-      "summary": "Worker passes its stop event to run_test."
+      "review_count": 5,
+      "reviewed_at": "2026-12-10T09:56:25+00:00",
+      "summary": "busy_reason hook; is_running is a flag from run() to finished."
+    },
+    "src/nervus/gui/i18n.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "Translator.eventFilter",
+          "note": ""
+        },
+        {
+          "name": "Translator.widget",
+          "note": ""
+        },
+        {
+          "name": "install",
+          "note": ""
+        },
+        {
+          "name": "translate",
+          "note": ""
+        },
+        {
+          "name": "uninstall",
+          "note": ""
+        }
+      ],
+      "hash": "beb45d323f0a34e2e5ebe07f3212d85028f33926",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:46+00:00",
+      "summary": "Application-wide event filter translating widgets on show/polish; Qt's own translations. Combo items are not translated, so text comparisons in the code stay valid. Sound."
+    },
+    "src/nervus/gui/i18n_messages.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [],
+      "hash": "b74ef4d5d2823c31a7d102d80e5816ac074e4555",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:46+00:00",
+      "summary": "Message translation tables and patterns. Data."
     },
     "src/nervus/gui/models/__init__.py": {
       "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
@@ -772,12 +2278,198 @@
       "reviewed_at": "2026-12-09T20:03:43+00:00",
       "summary": "State, runs, reference run and earlier-runs flag; no issues."
     },
-    "src/nervus/gui/views/analysis_dialog.py": {
-      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+    "src/nervus/gui/qtfix.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "unhide_qt_plugins",
+          "note": ""
+        }
+      ],
+      "hash": "22e7ac76271bdd01a05e11225962abb8d49e58e0",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:18+00:00",
+      "summary": "Clears the macOS hidden flag on Qt plugins. Sound."
+    },
+    "src/nervus/gui/resources/__init__.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:18+00:00",
+      "summary": "Empty."
+    },
+    "src/nervus/gui/resources/figures/__init__.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:18+00:00",
+      "summary": "Empty."
+    },
+    "src/nervus/gui/resources/help/__init__.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:18+00:00",
+      "summary": "Empty."
+    },
+    "src/nervus/gui/support.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_key",
+          "note": ""
+        },
+        {
+          "name": "install_crash_log",
+          "note": ""
+        },
+        {
+          "name": "newer_version",
+          "note": ""
+        },
+        {
+          "name": "write_crash",
+          "note": ""
+        }
+      ],
+      "hash": "ef588b92e2ab5493a4d3f948ccf4365ebd785a69",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:18+00:00",
+      "summary": "Crash log hooks and the on-demand PyPI version check. Sound."
+    },
+    "src/nervus/gui/theme.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
       "dirty": false,
       "focus": [
         "bugs",
-        "performance"
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "Theme.color",
+          "note": ""
+        },
+        {
+          "name": "ThemeManager._resolve",
+          "note": ""
+        },
+        {
+          "name": "ThemeManager.apply",
+          "note": ""
+        },
+        {
+          "name": "_assets",
+          "note": "fixed /tmp path"
+        },
+        {
+          "name": "_palette",
+          "note": ""
+        },
+        {
+          "name": "_stylesheet",
+          "note": ""
+        },
+        {
+          "name": "monospace_font",
+          "note": ""
+        }
+      ],
+      "hash": "b0b6c3186643223bbe903d0e7068be1d1f2160ed",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:46+00:00",
+      "summary": "Light/dark themes, stylesheet, palette, ThemeManager following the system scheme. SVG assets go to a fixed folder in the shared temp directory."
+    },
+    "src/nervus/gui/views/__init__.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [],
+      "hash": "3315f0e6a8041b9c6ca8c6b6bc5d4818476a9b09",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:18+00:00",
+      "summary": "Docstring only."
+    },
+    "src/nervus/gui/views/about_dialog.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "AboutDialog",
+          "note": ""
+        },
+        {
+          "name": "_license_text",
+          "note": ""
+        }
+      ],
+      "hash": "780e7e64f43a372f6a5e6fe25de1f67cb886db7e",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:12:00+00:00",
+      "summary": "About tabs with escaped texts and the licence. Sound."
+    },
+    "src/nervus/gui/views/advisor_dialog.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "AdvisorDialog._clicked",
+          "note": ""
+        },
+        {
+          "name": "AdvisorDialog.run",
+          "note": ""
+        }
+      ],
+      "hash": "025d4c34730e49c0a1e61800a6700fc62a0afa29",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:05+00:00",
+      "summary": "Model advisor findings list. Sound."
+    },
+    "src/nervus/gui/views/analysis_dialog.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": true,
+      "focus": [
+        "bugs"
       ],
       "functions": [
         {
@@ -786,6 +2478,10 @@
         },
         {
           "name": "AnalysisDialog._plot_nyquist",
+          "note": ""
+        },
+        {
+          "name": "AnalysisDialog._tuning_choice_changed",
           "note": ""
         },
         {
@@ -805,11 +2501,11 @@
           "note": ""
         }
       ],
-      "hash": "0681ddacb03667799739a6841efba560ecbdb606",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T09:48:45+00:00",
-      "summary": "Linearize, Bode/step/Nyquist/root locus, PID tuning and applying gains. Apply uses the last tuning even after the block or form was changed."
+      "hash": "cbe6a08db4164bfc0ebe3f782732fa4f6d81729b",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T09:56:25+00:00",
+      "summary": "Apply tied to the tuned block and form."
     },
     "src/nervus/gui/views/autocal_dialog.py": {
       "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
@@ -864,6 +2560,37 @@
       "review_count": 2,
       "reviewed_at": "2026-12-10T07:30:46+00:00",
       "summary": "Restore after the sweep with force."
+    },
+    "src/nervus/gui/views/board_dialog.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "BoardDialog._board_changed",
+          "note": ""
+        },
+        {
+          "name": "BoardDialog.build",
+          "note": "GUI thread"
+        },
+        {
+          "name": "BoardDialog.flash",
+          "note": "GUI thread, no try"
+        },
+        {
+          "name": "BoardDialog.make_project",
+          "note": ""
+        }
+      ],
+      "hash": "9f0759b55e0391b8acdf8361869b33731ace9566",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:09:17+00:00",
+      "summary": "Board project create/build/flash (io.c kept). Build and flash are subprocesses on the GUI thread; flash errors are not caught."
     },
     "src/nervus/gui/views/calibration.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -1124,13 +2851,16 @@
       "summary": "Listen only applied to a connected interface."
     },
     "src/nervus/gui/views/can_reverse_panel.py": {
-      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
-      "dirty": false,
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
+        {
+          "name": "ReversePanel._open",
+          "note": ""
+        },
         {
           "name": "ReversePanel._reference",
           "note": ""
@@ -1176,11 +2906,42 @@
           "note": ""
         }
       ],
-      "hash": "119d9db48f759e770b18f478f38094c9b8d9235c",
+      "hash": "cc84b1cbc2b4db860e4531855c92072dd318fccf",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T09:56:25+00:00",
+      "summary": "Log read in the background, bounded, errors shown."
+    },
+    "src/nervus/gui/views/can_trace_dialog.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "CanTraceDialog.export",
+          "note": ""
+        },
+        {
+          "name": "CanTraceDialog.refresh",
+          "note": ""
+        },
+        {
+          "name": "dbc_messages",
+          "note": ""
+        },
+        {
+          "name": "decode",
+          "note": ""
+        }
+      ],
+      "hash": "a28c3863788659e86554857c31673135a3a9c4ca",
       "mode": "full",
       "review_count": 1,
-      "reviewed_at": "2026-12-10T09:48:15+00:00",
-      "summary": "Reverse tab: capture (bounded), bit activity, find an action, fit a field to a reference, DBC / car profile export. Opening a log is unbounded, on the GUI thread and without error handling."
+      "reviewed_at": "2026-12-10T10:09:17+00:00",
+      "summary": "Simulated bus trace (first 5000 rows), decoding with the model's DBCs, ASC/BLF export. Sound."
     },
     "src/nervus/gui/views/canvas.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -1281,12 +3042,29 @@
       "reviewed_at": "2026-12-10T06:11:30+00:00",
       "summary": "Targeted rerouting; fanout counts."
     },
-    "src/nervus/gui/views/chart_editor.py": {
-      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+    "src/nervus/gui/views/car_dialog.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
       "dirty": false,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "CarDialog.profile",
+          "note": ""
+        }
+      ],
+      "hash": "f7441c36f12e7c5219d77b9a6318b305553543bc",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:09:25+00:00",
+      "summary": "Car profile form. Sound."
+    },
+    "src/nervus/gui/views/chart_editor.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": true,
+      "focus": [
+        "bugs"
       ],
       "functions": [
         {
@@ -1338,18 +3116,17 @@
           "note": ""
         }
       ],
-      "hash": "24ba8c9fa51647545188913573b631792afe2884",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T09:47:26+00:00",
-      "summary": "Graphical State Chart editor (states, transitions, panels, Text tab) writing through set_chart. Sound; the Text tab drops what is typed under the 'not valid yet' note."
+      "hash": "b1ddd2732a9eea059d3f9678260eb19ff794b4f6",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T09:56:25+00:00",
+      "summary": "Edited text read even under the note."
     },
     "src/nervus/gui/views/codegen_dialog.py": {
-      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
-      "dirty": false,
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -1389,11 +3166,75 @@
           "note": ""
         }
       ],
-      "hash": "24019976c5cd2c962292f6aaffb78d55027e5080",
+      "hash": "7d14e112c3436ac88fdd064a34e467f85a0a4a5f",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T09:56:25+00:00",
+      "summary": "Save errors shown."
+    },
+    "src/nervus/gui/views/command_palette.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "CommandPalette.eventFilter",
+          "note": ""
+        },
+        {
+          "name": "CommandPalette.filter",
+          "note": ""
+        },
+        {
+          "name": "CommandPalette.run",
+          "note": ""
+        },
+        {
+          "name": "matches",
+          "note": ""
+        },
+        {
+          "name": "menu_actions",
+          "note": ""
+        }
+      ],
+      "hash": "32b8b36d3b16422bb21c1138a54c4ed82a88bbf2",
       "mode": "full",
       "review_count": 1,
-      "reviewed_at": "2026-12-10T09:48:45+00:00",
-      "summary": "Shows the generated files, regenerates on option change (restores the boxes on failure), runs SIL/MISRA/coverage via in_background. Saving does not catch write errors."
+      "reviewed_at": "2026-12-10T10:10:51+00:00",
+      "summary": "Menu command search with help fallback. Sound."
+    },
+    "src/nervus/gui/views/completer.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "VariableCompleter.pathFromIndex",
+          "note": ""
+        },
+        {
+          "name": "VariableCompleter.splitPath",
+          "note": ""
+        },
+        {
+          "name": "attach_completer",
+          "note": ""
+        },
+        {
+          "name": "visible_names",
+          "note": ""
+        }
+      ],
+      "hash": "9f5e8387903bed3a0a1f41ba58948352c8846fe7",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:10:51+00:00",
+      "summary": "Variable-name completion of the last word. Sound."
     },
     "src/nervus/gui/views/console_panel.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -1544,11 +3385,10 @@
       "summary": "Split into mixin modules (reviewed as new files); new toolbar entries, side tabs, units, runs header, hover. No findings in the remaining code."
     },
     "src/nervus/gui/views/dbc_editor.py": {
-      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
-      "dirty": false,
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
@@ -1588,11 +3428,71 @@
           "note": ""
         }
       ],
-      "hash": "3bc28116790ae20c069f2c616b32ff05b8e56676",
+      "hash": "10fd8209113fee5f6a63394fa8d621e878503502",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T09:56:25+00:00",
+      "summary": "Explicit select; stay on an invalid row."
+    },
+    "src/nervus/gui/views/diagnostics.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "DiagnosticsPanel._on_sim_error",
+          "note": ""
+        },
+        {
+          "name": "DiagnosticsPanel.counts",
+          "note": ""
+        },
+        {
+          "name": "DiagnosticsPanel.refresh",
+          "note": ""
+        }
+      ],
+      "hash": "97a0011d3ed67046196c0c92a749490cae307361",
       "mode": "full",
       "review_count": 1,
-      "reviewed_at": "2026-12-10T09:48:15+00:00",
-      "summary": "Message and signal tables stored back into CanMessage objects on row change. The signal table goes stale after remove/open, and edits are dropped when the row being left is invalid."
+      "reviewed_at": "2026-12-10T10:10:43+00:00",
+      "summary": "Debounced model check list plus the last simulation error. Sound."
+    },
+    "src/nervus/gui/views/dictionary_panel.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "DictionaryPanel._activated",
+          "note": ""
+        },
+        {
+          "name": "DictionaryPanel._add",
+          "note": ""
+        },
+        {
+          "name": "DictionaryPanel._delete",
+          "note": ""
+        },
+        {
+          "name": "DictionaryPanel._edited",
+          "note": ""
+        },
+        {
+          "name": "DictionaryPanel.refresh",
+          "note": ""
+        }
+      ],
+      "hash": "c5ff3205953d1a7cc5e728b7c7e56f033e71bc12",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:10:43+00:00",
+      "summary": "Signal objects table editing through the controller. Sound."
     },
     "src/nervus/gui/views/drive_library.py": {
       "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
@@ -1639,6 +3539,36 @@
       "review_count": 2,
       "reviewed_at": "2026-12-10T08:45:44+00:00",
       "summary": "Report names do not collide."
+    },
+    "src/nervus/gui/views/glyphs.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_num",
+          "note": ""
+        },
+        {
+          "name": "_src",
+          "note": ""
+        },
+        {
+          "name": "_tf",
+          "note": ""
+        },
+        {
+          "name": "glyph",
+          "note": ""
+        }
+      ],
+      "hash": "3cacfb07e2f960c7d54578bd51db90c445fea699",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:12:00+00:00",
+      "summary": "Block face texts; errors fall back to the label. Sound."
     },
     "src/nervus/gui/views/help_browser.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -1690,6 +3620,67 @@
       "review_count": 1,
       "reviewed_at": "2026-12-10T06:12:29+00:00",
       "summary": "Shows bundled Markdown pages only; web links (http/https/mailto) go to the system browser, other links stay inside the help; figures come from the package resources. No findings."
+    },
+    "src/nervus/gui/views/icons.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "icon",
+          "note": ""
+        }
+      ],
+      "hash": "36e81f2a839667831ae68cc8afae332a19d21c9a",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:12:00+00:00",
+      "summary": "Painted toolbar icons in theme colours. Sound."
+    },
+    "src/nervus/gui/views/inspector_bookmarks.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "BookmarkPanel._edited",
+          "note": ""
+        },
+        {
+          "name": "BookmarkPanel._show_plots",
+          "note": ""
+        },
+        {
+          "name": "BookmarkPanel.add",
+          "note": ""
+        },
+        {
+          "name": "BookmarkPanel.go_to",
+          "note": ""
+        },
+        {
+          "name": "BookmarkPanel.note_rows",
+          "note": ""
+        },
+        {
+          "name": "BookmarkPanel.reload",
+          "note": ""
+        },
+        {
+          "name": "BookmarkPanel.remove_selected",
+          "note": ""
+        }
+      ],
+      "hash": "fd029568212ca6ce62101078eb465f0bf93c347c",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:57:37+00:00",
+      "summary": "Bookmarks and notes tables in the project. Sound."
     },
     "src/nervus/gui/views/inspector_data.py": {
       "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
@@ -1814,6 +3805,89 @@
       "reviewed_at": "2026-12-10T03:49:33+00:00",
       "summary": "Formula list, measure gear ratios, worked-out units, performance dialog. No findings."
     },
+    "src/nervus/gui/views/inspector_drawing.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "_DrawingMixin._align_axes",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin._draw_samples",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin._draw_timeline",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin._draw_xy",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin._ensure_plots",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin._extra_axes",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin._label_axes",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin._project_state",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin._restore",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin._right_view",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin._series",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin._update_swatches",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin.redo",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin.refresh",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin.set_right_axis",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin.snapshot",
+          "note": ""
+        },
+        {
+          "name": "_DrawingMixin.undo",
+          "note": ""
+        }
+      ],
+      "hash": "31fed443df91e1375087b4127c1760af9db02446",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:10:31+00:00",
+      "summary": "Series building, reused plot items, full redraw (axes per unit/signal, right axis, spectrum, histogram, x-y, cursors, lines/zones/notes), undo/redo snapshots, timeline. Sound."
+    },
     "src/nervus/gui/views/inspector_files.py": {
       "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
       "dirty": false,
@@ -1860,6 +3934,145 @@
       "review_count": 1,
       "reviewed_at": "2026-12-10T07:09:18+00:00",
       "summary": "Loading results, MDF and logs (errors shown, nothing executed), exports, pictures, reports, projects (paths relative to the project, resolved on load). No findings."
+    },
+    "src/nervus/gui/views/inspector_gears.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "GearRatiosDialog._drives",
+          "note": ""
+        },
+        {
+          "name": "GearRatiosDialog.check",
+          "note": ""
+        },
+        {
+          "name": "GearRatiosDialog.chosen",
+          "note": ""
+        },
+        {
+          "name": "GearRatiosDialog.measure",
+          "note": ""
+        },
+        {
+          "name": "ratio_list",
+          "note": ""
+        }
+      ],
+      "hash": "3ddde982727f12d1474ec7428c521f6f80da5355",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:08:28+00:00",
+      "summary": "Gear ratios from all runs with user-correctable gear numbers and consistency checks. Sound."
+    },
+    "src/nervus/gui/views/inspector_hover.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_HoverMixin._hover_moved",
+          "note": ""
+        },
+        {
+          "name": "_HoverMixin.hide_hover",
+          "note": ""
+        },
+        {
+          "name": "_HoverMixin.hover_values",
+          "note": ""
+        }
+      ],
+      "hash": "a9dba631ac49cc10e823ea5f48d9cdb95026caa0",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:09:50+00:00",
+      "summary": "Hover read-out with dots, reused items, escaped HTML. Sound."
+    },
+    "src/nervus/gui/views/inspector_layout.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_PlotsMixin._apply_height",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin._relayout",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.add_plot",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.drop_signals",
+          "note": "removes all empty plots"
+        },
+        {
+          "name": "_PlotsMixin.engine_orders",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.fit",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.fit_values",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.pan",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.remove_plot",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.resize_plot",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.set_histogram",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.set_spectrum",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.show_time",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.signals_dropped",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.zoom",
+          "note": ""
+        },
+        {
+          "name": "_PlotsMixin.zoom_rect",
+          "note": ""
+        }
+      ],
+      "hash": "89e2d3ccbbb58c24ae611758d2bdffed74e5413f",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:09:44+00:00",
+      "summary": "Plot add/remove/move, drop menu, fit/zoom/pan, heights, spectrum/histogram toggles, engine orders. Dropping signals deletes every empty plot."
     },
     "src/nervus/gui/views/inspector_map.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -1924,6 +4137,194 @@
       "reviewed_at": "2026-12-10T06:11:30+00:00",
       "summary": "One tile worker with a queue; PNG-only atomic cache."
     },
+    "src/nervus/gui/views/inspector_mark.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "Condition.expression",
+          "note": ""
+        },
+        {
+          "name": "MarkDialog.add_row",
+          "note": ""
+        },
+        {
+          "name": "MarkDialog.conditions",
+          "note": ""
+        },
+        {
+          "name": "MarkDialog.remove_row",
+          "note": ""
+        },
+        {
+          "name": "MarkDialog.update_preview",
+          "note": ""
+        },
+        {
+          "name": "_Row._signal_changed",
+          "note": ""
+        },
+        {
+          "name": "_Row.condition",
+          "note": ""
+        },
+        {
+          "name": "mark_expression",
+          "note": ""
+        },
+        {
+          "name": "parse_number",
+          "note": ""
+        }
+      ],
+      "hash": "7cae0585fb2593d2c7effc4aed9cdb6b886429c5",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:08:44+00:00",
+      "summary": "Mark-where conditions builder with live counts. Sound."
+    },
+    "src/nervus/gui/views/inspector_marks.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "_MarksMixin._cursor_text",
+          "note": ""
+        },
+        {
+          "name": "_MarksMixin._here",
+          "note": ""
+        },
+        {
+          "name": "_MarksMixin._move_cursor",
+          "note": ""
+        },
+        {
+          "name": "_MarksMixin._update_stats",
+          "note": ""
+        },
+        {
+          "name": "_MarksMixin.add_line",
+          "note": ""
+        },
+        {
+          "name": "_MarksMixin.add_zone",
+          "note": ""
+        },
+        {
+          "name": "_MarksMixin.cursor_values",
+          "note": ""
+        },
+        {
+          "name": "_MarksMixin.dropEvent",
+          "note": ""
+        },
+        {
+          "name": "_MarksMixin.overlay_values",
+          "note": ""
+        },
+        {
+          "name": "_MarksMixin.set_cursor",
+          "note": ""
+        },
+        {
+          "name": "_MarksMixin.set_cursor_b",
+          "note": ""
+        },
+        {
+          "name": "_MarksMixin.statistics",
+          "note": ""
+        }
+      ],
+      "hash": "2dfc16726a18779443c0d6aa04396665b9619d8b",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:08:44+00:00",
+      "summary": "Lines, zones, notes, cursors A/B, overlay values, statistics, drop handling. Sound."
+    },
+    "src/nervus/gui/views/inspector_opmap.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "OperatingMapDialog._auto_breakpoints",
+          "note": ""
+        },
+        {
+          "name": "OperatingMapDialog._show",
+          "note": ""
+        },
+        {
+          "name": "OperatingMapDialog.axes_from_calibration",
+          "note": ""
+        },
+        {
+          "name": "OperatingMapDialog.compute",
+          "note": ""
+        },
+        {
+          "name": "OperatingMapDialog.copy",
+          "note": ""
+        },
+        {
+          "name": "OperatingMapDialog.fill",
+          "note": ""
+        },
+        {
+          "name": "OperatingMapDialog.write_to_calibration",
+          "note": "any statistic, stale values"
+        }
+      ],
+      "hash": "e8679fdb0d50521c43adc10cb65b90521ca6e6cf",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:08:28+00:00",
+      "summary": "Operating map over two signals, copy, and writing into the Calibration window's map. Writes whatever statistic is shown."
+    },
+    "src/nervus/gui/views/inspector_orders.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "OrderDialog.compute",
+          "note": ""
+        },
+        {
+          "name": "OrderDialog.draw_cuts",
+          "note": ""
+        },
+        {
+          "name": "OrderDialog.fill",
+          "note": ""
+        },
+        {
+          "name": "OrderDialog.followed",
+          "note": ""
+        }
+      ],
+      "hash": "b71ea8f1c2a220c20d733f6a1dd3d922e47baaee",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:08:28+00:00",
+      "summary": "Order map (rpm x order) and order cuts, selection-aware. Sound."
+    },
     "src/nervus/gui/views/inspector_report.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
       "dirty": false,
@@ -1947,6 +4348,329 @@
       "review_count": 2,
       "reviewed_at": "2026-12-10T03:49:33+00:00",
       "summary": "Clock time from the runs; route profile picture. No findings."
+    },
+    "src/nervus/gui/views/inspector_runs.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "RunsDelegate.paint",
+          "note": ""
+        },
+        {
+          "name": "RunsHeader.columns",
+          "note": ""
+        },
+        {
+          "name": "duration",
+          "note": ""
+        },
+        {
+          "name": "file_size",
+          "note": ""
+        },
+        {
+          "name": "fitted",
+          "note": ""
+        },
+        {
+          "name": "run_facts",
+          "note": ""
+        }
+      ],
+      "hash": "33410ce410eb23bf83cd803321091fd31bbf8e92",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:57:37+00:00",
+      "summary": "Runs list columns (date, start, length, size) and their header. Sound."
+    },
+    "src/nervus/gui/views/inspector_side.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_SideMixin._draw_line",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin._draw_zone",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin._restore_layout",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin._save_layout",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin._summary",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin._update_dashboard",
+          "note": "unshifted time"
+        },
+        {
+          "name": "_SideMixin._update_markers",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin.against_distance",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin.align_runs",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin.close_side",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin.dock_side",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin.float_side",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin.move_cursor_to",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin.run_t",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin.shift_run",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin.show_side",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin.side_page",
+          "note": ""
+        },
+        {
+          "name": "_SideMixin.step_cursor",
+          "note": ""
+        }
+      ],
+      "hash": "52fe68177d014021d00804baac10dc5ffd24edfc",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:10:06+00:00",
+      "summary": "Side pages (map, dashboard, table, video, bookmarks), floating/docking, layout persistence, run shifts and alignment, cursor moves, lines/zones/notes drawing. The dashboard ignores a run's shift."
+    },
+    "src/nervus/gui/views/inspector_table.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "SampleTable._row_changed",
+          "note": ""
+        },
+        {
+          "name": "SampleTable.copy",
+          "note": ""
+        },
+        {
+          "name": "SampleTable.follow",
+          "note": ""
+        },
+        {
+          "name": "SampleTable.reload",
+          "note": ""
+        },
+        {
+          "name": "_Samples",
+          "note": ""
+        }
+      ],
+      "hash": "dc450623ceddad233bbf3962eaf4aba54c2b8a1f",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:57:37+00:00",
+      "summary": "Virtual sample table following the cursor; measured-sample masks; copy. Sound."
+    },
+    "src/nervus/gui/views/inspector_timeline.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Timeline._clicked",
+          "note": ""
+        },
+        {
+          "name": "Timeline._moved",
+          "note": ""
+        },
+        {
+          "name": "Timeline.follow",
+          "note": ""
+        },
+        {
+          "name": "Timeline.redraw",
+          "note": ""
+        }
+      ],
+      "hash": "1e2f63c98634e64374e748e1c37a4b03019f1be1",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:09:50+00:00",
+      "summary": "Overview strip with a draggable window; feedback guarded. Sound."
+    },
+    "src/nervus/gui/views/inspector_video.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "VideoPanel._position_changed",
+          "note": ""
+        },
+        {
+          "name": "VideoPanel._status_changed",
+          "note": ""
+        },
+        {
+          "name": "VideoPanel.export_dialog",
+          "note": ""
+        },
+        {
+          "name": "VideoPanel.export_range",
+          "note": ""
+        },
+        {
+          "name": "VideoPanel.follow",
+          "note": ""
+        },
+        {
+          "name": "VideoPanel.open_video",
+          "note": ""
+        },
+        {
+          "name": "VideoPanel.sync_here",
+          "note": ""
+        },
+        {
+          "name": "_VideoCanvas",
+          "note": ""
+        }
+      ],
+      "hash": "5eaaf3ba177c4b35010864083de547e49aa74802",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:57:37+00:00",
+      "summary": "Video beside the plots: QMediaPlayer to a QVideoSink, offset sync, cursor follow without feedback, export with progress. Sound."
+    },
+    "src/nervus/gui/views/inspector_widgets.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_FlowLayout._place",
+          "note": ""
+        },
+        {
+          "name": "_PlotArea.event",
+          "note": ""
+        },
+        {
+          "name": "_PlotArea.wheelEvent",
+          "note": ""
+        },
+        {
+          "name": "_SideWindow.closeEvent",
+          "note": ""
+        },
+        {
+          "name": "_SignalList.mimeData",
+          "note": ""
+        },
+        {
+          "name": "_TimeAxis.tickSpacing",
+          "note": ""
+        },
+        {
+          "name": "_TimeAxis.tickStrings",
+          "note": ""
+        },
+        {
+          "name": "_View.mouseDragEvent",
+          "note": ""
+        },
+        {
+          "name": "_View.raiseContextMenu",
+          "note": ""
+        },
+        {
+          "name": "_View.wheelEvent",
+          "note": ""
+        },
+        {
+          "name": "_literal",
+          "note": ""
+        },
+        {
+          "name": "_same_file",
+          "note": ""
+        },
+        {
+          "name": "clock",
+          "note": ""
+        },
+        {
+          "name": "dropped_signals",
+          "note": ""
+        },
+        {
+          "name": "elapsed",
+          "note": ""
+        },
+        {
+          "name": "on_times",
+          "note": ""
+        },
+        {
+          "name": "sampling_text",
+          "note": ""
+        },
+        {
+          "name": "value_at",
+          "note": ""
+        }
+      ],
+      "hash": "93cd2c99e4e71162a85501855214312040b2973a",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:10:16+00:00",
+      "summary": "Plot view box (menus, wheel, rectangle zoom, selection), time axes, signal drag and drop, plot area gestures, flow layout, value_at/on_times helpers. Sound."
     },
     "src/nervus/gui/views/items.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -2011,8 +4735,85 @@
       "reviewed_at": "2026-12-10T06:11:30+00:00",
       "summary": "arrow_head follows the input's direction."
     },
+    "src/nervus/gui/views/library.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "LibraryBrowser._context_menu",
+          "note": ""
+        },
+        {
+          "name": "LibraryBrowser._filter",
+          "note": ""
+        },
+        {
+          "name": "LibraryBrowser._populate",
+          "note": ""
+        },
+        {
+          "name": "LibraryBrowser.add_library",
+          "note": ""
+        },
+        {
+          "name": "LibraryBrowser.reload_libraries",
+          "note": ""
+        },
+        {
+          "name": "_Tree.startDrag",
+          "note": ""
+        }
+      ],
+      "hash": "3040b167b1024cce1942e204b61a4c75089b7238",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:10:51+00:00",
+      "summary": "Block and component library tree with search, drag, context menu. Sound."
+    },
+    "src/nervus/gui/views/live_map.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "LiveMap.__init__",
+          "note": "lambda on a worker signal"
+        },
+        {
+          "name": "LiveMap._background_changed",
+          "note": ""
+        },
+        {
+          "name": "LiveMap._place_tile",
+          "note": ""
+        },
+        {
+          "name": "LiveMap.add",
+          "note": ""
+        },
+        {
+          "name": "LiveMap.load_tiles",
+          "note": "tiles kept forever"
+        },
+        {
+          "name": "LiveMap.redraw",
+          "note": ""
+        }
+      ],
+      "hash": "84e962f5008429c885d00d2e33c54dc6ab18d5cf",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:57:37+00:00",
+      "summary": "Live route over OSM tiles while recording. A lambda on the tile thread's failed signal touches a label; tiles are never dropped while following."
+    },
     "src/nervus/gui/views/main_window.py": {
-      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
       "dirty": true,
       "focus": [
         "bugs"
@@ -2043,6 +4844,10 @@
           "note": "centres by name only"
         },
         {
+          "name": "MainWindow._model_use_changed",
+          "note": ""
+        },
+        {
           "name": "MainWindow._on_reset",
           "note": ""
         },
@@ -2059,7 +4864,7 @@
           "note": ""
         },
         {
-          "name": "MainWindow._tests_running",
+          "name": "MainWindow._sweep_running",
           "note": ""
         },
         {
@@ -2104,6 +4909,10 @@
         },
         {
           "name": "MainWindow.import_simulink",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.model_busy",
           "note": ""
         },
         {
@@ -2159,6 +4968,10 @@
           "note": ""
         },
         {
+          "name": "MainWindow.show_sweep",
+          "note": ""
+        },
+        {
           "name": "MainWindow.show_uds",
           "note": ""
         },
@@ -2171,11 +4984,59 @@
           "note": ""
         }
       ],
-      "hash": "c7fb2971519d3844b294a5ce2dff7541caed20cc",
+      "hash": "522818e79fb412f2235de24e20ef432905ff086b",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-12-10T07:30:46+00:00",
-      "summary": "_highlight centres on nested blocks."
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T09:56:25+00:00",
+      "summary": "model_busy and _model_use_changed replace _tests_running."
+    },
+    "src/nervus/gui/views/mask_dialog.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "MaskDialog.add_row",
+          "note": ""
+        },
+        {
+          "name": "MaskDialog.variables",
+          "note": ""
+        }
+      ],
+      "hash": "5c6e6a274c86fff10ea63450792633b5c29a480f",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:08:54+00:00",
+      "summary": "Mask parameter table; values parsed or kept as expressions. Sound."
+    },
+    "src/nervus/gui/views/math_render.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "_mathtext",
+          "note": ""
+        },
+        {
+          "name": "markdown_with_math",
+          "note": ""
+        },
+        {
+          "name": "render_latex",
+          "note": ""
+        }
+      ],
+      "hash": "63c46ab0809da5e68b3dad3b975b4d983106e3dd",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:05+00:00",
+      "summary": "LaTeX to images via mathtext with a text fallback. Sound."
     },
     "src/nervus/gui/views/obd_diagnosis.py": {
       "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
@@ -2349,6 +5210,45 @@
       "reviewed_at": "2026-12-10T09:20:33+00:00",
       "summary": "Link status through a method slot."
     },
+    "src/nervus/gui/views/pid_editor.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "CustomPidDialog._export",
+          "note": ""
+        },
+        {
+          "name": "CustomPidDialog._row",
+          "note": ""
+        },
+        {
+          "name": "CustomPidDialog._rows",
+          "note": ""
+        },
+        {
+          "name": "CustomPidDialog.import_file",
+          "note": ""
+        },
+        {
+          "name": "CustomPidDialog.pids",
+          "note": ""
+        },
+        {
+          "name": "CustomPidDialog.test",
+          "note": ""
+        }
+      ],
+      "hash": "e317bb2eb0194c938fc00f3a47f5d31274db4478",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:58:00+00:00",
+      "summary": "Manufacturer PID table with validation, import/export, single test read. Sound."
+    },
     "src/nervus/gui/views/pid_finder.py": {
       "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
       "dirty": true,
@@ -2398,6 +5298,62 @@
       "review_count": 3,
       "reviewed_at": "2026-12-10T09:20:33+00:00",
       "summary": "Progress and done through method slots."
+    },
+    "src/nervus/gui/views/practice_car_panel.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "PracticeCarPanel._do",
+          "note": ""
+        },
+        {
+          "name": "PracticeCarPanel.refresh",
+          "note": ""
+        },
+        {
+          "name": "PracticeCarPanel.start",
+          "note": ""
+        },
+        {
+          "name": "PracticeCarPanel.stop",
+          "note": ""
+        }
+      ],
+      "hash": "5ea6bbcf7262a40769022bb3a296b02e96a82699",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:05+00:00",
+      "summary": "Practice car controls, changes under the runner's lock. Sound."
+    },
+    "src/nervus/gui/views/preferences.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "PreferencesDialog.apply",
+          "note": ""
+        },
+        {
+          "name": "csv_format",
+          "note": ""
+        },
+        {
+          "name": "time_format",
+          "note": ""
+        }
+      ],
+      "hash": "816c5eaefcaeec69c7e01c62aea6ae079ea55665",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:09:25+00:00",
+      "summary": "Theme, units, time axis, CSV format, language in QSettings. Sound."
     },
     "src/nervus/gui/views/properties.py": {
       "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
@@ -2504,6 +5460,100 @@
       "reviewed_at": "2026-12-10T07:31:04+00:00",
       "summary": "Requests run on the GUI thread through a blocking queued call; writes follow the window's rules (Allow writes, writable segment, limits, large steps refused); the server is local-only with a token (nervus.remote), threads are daemons so stopping it cannot deadlock. No findings."
     },
+    "src/nervus/gui/views/requirements_panel.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "LinkRequirementsDialog",
+          "note": ""
+        },
+        {
+          "name": "RequirementsPanel._add",
+          "note": ""
+        },
+        {
+          "name": "RequirementsPanel._delete",
+          "note": ""
+        },
+        {
+          "name": "RequirementsPanel._edited",
+          "note": ""
+        },
+        {
+          "name": "RequirementsPanel.import_csv",
+          "note": ""
+        },
+        {
+          "name": "RequirementsPanel.refresh",
+          "note": ""
+        },
+        {
+          "name": "RequirementsPanel.report",
+          "note": ""
+        }
+      ],
+      "hash": "623a8dd5b5c74897aca9bb4dffade6b2e1313758",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:58:00+00:00",
+      "summary": "Requirements table editing through set_requirement (renames relink), CSV import, traceability report, link dialog. Sound."
+    },
+    "src/nervus/gui/views/routing.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "_astar",
+          "note": ""
+        },
+        {
+          "name": "_hits",
+          "note": ""
+        },
+        {
+          "name": "_route_right",
+          "note": ""
+        },
+        {
+          "name": "_shrink",
+          "note": ""
+        },
+        {
+          "name": "_simplify",
+          "note": ""
+        },
+        {
+          "name": "blocked",
+          "note": ""
+        },
+        {
+          "name": "route",
+          "note": ""
+        },
+        {
+          "name": "simple_route",
+          "note": ""
+        },
+        {
+          "name": "through",
+          "note": ""
+        }
+      ],
+      "hash": "4f82ca07e3edc15beb1434a161fae844ee9f3c82",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:10:58+00:00",
+      "summary": "Orthogonal routing: simple route, obstacle test, A* over a sparse grid bounded by max_nodes, simplification, manual corners. Sound."
+    },
     "src/nervus/gui/views/scope_window.py": {
       "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
       "dirty": true,
@@ -2563,16 +5613,45 @@
       "reviewed_at": "2026-12-09T20:56:59+00:00",
       "summary": "Live updates set data on kept curves."
     },
-    "src/nervus/gui/views/signal_editor.py": {
-      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
+    "src/nervus/gui/views/settings_dialog.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
       "dirty": false,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "SettingsDialog._accept",
+          "note": ""
+        },
+        {
+          "name": "SettingsDialog._num",
+          "note": ""
+        },
+        {
+          "name": "SettingsDialog._solver_changed",
+          "note": ""
+        }
+      ],
+      "hash": "fa98cfa5e97adbf1f41d2b6b02bd5d14e18bfffe",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:09:25+00:00",
+      "summary": "Simulation settings with validation before accept. Sound."
+    },
+    "src/nervus/gui/views/signal_editor.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": true,
+      "focus": [
+        "bugs"
       ],
       "functions": [
         {
           "name": "PointsItem",
+          "note": ""
+        },
+        {
+          "name": "SignalEditor.__init__",
           "note": ""
         },
         {
@@ -2612,11 +5691,37 @@
           "note": ""
         }
       ],
-      "hash": "11b141694d1bf70d8843faac81d183a3f6dd0a4a",
+      "hash": "6136c5380ebf61c60d7dd4fe10a1947e9e90dbf8",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T09:56:25+00:00",
+      "summary": "Click handler connected once."
+    },
+    "src/nervus/gui/views/splash.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "Splash.finish",
+          "note": ""
+        },
+        {
+          "name": "Splash.step",
+          "note": ""
+        },
+        {
+          "name": "splash_pixmap",
+          "note": ""
+        }
+      ],
+      "hash": "b95158f3baa602160a64a3229ca6e588ffeb557c",
       "mode": "full",
       "review_count": 1,
-      "reviewed_at": "2026-12-10T09:47:26+00:00",
-      "summary": "Signal Builder editor (groups, draggable points, table, Text tab). Double-click handler connected again on every rebuild."
+      "reviewed_at": "2026-12-10T10:12:00+00:00",
+      "summary": "Painted splash, steps, minimum display time. Sound."
     },
     "src/nervus/gui/views/surface.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -2663,15 +5768,22 @@
       "summary": "Operating point and trail on the 3-D map. No findings."
     },
     "src/nervus/gui/views/sweep_dialog.py": {
-      "commit": "f669b509146339dcdc613cc2b55c84e2093941c4",
-      "dirty": false,
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
+          "name": "SweepDialog._add_trace",
+          "note": ""
+        },
+        {
           "name": "SweepDialog._fill_table",
+          "note": ""
+        },
+        {
+          "name": "SweepDialog._many",
           "note": ""
         },
         {
@@ -2719,14 +5831,14 @@
           "note": ""
         }
       ],
-      "hash": "0d1446b41b624e11b228b1ef5ef0950c3057c84b",
-      "mode": "full",
-      "review_count": 2,
-      "reviewed_at": "2026-12-10T09:46:19+00:00",
-      "summary": "Sweep / Monte Carlo on a worker thread with editing disabled; plots each run and the metric. Runs can overlap with Run/Tune/Test Manager on the same blocks; every run redraws all traces; an unexpected exception leaves editing off."
+      "hash": "7b8eef860f85400b40c81ea1a26edd15aec3a33c",
+      "mode": "diff",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T09:56:25+00:00",
+      "summary": "Busy check, runningChanged, incremental traces, errors reported."
     },
     "src/nervus/gui/views/test_manager.py": {
-      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
       "dirty": true,
       "focus": [
         "bugs"
@@ -2742,6 +5854,10 @@
         },
         {
           "name": "TestManagerPanel._finished",
+          "note": ""
+        },
+        {
+          "name": "TestManagerPanel._run",
           "note": ""
         },
         {
@@ -2789,11 +5905,91 @@
           "note": ""
         }
       ],
-      "hash": "63edc2ec6523860c8c3a14e85dc170ce56a5d6dd",
+      "hash": "8133b63588dd9b29f54896cff1b9b16fa5dc0a31",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-12-10T09:20:33+00:00",
-      "summary": "Stop button."
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T09:56:25+00:00",
+      "summary": "Run says why it is refused."
+    },
+    "src/nervus/gui/views/tool_docks.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "ToolDock.closeEvent",
+          "note": ""
+        },
+        {
+          "name": "ToolDock.eventFilter",
+          "note": ""
+        },
+        {
+          "name": "ToolDock.release",
+          "note": ""
+        },
+        {
+          "name": "ToolDocking.is_open",
+          "note": ""
+        },
+        {
+          "name": "ToolDocking.layout",
+          "note": ""
+        },
+        {
+          "name": "ToolDocking.present",
+          "note": ""
+        },
+        {
+          "name": "ToolDocking.save_layout",
+          "note": ""
+        },
+        {
+          "name": "ToolDocking.set_docked",
+          "note": ""
+        }
+      ],
+      "hash": "d37d3b9ed9a6373946beaec2a899dc99f68882b9",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:08:54+00:00",
+      "summary": "Tools as docks or windows; closing follows the tool (which may refuse); named layouts in QSettings. Sound."
+    },
+    "src/nervus/gui/views/tour.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "EditorTour._place",
+          "note": ""
+        },
+        {
+          "name": "EditorTour._target_rect",
+          "note": ""
+        },
+        {
+          "name": "EditorTour._visible_area",
+          "note": ""
+        },
+        {
+          "name": "EditorTour.eventFilter",
+          "note": ""
+        },
+        {
+          "name": "EditorTour.go",
+          "note": ""
+        }
+      ],
+      "hash": "cc925143c3f5c2c24af2b00fa6e6c8db701b3bd6",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:11:18+00:00",
+      "summary": "Overlay tour with placement on the visible screen. Sound."
     },
     "src/nervus/gui/views/tune_panel.py": {
       "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
@@ -2951,6 +6147,173 @@
       "review_count": 3,
       "reviewed_at": "2026-12-10T03:23:06+00:00",
       "summary": "Flash holds the lock; other requests, disconnect and close refused while flashing; read_codes keeps the table on refusal."
+    },
+    "src/nervus/gui/views/uds_services.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "functions": [
+        {
+          "name": "ServicesDialog._preview",
+          "note": ""
+        },
+        {
+          "name": "ServicesDialog._show",
+          "note": ""
+        },
+        {
+          "name": "ServicesDialog.send",
+          "note": ""
+        },
+        {
+          "name": "ServicesDialog.values",
+          "note": ""
+        },
+        {
+          "name": "show",
+          "note": ""
+        }
+      ],
+      "hash": "c23b278703ebce1592072ac6c5f6380e4541084d",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T09:58:00+00:00",
+      "summary": "ODX services with typed parameter fields, request preview, confirmation for ECU-changing services, sent through the UDS window's _call. Sound."
+    },
+    "src/nervus/gui/views/usages_dialog.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "UsagesDialog",
+          "note": ""
+        },
+        {
+          "name": "UsagesDialog._activated",
+          "note": ""
+        }
+      ],
+      "hash": "6212ce6bc1711df5c7dfe5d453153174455d2945",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:10:43+00:00",
+      "summary": "Find usages list. Sound."
+    },
+    "src/nervus/gui/views/variant_dialog.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "VariantDialog._add_copy",
+          "note": ""
+        },
+        {
+          "name": "VariantDialog._add_row",
+          "note": ""
+        },
+        {
+          "name": "VariantDialog._refresh_active",
+          "note": ""
+        },
+        {
+          "name": "VariantDialog._remove",
+          "note": ""
+        },
+        {
+          "name": "VariantDialog.rows",
+          "note": ""
+        }
+      ],
+      "hash": "78679c4d757b61fdb88f7fcb48ab7a5c9458d9c8",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:12:22+00:00",
+      "summary": "Variant table with original names for renames, active variant choice. Sound."
+    },
+    "src/nervus/gui/views/video_export.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "FrameReader.close",
+          "note": ""
+        },
+        {
+          "name": "FrameReader.frame_at",
+          "note": ""
+        },
+        {
+          "name": "VideoWriter.add",
+          "note": ""
+        },
+        {
+          "name": "VideoWriter.close",
+          "note": ""
+        },
+        {
+          "name": "_wait",
+          "note": ""
+        },
+        {
+          "name": "export_video",
+          "note": "target may be the source"
+        },
+        {
+          "name": "paint_overlay",
+          "note": ""
+        }
+      ],
+      "hash": "c12c76196bc71278f71d81cf8444d0462c6871d3",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:12:22+00:00",
+      "summary": "Overlay painting, seeking frame reader, frame-input MP4 writer, export loop. Exporting onto the source file is not refused."
+    },
+    "src/nervus/gui/views/welcome.py": {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "WelcomeDialog._open_example",
+          "note": ""
+        },
+        {
+          "name": "WelcomeDialog._open_recent",
+          "note": ""
+        },
+        {
+          "name": "beginner_examples",
+          "note": ""
+        },
+        {
+          "name": "setting_bool",
+          "note": ""
+        },
+        {
+          "name": "show_at_startup",
+          "note": ""
+        }
+      ],
+      "hash": "19496b3faf55952bc9a45c2c872c80854d3c128f",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T10:12:22+00:00",
+      "summary": "Welcome window: new/open, beginner examples with tutorials, recent files, show-at-startup. Sound."
     },
     "src/nervus/gui/views/workspace_panel.py": {
       "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
@@ -5073,10 +8436,13 @@
       "function": "SweepDialog.start",
       "id": "F-0058",
       "line": 283,
+      "note": "MainWindow.model_busy: one of simulation / Test Manager / sweep at a time; Run and Tune disabled during a sweep",
+      "resolved_at": "2026-12-10T09:56:23+00:00",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Make the busy check general (one 'model in use' owner for the simulation, the Test Manager and the sweep), refuse the others with a reason, or have the sweep work on a copy of the diagram.",
-      "title": "A sweep and a Run (or the Tune panel, or the Test Manager) can simulate the same blocks at once"
+      "title": "A sweep and a Run (or the Tune panel, or the Test Manager) can simulate the same blocks at once",
+      "updated_at": "2026-12-10T09:56:23+00:00"
     },
     {
       "category": "performance",
@@ -5087,10 +8453,13 @@
       "function": "SweepDialog._on_progress",
       "id": "F-0059",
       "line": 314,
+      "note": "only the new curve is added; at most MAX_DRAWN (300) curves",
+      "resolved_at": "2026-12-10T09:56:24+00:00",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Add only the new trace's curve (keep the items), and above a few hundred runs draw a sample or an envelope instead of every trace.",
-      "title": "Every finished run redraws all earlier runs (quadratic in the number of runs)"
+      "title": "Every finished run redraws all earlier runs (quadratic in the number of runs)",
+      "updated_at": "2026-12-10T09:56:24+00:00"
     },
     {
       "category": "reliability",
@@ -5101,10 +8470,13 @@
       "function": "_Worker.run",
       "id": "F-0060",
       "line": 70,
+      "note": "_Worker.run always emits finished (the exception, shown in the status)",
+      "resolved_at": "2026-12-10T09:56:24+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Wrap run_points in try/except and always emit finished (with what was collected and the error).",
-      "title": "An unexpected error in the sweep leaves editing off for good"
+      "title": "An unexpected error in the sweep leaves editing off for good",
+      "updated_at": "2026-12-10T09:56:24+00:00"
     },
     {
       "category": "bug",
@@ -5115,10 +8487,13 @@
       "function": "SignalEditor.rebuild",
       "id": "F-0061",
       "line": 253,
+      "note": "sigMouseClicked connected once in __init__",
+      "resolved_at": "2026-12-10T09:56:24+00:00",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Connect sigMouseClicked once in __init__ (the scene stays the same), not in rebuild.",
-      "title": "A double-click adds the point many times (the click handler is connected again on every rebuild)"
+      "title": "A double-click adds the point many times (the click handler is connected again on every rebuild)",
+      "updated_at": "2026-12-10T09:56:24+00:00"
     },
     {
       "category": "bug",
@@ -5129,10 +8504,13 @@
       "function": "ChartEditor._read_text",
       "id": "F-0062",
       "line": 815,
+      "note": "text is parsed unless unchanged since shown",
+      "resolved_at": "2026-12-10T09:56:24+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Only skip the text when it is unchanged; otherwise parse it (a leading comment line is harmless) and report errors as usual.",
-      "title": "Text typed under the 'not valid yet' note is silently dropped"
+      "title": "Text typed under the 'not valid yet' note is silently dropped",
+      "updated_at": "2026-12-10T09:56:24+00:00"
     },
     {
       "category": "bug",
@@ -5143,10 +8521,13 @@
       "function": "DbcEditor._fill_messages",
       "id": "F-0063",
       "line": 86,
+      "note": "_fill_messages calls _select explicitly",
+      "resolved_at": "2026-12-10T09:56:24+00:00",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Call self._select(row) explicitly at the end of _fill_messages (after blocking/unblocking), instead of relying on the change signal.",
-      "title": "After removing a message or opening a file, the signal table shows the old message's signals and edits there are lost"
+      "title": "After removing a message or opening a file, the signal table shows the old message's signals and edits there are lost",
+      "updated_at": "2026-12-10T09:56:24+00:00"
     },
     {
       "category": "bug",
@@ -5157,10 +8538,13 @@
       "function": "DbcEditor._select",
       "id": "F-0064",
       "line": 99,
+      "note": "a failed store keeps the old row selected",
+      "resolved_at": "2026-12-10T09:56:24+00:00",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "On a failed store, keep the old row selected (restore the current cell with signals blocked) so the user can fix it, or keep the signal rows of the failed row in a per-message draft.",
-      "title": "Leaving a message with an invalid field throws away its signal edits"
+      "title": "Leaving a message with an invalid field throws away its signal edits",
+      "updated_at": "2026-12-10T09:56:24+00:00"
     },
     {
       "category": "reliability",
@@ -5171,10 +8555,13 @@
       "function": "ReversePanel._open",
       "id": "F-0065",
       "line": 208,
+      "note": "read on a worker (in_background), limited to MAX_FRAMES, errors shown",
+      "resolved_at": "2026-12-10T09:56:24+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Catch errors and show them in the info line; stop at MAX_FRAMES (say so); read big logs on a worker thread with progress.",
-      "title": "Opening a CAN log: no error message, no frame limit, and the window freezes while reading"
+      "title": "Opening a CAN log: no error message, no frame limit, and the window freezes while reading",
+      "updated_at": "2026-12-10T09:56:24+00:00"
     },
     {
       "category": "bug",
@@ -5185,10 +8572,13 @@
       "function": "AnalysisDialog.apply_gains",
       "id": "F-0066",
       "line": 309,
+      "note": "Apply only for the block and form tuned for",
+      "resolved_at": "2026-12-10T09:56:25+00:00",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Remember the block path and form the gains were tuned for, and disable Apply (or say 'tune again') when either combo changes.",
-      "title": "'Apply to Block' writes gains tuned for another controller (or another form)"
+      "title": "'Apply to Block' writes gains tuned for another controller (or another form)",
+      "updated_at": "2026-12-10T09:56:25+00:00"
     },
     {
       "category": "reliability",
@@ -5199,10 +8589,167 @@
       "function": "CodegenDialog._save",
       "id": "F-0067",
       "line": 213,
+      "note": "OSError shown in the dialog",
+      "resolved_at": "2026-12-10T09:56:25+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Catch OSError and show it in sil_label.",
+      "title": "Saving the generated code to a folder that cannot be written fails silently",
+      "updated_at": "2026-12-10T09:56:25+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "created_at": "2026-12-10T09:57:37+00:00",
+      "detail": "_Tiles emits failed from its threading.Thread (inspector_map._Tiles._run). The live map connects it to a lambda, and PySide runs a receiver-less slot in the emitting thread, so the tile thread calls QLabel.setText while the GUI thread redraws the OBD window. This is the pattern that hung the OBD window and the test suite (F-0057); it happens whenever tiles fail (no internet in the car, which is common).",
+      "file": "src/nervus/gui/views/live_map.py",
+      "function": "LiveMap.__init__",
+      "id": "F-0068",
+      "line": 56,
+      "severity": "high",
+      "status": "open",
+      "suggestion": "Connect failed to a method of LiveMap (as the inspector's map does), e.g. _tiles_failed.",
+      "title": "A failed map tile sets the status label from the tile thread (the F-0057 hang)"
+    },
+    {
+      "category": "performance",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "created_at": "2026-12-10T09:57:37+00:00",
+      "detail": "Tiles are only removed when the zoom changes; following the car at a fixed span adds new tiles as it moves and never drops the ones left behind. A long drive keeps hundreds of 256x256 pixmaps (tens to hundreds of MB) as scene items, and every range change walks them.",
+      "file": "src/nervus/gui/views/live_map.py",
+      "function": "LiveMap.load_tiles",
+      "id": "F-0069",
+      "line": 112,
       "severity": "low",
       "status": "open",
-      "suggestion": "Catch OSError and show it in sil_label.",
-      "title": "Saving the generated code to a folder that cannot be written fails silently"
+      "suggestion": "Drop tiles that are far outside the view (e.g. more than one view away) in load_tiles.",
+      "title": "Map tiles are kept for the whole drive while following the car"
+    },
+    {
+      "category": "bug",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "created_at": "2026-12-10T10:08:28+00:00",
+      "detail": "The button promises 'the mean values', but it writes self.values, which is whatever statistic is chosen: Time spent [s], Share [%], Number of samples, Lowest or Highest value. A user who switches to 'Time spent' to see which cells the drive covered and then presses Write puts seconds into the fuel or ignition map (only the calibration's limit and large-step checks stand in the way). Also, after a failed compute (invalid breakpoints) the table and values of the previous computation are written, though the message shows the error.",
+      "file": "src/nervus/gui/views/inspector_opmap.py",
+      "function": "OperatingMapDialog.write_to_calibration",
+      "id": "F-0070",
+      "line": 245,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Enable the button only for the mean (or mean/min/max with a confirmation naming the statistic), and clear self.values on a failed compute.",
+      "title": "'Write into the Calibration map' writes the time spent (or the sample count) when that is what the table shows"
+    },
+    {
+      "category": "reliability",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "created_at": "2026-12-10T10:09:17+00:00",
+      "detail": "build() and flash() run the board's tool chain (PlatformIO, make, a flasher) with subprocess.run on the GUI thread and no timeout: a first PlatformIO build downloads tool chains and takes minutes, during which the whole window is frozen ('not responding'), and a flasher waiting for a board that is not plugged in never returns. flash() has no try/except: a missing flasher (FileNotFoundError) ends the slot with a traceback and nothing in the output box.",
+      "file": "src/nervus/gui/views/board_dialog.py",
+      "function": "BoardDialog.build",
+      "id": "F-0071",
+      "line": 120,
+      "severity": "medium",
+      "status": "open",
+      "suggestion": "Run build and flash through codegen_controller.in_background (as the SIL check does) with a timeout, and catch OSError/subprocess errors in flash.",
+      "title": "Building and flashing a board freeze Nervus for minutes, and a flash error is not caught"
+    },
+    {
+      "category": "bug",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "created_at": "2026-12-10T10:09:44+00:00",
+      "detail": "After the drop, every plot without signals (other than the target) is removed, meant for a plot whose signals all moved to the target. But it also removes plots that were empty before: ones the user just added with Add plot to fill next, and plots kept empty on purpose because they hold lines, zones or notes (bookmarks keep those, see BookmarkPanel._show_plots). Their reference lines and notes are lost without a word.",
+      "file": "src/nervus/gui/views/inspector_layout.py",
+      "function": "_PlotsMixin.drop_signals",
+      "id": "F-0072",
+      "line": 147,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Remove only plots that had signals before the drop and have none now, and never one with lines, zones or notes.",
+      "title": "Dropping a signal deletes every empty plot, with its lines, zones and notes"
+    },
+    {
+      "category": "bug",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "created_at": "2026-12-10T10:10:06+00:00",
+      "detail": "The cursor is in shown time (a run's times plus its shift, see run_t), and the plots, table, hover, markers and video overlay all look values up with run_t(run). _update_dashboard uses run.result.t instead, so after Shift run or Align runs moved the first ticked run, the dashboard's gauges show the values of another moment than the cursor and the plots.",
+      "file": "src/nervus/gui/views/inspector_side.py",
+      "function": "_SideMixin._update_dashboard",
+      "id": "F-0073",
+      "line": 360,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Use self.run_t(run) in _update_dashboard.",
+      "title": "The dashboard shows the values at the wrong time when the first run is shifted"
+    },
+    {
+      "category": "security",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "created_at": "2026-12-10T10:11:46+00:00",
+      "detail": "_assets writes the stylesheet's SVGs to tempfile.gettempdir()/nervus-theme-<name>, a fixed name. On Linux /tmp is shared by all users: if another user ran Nervus first (or made that folder), the folder is theirs; when the SVG text differs (another Nervus version) write_text raises PermissionError and the theme, and with it Nervus's startup, fails. A user who owns the folder can also put symlinks named down.svg etc. there, so Nervus writes over a file of the victim's choosing (a classic predictable temp path). macOS uses a per-user TMPDIR, so it is a Linux/Windows-shared-temp issue.",
+      "file": "src/nervus/gui/theme.py",
+      "function": "_assets",
+      "id": "F-0074",
+      "line": 120,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Use a per-user cache folder (QStandardPaths CacheLocation), or embed the SVGs as data: URLs in the stylesheet / Qt resources, and do not follow symlinks.",
+      "title": "Theme images are written to a fixed folder in the shared /tmp (Linux: another user's folder breaks startup, or redirects the write)"
+    },
+    {
+      "category": "bug",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "created_at": "2026-12-10T10:12:22+00:00",
+      "detail": "Nothing stops the export target from being the source video (choose the source in the save dialog and confirm 'replace'). The writer's recorder opens the target for writing while the reader is still seeking through the same file, so the original drive video is truncated and the export reads garbage: likely both the source and the result are lost. (The default name is <name>_values.mp4, so this needs a deliberate choice, but the save dialog's 'replace?' does not warn that the source is being read.)",
+      "file": "src/nervus/gui/views/video_export.py",
+      "function": "export_video",
+      "id": "F-0075",
+      "line": 201,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Refuse a target that resolves to the source (say so in the status), in export_video or VideoPanel.export_dialog.",
+      "title": "Exporting the video onto its own file destroys the original"
+    },
+    {
+      "category": "maintainability",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "created_at": "2026-12-10T10:14:02+00:00",
+      "detail": "spring_ff = k_spring\u00b7\u03b8/n\u00b7R/k_m/12, the duty for the spring torque k\u00b7\u03b8. The return spring's torque is the preload (k\u00b7phi0 = 0.05 N\u00b7m, holding the plate shut) plus k\u00b7\u03b8, so at 60\u00b0 (k\u00b7\u03b8 = 0.063 N\u00b7m) the feed-forward supplies only about 55 % of the torque it describes ('the duty that holds the plate against the spring at the target angle'); the integrator makes up the rest, which is what the 'accurate at part throttle' test then credits to friction. The tutorial reader who copies this feed-forward gets a slower, integrator-driven response.",
+      "file": "examples/electronic_throttle.py",
+      "function": "build_ecu",
+      "id": "F-0076",
+      "line": 75,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Add the preload: duty_ff = (spring_preload + k_spring\u00b7\u03b8\u00b7\u03c0/180)/n_gear\u00b7R_motor/k_motor/12 (a Bias after the gain), or say in the comment that the preload is left to the integrator.",
+      "title": "The spring feed-forward leaves out the spring's preload, though its comment says it holds the plate"
+    },
+    {
+      "category": "maintainability",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "created_at": "2026-12-10T10:14:48+00:00",
+      "detail": "The docstring and docs/tutorials/traction-control.md (line 24: 'peaks at about 10 %') describe the magic formula with B = 10, C = 1.9, E = 0.97. Evaluated, that curve peaks at 18 % slip (95.6 % of the peak at 10 %; 91.5 % when spinning at 100 %). The tutorial's own table then finds a 20 % target 'a little faster' because 'this tyre's peak is broad', which contradicts the 10 % claim. The 10 % target is a fine choice for side grip, but the stated peak is wrong.",
+      "file": "examples/traction_control.py",
+      "function": "",
+      "id": "F-0077",
+      "line": 5,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Say the peak is at about 18 % (and that 10 % keeps 96 % of the force with more side grip), or choose B/C/E that peak near 10 % (e.g. B = 14, C = 1.9, E = 0.97) and regenerate the model and the tutorial numbers.",
+      "title": "Traction control: the text says the tyre force peaks at about 10 % slip; this tyre peaks at 18 %"
+    },
+    {
+      "category": "maintainability",
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "created_at": "2026-12-10T10:15:19+00:00",
+      "detail": "fuel = Integrator(name='fuel_mg') integrates the injector's flow in g/s, so it holds grams (the Out block is rightly 'fuel_g', and the script multiplies by 1000 itself). The comment says 'shown in mg', but nothing converts it: in the editor and the Data Inspector a user plotting fuel_mg sees 0.0089 for the 8.9 mg the tutorial's table quotes.",
+      "file": "examples/injector_driver.py",
+      "function": "build",
+      "id": "F-0078",
+      "line": 77,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Name the integrator fuel_g, or add a Gain of 1000 named fuel_mg (and update the saved model).",
+      "title": "The model's 'fuel_mg' block holds grams"
     }
   ],
   "project": "nervus",
@@ -5852,7 +9399,411 @@
         "performance"
       ],
       "scope": "gui batch 11: code generation and linear analysis dialogs"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T09:56:25+00:00",
+      "files_reviewed": 11,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "fixes for F-0058..F-0067"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T09:57:37+00:00",
+      "files_reviewed": 5,
+      "findings_added": 2,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 12: inspector video, runs, table, bookmarks; live map"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T09:58:00+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 13: UDS services, PID editor, requirements"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:08:28+00:00",
+      "files_reviewed": 3,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 14: inspector gears, orders, operating map"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:08:44+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 15: inspector mark dialog and marks mixin"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:08:54+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 16: tool docks, mask dialog"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:09:17+00:00",
+      "files_reviewed": 2,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 17: CAN trace, board project"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:09:25+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 18: settings, preferences, car dialogs"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:09:44+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 19: inspector layout"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:09:50+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 20: inspector hover and timeline"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:10:06+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 21: inspector side panels"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:10:16+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 22: inspector widgets"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:10:31+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 23: inspector drawing"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:10:43+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 24: dictionary, diagnostics, usages"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:10:51+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 25: library, command palette, completer"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:10:58+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance"
+      ],
+      "scope": "gui batch 26: routing"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:11:05+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 27: math rendering, advisor, practice car"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:11:18+00:00",
+      "files_reviewed": 10,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 28: tour, app entry, support, qtfix, package inits"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:11:46+00:00",
+      "files_reviewed": 3,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "gui batch 29: theme, i18n"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:12:00+00:00",
+      "files_reviewed": 4,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 30: splash, about, glyphs, icons"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:12:22+00:00",
+      "files_reviewed": 3,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 31: variants, video export, welcome"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:13:12+00:00",
+      "files_reviewed": 15,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 1: hardware/network and small models"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:13:41+00:00",
+      "files_reviewed": 5,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 2: control lab models"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:14:02+00:00",
+      "files_reviewed": 2,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 3: throttle ECUs"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:14:18+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 4: generated C"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:14:48+00:00",
+      "files_reviewed": 2,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 5: ABS, traction control"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:15:02+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 6: boost and lambda control"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:15:19+00:00",
+      "files_reviewed": 2,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 7: NTC sensor, injector driver"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:15:35+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 8: circuits, starter, charging"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:16:06+00:00",
+      "files_reviewed": 4,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 9: CAN network, catalyst, charge air cooler, diesel smoke"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:16:20+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 10: EV range, two-point lambda"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:16:37+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 11: drive cycle, idle speed"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:16:52+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 12: engine library, engine modes"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:17:06+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 13: fuel film, knock, exhaust brake"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:17:28+00:00",
+      "files_reviewed": 2,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 14: truck, gear shift"
+    },
+    {
+      "commit": "ad4a4896ef63c4252919c7b316911537567ebf52",
+      "date": "2026-12-10T10:17:40+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "examples batch 15: PID lab"
     }
   ],
-  "updated_at": "2026-12-10T09:48:45+00:00"
+  "updated_at": "2026-12-10T10:17:40+00:00"
 }

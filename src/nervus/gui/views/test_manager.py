@@ -403,10 +403,17 @@ class TestManagerPanel(QWidget):
     # ------------------------------------------------------------------ running
 
     def run_selected(self) -> None:
-        self.runner.run(self._cases(self.selected_names()))
+        self._run(self._cases(self.selected_names()))
 
     def run_all(self) -> None:
-        self.runner.run(self._cases())
+        self._run(self._cases())
+
+    def _run(self, cases: list[Any]) -> None:
+        reason = self.runner.busy_reason()
+        if reason:
+            self.statusMessage.emit(reason)
+            return
+        self.runner.run(cases)
 
     def stop(self) -> None:
         """Stop the test run (see the Stop button)."""

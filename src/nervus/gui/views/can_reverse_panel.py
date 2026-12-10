@@ -203,16 +203,26 @@ class ReversePanel(QWidget):
         return self.frames[-1][0] if self.frames else 0.0
 
     def load(self, path: str) -> int:
+        """Read a CAN log (on a worker thread, at most :data:`MAX_FRAMES` frames); raises if it cannot be read."""
+        from nervus.gui.controllers.codegen_controller import in_background
+
+        frames = in_background(f"Reading {Path(path).name}…", lambda: read_frames(path, limit=MAX_FRAMES + 1))
         self.capturing = False
         self.capture_btn.setChecked(False)
-        self.frames = read_frames(path)
+        self.frames, self.t0 = frames[:MAX_FRAMES], None
         self._refresh()
+        if len(frames) > MAX_FRAMES:
+            self.info.setText(self.info.text() + f" (the first {MAX_FRAMES} frames of the log)")
         return len(self.frames)
 
     def _open(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "A CAN log", "", "CAN logs (*.blf *.asc *.trc *.log *.csv)")
         if path:
-            self.load(path)
+            try:
+                self.load(path)
+            except Exception as exc:  # python-can could not read it (or the format is not one it knows)
+                self.info.setText(f"<span style='color:{current_theme().error}'>Could not read {Path(path).name}: "
+                                  f"{exc}</span>")  # fmt: skip
 
     def _refresh(self) -> None:
         ids = sorted({(cid, ext) for _t, cid, ext, _d in self.frames})

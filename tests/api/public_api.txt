@@ -1102,7 +1102,7 @@ nervus.can_reverse.example_capture() -> 'list[Frame]'
 nervus.can_reverse.find_action(frames: 'Sequence[Frame]', quiet: 'tuple[float, float]', action: 'tuple[float, float]') -> 'list[Candidate]'
 nervus.can_reverse.fit_signal(frames: 'Sequence[Frame]', can_id: 'int', ref_t: 'np.ndarray', ref_v: 'np.ndarray', extended: 'bool' = False, top: 'int' = 5) -> 'list[Fit]'
 nervus.can_reverse.obd_references(frames: 'Sequence[Frame]') -> 'dict[str, tuple[np.ndarray, np.ndarray, str]]'
-nervus.can_reverse.read_frames(path: 'str | Path') -> 'list[Frame]'
+nervus.can_reverse.read_frames(path: 'str | Path', limit: 'int | None' = None) -> 'list[Frame]'
 nervus.can_reverse.write_dbc(signals: 'Sequence[FoundSignal]', path: 'str | Path', lengths: 'dict[tuple[int, bool], int] | None' = None) -> 'Path'
 nervus.canbus.CanBus(name: 'str', bitrate: 'float' = 500000.0, data_bitrate: 'float' = 2000000.0, trace: 'list[Frame]' = <factory>, hardware: 'Any' = None, _queue: 'list[_Pending]' = <factory>, _seq: 'int' = 0, _busy_until: 'float' = 0.0, _last_t: 'float' = -1.0, _delivered: 'dict[int, list[Frame]]' = <factory>, _faults: 'dict[int, dict[str, Any]]' = <factory>) -> None [class]
 nervus.canbus.CanBus.bitrate: float

@@ -9,6 +9,7 @@ Open the **Test Manager** tab next to Diagnostics.
 
 - **New / Edit…** opens the test case editor.
 - **Run selected / Run all** runs tests in the background (⌘T / Ctrl+T runs all).
+- **Stop** ends a test run: the case running now fails as stopped, the rest are not run.
 - ✓ / ✗ shows the outcome. *Details* says which check failed and why.
 - Double-click a result to see it in the Data Inspector.
 
@@ -111,11 +112,11 @@ value that makes the model invalid) are kept with their error message, so they s
 variables to vary and their values: a list (`0.5, 1, 1.5, 3`) or `linspace(0.5, 3, 6)` for a sweep over every
 combination, or `normal(mean, std)` / `uniform(low, high)` with a number of runs and a seed for Monte Carlo.
 Choose a signal (an Out block or any block) and a metric of it: final value, max, min, mean, RMS,
-peak-to-peak or the time of the maximum. **Run** simulates in the background (the model is locked meanwhile;
-**Stop** ends early) and shows:
+peak-to-peak or the time of the maximum. **Run** simulates in the background (the model is locked meanwhile,
+and Run, the Tune panel and the Test Manager wait for the sweep; **Stop** ends early) and shows:
 
 - **Signal**: the signal of every run on top of each other; with many runs (Monte Carlo) in one transparent
-  colour, so where the runs bunch up is darker;
+  colour, so where the runs bunch up is darker (the first 300 runs are drawn);
 - **Metric**: the metric against the first variable, one line per value of the second (sweep), or a
   histogram (Monte Carlo);
 - **Table**: one row per run, with **Export CSV…**.
