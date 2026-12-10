@@ -62,6 +62,7 @@ from nervus.gui.views.settings_dialog import SettingsDialog
 from nervus.gui.views.signal_editor import SignalEditor
 from nervus.gui.views.sweep_dialog import SweepDialog
 from nervus.gui.views.test_manager import TestManagerPanel
+from nervus.gui.views.tool_context import EDITOR_ONLY, ToolContext, fill_tool_menu
 from nervus.gui.views.tour import EditorTour, editor_stops
 from nervus.gui.views.tune_panel import TunePanel, first_params
 from nervus.gui.views.usages_dialog import UsagesDialog
@@ -149,6 +150,12 @@ class MainWindow(QMainWindow):
         self._actions()
         self._menus()
         self._toolbar()
+        self._editor_enabled: dict[str, bool] = {}
+        """While a tool is active: whether each editor-only command was enabled (to give it back after)."""
+        self.tool_context = ToolContext(self)
+        self.tool_context.changed.connect(self._context_changed)
+        self.tool_context.acted.connect(self._refresh_undo)
+        self._refresh_undo()
         self._statusbar()
         self._wire()
         self._update_title()
@@ -249,14 +256,13 @@ class MainWindow(QMainWindow):
             "Export SPICE Netlist…", self.export_spice, None, "Write the circuit of this model as a netlist"
         )
         self.act_quit = self._action("&Quit", self.close, K.Quit)
-        self.act_undo = self.editor.undo_stack.createUndoAction(self, "&Undo")
-        self.act_undo.setShortcut(K.Undo)
-        self.act_undo.setIcon(icon("undo"))
-        self.act_undo.setProperty("icon_name", "undo")
-        self.act_redo = self.editor.undo_stack.createRedoAction(self, "&Redo")
+        # Undo and Redo act on the model, or on the active tool where it has its own (see tool_context)
+        self.act_undo = self._action("&Undo", self.undo, K.Undo, icon_name="undo")
+        self.act_redo = self._action("&Redo", self.redo, None, icon_name="redo")
         self.act_redo.setShortcuts([QKeySequence(K.Redo), QKeySequence("Ctrl+Y")])
-        self.act_redo.setIcon(icon("redo"))
-        self.act_redo.setProperty("icon_name", "redo")
+        stack = self.editor.undo_stack
+        for signal in (stack.canUndoChanged, stack.canRedoChanged, stack.undoTextChanged, stack.redoTextChanged):
+            signal.connect(lambda *_a: self._refresh_undo())
         self.act_cut = self._action("Cu&t", self.cut, K.Cut)
         self.act_copy = self._action("&Copy", self.copy, K.Copy)
         self.act_paste = self._action("&Paste", self.paste, K.Paste)
@@ -501,6 +507,10 @@ class MainWindow(QMainWindow):
         m.addAction(self.act_board)
         self.window_menu = mb.addMenu("&Window")  # every open window: one that went behind or off is a click away
         self.window_menu.aboutToShow.connect(self._fill_window_menu)
+        self.tool_menu = QMenu("Tool", self)  # the active tool's commands, shown while a tool is active
+        mb.insertMenu(self.window_menu.menuAction(), self.tool_menu)
+        self.tool_menu.menuAction().setVisible(False)
+        self.tool_menu.aboutToShow.connect(self._fill_tool_menu)
         m = mb.addMenu("&Help")
         m.addActions([self.act_welcome, self.act_tour])
         m.addSeparator()
@@ -920,7 +930,70 @@ class MainWindow(QMainWindow):
             button.clicked.connect(lambda _c=False, d=diagram: self.diagram_model.show(d))
             self.breadcrumb_layout.addWidget(button)
         self.breadcrumb_layout.addStretch(1)
-        self.act_up.setEnabled(len(crumbs) > 1)
+        self.act_up.setEnabled(len(crumbs) > 1 and getattr(self, "tool_context", None) is not None
+                               and self.tool_context.active is None)  # fmt: skip
+
+    # ------------------------------------------------------------------ the active part: the editor or a tool
+
+    def _context_changed(self, name: str | None) -> None:
+        """A tool became active (or the editor again): grey out the commands that act on the editor only, show the
+        tool's menu, and point Undo and Redo at it."""
+        for attr in EDITOR_ONLY:
+            action = getattr(self, attr)
+            if name is None:
+                action.setEnabled(self._editor_enabled.pop(attr, True))
+            else:
+                self._editor_enabled.setdefault(attr, action.isEnabled())
+                action.setEnabled(False)
+        if name is None:
+            self._rebuild_breadcrumb()  # Up: enabled inside a subsystem
+        tool = self.tool_context.tool()
+        self.tool_menu.menuAction().setVisible(tool is not None)
+        if tool is not None:
+            from nervus.gui.views.tool_docks import TOOLS
+
+            self.tool_menu.setTitle(tool.windowTitle() or TOOLS.get(name or "", "Tool"))
+        self._refresh_undo()
+
+    def _fill_tool_menu(self) -> None:
+        tool = self.tool_context.tool()
+        if tool is not None:
+            fill_tool_menu(self.tool_menu, tool)
+
+    def undo(self) -> None:
+        tool = self.tool_context.tool()
+        if tool is None:
+            self.editor.undo_stack.undo()
+        elif callable(getattr(tool, "undo", None)):
+            tool.undo()  # type: ignore[attr-defined]
+        self._refresh_undo()
+
+    def redo(self) -> None:
+        tool = self.tool_context.tool()
+        if tool is None:
+            self.editor.undo_stack.redo()
+        elif callable(getattr(tool, "redo", None)):
+            tool.redo()  # type: ignore[attr-defined]
+        self._refresh_undo()
+
+    def _refresh_undo(self) -> None:
+        """Undo and Redo: the model's last change, or whether the active tool can undo (its ``can_undo``)."""
+        context = getattr(self, "tool_context", None)
+        tool = context.tool() if context is not None else None
+        if tool is None:
+            try:
+                stack = self.editor.undo_stack
+                self.act_undo.setText(f"&Undo {stack.undoText()}".strip())
+                self.act_undo.setEnabled(stack.canUndo())
+                self.act_redo.setText(f"&Redo {stack.redoText()}".strip())
+                self.act_redo.setEnabled(stack.canRedo())
+            except RuntimeError:  # the window is closing: the stack's last signals come after it is gone
+                pass
+            return
+        for action, what in ((self.act_undo, "undo"), (self.act_redo, "redo")):
+            can = getattr(tool, f"can_{what}", None)
+            action.setText(f"&{what.capitalize()}")
+            action.setEnabled(bool(callable(can) and can()))
 
     def _on_current_changed(self, _diagram: object) -> None:
         self._rebuild_breadcrumb()

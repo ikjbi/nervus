@@ -90,6 +90,9 @@ class ToolDocking:
     def present(self, name: str, tool: QWidget) -> None:
         """Show a tool: as a tab in the main window when tools are docked, otherwise as its own window."""
         self.tools[name] = tool
+        from nervus.gui.views.tool_context import ToolContext
+
+        ToolContext.watch(tool)  # a click anywhere in it makes it the active part (the menus follow)
         if not self.docked:
             tool.show()
             tool.raise_()

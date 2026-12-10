@@ -474,6 +474,26 @@ class DataInspector(_RunsMixin, _PlotsMixin, _MarksMixin, _HoverMixin, _DrawingM
 
     # ------------------------------------------------------------------ the toolbar
 
+    def fill_context_menu(self, menu: QMenu) -> None:
+        """The ribbon as a menu (the main window's menu while the Data Inspector is active): a submenu per group."""
+        for title, widgets in self._ribbon_groups:
+            sub = menu.addMenu(title)
+            for w in widgets:
+                if not isinstance(w, QToolButton):
+                    continue
+                if w.defaultAction() is not None:
+                    sub.addAction(w.defaultAction())
+                if w.menu() is not None:
+                    w.menu().setTitle(w.text().replace(" ▾", "") if w.defaultAction() is None else
+                                      f"{w.defaultAction().text()} options")  # fmt: skip
+                    sub.addMenu(w.menu())
+
+    def can_undo(self) -> bool:
+        return bool(self._undo)
+
+    def can_redo(self) -> bool:
+        return bool(self._redo)
+
     def _ribbon(self) -> QWidget:
         """The tools in groups, each with its name under it: History, Plots, View, Plot type, Annotate, Analyse,
         Project. Rarer tools are in the menus of the buttons with an arrow."""
@@ -535,6 +555,7 @@ class DataInspector(_RunsMixin, _PlotsMixin, _MarksMixin, _HoverMixin, _DrawingM
                          menu_button("Export", "The plots as a picture, or the data as CSV",
                                      ["image", "report", "csv", "csv_selection"])]),
         ]  # fmt: skip
+        self._ribbon_groups = groups  # the main window's "Data Inspector" menu shows the same
         bar = QWidget()
         bar.setObjectName("ribbon")
         bar.setStyleSheet(

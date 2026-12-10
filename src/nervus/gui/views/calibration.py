@@ -1563,6 +1563,9 @@ class CalibrationWindow(QWidget):
         self.show_characteristic(name)
         return written
 
+    def can_undo(self) -> bool:
+        return bool(self.undo_stack)
+
     def undo(self) -> bool:
         """Write back the values before the last change (also when written from a script or a data set cell)."""
         if not self.undo_stack:

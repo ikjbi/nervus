@@ -13,6 +13,13 @@
 Panels can be moved, closed and reopened from the **View** menu. Drag the small grip between two panels to give
 one of them more room.
 
+**The menus follow what you work in.** Click in a tool (the Data Inspector, Calibration, the CAN Monitor,
+Diagnostics), docked or in its own window, and the commands that only act on the model (cut and paste of blocks,
+rotating, zooming the canvas, ...) are greyed out; **Undo** and **Redo** undo the tool's changes where it has its
+own; and a menu named after the tool appears before **Window**, with its commands (the Data Inspector's are the
+groups of its ribbon). Click in the model again and everything is as before. Commands are greyed out, never hidden,
+so the menus keep their places.
+
 ## Windows
 
 The **Window** menu lists every open Nervus window (the editor, the help, the welcome window, the Data

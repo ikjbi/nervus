@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
   belong to: simulation blue, Data Inspector teal, analysis orange, OBD/CAN dark green, calibration amber, Simulink
   purple, code generation slate, physical networks rose. They follow the light and dark theme; on macOS the menus
   show them too.
+- **Menus that follow what you work in**: while a tool (Data Inspector, Calibration, CAN Monitor, Diagnostics) is
+  active, the commands that only act on the model are greyed out, Undo and Redo act on the tool, and a menu named
+  after the tool offers its commands. Copy, paste and undo keys in a docked tool no longer change the model.
 - **Visible drag handles** between panels: the edges you drag to resize the library, the canvas, the bottom panels
   and the Data Inspector's parts have a small grip in the middle, highlighted under the mouse.
 - **Animations in the README**: building and running a model, tuning a PID with the Tune panel, the Data
