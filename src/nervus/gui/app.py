@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QSettings, Qt
 from PySide6.QtWidgets import QApplication
 
 from nervus.gui.qtfix import unhide_qt_plugins
@@ -23,6 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("Nervus")
     app.setOrganizationName("Nervus")
     app.setStyle("Fusion")
+    app.setAttribute(Qt.ApplicationAttribute.AA_DontShowIconsInMenus, False)  # macOS hides menu icons by default
     from pyqtgraph.util.garbage_collector import GarbageCollector
 
     # Python frees cycles of objects in whatever thread happens to run then; Qt objects freed outside the GUI

@@ -7,8 +7,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- **Animations in the README**: building and running a model, tuning a PID with the Tune panel, and the Data
-  Inspector's cursor. `scripts/animations.py` makes them again from the examples.
+- **Icons in the menus, the toolbar and the block library** ([Lucide](https://lucide.dev)), coloured by what they
+  belong to: simulation blue, Data Inspector teal, analysis orange, OBD/CAN dark green, calibration amber, Simulink
+  purple, code generation slate, physical networks rose. They follow the light and dark theme; on macOS the menus
+  show them too.
+- **Animations in the README**: building and running a model, tuning a PID with the Tune panel, the Data
+  Inspector's cursor, and a drive on the map coloured by speed, engine speed and gear. `scripts/animations.py`
+  makes them again from the examples.
 
 ## [0.4.0] - 2026-12-10
 

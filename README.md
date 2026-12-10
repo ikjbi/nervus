@@ -22,6 +22,11 @@ faded.
 
 ![The Data Inspector cursor moving along a drive](https://raw.githubusercontent.com/ikjbi/nervus/main/docs/images/anim-inspector-cursor.gif)
 
+**See a drive on the map**: engine speed and vehicle speed beside the route, coloured by speed, then by engine
+speed and by the estimated gear; the map follows the cursor.
+
+![A drive on the map, coloured by speed, engine speed and gear](https://raw.githubusercontent.com/ikjbi/nervus/main/docs/images/anim-drive-map.gif)
+
 > **Status: pre-alpha.** The simulation engine and core blocks are under active development. See
 > [`plan.md`](plan.md) for the roadmap.
 
@@ -202,3 +207,6 @@ public roads.** Production automotive software requires ISO 26262 processes, qua
 ## License
 
 [MIT](LICENSE)
+
+The icons are [Lucide](https://lucide.dev) (ISC licence, `src/nervus/gui/resources/icons/LICENSE-lucide.txt`); the
+maps in the Data Inspector are © OpenStreetMap contributors.

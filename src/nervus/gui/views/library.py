@@ -12,6 +12,7 @@ from nervus.blocks import categories
 from nervus.core import NervusError
 from nervus.gui.controllers.editor_controller import LIBRARY_PREFIX
 from nervus.gui.views.canvas import block_mime
+from nervus.gui.views.icons import library_icon
 from nervus.help import block_doc
 
 LIBRARY_ROLE = Qt.ItemDataRole.UserRole + 1  # on a library's category item: the library file path
@@ -146,6 +147,9 @@ class LibraryBrowser(QWidget):
             font = parent.font(0)
             font.setBold(True)
             parent.setFont(0, font)
+            cat_icon = library_icon(cat)
+            if cat_icon is not None:
+                parent.setIcon(0, cat_icon)
             self.tree.addTopLevelItem(parent)
             for cls in sorted(cats[cat], key=lambda c: c.label):
                 child = QTreeWidgetItem([cls.label])
@@ -153,6 +157,14 @@ class LibraryBrowser(QWidget):
                 child.setToolTip(0, block_doc(cls).split("\n\n")[0])
                 parent.addChild(child)
             parent.setExpanded(True)
+
+    def refresh_icons(self) -> None:
+        """The category icons again, in the current theme's colours."""
+        for i in range(self.tree.topLevelItemCount()):
+            item = self.tree.topLevelItem(i)
+            cat_icon = library_icon(item.text(0)) if item is not None else None
+            if item is not None and cat_icon is not None:
+                item.setIcon(0, cat_icon)
 
     def _filter(self, text: str) -> None:
         text = text.strip().lower()

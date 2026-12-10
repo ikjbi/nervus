@@ -7,7 +7,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QPoint, QPointF, QSettings, Qt
+from PySide6.QtCore import QPoint, QPointF, QSettings, QSize, Qt
 from PySide6.QtGui import QAction, QCloseEvent, QColor, QGuiApplication, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
@@ -72,6 +72,25 @@ from nervus.io import FILE_EXTENSION
 FILE_FILTER = f"Nervus models (*{FILE_EXTENSION});;Component libraries (*.nervlib);;All files (*)"
 OPEN_FILTER = f"Nervus models and libraries (*{FILE_EXTENSION} *.nervlib);;All files (*)"
 LIBRARY_FILTER = "Component libraries (*.nervlib)"
+
+
+_MENU_ICONS = {
+    "act_save_as": "save_as", "act_import_simulink": "import_simulink", "act_import_spice": "import_spice",
+    "act_export_spice": "export_spice", "act_add_library": "add_library", "act_refresh_links": "refresh_links",
+    "act_quit": "quit", "act_cut": "cut", "act_copy": "copy", "act_paste": "paste", "act_delete": "delete",
+    "act_select_all": "select_all", "act_create_subsystem": "create_subsystem", "act_flip": "flip",
+    "act_rotate": "rotate", "act_reset_size": "reset_size", "act_save_to_library": "save_to_library",
+    "act_layout": "layout", "act_zoom_in": "zoom_in", "act_zoom_out": "zoom_out", "act_up": "up",
+    "act_types": "types", "act_widths": "widths", "act_rates": "rates", "act_dock_tools": "dock_tools",
+    "act_preferences": "preferences", "act_run_tests": "run_tests", "act_inspector": "inspector",
+    "act_settings": "sim_settings", "act_analysis": "analysis", "act_sweep": "sweep", "act_advisor": "advisor",
+    "act_calibration": "calibration", "act_obd": "obd", "act_uds": "uds", "act_open_log": "open_log",
+    "act_drives": "drives", "act_can_monitor": "can_monitor", "act_can_trace": "can_trace", "act_codegen": "codegen",
+    "act_export_fmu": "export_fmu", "act_board": "board", "act_welcome": "welcome", "act_tour": "tour",
+    "act_help": "help", "act_search_help": "search_help", "act_block_help": "block_help", "act_palette": "palette",
+    "act_updates": "updates", "act_crash_log": "crash_log", "act_about": "about",
+}  # fmt: skip
+"""Menu commands → their icon (:data:`nervus.gui.views.icons.ICONS`), in the colour of their category."""
 
 
 class MainWindow(QMainWindow):
@@ -457,8 +476,10 @@ class MainWindow(QMainWindow):
         m.addActions([self.act_run_tests, self.act_inspector])
         all_scopes = m.addAction("&All Scopes in One Window", self.show_all_scopes)
         all_scopes.setStatusTip("Every Scope of the model in one window, on one time axis")
+        self._set_icon(all_scopes, "all_scopes")
         tune = m.addAction("&Tune Parameters", self.show_tune)
         tune.setStatusTip("Sliders for gains and variables: let go of one and the model runs again")
+        self._set_icon(tune, "tune")
         m.addSeparator()
         m.addAction(self.act_settings)
         m = mb.addMenu("&Analysis")
@@ -489,12 +510,32 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         m.addAction(self.act_about)
         self._rebuild_recent(self.files.recent_files())
+        for attr, name in _MENU_ICONS.items():
+            a = getattr(self, attr)
+            if not a.property("icon_name"):  # the toolbar's own icons stay
+                self._set_icon(a, name)
+        for menu, name in ((self.examples_menu, "examples"), (self.recent_menu, "recent"),
+                           (self.layouts_menu, "layouts"), (self.theme_menu, "theme")):  # fmt: skip
+            self._set_icon(menu.menuAction(), name)
+        for dock, name in ((self.library_dock, "library"), (self.properties_dock, "properties"),
+                           (self.diagnostics_dock, "diagnostics"), (self.workspace_dock, "workspace"),
+                           (self.dictionary_dock, "dictionary"), (self.tests_dock, "tests"),
+                           (self.requirements_dock, "requirements"), (self.console_dock, "console"),
+                           (self.tune_dock, "tune")):  # fmt: skip
+            self._set_icon(dock.toggleViewAction(), name)
+
+    @staticmethod
+    def _set_icon(action: QAction, name: str) -> None:
+        """Give *action* the icon *name* (see :mod:`nervus.gui.views.icons`); it follows the theme."""
+        action.setIcon(icon(name))
+        action.setProperty("icon_name", name)
 
     def _toolbar(self) -> None:
         tb = QToolBar("Main")
         tb.setObjectName("main_toolbar")
         tb.setMovable(False)
         tb.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        tb.setIconSize(QSize(22, 22))  # Lucide icons fill their box: a little smaller than the style's default
         self.addToolBar(tb)
         tb.addActions([self.act_new, self.act_open, self.act_save])
         tb.addSeparator()
@@ -917,6 +958,7 @@ class MainWindow(QMainWindow):
             name = a.property("icon_name")
             if name:
                 a.setIcon(icon(name))
+        self.library.refresh_icons()
 
     def _rebuild_recent(self, files: list[Path]) -> None:
         self.recent_menu.clear()

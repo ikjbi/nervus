@@ -77,7 +77,8 @@ path = "src/nervus/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nervus"]
-artifacts = ["src/nervus/gui/resources/help/*.md", "src/nervus/gui/resources/figures/*.png"]
+artifacts = ["src/nervus/gui/resources/help/*.md", "src/nervus/gui/resources/figures/*.png",
+             "src/nervus/gui/resources/icons/*"]
 exclude = ["__pycache__", "*.pyc"]
 
 [tool.hatch.build.targets.wheel.force-include]

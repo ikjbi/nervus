@@ -192,3 +192,8 @@ Every change, including moves, can be undone with ⌘Z and redone with ⇧⌘Z (
 ## Themes
 
 **View → Theme** switches between light and dark, or follows the system setting.
+
+The icons in the menus, the toolbar and the library are coloured by what they belong to: **blue** simulation,
+**teal** Data Inspector and Scopes, **orange** analysis, **dark green** OBD-II, UDS and CAN, **amber** calibration,
+**purple** Simulink and state charts, **slate** code generation, **rose** physical networks. Green and red stay
+for Run and Stop.

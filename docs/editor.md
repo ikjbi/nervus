@@ -25,7 +25,14 @@ While it starts, a splash screen shows the version and what is being loaded:
 | **Diagnostics** (bottom) | Problems such as unconnected inputs or algebraic loops. Click one to select the blocks involved; they also get a red outline. |
 
 Dark mode follows the system setting, or choose it under **View → Theme**. Both themes use the same colour tokens
-(one accent colour, tinted selections), so the panels, the canvas and the plots always match:
+(one accent colour, tinted selections), so the panels, the canvas and the plots always match.
+
+The menus, the toolbar and the library's categories have icons ([Lucide](https://lucide.dev)) in the colour of
+what they belong to: **blue** for simulation and the signal blocks, **teal** for the Data Inspector and Scopes,
+**orange** for analysis, **dark green** for OBD-II, UDS and CAN, **amber** for calibration, **purple** for the
+Simulink import and state charts, **slate** for code generation and **rose** for physical networks (electrical,
+rotational, hydraulic, thermal). Green and red stay for Run and Stop. The colours are an accent beside the text,
+lighter in dark mode:
 
 ![The editor in dark mode](images/editor-dark.png)
 

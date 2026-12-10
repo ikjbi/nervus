@@ -226,7 +226,51 @@ def inspector_clip(win) -> None:  # type: ignore[no-untyped-def]
     clip.save()
 
 
-CLIPS = {"build": build_clip, "tune": tune_clip, "inspector": inspector_clip}
+def _tiles(m) -> None:  # type: ignore[no-untyped-def]
+    """Wait for the map tiles (they load in the background, from OpenStreetMap)."""
+    import time
+
+    start = time.time()
+    while time.time() < start + 30 and (time.time() < start + 5 or "tiles to load" in m.status.text()):
+        QApplication.processEvents()
+        time.sleep(0.1)
+
+
+def map_clip(win) -> None:  # type: ignore[no-untyped-def]
+    """A logged drive: speed and engine speed beside the map, the route coloured by speed; the cursor moves along
+    the drive and the map follows; then the route coloured by engine speed and by the estimated gear."""
+    clip = Clip("drive-map", 660)
+    inspector = win.show_inspector()
+    inspector.resize(1500, 860)
+    inspector.load_file(str(ROOT / "examples" / "data" / "obd_scanner_log.csv"))  # a made-up drive in Stockholm
+    inspector.rename_signal("Speed (OBD)", "Vehicle speed")
+    inspector.add_derived("Gear", "gear({Engine RPM}, {Vehicle speed})", "", plot=False)
+    inspector.plot_signals([["Vehicle speed"], ["Engine RPM"]])
+    inspector.set_cursor(True)
+    m = inspector.map_window()
+    m.color_by.setCurrentText("Vehicle speed")
+    _tiles(m)
+    settle(20)
+    cursor = next(c for c in inspector._cursors if c.cursor == "A")
+    left = inspector.center.mapTo(inspector, inspector.center.rect().topLeft()).x() - 4  # where the plots begin
+
+    def frame(ms: int) -> None:  # without the list of runs and signals: the plots and the map, larger
+        img = shot(inspector)
+        clip.add(img.crop((max(0, left), 0, img.width, img.height)), ms)
+
+    for k in range(0, 46):
+        cursor.setValue(5 + 110 * k / 45)
+        frame(90)
+    clip.hold(1200)
+    for by in ("Engine RPM", "Gear"):
+        m.color_by.setCurrentText(by)
+        settle(20)
+        frame(2200)
+    inspector.close()
+    clip.save()
+
+
+CLIPS = {"build": build_clip, "tune": tune_clip, "inspector": inspector_clip, "map": map_clip}
 
 
 def main() -> None:
