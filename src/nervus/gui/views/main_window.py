@@ -1618,8 +1618,30 @@ class MainWindow(QMainWindow):
         if state is not None:
             self.restoreState(state)
 
+    def close_tools(self) -> bool:
+        """Close the windows that talk to a car, an ECU or a bus (each disconnects, stops sending and closes its
+        recording). False if one refuses: a flash running in the Diagnostics window must not be cut off."""
+        from nervus.gui.views.obd_dialog import ObdRecordDialog
+
+        tools: list[QWidget] = [t for t in (getattr(self, n, None) for n in ("_uds", "_calibration", "_can_monitor"))
+                                if t is not None]  # fmt: skip
+        tools += self.findChildren(ObdRecordDialog)
+        for tool in tools:
+            try:
+                if not tool.close():
+                    tool.show()
+                    tool.raise_()
+                    return False
+            except RuntimeError:  # deleted already
+                continue
+        return True
+
     def closeEvent(self, event: QCloseEvent) -> None:
         if not self._confirm_discard():
+            event.ignore()
+            return
+        if not self.close_tools():  # quitting would cut off what it is doing (a flash, say)
+            self.status_label.setText("A tool window is busy (a flash?): Nervus stays open until it has finished.")
             event.ignore()
             return
         self.simulation.stop()

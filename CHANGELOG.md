@@ -27,6 +27,10 @@ All notable changes to this project are documented here. The format follows
 - **Editor:** a parameter change (or a workspace edit, such as a Tune slider) reroutes only the changed block's
   wires instead of every wire, and painting a wire no longer counts all the others: large models stay smooth.
 - **Editor:** arrowheads point into flipped and rotated blocks the right way.
+- **Quitting Nervus** closes the Diagnostics, Calibration, CAN Monitor and OBD windows first, so each disconnects
+  and closes its recording, and Nervus stays open while a flash is running instead of cutting it off.
+- **CAN Monitor:** ticking or unticking *Listen only* while connected now makes the interface itself passive (no
+  acknowledgements) or active again, as it does when ticked before connecting.
 
 ## [0.3.21] - 2026-12-09
 

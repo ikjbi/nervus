@@ -930,11 +930,10 @@
       "summary": "Uses DashboardWidget() and SurfaceView.set_operating_point as they are now."
     },
     "src/nervus/gui/views/can_monitor.py": {
-      "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
-      "dirty": false,
+      "commit": "0058816c5df3611e2fc7e3a201d50f5f42928058",
+      "dirty": true,
       "focus": [
-        "bugs",
-        "security"
+        "bugs"
       ],
       "functions": [
         {
@@ -1014,11 +1013,11 @@
           "note": ""
         }
       ],
-      "hash": "27863870819fb5c7c53466748a14357b3e91b458",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T06:12:07+00:00",
-      "summary": "Receiving via a python-can Notifier and a timer; traces bounded; sending guarded by Listen only and a first-send question; disconnect/close stop periodic sending, replay and recording. Listen only is applied to the interface only when connecting."
+      "hash": "09f1d473ab4135658c0ae042e5df320d70d62a92",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T06:43:43+00:00",
+      "summary": "Listen only applied to a connected interface."
     },
     "src/nervus/gui/views/canvas.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -1527,6 +1526,173 @@
       "review_count": 2,
       "reviewed_at": "2026-12-10T06:11:30+00:00",
       "summary": "arrow_head follows the input's direction."
+    },
+    "src/nervus/gui/views/main_window.py": {
+      "commit": "0058816c5df3611e2fc7e3a201d50f5f42928058",
+      "dirty": true,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "functions": [
+        {
+          "name": "MainWindow.__init__",
+          "note": ""
+        },
+        {
+          "name": "MainWindow._ask_trust",
+          "note": ""
+        },
+        {
+          "name": "MainWindow._block_activated",
+          "note": ""
+        },
+        {
+          "name": "MainWindow._colour_subsystems",
+          "note": ""
+        },
+        {
+          "name": "MainWindow._confirm_discard",
+          "note": ""
+        },
+        {
+          "name": "MainWindow._highlight",
+          "note": "centres by name only"
+        },
+        {
+          "name": "MainWindow._on_reset",
+          "note": ""
+        },
+        {
+          "name": "MainWindow._open_path",
+          "note": ""
+        },
+        {
+          "name": "MainWindow._sim_state_changed",
+          "note": ""
+        },
+        {
+          "name": "MainWindow._stop_time_edited",
+          "note": ""
+        },
+        {
+          "name": "MainWindow._tests_running",
+          "note": ""
+        },
+        {
+          "name": "MainWindow._wire",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.apply_layout",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.bring_back",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.closeEvent",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.close_tools",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.context_menu",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.copy",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.cut",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.export_fmu",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.generate_code",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.import_simulink",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.name_signal",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.open_example",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.open_file",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.open_scope",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.open_windows",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.paste",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.refresh_types",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.rename_block",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.report_of_drive",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.run_simulation",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.show_all_scopes",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.show_calibration",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.show_can_monitor",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.show_uds",
+          "note": ""
+        },
+        {
+          "name": "MainWindow.show_welcome",
+          "note": ""
+        },
+        {
+          "name": "sample_time_colors",
+          "note": ""
+        }
+      ],
+      "hash": "9d737b5e69c145464e443f5c21598b301bcf41c9",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T06:44:12+00:00",
+      "summary": "Assembles models, controllers and views; tool windows, scopes, tune, layouts, help, onboarding, window menu. Opening files goes through confirm-discard and the trust question for Python Function blocks; closing now closes the tool windows (F-0049 fixed). One small finding."
     },
     "src/nervus/gui/views/obd_dialog.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -3834,10 +4000,13 @@
       "function": "CanMonitorWindow._listen_changed",
       "id": "F-0048",
       "line": 759,
+      "note": "_listen_changed sets bus.state PASSIVE/ACTIVE while connected",
+      "resolved_at": "2026-12-10T06:43:43+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Set bus.state (PASSIVE/ACTIVE, where the interface supports it) in _listen_changed too, or disable the checkbox while connected and say it applies when connecting.",
-      "title": "Ticking Listen only after connecting does not make the interface passive"
+      "title": "Ticking Listen only after connecting does not make the interface passive",
+      "updated_at": "2026-12-10T06:43:43+00:00"
     },
     {
       "category": "bug",
@@ -3848,10 +4017,27 @@
       "function": "MainWindow.closeEvent",
       "id": "F-0049",
       "line": 1621,
+      "note": "MainWindow.close_tools closes the UDS, Calibration, CAN Monitor and OBD windows first; quitting is refused if one refuses (a flash)",
+      "resolved_at": "2026-12-10T06:43:42+00:00",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "In closeEvent, close every open tool window first (tool_docking's tools, OBD dialogs) and ignore the event if one refuses (a flash running).",
-      "title": "Quitting Nervus does not ask the tool windows: a running flash, ECU session or CAN sending is cut off"
+      "title": "Quitting Nervus does not ask the tool windows: a running flash, ECU session or CAN sending is cut off",
+      "updated_at": "2026-12-10T06:43:42+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "0058816c5df3611e2fc7e3a201d50f5f42928058",
+      "created_at": "2026-12-10T06:44:12+00:00",
+      "detail": "_highlight opens the subsystem and selects the block by its full path (select_blocks accepts paths), but then looks for the item to centre on with `i.block.name in names`, which compares the short name with the full paths ('ECU/gain'): for any block inside a subsystem nothing is found and the view does not move to it (from Diagnostics, Find Usages, the data dictionary or requirements).",
+      "file": "src/nervus/gui/views/main_window.py",
+      "function": "MainWindow._highlight",
+      "id": "F-0050",
+      "line": 942,
+      "severity": "low",
+      "status": "open",
+      "suggestion": "Match the items by self.diagram_model.path_of(i.block) in names, as select_blocks does.",
+      "title": "Showing a block inside a subsystem selects it but does not scroll to it"
     }
   ],
   "project": "nervus",
@@ -4306,7 +4492,30 @@
         "bugs"
       ],
       "scope": "gui batch 5: main window closing (finding only; the file is not fully reviewed yet)"
+    },
+    {
+      "commit": "0058816c5df3611e2fc7e3a201d50f5f42928058",
+      "date": "2026-12-10T06:43:43+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "fixes for F-0048, F-0049"
+    },
+    {
+      "commit": "0058816c5df3611e2fc7e3a201d50f5f42928058",
+      "date": "2026-12-10T06:44:12+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "gui batch 5: main window"
     }
   ],
-  "updated_at": "2026-12-10T06:13:29+00:00"
+  "updated_at": "2026-12-10T06:44:12+00:00"
 }

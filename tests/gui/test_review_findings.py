@@ -417,3 +417,72 @@ def test_arrowheads_point_into_the_block(qapp) -> None:  # type: ignore[no-untyp
         tip, a, b = (arrow_head(end, direction)[k] for k in range(3))
         assert tip == end
         assert ((a.x() + b.x()) / 2, (a.y() + b.y()) / 2) == behind  # the base is behind the tip
+
+
+# ---------------------------------------------------------------- F-0048, F-0049
+
+
+def test_quitting_waits_for_a_flash_and_closes_the_tools(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0049: quitting cut off a running flash and left the tool windows' links open."""
+    import threading
+
+    from PySide6.QtCore import QCoreApplication
+    from PySide6.QtGui import QCloseEvent
+
+    from nervus.datasets import MemoryImage
+    from nervus.gui.views.uds_dialog import SIMULATED
+
+    w = window.show_uds()
+    w.source.setCurrentText(SIMULATED)
+    assert w.connect_ecu()
+    release, started = threading.Event(), threading.Event()
+
+    def slow_flash(*_a, **_k):  # type: ignore[no-untyped-def]
+        started.set()
+        release.wait(10)
+        return "stopped by the test"
+
+    monkeypatch.setattr("nervus.flashing.flash_safely", slow_flash)
+    MemoryImage([(0x8000, b"\x01" * 16)]).save(tmp_path / "a.hex")
+    w.image_path.setText(str(tmp_path / "a.hex"))
+    assert w.flash(confirm=False) and started.wait(5)
+    window.editor.undo_stack.setClean()
+    event = QCloseEvent()
+    window.closeEvent(event)
+    assert not event.isAccepted() and "busy" in window.status_label.text()
+    assert w.client is not None  # the flash goes on
+    release.set()
+    w._flashing[0].wait(5000)
+    QCoreApplication.sendPostedEvents(w)
+    cal = window.show_calibration()
+    from nervus import load
+
+    window.diagram_model.set_diagram(load(EXAMPLES / "ignition_knock.nervus"))
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    assert window.close_tools()
+    assert w.client is None and cal.master is None  # each closed its link
+
+
+def test_listen_only_applies_to_a_connected_interface(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0048: ticking Listen only after connecting left the interface acknowledging frames."""
+    can = pytest.importorskip("can")
+
+    mon = window.show_can_monitor()
+    mon.interface.setCurrentText("virtual")
+    mon.listen_only.setChecked(False)
+    assert mon.connect_bus(can.Bus(interface="virtual", channel="review"))
+
+    class Seen:
+        state = can.BusState.ACTIVE
+
+    real, mon.bus = mon.bus, Seen()
+    try:
+        mon.listen_only.setChecked(True)
+        assert mon.bus.state == can.BusState.PASSIVE and not mon.send_btn.isEnabled()
+        mon.listen_only.setChecked(False)
+        assert mon.bus.state == can.BusState.ACTIVE and mon.send_btn.isEnabled()
+    finally:
+        mon.bus = real
+        mon.disconnect_bus()

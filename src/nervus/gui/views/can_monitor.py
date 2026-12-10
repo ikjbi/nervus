@@ -759,6 +759,11 @@ class CanMonitorWindow(QWidget):
     def _listen_changed(self, on: bool) -> None:
         for w in (self.send_btn, self.periodic_btn, self.replay_btn):
             w.setEnabled(not on)
+        if self.bus is not None:  # connected: the interface itself goes quiet too (or active again), where it can
+            with contextlib.suppress(Exception):
+                import can
+
+                self.bus.state = can.BusState.PASSIVE if on else can.BusState.ACTIVE
         if on:
             self.periodic_btn.setChecked(False)
             self.replay_btn.setChecked(False)
