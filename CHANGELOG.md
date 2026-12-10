@@ -5,6 +5,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Calibration, paste:** a blank cell (from a spreadsheet, or copied between selected cells) moved the values
+  after it into the wrong cells, and they were written to the ECU. Blank cells are now left as they are, and Copy
+  gives the whole rectangle, so a paste puts every value back in its own cell.
+- **Calibration, multi-cell edits and paste** start from the values in the ECU now, so a change made since the map
+  was shown (by a script, remote control or automatic calibration) is not written back to its old value.
+- **Calibration, Program the flash** needs Allow writes like every other write to a real ECU, and a link error
+  during programming no longer leaves the window stuck with measuring stopped.
+- **Calibration, another variant or A2L file** forgets the undo list and the change marks, which were for the
+  other addresses.
+- **Diagnostics, flashing:** nothing else talks to the ECU during a flash any more (the keep-alive and the
+  window's other requests waited for nothing and could go in between the flash's), and closing the window or
+  Disconnect is refused until the flash has finished.
+- **Diagnostics:** a refused or failed trouble-code read keeps the table and says why.
+- **OBD:** Record and the PID test wait while Copy answers is asking the car.
+
 ## [0.3.21] - 2026-12-09
 
 Fixes from a code review: copy and paste of subsystems, Stop in the Test Manager, and no runs while tests run.

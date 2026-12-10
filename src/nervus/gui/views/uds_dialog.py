@@ -10,7 +10,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
+from PySide6.QtCore import QCoreApplication, QObject, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -71,17 +71,22 @@ class _Flasher(QObject):
     progress = Signal(int, int)
     done = Signal(object)  # a FlashResult, or an error message
 
-    def __init__(self, client: UdsClient, image: Any, key: Any, level: int, name: str) -> None:
+    def __init__(
+        self, client: UdsClient, image: Any, key: Any, level: int, name: str, lock: threading.Lock | None = None
+    ) -> None:
         super().__init__()
         self.client, self.image, self.key, self.level, self.name = client, image, key, level, name
+        self.lock = lock or threading.Lock()
+        """The window's lock on the connection, held for the whole flash: no other request goes in between."""
 
     @Slot()
     def run(self) -> None:
         from nervus.flashing import flash_safely
 
         try:
-            self.done.emit(flash_safely(self.client, self.image, flash_history(), self.key, self.level,
-                                        self.progress.emit, name=self.name))  # fmt: skip
+            with self.lock:
+                self.done.emit(flash_safely(self.client, self.image, flash_history(), self.key, self.level,
+                                            self.progress.emit, name=self.name))  # fmt: skip
         except Exception as exc:  # the link went away before anything was flashed: reported
             self.done.emit(str(exc) or type(exc).__name__)
 
@@ -109,6 +114,8 @@ class UdsWindow(QWidget):
         self.keep_alive.setInterval(2000)
         self.keep_alive.timeout.connect(self._tester_present)
         self.lock = threading.Lock()
+        self._flashing: tuple[QThread, _Flasher] | None = None
+        """The flash's thread and worker while a flash runs."""
 
         # ---- connection
         self.source = QComboBox()
@@ -373,7 +380,20 @@ class UdsWindow(QWidget):
 
     # ------------------------------------------------------------------ connection
 
+    @property
+    def is_flashing(self) -> bool:
+        return self._flashing is not None
+
+    def _refuse_while_flashing(self, what: str) -> bool:
+        """True (and says so) while a flash runs: nothing else may use the connection then."""
+        if self.is_flashing:
+            self._error(f"{what}: wait until the flash has finished (it must not be interrupted).")
+            return True
+        return False
+
     def toggle_connection(self) -> None:
+        if self._refuse_while_flashing("Disconnect"):
+            return
         if self.client is None:
             self.connect_ecu()
         else:
@@ -496,6 +516,9 @@ class UdsWindow(QWidget):
         return found
 
     def disconnect_ecu(self) -> None:
+        if self.is_flashing:  # closing the link now would stop programming halfway
+            self._refuse_while_flashing("Disconnect")
+            return
         doip, self._doip = self._doip, None
         if doip is not None:
             doip.close()
@@ -513,6 +536,9 @@ class UdsWindow(QWidget):
         self.connect_button.setText("Connect")
 
     def closeEvent(self, event: Any) -> None:
+        if self._refuse_while_flashing("Close"):
+            event.ignore()
+            return
         self.disconnect_ecu()
         super().closeEvent(event)
 
@@ -535,6 +561,8 @@ class UdsWindow(QWidget):
         if self.client is None:
             self._error("Connect first.")
             return None
+        if self._refuse_while_flashing(what):
+            return None
         try:
             with self.lock:
                 out = fn(self.client)
@@ -546,7 +574,10 @@ class UdsWindow(QWidget):
 
     def read_codes(self) -> list[Any]:
         mask = int(self.mask_box.currentData())
-        codes = self._call("read trouble codes", lambda c: c.dtcs(mask)) or []
+        answer = self._call("read trouble codes", lambda c: c.dtcs(mask))
+        if answer is None:  # refused or failed: the status line says why, and the table keeps what it had
+            return []
+        codes = list(answer)
         self._codes = codes
         self.codes.setRowCount(len(codes))
         for r, d in enumerate(codes):
@@ -844,11 +875,15 @@ class UdsWindow(QWidget):
         if self.client is None:
             self.keep_alive.stop()
             return
+        if not self.lock.acquire(blocking=False):  # a flash (or a service) is talking to the ECU: that keeps it awake
+            return
         try:
             self.client.tester_present()
         except Exception as exc:  # the ECU went away: stop asking, say so
             self.keep_alive.stop()
             self._error(f"tester present: {exc}")
+        finally:
+            self.lock.release()
 
     def report_html(self) -> str:
         """The ECU's identification and trouble codes, as HTML (for the PDF report)."""
@@ -879,6 +914,8 @@ class UdsWindow(QWidget):
 
         if self._bus is None:
             self._error("Connect with a CAN interface first: the scan asks every ECU on that bus.")
+            return []
+        if self._refuse_while_flashing("Scan"):
             return []
         with self.lock:
             self.scanned = scan_ecus(self._bus, pairs, timeout)
@@ -1006,6 +1043,8 @@ class UdsWindow(QWidget):
         if self.client is None:
             self._error("Connect first.")
             return False
+        if self._refuse_while_flashing("Flash"):
+            return False
         path = path or self.image_path.text()
         image = self._describe_image(path)
         if image is None:
@@ -1029,10 +1068,11 @@ class UdsWindow(QWidget):
             if QMessageBox.question(self, "Flash", text) != QMessageBox.StandardButton.Yes:
                 return False
         self.flash_button.setEnabled(False)
+        self.connect_button.setEnabled(False)  # the link stays open until the flash is done
         self.progress.setValue(0)
         self._log(f"flashing {Path(path).name}")
         thread = QThread(self)
-        worker = _Flasher(self.client, image, self.seed_key, self.level.value(), Path(path).stem)
+        worker = _Flasher(self.client, image, self.seed_key, self.level.value(), Path(path).stem, self.lock)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.progress.connect(self._flash_progress)
@@ -1043,6 +1083,7 @@ class UdsWindow(QWidget):
         thread.start()
         if wait:
             thread.wait(60_000)
+            QCoreApplication.sendPostedEvents(self)  # the result (queued from the thread) is taken in now
         return True
 
     @Slot(int, int)
@@ -1051,7 +1092,9 @@ class UdsWindow(QWidget):
 
     @Slot(object)
     def _flashed(self, result: Any) -> None:
+        self._flashing = None
         self.flash_button.setEnabled(True)
+        self.connect_button.setEnabled(True)
         self.last_result = result
         if isinstance(result, str):
             self._error(f"flashing failed: {result}")
@@ -1071,6 +1114,8 @@ class UdsWindow(QWidget):
 
         if self.client is None:
             self._error("Connect first.")
+            return False
+        if self._refuse_while_flashing("Flash"):
             return False
         good = flash_history().last_good(ecu_name(identification(self.client)))
         if good is None:

@@ -507,6 +507,10 @@ def test_programming_the_flash_over_xcp(window, tmp_path, monkeypatch) -> None: 
     assert cal.program_flash(str(image), confirm=False) is None and "over XCP first" in told[0]
     cal.master = XcpMaster(DirectTransport(server))
     cal.master.connect()
+    cal.allow_writes.setChecked(False)
+    assert cal.program_flash(str(image), confirm=False) is None and "Allow writes" in cal.status.text()
+    assert flash == bytearray(64)  # not touched
+    cal.allow_writes.setChecked(True)
     crcs = cal.program_flash(str(image), confirm=False)
     assert crcs is not None and [a for a, _c in crcs] == [0x8000, 0x8030]
     assert flash[:15] == b"NEW SOFTWARE v2" and flash[0x30:0x33] == b"\x01\x02\x03"

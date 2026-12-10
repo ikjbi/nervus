@@ -762,11 +762,10 @@
       "summary": "State, runs, reference run and earlier-runs flag; no issues."
     },
     "src/nervus/gui/views/calibration.py": {
-      "commit": "b6a85800b32aa03e5939c8241b2b894346b217c2",
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
       "dirty": true,
       "focus": [
-        "bugs",
-        "security"
+        "bugs"
       ],
       "functions": [
         {
@@ -778,7 +777,19 @@
           "note": ""
         },
         {
+          "name": "CalibrationWindow._check_epk",
+          "note": ""
+        },
+        {
           "name": "CalibrationWindow._edited",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow._forget_session_changes",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow._interpolate",
           "note": ""
         },
         {
@@ -806,7 +817,27 @@
           "note": ""
         },
         {
+          "name": "CalibrationWindow.copy_selection",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.edit_selection",
+          "note": "uses shown_values as base"
+        },
+        {
           "name": "CalibrationWindow.experiment",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.go_back",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.load_a2l",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.load_checksums",
           "note": ""
         },
         {
@@ -814,7 +845,19 @@
           "note": ""
         },
         {
+          "name": "CalibrationWindow.paste",
+          "note": "drops blank cells"
+        },
+        {
+          "name": "CalibrationWindow.program_flash",
+          "note": "no Allow writes check"
+        },
+        {
           "name": "CalibrationWindow.read",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.read_variant",
           "note": ""
         },
         {
@@ -822,7 +865,31 @@
           "note": ""
         },
         {
+          "name": "CalibrationWindow.save_image",
+          "note": ""
+        },
+        {
           "name": "CalibrationWindow.set_rate",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.set_variant",
+          "note": "undo stack kept"
+        },
+        {
+          "name": "CalibrationWindow.show_characteristic",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.show_operating_point",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.start_remote",
+          "note": ""
+        },
+        {
+          "name": "CalibrationWindow.undo",
           "note": ""
         },
         {
@@ -834,15 +901,31 @@
           "note": ""
         },
         {
+          "name": "CalibrationWindow.write_values",
+          "note": ""
+        },
+        {
+          "name": "HistoryDialog.go_back",
+          "note": ""
+        },
+        {
+          "name": "ImageMaster",
+          "note": ""
+        },
+        {
           "name": "_EcuMemory.write",
+          "note": ""
+        },
+        {
+          "name": "load_seed_key",
           "note": ""
         }
       ],
-      "hash": "c791d90554718cdd59cf15b3a99ce010cbab9421",
+      "hash": "2abdb3fcf114ad053083dc9f03679a07153b0882",
       "mode": "diff",
-      "review_count": 8,
-      "reviewed_at": "2026-11-30T13:02:15+00:00",
-      "summary": "Allow writes lock (off for real ECUs), large-step check with force, refusals logged; data sets honour the lock."
+      "review_count": 10,
+      "reviewed_at": "2026-12-10T03:23:06+00:00",
+      "summary": "Paste/copy keep cell positions; edits start from the ECU; flashing needs Allow writes and survives link errors; variant/A2L changes forget undo."
     },
     "src/nervus/gui/views/console_panel.py": {
       "commit": "3bcc914926129dbc6d95e429354545fd7592c44e",
@@ -1174,12 +1257,16 @@
       "summary": "PDF report via QTextDocument and QPdfWriter."
     },
     "src/nervus/gui/views/obd_dialog.py": {
-      "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
       "dirty": true,
       "focus": [
         "bugs"
       ],
       "functions": [
+        {
+          "name": "ObdRecordDialog._answers_copied",
+          "note": ""
+        },
         {
           "name": "ObdRecordDialog._ble_address",
           "note": ""
@@ -1209,7 +1296,15 @@
           "note": ""
         },
         {
+          "name": "ObdRecordDialog._reconnect",
+          "note": ""
+        },
+        {
           "name": "ObdRecordDialog._refresh_plots",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.car",
           "note": ""
         },
         {
@@ -1225,7 +1320,27 @@
           "note": ""
         },
         {
+          "name": "ObdRecordDialog.copy_answers",
+          "note": "races a recording started meanwhile"
+        },
+        {
+          "name": "ObdRecordDialog.edit_custom",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.open_profile",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.read_custom",
+          "note": ""
+        },
+        {
           "name": "ObdRecordDialog.save",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.save_profile",
           "note": ""
         },
         {
@@ -1233,7 +1348,15 @@
           "note": ""
         },
         {
+          "name": "ObdRecordDialog.set_custom",
+          "note": ""
+        },
+        {
           "name": "ObdRecordDialog.start",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog.test_gps",
           "note": ""
         },
         {
@@ -1249,11 +1372,11 @@
           "note": ""
         }
       ],
-      "hash": "b5f0ea7391e8a671434d7a81647a42ff21885e49",
+      "hash": "2a5158bf778cf1e3bb28bda35e97e264820336a5",
       "mode": "diff",
-      "review_count": 4,
-      "reviewed_at": "2026-11-30T11:56:18+00:00",
-      "summary": "Dashboard tab, trigger row."
+      "review_count": 6,
+      "reviewed_at": "2026-12-10T03:23:06+00:00",
+      "summary": "Adapter busy flag during Copy answers."
     },
     "src/nervus/gui/views/scope_window.py": {
       "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
@@ -1413,14 +1536,50 @@
       "summary": "Refused values restored with the reason; INT params rounded."
     },
     "src/nervus/gui/views/uds_dialog.py": {
-      "commit": "9a91d6159de0194b9a57cab909b90bea4a7ecaa9",
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
       "dirty": true,
       "focus": [
         "bugs"
       ],
       "functions": [
         {
+          "name": "UdsWindow._call",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow._choose_key",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow._flashed",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow._io_control",
+          "note": ""
+        },
+        {
           "name": "UdsWindow._open",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow._refuse_while_flashing",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow._tester_present",
+          "note": "no lock"
+        },
+        {
+          "name": "UdsWindow.change_session",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow.clear_codes",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow.closeEvent",
           "note": ""
         },
         {
@@ -1428,7 +1587,23 @@
           "note": ""
         },
         {
+          "name": "UdsWindow.disconnect_ecu",
+          "note": "closes the bus under a running flash"
+        },
+        {
           "name": "UdsWindow.flash",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow.flash_last_good",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow.io_control",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow.is_flashing",
           "note": ""
         },
         {
@@ -1436,15 +1611,31 @@
           "note": ""
         },
         {
+          "name": "UdsWindow.report_html",
+          "note": ""
+        },
+        {
+          "name": "UdsWindow.scan_all",
+          "note": ""
+        },
+        {
           "name": "_Flasher.run",
+          "note": "no lock"
+        },
+        {
+          "name": "_serial_ports",
+          "note": ""
+        },
+        {
+          "name": "flash_history",
           "note": ""
         }
       ],
-      "hash": "d3dcae0bd6f765f9a86d12111d28ff471883ad40",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-11-29T22:26:58+00:00",
-      "summary": "New Diagnostics (UDS) window."
+      "hash": "b1a3eddc7dc153fad5a70ca81a58f66bee6f1e3b",
+      "mode": "diff",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T03:23:06+00:00",
+      "summary": "Flash holds the lock; other requests, disconnect and close refused while flashing; read_codes keeps the table on refusal."
     },
     "src/nervus/inspector_project.py": {
       "commit": "a218f237b4d6062f807e02e152efc99e3c4bb611",
@@ -3000,6 +3191,125 @@
       "suggestion": "Give nervus.testing.run_test a should_stop callable passed on to simulate(), and pass the controller's stop event; report a stopped case as stopped rather than failed.",
       "title": "The Test Manager's Stop does not stop the test case that is running",
       "updated_at": "2026-12-09T21:04:27+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
+      "created_at": "2026-12-10T03:12:33+00:00",
+      "detail": "paste parses each line with `for x in line.split('\\t') if x.strip()`, which skips empty fields instead of leaving those cells unchanged. copy_selection itself writes empty fields for unselected cells inside the selection's rectangle, and spreadsheets copy blank cells the same way. Copying cells [0] and [2] of a curve gives 'v0\\t\\tv2'; pasting writes v2 into cell [1] and leaves [2] alone, and writes that to the ECU (within the A2L limits and the step check, so nothing stops it).",
+      "file": "src/nervus/gui/views/calibration.py",
+      "function": "CalibrationWindow.paste",
+      "id": "F-0033",
+      "line": 1629,
+      "note": "blank fields leave their cell; copy_selection gives the full rectangle (tests/gui/test_review_findings.py)",
+      "resolved_at": "2026-12-10T03:23:05+00:00",
+      "severity": "high",
+      "status": "fixed",
+      "suggestion": "Keep the column positions: split on tabs without filtering, treat an empty field as 'leave this cell', and parse only the non-empty ones.",
+      "title": "Paste drops blank cells, so the values after them land in the wrong cells of the ECU",
+      "updated_at": "2026-12-10T03:23:05+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
+      "created_at": "2026-12-10T03:12:33+00:00",
+      "detail": "Every write to a real ECU requires Allow writes (off by default after connecting), but program_flash, which clears and reprograms flash, only asks a question (skipped with confirm=False from a script). Also only XcpError is caught: a transport error (OSError, TimeoutError, a CAN bus error) raises out with the modal progress bar still open and the measurement timer stopped.",
+      "file": "src/nervus/gui/views/calibration.py",
+      "function": "CalibrationWindow.program_flash",
+      "id": "F-0034",
+      "line": 1088,
+      "note": "Allow writes required; any exception closes the bar and restarts the timer",
+      "resolved_at": "2026-12-10T03:23:05+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Refuse unless allow_writes is ticked (as write_values does); catch Exception around the programming, close the bar in a finally and restart the timer (or disconnect).",
+      "title": "Programming the flash ignores Allow writes, and a non-XCP error leaves the window stuck",
+      "updated_at": "2026-12-10T03:23:05+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
+      "created_at": "2026-12-10T03:12:33+00:00",
+      "detail": "set_variant moves characteristics to the chosen variant's addresses, but undo_stack and _baseline keep entries by name from the previous variant. Undo then writes the previous variant's old values to the new variant's addresses, and cells are marked as changed against the other variant's values. (connect_ecu clears both; set_variant and load_a2l while connected do not.)",
+      "file": "src/nervus/gui/views/calibration.py",
+      "function": "CalibrationWindow.set_variant",
+      "id": "F-0035",
+      "line": 378,
+      "note": "_forget_session_changes on set_variant, load_a2l and connect",
+      "resolved_at": "2026-12-10T03:23:05+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Clear undo_stack and _baseline (and refresh the shown characteristic) when the variant or the A2L file changes while connected.",
+      "title": "Choosing another A2L variant keeps the undo stack and the change markers",
+      "updated_at": "2026-12-10T03:23:05+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
+      "created_at": "2026-12-10T03:12:33+00:00",
+      "detail": "edit_selection and paste build the whole array from shown_values (read when the characteristic was shown) and write_values writes every cell that differs from the ECU now. If the characteristic changed on the ECU since it was shown (remote control, automatic calibration, a script, another tool), those cells are silently written back to their old values.",
+      "file": "src/nervus/gui/views/calibration.py",
+      "function": "CalibrationWindow.edit_selection",
+      "id": "F-0036",
+      "line": 1573,
+      "note": "edit_selection and paste start from _read_values (the ECU now)",
+      "resolved_at": "2026-12-10T03:23:05+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Start from the values read in write_values (old) and change only the selected cells.",
+      "title": "Multi-cell edits and paste rewrite the other cells from the last read",
+      "updated_at": "2026-12-10T03:23:05+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
+      "created_at": "2026-12-10T03:13:38+00:00",
+      "detail": "flash() runs flash_safely on a QThread with the shared UdsClient but without self.lock. Meanwhile the keep-alive timer (running after any session change, and always on the K-line) calls client.tester_present() every 2 s on the GUI thread, also without the lock, and every other button of the window (read codes, read data, I/O control, scan, session) stays enabled and sends through _call. Requests and responses can then interleave on the same ISO-TP/DoIP/K-line channel in the middle of RequestDownload/TransferData: a response is taken by the wrong request and the flash fails partway (the backup/flash-back then depends on the link being usable).",
+      "file": "src/nervus/gui/views/uds_dialog.py",
+      "function": "UdsWindow._tester_present",
+      "id": "F-0037",
+      "line": 843,
+      "note": "_Flasher holds the window's lock for the whole flash; _call/scan/flash refuse while flashing; keep-alive skips when the lock is held",
+      "resolved_at": "2026-12-10T03:23:06+00:00",
+      "severity": "high",
+      "status": "fixed",
+      "suggestion": "Hold self.lock in _Flasher.run for the whole flash and in _tester_present (or stop the keep-alive while flashing); disable the window's other actions while flashing.",
+      "title": "Other requests can interleave with a running flash on the same connection",
+      "updated_at": "2026-12-10T03:23:06+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
+      "created_at": "2026-12-10T03:13:38+00:00",
+      "detail": "The Connect/Disconnect button stays enabled while flashing and closeEvent calls disconnect_ecu unconditionally: the bus, DoIP socket or K-line port is closed while the flash thread is writing, so programming stops halfway and the ECU may not start.",
+      "file": "src/nervus/gui/views/uds_dialog.py",
+      "function": "UdsWindow.disconnect_ecu",
+      "id": "F-0038",
+      "line": 498,
+      "note": "Disconnect and close refused while flashing; connect button disabled",
+      "resolved_at": "2026-12-10T03:23:06+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "While a flash runs, refuse Disconnect and ignore the close event (ask the user to wait), or wait for the flash to finish.",
+      "title": "Closing the window or Disconnect during a flash shuts the bus down under it",
+      "updated_at": "2026-12-10T03:23:06+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
+      "created_at": "2026-12-10T03:13:38+00:00",
+      "detail": "copy_answers checks is_recording only when it starts; its thread then asks ~80 PIDs one by one for several seconds. Pressing Record (or Test in the custom PID editor) meanwhile drives the same ELM327 serial link from two threads, and the answers of both get mixed up.",
+      "file": "src/nervus/gui/views/obd_dialog.py",
+      "function": "ObdRecordDialog.copy_answers",
+      "id": "F-0039",
+      "line": 460,
+      "note": "_answering flag: start() and read_custom refuse, Record disabled until the answers are in",
+      "resolved_at": "2026-12-10T03:23:06+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "Disable Record and the PID tests while the answers are being collected, or share a lock with the recording worker.",
+      "title": "Copy answers runs on a thread while a recording can be started on the same adapter",
+      "updated_at": "2026-12-10T03:23:06+00:00"
     }
   ],
   "project": "nervus",
@@ -3334,7 +3644,43 @@
         "bugs"
       ],
       "scope": "fix F-0032 (test_controller + testing.run_test, done here at the other session's request)"
+    },
+    {
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
+      "date": "2026-12-10T03:12:33+00:00",
+      "files_reviewed": 1,
+      "findings_added": 4,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "performance",
+        "security"
+      ],
+      "scope": "gui batch 2: calibration window (changed since 2026-11-30)"
+    },
+    {
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
+      "date": "2026-12-10T03:13:38+00:00",
+      "files_reviewed": 2,
+      "findings_added": 3,
+      "findings_updated": 0,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "gui batch 2: diagnostics (UDS) and OBD windows (changed since 2026-11-29/30)"
+    },
+    {
+      "commit": "987e4d3b3eb5076ecb03b203263e1c2e59d1f4ea",
+      "date": "2026-12-10T03:23:06+00:00",
+      "files_reviewed": 3,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "fixes for F-0033..F-0039 (calibration, diagnostics, OBD windows)"
     }
   ],
-  "updated_at": "2026-12-09T21:04:27+00:00"
+  "updated_at": "2026-12-10T03:23:06+00:00"
 }

@@ -497,6 +497,7 @@ class CalibrationWindow(QWidget):
             QMessageBox.warning(self, "A2L file", f"Could not read {path}:\n{exc}")
             return False
         self.a2l_path = str(Path(path).resolve())
+        self._forget_session_changes()  # another description: other names and addresses
         self.history = ChangeHistory.for_a2l(self.a2l_path, self.history_folder)
         self.a2l_label.setText(f"{Path(path).name}: {len(self.a2l.measurements)} measurements, "
                                f"{len(self.a2l.characteristics)} characteristics")  # fmt: skip
@@ -518,6 +519,9 @@ class CalibrationWindow(QWidget):
             return []
         moved = self.a2l.choose_variant(chosen)
         self.variant = dict(chosen)
+        self._forget_session_changes()  # undo and the change marks were for the other variant's addresses
+        if self.current is not None and self.master is not None:
+            self.show_characteristic(self.current.name)
         self.status.setText(f"Variant {', '.join(chosen.values())}: {len(moved)} characteristics at its addresses")
         return moved
 
@@ -664,9 +668,7 @@ class CalibrationWindow(QWidget):
                                 + epk_note)  # fmt: skip
         self.t0 = time.monotonic()
         self.data = {}
-        self._baseline.clear()  # changed cells are marked against what this ECU had when connected
-        self.undo_stack.clear()
-        self.undo_btn.setEnabled(False)
+        self._forget_session_changes()  # changed cells are marked against what this ECU had when connected
         pending, self._pending = self._pending, None
         if pending is not None and self.a2l is not None:  # what an opened experiment measured and showed
             self.watched = [m for m in pending.measurements if m in self.a2l.measurements]
@@ -676,6 +678,12 @@ class CalibrationWindow(QWidget):
             self.show_characteristic(pending.characteristic)
         self.timer.start()
         return True
+
+    def _forget_session_changes(self) -> None:
+        """Forget the undo list and the change marks (another ECU, variant or A2L file: other addresses)."""
+        self._baseline.clear()
+        self.undo_stack.clear()
+        self.undo_btn.setEnabled(False)
 
     def _check_epk(self) -> str:
         """Compare the A2L file's software identifier (EPK) with the ECU's: a different software means other
@@ -1090,11 +1098,14 @@ class CalibrationWindow(QWidget):
         check of each segment, PROGRAM_RESET); the ECU then starts again and is disconnected. Returns each
         segment's (address, CRC-32), or None."""
         from nervus.datasets import DataSetError, MemoryImage
-        from nervus.xcp import RESOURCE_PGM, XcpError, XcpMaster
+        from nervus.xcp import RESOURCE_PGM, XcpMaster
 
         if not isinstance(self.master, XcpMaster):
             QMessageBox.information(self, "Program the flash", "Connect to an ECU over XCP first (programming is "
                                     "an XCP service; with UDS, use the Flash tab of the Diagnostics window).")  # fmt: skip
+            return None
+        if not self.allow_writes.isChecked():
+            self._refuse("Writes are off: tick Allow writes to program the flash (only on a bench).")
             return None
         if path is None:
             path, _ = QFileDialog.getOpenFileName(self, "The image to program", "", "Memory images (*.hex *.ihex "
@@ -1122,8 +1133,9 @@ class CalibrationWindow(QWidget):
             if self.seed_key is not None:
                 self.master.unlock(self.seed_key, RESOURCE_PGM)
             crcs = self.master.program(segments, lambda f: bar.setValue(round(f * 1000)))
-        except XcpError as exc:
+        except Exception as exc:  # the ECU refused (XcpError), or the link failed (a timeout, the bus went away)
             bar.close()
+            self.timer.start()  # measuring goes on, as far as the ECU still answers
             self.status.setText(f"Programming failed: {exc}")
             QMessageBox.warning(self, "Program the flash", f"Programming failed:\n{exc}")
             return None
@@ -1570,7 +1582,10 @@ class CalibrationWindow(QWidget):
         if c is None or not cells or not self.shown_values:
             return False
         is_map = isinstance(self.shown_values[0], list)
-        old = np.asarray(self.shown_values if is_map else [self.shown_values], dtype=float)
+        current = self._read_values(c)  # what the ECU has now: the other cells are written as they are
+        if current is None:
+            return False
+        old = np.asarray(current if is_map else [current], dtype=float)
         new = old.copy()
         rows = [r for r, _c in cells]
         cols = [k for _r, k in cells]
@@ -1608,8 +1623,10 @@ class CalibrationWindow(QWidget):
         cells = self.selected_cells()
         if not cells:
             return ""
-        rows = sorted({r for r, _c in cells})
-        cols = sorted({k for _r, k in cells})
+        # the whole rectangle around the selection: an unselected cell inside it is a blank field, so paste puts
+        # every value back in its own column
+        rows = list(range(min(r for r, _c in cells), max(r for r, _c in cells) + 1))
+        cols = list(range(min(k for _r, k in cells), max(k for _r, k in cells) + 1))
         lines = []
         for r in rows:
             items = [self.editor.item(r, k) for k in cols]
@@ -1625,20 +1642,23 @@ class CalibrationWindow(QWidget):
         if c is None or not self.shown_values:
             return False
         text = QApplication.clipboard().text() if text is None else text
-        try:
-            block = [[float(x.replace(",", ".")) for x in line.split("\t") if x.strip()]
-                     for line in text.strip().splitlines() if line.strip()]  # fmt: skip
+        try:  # a blank field leaves its cell as it is (a spreadsheet's empty cell, an unselected one copied)
+            block = [[float(x.replace(",", ".")) if x.strip() else None for x in line.split("\t")]
+                     for line in text.strip("\n").splitlines() if line.strip()]  # fmt: skip
         except ValueError:
             self._refuse("The clipboard does not hold numbers (tab-separated, as a spreadsheet copies them).")
             return False
         cells = self.selected_cells()
         r0, c0 = min(cells) if cells else (0, 0)
         is_map = isinstance(self.shown_values[0], list)
-        new = np.asarray(self.shown_values if is_map else [self.shown_values], dtype=float)
+        current = self._read_values(c)  # what the ECU has now: only the pasted cells change
+        if current is None:
+            return False
+        new = np.asarray(current if is_map else [current], dtype=float)
         n = 0
         for i, row in enumerate(block):
             for j, v in enumerate(row):
-                if r0 + i < new.shape[0] and c0 + j < new.shape[1]:
+                if v is not None and r0 + i < new.shape[0] and c0 + j < new.shape[1]:
                     new[r0 + i, c0 + j] = v
                     n += 1
         values = [list(map(float, r)) for r in new] if is_map else list(map(float, new[0]))

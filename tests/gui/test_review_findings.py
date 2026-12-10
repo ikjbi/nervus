@@ -175,3 +175,149 @@ def test_stop_ends_the_running_test_case(window, qtbot) -> None:  # type: ignore
     assert time.perf_counter() - start < 5.0
     result = window.tests.results[case.name]
     assert not result.passed and "stopped at t =" in result.error
+
+
+# ---------------------------------------------------------------- F-0033 to F-0039: ECU and car windows
+
+
+def _ignition_calibration(window):  # type: ignore[no-untyped-def]
+    from nervus import load
+
+    window.diagram_model.set_diagram(load(EXAMPLES / "ignition_knock.nervus"))
+    cal = window.show_calibration()
+    cal._fill_subsystems()
+    cal.subsystem.setCurrentIndex(cal.subsystem.findData("ECU"))
+    assert cal.connect_ecu()
+    cal.show_characteristic("ECU_P.advance_map")
+    return cal
+
+
+def test_paste_keeps_cells_in_place_and_edits_start_from_the_ecu(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0033: blank cells were dropped (values landed in the wrong cells); F-0036: the other cells were written
+    back from the last read."""
+    from PySide6.QtWidgets import QTableWidgetSelectionRange
+
+    cal = _ignition_calibration(window)
+    try:
+        before = [list(r) for r in cal.shown_values]
+        cal.editor.clearSelection()
+        cal.editor.setRangeSelected(QTableWidgetSelectionRange(5, 0, 5, 0), True)
+        assert cal.paste("10\t\t12\n")  # a blank field: that cell stays
+        assert cal.shown_values[5][:3] == [10.0, before[5][1], 12.0]
+        # what copy gives for cells 0 and 2 of a row pastes back into cells 0 and 2
+        cal.editor.clearSelection()
+        cal.editor.setRangeSelected(QTableWidgetSelectionRange(5, 0, 5, 0), True)
+        cal.editor.setRangeSelected(QTableWidgetSelectionRange(5, 2, 5, 2), True)
+        assert cal.copy_selection() == "10\t\t12"
+        # another tool changed a cell since the map was shown: an edit elsewhere does not undo that
+        last_r, last_c = len(before) - 1, len(before[0]) - 1
+        real = cal.read("ECU_P.advance_map")[last_r][last_c]
+        cal.shown_values[last_r][last_c] = real + 5.0  # stale
+        cal.editor.clearSelection()
+        cal.editor.setRangeSelected(QTableWidgetSelectionRange(0, 0, 0, 0), True)
+        assert cal.edit_selection("add", 1.0)
+        assert cal.read("ECU_P.advance_map")[last_r][last_c] == pytest.approx(real)
+    finally:
+        cal.disconnect_ecu()
+
+
+def test_programming_the_flash_needs_allow_writes_and_survives_a_link_error(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0034: flashing skipped Allow writes, and a non-XCP error left the window stuck."""
+    from nervus.xcp import DirectTransport, Memory, Region, XcpMaster, XcpServer
+
+    flash = bytearray(64)
+    memory = Memory([Region(0x8000, 64, lambda: bytes(flash), lambda off, d: None)])
+    cal = window.show_calibration()
+    cal.master = XcpMaster(DirectTransport(XcpServer(memory, flash_regions=[(0x8000, 64)])))
+    cal.master.connect()
+    from nervus.datasets import MemoryImage
+
+    image = MemoryImage([(0x8000, b"x" * 8)]).save(Path(cal.history_folder).parent / "img.hex")
+    cal.allow_writes.setChecked(False)
+    assert cal.program_flash(str(image), confirm=False) is None and "Allow writes" in cal.status.text()
+    cal.allow_writes.setChecked(True)
+
+    def broken(*_a, **_k):  # type: ignore[no-untyped-def]
+        raise TimeoutError("no answer")
+
+    monkeypatch.setattr(cal.master, "program", broken)
+    monkeypatch.setattr("nervus.gui.views.calibration.QMessageBox.warning", lambda *a: None)
+    assert cal.program_flash(str(image), confirm=False) is None
+    assert "Programming failed: no answer" in cal.status.text() and cal.timer.isActive()
+
+
+def test_another_variant_forgets_undo(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0035: undo after choosing another variant wrote the old variant's values to the new addresses."""
+    cal = _ignition_calibration(window)
+    try:
+        cal.undo_stack.append(("ECU_P.advance_map", [[0.0]], "a change"))
+        cal._baseline["ECU_P.advance_map"] = [[0.0]]
+        cal.undo_btn.setEnabled(True)
+        cal.set_variant({})
+        assert cal.undo_stack == [] and not cal.undo_btn.isEnabled() and "ECU_P.advance_map" in cal._baseline
+    finally:
+        cal.disconnect_ecu()
+
+
+def test_nothing_else_talks_to_the_ecu_during_a_flash(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0037: requests and the keep-alive could go in between the flash's; F-0038: closing or Disconnect
+    closed the link under it."""
+    import threading
+
+    from nervus.datasets import MemoryImage
+    from nervus.gui.views.uds_dialog import SIMULATED
+
+    w = window.show_uds()
+    w.source.setCurrentText(SIMULATED)
+    assert w.connect_ecu()
+    release, started = threading.Event(), threading.Event()
+    sent: list[str] = []
+    real_tp = w.client.tester_present
+    monkeypatch.setattr(w.client, "tester_present", lambda: sent.append("tp") or real_tp())
+
+    def slow_flash(*_a, **_k):  # type: ignore[no-untyped-def]
+        started.set()
+        release.wait(10)
+        return "stopped by the test"
+
+    monkeypatch.setattr("nervus.flashing.flash_safely", slow_flash)
+    MemoryImage([(0x8000, b"\x01" * 16)]).save(tmp_path / "a.hex")
+    w.image_path.setText(str(tmp_path / "a.hex"))
+    assert w.flash(confirm=False)
+    assert started.wait(5) and w.is_flashing and not w.connect_button.isEnabled()
+    assert w.read_codes() == [] and "wait until the flash" in w.status.text()
+    w._tester_present()  # the flash holds the link: no tester present in between
+    assert sent == []
+    w.disconnect_ecu()
+    assert w.client is not None  # still connected
+    from PySide6.QtGui import QCloseEvent
+
+    event = QCloseEvent()
+    w.closeEvent(event)
+    assert not event.isAccepted()
+    release.set()
+    w._flashing[0].wait(5000)
+    from PySide6.QtCore import QCoreApplication
+
+    QCoreApplication.sendPostedEvents(w)
+    assert not w.is_flashing and w.connect_button.isEnabled()
+    w._tester_present()
+    assert sent == ["tp"]
+    w.disconnect_ecu()
+    assert w.client is None
+
+
+def test_no_recording_while_the_answers_are_collected(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0039: a recording could start on the adapter the Copy answers thread was using."""
+    from nervus.obd import Elm327
+    from nervus.obd_sim import SimulatedEcu
+
+    dlg = window.show_obd()
+    assert dlg.connect_car(Elm327(SimulatedEcu({"rpm": 900.0})))
+    dlg._answering = True
+    assert not dlg.start() and "answers" in dlg.status.text()
+    with pytest.raises(ValueError, match="answers"):
+        dlg.read_custom(object())
+    dlg._answers_copied("rpm 0C: 41 0C 0E 10")
+    assert not dlg._answering and dlg.record_button.isEnabled()
+    dlg.close()
