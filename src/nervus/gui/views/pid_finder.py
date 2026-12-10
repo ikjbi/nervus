@@ -402,13 +402,23 @@ class PidFinder(QWidget):
         worker = _Worker(job)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
-        worker.progress.connect(lambda f, n: self.status.setText(f"{f:.0%} asked, {n} answered …"))
+        # Methods of this window, not lambdas: a lambda would run in the worker's thread and touch the widgets
+        # from there (PySide calls a slot without a receiver where the signal is emitted).
+        worker.progress.connect(self._on_progress)
         worker.done.connect(done)
-        worker.done.connect(lambda _r: self._finished())
+        worker.done.connect(self._on_done)
         worker.done.connect(thread.quit, Qt.ConnectionType.DirectConnection)
         thread.finished.connect(worker.deleteLater)
         self._thread, self._worker = thread, worker
         thread.start()
+
+    @Slot(float, int)
+    def _on_progress(self, fraction: float, answered: int) -> None:
+        self.status.setText(f"{fraction:.0%} asked, {answered} answered …")
+
+    @Slot(object)
+    def _on_done(self, _result: object) -> None:
+        self._finished()
 
     def _finished(self) -> None:
         self._release()

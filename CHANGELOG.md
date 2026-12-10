@@ -36,6 +36,17 @@ All notable changes to this project are documented here. The format follows
 - **OBD:** the adapter is used by one thing at a time (the recording, the PID finder, Copy answers, the diagnosis,
   the PID test); the others wait and say why, instead of talking to the car at once and mixing up the answers.
 - Showing a block inside a subsystem (from Diagnostics, Find Usages, ...) scrolls the view to it.
+- **Drive library:** two drives whose files differ only in their suffix (trip.csv and trip.mf4) get a report each
+  instead of one replacing the other.
+- **A hang** in the OBD window (and one waiting in the PID finder): when the link dropped during a drive, the
+  recording's thread changed the status line while the window did too, and the window could freeze. Messages from
+  the recording and the PID finder now reach the window in its own thread. This was also the test suite's
+  occasional hang.
+- **Test Manager:** a Stop button, while tests run (Run and the Tune panel wait for the tests).
+- **Renaming a workspace variable** renames its uses too (block parameters and other variables written with it), in
+  one undo step; before, the blocks kept the old name and the model no longer compiled.
+- **Properties:** a refused change from a checkbox, a list or a number box (while a simulation runs, say) goes
+  back to the block's value and says why, instead of staying shown.
 
 ## [0.3.21] - 2026-12-09
 

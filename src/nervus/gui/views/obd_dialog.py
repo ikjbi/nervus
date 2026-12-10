@@ -904,8 +904,9 @@ class ObdRecordDialog(QDialog):
         worker.finished.connect(self._on_finished)
         worker.failed.connect(self._on_failed)
         worker.interrupted.connect(self._on_interrupted)
-        worker.status.connect(lambda text: self.status.setText(f"<span style='color:{current_theme().warning}'>"
-                                                               f"{text}</span>"))  # fmt: skip
+        # A method of this window, not a lambda: a lambda would run in the recording's thread (PySide calls a slot
+        # without a receiver where the signal is emitted), and a widget touched from two threads can hang.
+        worker.status.connect(self._on_link_status)
         worker.finished.connect(
             thread.quit, Qt.ConnectionType.DirectConnection
         )  # thread-safe; also while the GUI waits
@@ -1030,6 +1031,11 @@ class ObdRecordDialog(QDialog):
         self._close_gps()
         self.record_button.setText("Record")
         self.status.setText(f"<span style='color:{current_theme().error}'>{message}</span>")
+
+    @Slot(str)
+    def _on_link_status(self, text: str) -> None:
+        """The recording's link failed or came back (from the recording's thread, queued to this one)."""
+        self.status.setText(f"<span style='color:{current_theme().warning}'>{text}</span>")
 
     @Slot(object, str)
     def _on_interrupted(self, result: SimResult, message: str) -> None:

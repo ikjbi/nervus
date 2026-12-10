@@ -361,7 +361,22 @@ class PropertyPanel(QWidget):
     def _apply(self, name: str, value: Any) -> None:
         if self._updating or self.block is None:
             return
-        self.controller.set_params(self.block, {name: value})
+        reasons: list[str] = []
+
+        def collect(message: str) -> None:
+            reasons.append(message)
+
+        self.controller.errorOccurred.connect(collect)
+        try:
+            ok = self.controller.set_params(self.block, {name: value})
+        finally:
+            self.controller.errorOccurred.disconnect(collect)
+        if not ok:
+            # refused (editing off while a simulation or the tests run, or not valid): every field shows the
+            # block's value again, and the reason stays in the error line
+            message = reasons[-1] if reasons else self.error.text()
+            self._build()
+            self.error.setText(message)
 
     def _apply_mask(self, name: str, edit: QLineEdit) -> None:
         if self._updating or self.block is None:

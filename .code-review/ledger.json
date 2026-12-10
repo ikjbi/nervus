@@ -492,15 +492,18 @@
       "summary": "Undo commands; redo/revert pairs keep object identity (connections, links, subsystems) correctly. No findings."
     },
     "src/nervus/gui/controllers/editor_controller.py": {
-      "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
       "dirty": true,
       "focus": [
-        "bugs",
-        "performance"
+        "bugs"
       ],
       "functions": [
         {
           "name": "EditorController._push",
+          "note": ""
+        },
+        {
+          "name": "EditorController._rename_variable",
           "note": ""
         },
         {
@@ -546,13 +549,21 @@
         {
           "name": "EditorController.update_variable",
           "note": ""
+        },
+        {
+          "name": "_renamed",
+          "note": ""
+        },
+        {
+          "name": "_users_of",
+          "note": ""
         }
       ],
-      "hash": "190d60d8dcf52470ddb5e7a1d35c402d9e1629e7",
+      "hash": "12dc7a8965160d877b37fc91d9c7b977a8bb69af",
       "mode": "diff",
-      "review_count": 2,
-      "reviewed_at": "2026-12-09T20:56:59+00:00",
-      "summary": "Clipboard rewritten on model-file data; paste through _push with the lock checked first."
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T09:20:33+00:00",
+      "summary": "Renames follow into blocks and variables."
     },
     "src/nervus/gui/controllers/file_controller.py": {
       "commit": "e7f0790916fbda92846f95ac58254baf45360aff",
@@ -1321,8 +1332,8 @@
       "summary": "Split into mixin modules (reviewed as new files); new toolbar entries, side tabs, units, runs header, hover. No findings in the remaining code."
     },
     "src/nervus/gui/views/drive_library.py": {
-      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
-      "dirty": false,
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "dirty": true,
       "focus": [
         "bugs"
       ],
@@ -1360,11 +1371,11 @@
           "note": ""
         }
       ],
-      "hash": "bb1fbfe384d9a5c93d1e539c537b8d92c64021b8",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T07:31:20+00:00",
-      "summary": "Lists the drives of a folder (not recursive), trends, CSV and a PDF report per drive; no file is changed or deleted. Reports of two drives with the same stem overwrite each other."
+      "hash": "c3439224f5c47f5c31c5e28db9fcf562f4d8be1f",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T08:45:44+00:00",
+      "summary": "Report names do not collide."
     },
     "src/nervus/gui/views/help_browser.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -1938,7 +1949,7 @@
       "summary": "Claims the adapter to read or clear."
     },
     "src/nervus/gui/views/obd_dialog.py": {
-      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
       "dirty": true,
       "focus": [
         "bugs"
@@ -1966,6 +1977,10 @@
         },
         {
           "name": "ObdRecordDialog._on_interrupted",
+          "note": ""
+        },
+        {
+          "name": "ObdRecordDialog._on_link_status",
           "note": ""
         },
         {
@@ -2065,14 +2080,14 @@
           "note": ""
         }
       ],
-      "hash": "039b040d5fe3b719be2fbb62fd593a9164dfd283",
+      "hash": "acab41df2768caf1fab5da74bcb958ad17ccff1f",
       "mode": "diff",
-      "review_count": 8,
-      "reviewed_at": "2026-12-10T07:30:46+00:00",
-      "summary": "One adapter guard."
+      "review_count": 9,
+      "reviewed_at": "2026-12-10T09:20:33+00:00",
+      "summary": "Link status through a method slot."
     },
     "src/nervus/gui/views/pid_finder.py": {
-      "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
       "dirty": true,
       "focus": [
         "bugs"
@@ -2088,6 +2103,14 @@
         },
         {
           "name": "PidFinder._finished",
+          "note": ""
+        },
+        {
+          "name": "PidFinder._on_done",
+          "note": ""
+        },
+        {
+          "name": "PidFinder._on_progress",
           "note": ""
         },
         {
@@ -2107,11 +2130,65 @@
           "note": ""
         }
       ],
-      "hash": "da112a0bc8be2f29a6dab61354a58883a5b2c364",
+      "hash": "684649938977c7ec550b30669a8a40c27ab7e89d",
+      "mode": "diff",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T09:20:33+00:00",
+      "summary": "Progress and done through method slots."
+    },
+    "src/nervus/gui/views/properties.py": {
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "PropertyPanel._apply",
+          "note": "result ignored"
+        },
+        {
+          "name": "PropertyPanel._apply_mask",
+          "note": ""
+        },
+        {
+          "name": "PropertyPanel._apply_text",
+          "note": ""
+        },
+        {
+          "name": "PropertyPanel._browse",
+          "note": ""
+        },
+        {
+          "name": "PropertyPanel._build",
+          "note": ""
+        },
+        {
+          "name": "PropertyPanel._editor_for",
+          "note": ""
+        },
+        {
+          "name": "PropertyPanel._rename",
+          "note": ""
+        },
+        {
+          "name": "PropertyPanel._show_error",
+          "note": ""
+        },
+        {
+          "name": "PropertyPanel.eventFilter",
+          "note": ""
+        },
+        {
+          "name": "PropertyPanel.show_blocks",
+          "note": ""
+        }
+      ],
+      "hash": "409810865dd14b449b175a61ae5532ebe52e114b",
       "mode": "diff",
       "review_count": 2,
-      "reviewed_at": "2026-12-10T07:30:46+00:00",
-      "summary": "Claims the adapter while scanning or driving."
+      "reviewed_at": "2026-12-10T09:20:33+00:00",
+      "summary": "Refused edits rebuild the fields with the reason."
     },
     "src/nervus/gui/views/remote_control.py": {
       "commit": "17bd2ccdefb9800577bf9da125e0a6d3e471508a",
@@ -2280,6 +2357,76 @@
       "reviewed_at": "2026-11-29T22:26:58+00:00",
       "summary": "Thread quit connected directly."
     },
+    "src/nervus/gui/views/test_manager.py": {
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "dirty": true,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "TestCaseDialog._accept",
+          "note": ""
+        },
+        {
+          "name": "TestCaseDialog.build",
+          "note": ""
+        },
+        {
+          "name": "TestManagerPanel._finished",
+          "note": ""
+        },
+        {
+          "name": "TestManagerPanel._set_running",
+          "note": "no Stop"
+        },
+        {
+          "name": "TestManagerPanel.delete_selected",
+          "note": ""
+        },
+        {
+          "name": "TestManagerPanel.duplicate_selected",
+          "note": ""
+        },
+        {
+          "name": "TestManagerPanel.edit_case",
+          "note": ""
+        },
+        {
+          "name": "TestManagerPanel.import_suite",
+          "note": ""
+        },
+        {
+          "name": "TestManagerPanel.open_coverage_report",
+          "note": ""
+        },
+        {
+          "name": "TestManagerPanel.refresh",
+          "note": ""
+        },
+        {
+          "name": "TestManagerPanel.run_all",
+          "note": ""
+        },
+        {
+          "name": "TestManagerPanel.run_selected",
+          "note": ""
+        },
+        {
+          "name": "TestManagerPanel.stop",
+          "note": ""
+        },
+        {
+          "name": "parse_points",
+          "note": ""
+        }
+      ],
+      "hash": "63edc2ec6523860c8c3a14e85dc170ce56a5d6dd",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T09:20:33+00:00",
+      "summary": "Stop button."
+    },
     "src/nervus/gui/views/tune_panel.py": {
       "commit": "f52b85ae4db00a3869da6531b493c1f4077fd7cc",
       "dirty": true,
@@ -2436,6 +2583,48 @@
       "review_count": 3,
       "reviewed_at": "2026-12-10T03:23:06+00:00",
       "summary": "Flash holds the lock; other requests, disconnect and close refused while flashing; read_codes keeps the table on refusal."
+    },
+    "src/nervus/gui/views/workspace_panel.py": {
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "dirty": false,
+      "focus": [
+        "bugs"
+      ],
+      "functions": [
+        {
+          "name": "WorkspacePanel._add",
+          "note": ""
+        },
+        {
+          "name": "WorkspacePanel._delete",
+          "note": ""
+        },
+        {
+          "name": "WorkspacePanel._edited",
+          "note": ""
+        },
+        {
+          "name": "WorkspacePanel._load",
+          "note": ""
+        },
+        {
+          "name": "WorkspacePanel._save",
+          "note": ""
+        },
+        {
+          "name": "WorkspacePanel.import_dbc",
+          "note": ""
+        },
+        {
+          "name": "WorkspacePanel.refresh",
+          "note": ""
+        }
+      ],
+      "hash": "bc95958559c93b622e3a4249e308fd9906fdafb8",
+      "mode": "full",
+      "review_count": 1,
+      "reviewed_at": "2026-12-10T08:46:22+00:00",
+      "summary": "Table of workspace variables; edits go through update_variable and are put back on refusal; DBC import, parameter sets. Renaming a used variable is not guarded (filed under editor_controller)."
     },
     "src/nervus/inspector_project.py": {
       "commit": "43d7f23a7b1753876817d73fd169c39402b12837",
@@ -4431,10 +4620,81 @@
       "function": "DriveLibrary.write_reports",
       "id": "F-0053",
       "line": 265,
+      "note": "a taken report name gets the whole file name (trip.mf4.pdf)",
+      "resolved_at": "2026-12-10T08:45:44+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Use the whole file name (drive_0412.csv.pdf) or add a number when the name is taken.",
-      "title": "Two drives whose files differ only in their suffix get one report"
+      "title": "Two drives whose files differ only in their suffix get one report",
+      "updated_at": "2026-12-10T08:45:44+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "created_at": "2026-12-10T08:46:04+00:00",
+      "detail": "_apply (used by checkboxes, choice and data-type combos, spin boxes, code and file fields) ignores the result of controller.set_params. When the edit is refused (editing is off while a simulation or the Test Manager runs, or the value fails validation), no paramsChanged arrives, so the field keeps showing the new value while the block keeps the old one; the next look at the panel suggests the change was made. Text fields (_apply_text) mark a refusal; these do not.",
+      "file": "src/nervus/gui/views/properties.py",
+      "function": "PropertyPanel._apply",
+      "id": "F-0054",
+      "line": 361,
+      "note": "Properties: _apply rebuilds the fields and shows the reason when set_params refuses",
+      "resolved_at": "2026-12-10T09:20:22+00:00",
+      "severity": "low",
+      "status": "fixed",
+      "suggestion": "When set_params returns False, rebuild the panel (self._build()) so every field shows the block's value again, and show the reason.",
+      "title": "A refused change from a checkbox, list or number box stays shown",
+      "updated_at": "2026-12-10T09:20:22+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "created_at": "2026-12-10T08:46:22+00:00",
+      "detail": "delete_variable refuses when a block expression uses the name, but update_variable(name, name=new) renames without looking at the blocks or other variables' expressions. A PID with P = Kp after renaming Kp to Kp_idle keeps the expression 'Kp': the model no longer compiles ('unknown variable Kp') and the error shows up at the next run, far from the rename. (Other variables written as expressions of it break the same way; trial.namespace() catches those only if they are evaluated before.)",
+      "file": "src/nervus/gui/controllers/editor_controller.py",
+      "function": "EditorController.update_variable",
+      "id": "F-0055",
+      "line": 425,
+      "note": "renaming a variable renames its uses (blocks outside masks of that name, dependent variables) in one undo step",
+      "resolved_at": "2026-12-10T09:20:22+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Either refuse the rename while it is used (as delete does, listing the users), or rename the uses too in the same undo step (expressions are parsed, so names_in/replace can be done safely).",
+      "title": "Renaming a workspace variable that blocks use leaves them pointing at the old name",
+      "updated_at": "2026-12-10T09:20:22+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "created_at": "2026-12-10T08:46:38+00:00",
+      "detail": "_set_running disables every button while tests run and there is no Stop button, although TestController.stop() exists (and since F-0032 stops the running case at once). Since F-0024, Run, F5 and the Tune panel are also disabled while the Test Manager runs, so a long suite (or a test case with a long stop time) locks the simulation until it ends; quitting is the only way out.",
+      "file": "src/nervus/gui/views/test_manager.py",
+      "function": "TestManagerPanel._set_running",
+      "id": "F-0056",
+      "line": 405,
+      "note": "Test Manager Stop button, enabled while tests run",
+      "resolved_at": "2026-12-10T09:20:22+00:00",
+      "severity": "medium",
+      "status": "fixed",
+      "suggestion": "Add a Stop button, enabled only while tests run, that calls self.runner.stop(); the stopped case already reports 'stopped at t = \u2026'.",
+      "title": "The Test Manager has no Stop: a long test run can only be waited out (or Nervus quit)",
+      "updated_at": "2026-12-10T09:20:22+00:00"
+    },
+    {
+      "category": "bug",
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "created_at": "2026-12-10T09:20:22+00:00",
+      "detail": "PySide runs a slot that has no receiver object (a lambda, or a function attached to a class later) in the thread that emits the signal. The OBD recording's status signal (link lost / reconnected) was connected to a lambda that set the status label, so the recording thread changed a QLabel while the GUI thread did the same in _on_interrupted. The full check hung there for 10 minutes (faulthandler: the main thread inside QLabel.setText at obd_dialog.py:1038, another thread with no Python frame); this is the intermittent hang seen in earlier checks and on CI. The PID finder had the same pattern for its progress text and its finishing (which enabled buttons and released the adapter from the worker's thread). Verified with a small test: a lambda runs in the worker's thread, a method of a QObject in the GUI thread.",
+      "file": "src/nervus/gui/views/obd_dialog.py",
+      "function": "ObdRecordDialog.start",
+      "id": "F-0057",
+      "line": 907,
+      "note": "status -> ObdRecordDialog._on_link_status; PID finder progress/done -> methods (tests/gui/test_review_findings.py checks the thread)",
+      "resolved_at": "2026-12-10T09:20:33+00:00",
+      "severity": "high",
+      "status": "fixed",
+      "suggestion": "Connect worker signals only to methods of QObjects that live in the GUI thread (queued there), never to lambdas.",
+      "title": "Worker signals connected to lambdas touch widgets from the worker's thread (intermittent hang)",
+      "updated_at": "2026-12-10T09:20:33+00:00"
     }
   ],
   "project": "nervus",
@@ -4970,7 +5230,73 @@
         "bugs"
       ],
       "scope": "gui batch 6: drive library"
+    },
+    {
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "date": "2026-12-10T08:45:44+00:00",
+      "files_reviewed": 1,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "fix F-0053"
+    },
+    {
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "date": "2026-12-10T08:46:04+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 7: Properties panel"
+    },
+    {
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "date": "2026-12-10T08:46:22+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 7: Model Workspace panel"
+    },
+    {
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "date": "2026-12-10T08:46:38+00:00",
+      "files_reviewed": 1,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "gui batch 7: Test Manager"
+    },
+    {
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "date": "2026-12-10T09:20:22+00:00",
+      "files_reviewed": 0,
+      "findings_added": 1,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "hang found by the full check (faulthandler dump, test_obd_dialog)"
+    },
+    {
+      "commit": "5a6343f99c5341293f85bb91b1712799b98ad0f1",
+      "date": "2026-12-10T09:20:33+00:00",
+      "files_reviewed": 5,
+      "findings_added": 0,
+      "findings_updated": 0,
+      "focus": [
+        "bugs"
+      ],
+      "scope": "fixes for F-0054..F-0057"
     }
   ],
-  "updated_at": "2026-12-10T07:31:20+00:00"
+  "updated_at": "2026-12-10T09:20:33+00:00"
 }

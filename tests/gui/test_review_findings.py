@@ -553,3 +553,117 @@ def test_showing_a_block_inside_a_subsystem_scrolls_to_it(window, monkeypatch) -
     window._highlight((f"{sub.name}/{g.name}",))
     assert window.diagram_model.diagram is sub.system
     assert [i.block for i in centred] == [g]
+
+
+def test_drives_with_the_same_stem_get_a_report_each(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """F-0053: trip.csv and trip.mf4 wrote their reports to the same trip.pdf."""
+    import shutil
+
+    from nervus.examples import examples_dir
+    from nervus.logs import read_log
+    from nervus.mdf import write_mdf
+
+    pytest.importorskip("asammdf")
+    shutil.copy(examples_dir() / "data" / "obd_scanner_log.csv", tmp_path / "trip.csv")
+    write_mdf(read_log(tmp_path / "trip.csv"), str(tmp_path / "trip.mf4"))  # the same drive, converted
+    lib = window.show_drive_library()
+    lib.folder.setText(str(tmp_path))
+    assert len(lib.scan()) == 2
+    lib.report = lambda path, pdf: Path(pdf).write_text(path) or True
+    reports = lib.write_reports(str(tmp_path / "reports"))
+    assert len(set(reports)) == 2 and {Path(p).name for p in reports} & {"trip.pdf"}
+    assert {Path(p).read_text() for p in reports} == {str(tmp_path / "trip.csv"), str(tmp_path / "trip.mf4")}
+    lib.close()
+
+
+# ---------------------------------------------------------------- F-0054 to F-0057
+
+
+def test_worker_signals_reach_the_widgets_in_the_gui_thread(window, qtbot, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0057: lambdas connected to a worker's signals ran in the worker's thread and touched the widgets from
+    there (the intermittent hang of the test suite, in the OBD window's status line)."""
+    import threading
+
+    from nervus.gui.views.pid_finder import PidFinder
+    from nervus.obd import Elm327
+    from nervus.obd_sim import SimulatedEcu
+
+    threads: list[str] = []
+    real_finished = PidFinder._finished
+
+    def finished(self):  # type: ignore[no-untyped-def]
+        threads.append(threading.current_thread().name)  # called by the done slot, in its thread
+        return real_finished(self)
+
+    monkeypatch.setattr(PidFinder, "_finished", finished)
+    dlg = window.show_obd()
+    assert dlg.connect_car(Elm327(SimulatedEcu({"rpm": 900.0})))
+    finder = dlg.find_pids()
+    real_text = finder.status.setText
+    finder.status.setText = lambda text: threads.append(threading.current_thread().name) or real_text(text)
+    finder.ranges.setEditText("0100-0104")
+    finder.start_scan()
+    qtbot.waitUntil(lambda: finder._thread is None, timeout=20000)
+    assert threads and set(threads) == {threading.main_thread().name}
+    assert dlg.adapter_user == "" and finder.scan_btn.isEnabled()
+    finder.close()
+    dlg.close()
+    from nervus.gui.views import obd_dialog
+
+    source = Path(obd_dialog.__file__).read_text()
+    assert "worker.status.connect(self._on_link_status)" in source
+
+
+def test_a_refused_change_in_the_properties_goes_back(window, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F-0054: a refused change from a checkbox, list or number box stayed shown."""
+    ed = window.editor
+    integ = ed.add_block("continuous.integrator", QPointF(0, 0))
+    window.scene.select_blocks([integ.name])
+    panel = window.properties
+    assert panel.block is integ
+    rebuilt: list[int] = []
+    real = panel._build
+    monkeypatch.setattr(panel, "_build", lambda: rebuilt.append(1) or real())
+    ed.set_editing_enabled(False)  # as while a simulation runs
+    panel._apply("saturation_port", True)  # what a ticked checkbox does
+    assert integ.params["saturation_port"] is False
+    assert rebuilt  # every field shows the block's value again
+    assert "cannot be edited" in panel.error.text()  # and the reason stays
+    ed.set_editing_enabled(True)
+    rebuilt.clear()
+    panel._apply("saturation_port", True)
+    assert integ.params["saturation_port"] is True
+
+
+def test_renaming_a_variable_renames_its_uses(window) -> None:  # type: ignore[no-untyped-def]
+    """F-0055: renaming a variable left the blocks with the old name (the model no longer compiled)."""
+    window.files.open(EXAMPLES / "mass_spring_damper_pid.nervus")
+    root, ed = window.diagram_model.root, window.editor
+    pid = root.block("pid")
+    assert ed.add_variable("Kp2", "Kp * 2") is not None  # a variable written with it
+    assert ed.update_variable("Kp", name="Kp_main")
+    assert pid.param_source("P") == "Kp_main" and root.workspace.variable("Kp2").value == "Kp_main * 2"
+    assert "Kp" not in root.workspace and pid.params["P"] == 40.0
+    from nervus.sim import compile_diagram
+
+    compile_diagram(root)  # still compiles
+    ed.undo_stack.undo()  # one step back: the rename and its uses
+    assert pid.param_source("P") == "Kp" and root.workspace.variable("Kp2").value == "Kp * 2"
+
+
+def test_the_test_manager_can_stop(window, qtbot) -> None:  # type: ignore[no-untyped-def]
+    """F-0056: there was no way to stop a test run (and Run stays disabled while tests run)."""
+    window.files.open(EXAMPLES / "mass_spring_damper_pid.nervus")
+    root = window.diagram_model.root
+    root.tests[0].stop_time = 1e6
+    root.settings.max_step = 1e-3
+    panel = window.test_panel
+    assert not panel.stop_button.isEnabled()
+    with qtbot.waitSignal(window.tests.started, timeout=5000):
+        panel.run_all()
+    assert panel.stop_button.isEnabled() and not window.act_run.isEnabled()
+    qtbot.wait(300)  # the case is running
+    with qtbot.waitSignal(window.tests.finished, timeout=10000):
+        panel.stop_button.click()
+    assert not panel.stop_button.isEnabled() and window.act_run.isEnabled()
+    assert "stopped at t =" in window.tests.results[root.tests[0].name].error

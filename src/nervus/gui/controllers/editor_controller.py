@@ -14,7 +14,7 @@ from PySide6.QtGui import QUndoStack
 
 from nervus.blocks import create_block
 from nervus.core import Block, Connection, Link, NervusError, ParameterSet, SimulationSettings, Variable
-from nervus.core.expressions import parse_value
+from nervus.core.expressions import names_in, parse_value
 from nervus.gui.controllers.commands import (
     AddBlockCommand,
     ApplyValuesCommand,
@@ -434,6 +434,10 @@ class EditorController(QObject):
             new = Variable(**fields)
             trial = ws.copy()
             trial.replace(name, new)
+            if new.name != name:  # the variables written with the old name follow the rename
+                for v in list(trial.variables):
+                    if isinstance(v.value, str) and name in names_in(v.value):
+                        trial.replace(v.name, Variable(**{**v.__dict__, "value": _renamed(v.value, name, new.name)}))
             trial.namespace()
         except NervusError as exc:
             self.errorOccurred.emit(str(exc))
@@ -441,12 +445,36 @@ class EditorController(QObject):
         if new.__dict__ == old.__dict__:
             return True
         copy = Variable(**old.__dict__)
-        return self._push(SetVariableCommand(self.model, copy, new))
+        if new.name == name:
+            return self._push(SetVariableCommand(self.model, copy, new))
+        return self._rename_variable(copy, new)
+
+    def _rename_variable(self, old: Variable, new: Variable) -> bool:
+        """Rename a variable and its uses (block parameters, other variables' expressions) in one undo step.
+        Blocks inside a subsystem whose mask has a variable of that name are left alone: there the name is the
+        mask's."""
+        ws = self.model.root.workspace
+        users = list(_users_of(self.model.root, old.name))
+        dependents = [v for v in ws.variables
+                      if v.name != old.name and isinstance(v.value, str) and old.name in names_in(v.value)]  # fmt: skip
+        self.undo_stack.beginMacro(f"Rename variable {old.name} to {new.name}")
+        try:
+            ok = self._push(SetVariableCommand(self.model, old, new))
+            for v in dependents:
+                changed = Variable(**{**v.__dict__, "value": _renamed(v.value, old.name, new.name)})
+                ok = self._push(SetVariableCommand(self.model, Variable(**v.__dict__), changed)) and ok
+            for block in users:
+                params = {k: _renamed(e, old.name, new.name) for k, e in block.expressions.items()
+                          if old.name in names_in(e)}  # fmt: skip
+                # pushed as is: the block's other parameters still name the old variable until this step, so the
+                # usual check (which evaluates them all) would refuse it; the new text only swaps a name
+                ok = self._push(SetParamsCommand(self.model, block, params)) and ok
+        finally:
+            self.undo_stack.endMacro()
+        return ok
 
     def delete_variable(self, name: str) -> bool:
         ws = self.model.root.workspace
-        from nervus.core.expressions import names_in
-
         users = [p for p, b in self.model.root.walk() if any(name in names_in(e) for e in b.expressions.values())]
         if users:
             self.errorOccurred.emit(f"'{name}' is used by {', '.join(users)}; change those parameters first.")
@@ -710,6 +738,27 @@ class EditorController(QObject):
         finally:
             self.undo_stack.endMacro()
         return created
+
+
+def _renamed(text: str, old: str, new: str) -> str:
+    """*text* (an expression) with the name *old* written as *new*; other names that contain it stay."""
+    import re
+
+    return re.sub(rf"(?<![\w.]){re.escape(old)}(?!\w)", new, text)
+
+
+def _users_of(diagram: Any, name: str) -> list[Block]:
+    """The blocks whose parameters use the workspace variable *name*, not looking inside a subsystem whose mask
+    has a variable of that name."""
+    out: list[Block] = []
+    for block in diagram.blocks:
+        if any(name in names_in(e) for e in block.expressions.values()):
+            out.append(block)
+        system = getattr(block, "system", None)
+        mask = getattr(block, "mask", None)
+        if system is not None and not (mask is not None and name in mask):
+            out += _users_of(system, name)
+    return out
 
 
 def _same(a: Any, b: Any) -> bool:

@@ -290,6 +290,12 @@ class TestManagerPanel(QWidget):
             self.buttons[key] = QPushButton(label)
             bar.addWidget(self.buttons[key])
         self.buttons["run_all"].setObjectName("primary")
+        self.stop_button = QPushButton("Stop")
+        self.stop_button.setToolTip("Stop the test run: the case running now ends where it is (it fails as stopped), "
+                                    "the others are not run")  # fmt: skip
+        self.stop_button.setEnabled(False)
+        self.stop_button.clicked.connect(self.stop)
+        bar.addWidget(self.stop_button)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(6, 6, 6, 6)
         layout.addLayout(bar)
@@ -402,9 +408,15 @@ class TestManagerPanel(QWidget):
     def run_all(self) -> None:
         self.runner.run(self._cases())
 
+    def stop(self) -> None:
+        """Stop the test run (see the Stop button)."""
+        self.runner.stop()
+        self.statusMessage.emit("Stopping the test run…")
+
     def _set_running(self, running: bool) -> None:
         for b in self.buttons.values():
             b.setEnabled(not running)
+        self.stop_button.setEnabled(running)
         if running:
             self.statusMessage.emit("Running test cases…")
 

@@ -263,6 +263,8 @@ class DriveLibrary(QDialog):
             self.summary.setText(f"Report {k + 1} of {len(rows)}…")
             QApplication.processEvents()
             pdf = target / (Path(path).stem + ".pdf")
+            if str(pdf) in out:  # drive.csv and drive.mf4: one report each, not one over the other
+                pdf = target / (Path(path).name + ".pdf")
             if self.report(path, str(pdf)):
                 out.append(str(pdf))
         self.summary.setText(f"{len(out)} reports in {target}")
