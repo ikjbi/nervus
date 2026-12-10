@@ -20,7 +20,6 @@ import ctypes
 import hashlib
 import math
 import subprocess
-import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -566,7 +565,46 @@ def accelerate_problems(model: CompiledModel) -> list[str]:
 
 
 def cache_folder() -> Path:
-    return Path(tempfile.gettempdir()) / "nervus-accelerated"
+    """The user's own folder for compiled accelerated models (never a shared temp folder: a library someone else
+    put there would be loaded). ``NERVUS_CACHE`` overrides the base folder."""
+    import os
+    import sys
+
+    base = os.environ.get("NERVUS_CACHE")
+    if base:
+        root = Path(base)
+    elif sys.platform == "darwin":
+        root = Path.home() / "Library" / "Caches" / "nervus"
+    elif sys.platform.startswith("win"):
+        root = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "nervus" / "cache"
+    else:
+        root = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "nervus"
+    return root / "accelerated"
+
+
+def _own_folder(folder: Path) -> Path:
+    """Create *folder* for this user only, and refuse one that someone else owns or can write to."""
+    import os
+    import stat
+
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if hasattr(os, "getuid"):  # POSIX: the folder must be ours and not writable by others
+        st = folder.stat()
+        if st.st_uid != os.getuid() or st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+            raise CodegenError(f"{folder} belongs to another user or others can write to it: not used for compiled "
+                               "models (remove it, or set NERVUS_CACHE to a folder of your own)")  # fmt: skip
+    return folder
+
+
+def _trusted_library(lib: Path) -> bool:
+    """A cached library this user made (owned by them, not writable by others)."""
+    import os
+    import stat
+
+    if not hasattr(os, "getuid"):
+        return True
+    st = lib.stat()
+    return st.st_uid == os.getuid() and not st.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
 
 
 class AcceleratedModel:
@@ -581,10 +619,9 @@ class AcceleratedModel:
         if cc is None:
             raise CodegenError("no C compiler found (install gcc or clang) for accelerated simulation")
         digest = hashlib.sha256((source + cc).encode()).hexdigest()[:20]
-        folder = cache_folder()
-        folder.mkdir(parents=True, exist_ok=True)
+        folder = _own_folder(cache_folder())
         lib = folder / f"acc_{digest}.so"
-        self.compiled = not lib.exists()
+        self.compiled = not (lib.exists() and _trusted_library(lib))
         if self.compiled:
             src = folder / f"acc_{digest}.c"
             src.write_text(source, encoding="utf-8")

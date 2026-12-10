@@ -118,6 +118,18 @@ def replace_with_calls(diagram: Diagram) -> Diagram:
         name = str(b.params.get("function_name", "") or "").strip() if "function_name" in b.params else ""
         if name:
             groups.setdefault(name, []).append(b)
+    from nervus.codegen.generator import c_identifier
+
+    paths = {id(b): path for path, b in work.walk()}
+    seen: dict[str, Block] = {}
+    for subs in groups.values():  # each instance's data is named after the subsystem: the names must differ in C
+        for s in subs:
+            key = c_identifier(s.name)
+            other = seen.setdefault(key, s)
+            if other is not s:
+                first, second = paths.get(id(other), other.name), paths.get(id(s), s.name)
+                raise CodegenError(f"the reusable subsystems {first} and {second} would both have the C data '{key}': "
+                                   "rename one of them", (first, second))  # fmt: skip
     for function, subs in groups.items():
         if not function.isidentifier():
             raise CodegenError(f"function name '{function}' is not a valid C name", tuple(s.name for s in subs))

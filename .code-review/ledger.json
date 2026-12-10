@@ -1931,7 +1931,7 @@
       "summary": "Removed configure overrides that only called super. Sound."
     },
     "src/nervus/blocks/chart.py": {
-      "commit": "aeb6760c782e60530eb182876a3fe3620b07c0ad",
+      "commit": "1e1c5fc45b1e507faba0241d069a60c7ff3608bc",
       "dirty": true,
       "focus": [
         "bugs",
@@ -2011,11 +2011,11 @@
           "note": ""
         }
       ],
-      "hash": "cfe5c5e61cba8826cf2b420c23f09c1e92a76acc",
-      "mode": "full",
-      "review_count": 2,
-      "reviewed_at": "2026-12-10T12:42:35+00:00",
-      "summary": "Chart language parser (AST whitelist without attributes, checked names, assignments only to outputs/locals), interpreter with hierarchy, parallel states, history, events, after()/t_in_state, condition coverage; code runs with empty builtins. Constants are not restricted to numbers."
+      "hash": "a32d73ef9de202b34fcbe3316121fe121a7ff1df",
+      "mode": "diff",
+      "review_count": 3,
+      "reviewed_at": "2026-12-10T13:40:42+00:00",
+      "summary": "Constants must be numbers and become floats. Sound."
     },
     "src/nervus/blocks/chart_model.py": {
       "commit": "aeb6760c782e60530eb182876a3fe3620b07c0ad",
@@ -2820,10 +2820,11 @@
       "summary": "Mux, demux, switch, type conversion, initial condition; correct."
     },
     "src/nervus/blocks/semiconductors.py": {
-      "commit": "aeb6760c782e60530eb182876a3fe3620b07c0ad",
-      "dirty": false,
+      "commit": "1e1c5fc45b1e507faba0241d069a60c7ff3608bc",
+      "dirty": true,
       "focus": [
-        "bugs"
+        "bugs",
+        "security"
       ],
       "functions": [
         {
@@ -2855,11 +2856,11 @@
           "note": ""
         }
       ],
-      "hash": "6e6dfb739d30dea0607d9a76379d575bba0fe6aa",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T12:43:48+00:00",
-      "summary": "SPICE-like diode (with Zener breakdown), BJT (Ebers-Moll), MOSFET (square law, symmetric), op-amp (tanh); companion models with junction limiting. The BJT and MOSFET Jacobians are dicts keyed by node, so terminals on one node overwrite each other."
+      "hash": "c5f74278faf9342cffe82283a6906e90097748cf",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T13:40:42+00:00",
+      "summary": "Linearization in junction voltages, accumulated with Stamper.add (BJT, MOSFET). Sound."
     },
     "src/nervus/blocks/sensors.py": {
       "commit": "f803008b6bdb9d003f70fb8c8cb08502f33b40e9",
@@ -3612,8 +3613,8 @@
       "summary": "Map and curve axes get their INPUT_QUANTITY (the measured signal), else NO_INPUT_QUANTITY. Sound."
     },
     "src/nervus/codegen/accelerator.py": {
-      "commit": "aeb6760c782e60530eb182876a3fe3620b07c0ad",
-      "dirty": false,
+      "commit": "1e1c5fc45b1e507faba0241d069a60c7ff3608bc",
+      "dirty": true,
       "focus": [
         "bugs",
         "security"
@@ -3660,6 +3661,10 @@
           "note": ""
         },
         {
+          "name": "_own_folder",
+          "note": ""
+        },
+        {
           "name": "_pid",
           "note": ""
         },
@@ -3676,19 +3681,27 @@
           "note": ""
         },
         {
+          "name": "_trusted_library",
+          "note": ""
+        },
+        {
+          "name": "cache_folder",
+          "note": ""
+        },
+        {
           "name": "fundamental_step",
           "note": ""
         }
       ],
-      "hash": "050a44ed1c75c649aace265a6b4edd1ba66f688d",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T12:39:48+00:00",
-      "summary": "C templates for sources, continuous blocks, PID and Python Function blocks; fixed-step Euler/RK4 driver mirroring the Python loop; compile cache and ctypes runner. The cache is a predictable path in the shared temp folder."
+      "hash": "d6d913a401fa9d748ea8bf093c988ae9411b0819",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T13:40:42+00:00",
+      "summary": "Per-user cache folder (NERVUS_CACHE override), created 0700, refused if not owned or writable by others; a cached library not owned by the user is rebuilt. Sound."
     },
     "src/nervus/codegen/boards.py": {
-      "commit": "aeb6760c782e60530eb182876a3fe3620b07c0ad",
-      "dirty": false,
+      "commit": "1e1c5fc45b1e507faba0241d069a60c7ff3608bc",
+      "dirty": true,
       "focus": [
         "bugs",
         "security"
@@ -3735,17 +3748,18 @@
           "note": ""
         }
       ],
-      "hash": "b150b1d2848d3ab0ea616db2a1aa328e2e9dd8f6",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T12:40:21+00:00",
-      "summary": "Board projects (STM32, ESP32, host): generated main loop, XCP-on-CAN slave in C limited to the model's regions, build files, A2L IF_DATA, build/flash via fixed argument lists. The slave's range check can wrap around."
+      "hash": "86d341e791cf28b1a482eba5c6ce218bfddb0b0c",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T13:40:42+00:00",
+      "summary": "Overflow-free range check; DOWNLOAD/SHORT_DOWNLOAD frame length checked. Sound."
     },
     "src/nervus/codegen/c_coverage.py": {
-      "commit": "aeb6760c782e60530eb182876a3fe3620b07c0ad",
-      "dirty": false,
+      "commit": "1e1c5fc45b1e507faba0241d069a60c7ff3608bc",
+      "dirty": true,
       "focus": [
-        "bugs"
+        "bugs",
+        "security"
       ],
       "functions": [
         {
@@ -3785,11 +3799,11 @@
           "note": ""
         }
       ],
-      "hash": "fc1eaea11e212aff700af2bcca4218ae3015d64a",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T12:41:00+00:00",
-      "summary": "gcov coverage of the generated C replaying each test case's input signals; report merge, HTML (escaped). The runner's input buffer has a fixed size."
+      "hash": "d6724b3197048c7725cf7514aafbd996a8c7738f",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T13:40:42+00:00",
+      "summary": "Runner buffer sized from the widest input. Sound."
     },
     "src/nervus/codegen/fmu.py": {
       "commit": "aeb6760c782e60530eb182876a3fe3620b07c0ad",
@@ -3834,10 +3848,11 @@
       "summary": "FMI 2.0 co-simulation export: escaped model description, real-valued variables with conversion to stored types, wrapper with one instance and whole-base-period steps, compile and zip. Sound."
     },
     "src/nervus/codegen/functions.py": {
-      "commit": "aeb6760c782e60530eb182876a3fe3620b07c0ad",
-      "dirty": false,
+      "commit": "1e1c5fc45b1e507faba0241d069a60c7ff3608bc",
+      "dirty": true,
       "focus": [
-        "bugs"
+        "bugs",
+        "security"
       ],
       "functions": [
         {
@@ -3865,11 +3880,11 @@
           "note": ""
         }
       ],
-      "hash": "1478abd70fc5e3a4cb04374f128619ad8ba9e918",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T12:40:49+00:00",
-      "summary": "Reusable subsystem functions: identical-content check, feedthrough analysis, replacement by FunctionCall blocks. Instance names come from the block name alone."
+      "hash": "417bd70cb5bddec356948f20c9e10b9d5571f629",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T13:40:42+00:00",
+      "summary": "Clashing instance names refused with both paths. Sound."
     },
     "src/nervus/codegen/generator.py": {
       "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
@@ -4030,8 +4045,8 @@
       "summary": "cppcheck MISRA addon run on the ECU files in a temp folder, deviations suppressed, findings parsed per file. Sound."
     },
     "src/nervus/codegen/pyfunc.py": {
-      "commit": "aeb6760c782e60530eb182876a3fe3620b07c0ad",
-      "dirty": false,
+      "commit": "1e1c5fc45b1e507faba0241d069a60c7ff3608bc",
+      "dirty": true,
       "focus": [
         "bugs",
         "security"
@@ -4074,11 +4089,11 @@
           "note": ""
         }
       ],
-      "hash": "0a4aaaa31e9d552608768c8b1b824b55dd952440",
-      "mode": "full",
-      "review_count": 1,
-      "reviewed_at": "2026-12-10T12:39:48+00:00",
-      "summary": "Translator from the numeric subset of Python to C: only arithmetic, whitelisted math functions, constant-index parameters and literal tables, so translated code cannot do anything but compute. 'and'/'or' as values differ from Python."
+      "hash": "f903def46a3b6c8c9525b84f7b46c8fa85d6489e",
+      "mode": "diff",
+      "review_count": 2,
+      "reviewed_at": "2026-12-10T13:40:42+00:00",
+      "summary": "BoolOp values follow Python (operand, not 1/0). Sound."
     },
     "src/nervus/codegen/sil.py": {
       "commit": "f9a26d92a699db566e9605aca4937c1af4ce6338",
@@ -14423,10 +14438,13 @@
       "function": "AcceleratedModel.__init__",
       "id": "F-0101",
       "line": 586,
+      "note": "per-user cache folder with ownership/permission checks",
+      "resolved_at": "2026-12-10T13:40:42+00:00",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Use a per-user cache folder (e.g. ~/.cache/nervus/accelerated or the platform's user cache directory), create it with mode 0o700, and refuse a folder or library not owned by the user or writable by others.",
-      "title": "Accelerated models are loaded from a shared temp folder by a predictable name (another local user can plant the library)"
+      "title": "Accelerated models are loaded from a shared temp folder by a predictable name (another local user can plant the library)",
+      "updated_at": "2026-12-10T13:40:42+00:00"
     },
     {
       "category": "bug",
@@ -14437,10 +14455,13 @@
       "function": "_Translator.expr",
       "id": "F-0102",
       "line": 140,
+      "note": "and/or values translated with Python's rule",
+      "resolved_at": "2026-12-10T13:40:42+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "For a BoolOp used as a value, translate Python's rule: 'a or b' -> '((a) != 0.0 ? (a) : (b))' (with a temporary for a), 'a and b' -> '((a) != 0.0 ? (b) : (a))'; or refuse it (PyFuncError) so the block stays in Python.",
-      "title": "In accelerated mode, 'x or y' and 'x and y' as values give 1.0/0.0 instead of one of the operands"
+      "title": "In accelerated mode, 'x or y' and 'x and y' as values give 1.0/0.0 instead of one of the operands",
+      "updated_at": "2026-12-10T13:40:42+00:00"
     },
     {
       "category": "security",
@@ -14451,10 +14472,13 @@
       "function": "XCP_C nv_allowed",
       "id": "F-0103",
       "line": 98,
+      "note": "overflow-free range check, frame length checks; host-board test",
+      "resolved_at": "2026-12-10T13:40:42+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Check without overflow: (n <= r->size) && (addr >= r->start) && ((addr - r->start) <= (r->size - n)); and refuse a DOWNLOAD whose len < 2 + n.",
-      "title": "The board's XCP slave lets a tool on the CAN bus read and write outside the model's memory (address wrap-around)"
+      "title": "The board's XCP slave lets a tool on the CAN bus read and write outside the model's memory (address wrap-around)",
+      "updated_at": "2026-12-10T13:40:42+00:00"
     },
     {
       "category": "bug",
@@ -14465,10 +14489,13 @@
       "function": "instance_name",
       "id": "F-0104",
       "line": 160,
+      "note": "CodegenError naming both subsystems",
+      "resolved_at": "2026-12-10T13:40:42+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Build the instance name from the block's path (c_identifier of 'left/trim'), or detect a clash in replace_with_calls and raise a CodegenError naming both subsystems.",
-      "title": "Two reusable subsystems with the same name in different subsystems get the same C data (the code does not compile)"
+      "title": "Two reusable subsystems with the same name in different subsystems get the same C data (the code does not compile)",
+      "updated_at": "2026-12-10T13:40:42+00:00"
     },
     {
       "category": "bug",
@@ -14479,10 +14506,13 @@
       "function": "_runner",
       "id": "F-0105",
       "line": 160,
+      "note": "buffer sized from the widths",
+      "resolved_at": "2026-12-10T13:40:42+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Size the buffer from the widths: 'double v[{max(1, max(widths, default=1))}]'.",
-      "title": "C coverage of code with an input wider than 64 overflows the runner's buffer"
+      "title": "C coverage of code with an input wider than 64 overflows the runner's buffer",
+      "updated_at": "2026-12-10T13:40:42+00:00"
     },
     {
       "category": "security",
@@ -14493,10 +14523,13 @@
       "function": "_check_ast",
       "id": "F-0106",
       "line": 216,
+      "note": "numbers only, as floats (OverflowError at once)",
+      "resolved_at": "2026-12-10T13:40:42+00:00",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "In _check_ast accept only int/float constants (no str, bytes, None) and turn integer constants into floats before compiling (a NodeTransformer), so ** overflows to an OverflowError at once; or bound the exponent as obd_custom does.",
-      "title": "A chart from a model file can hang Nervus or use up its memory when simulated (integer ** and string constants)"
+      "title": "A chart from a model file can hang Nervus or use up its memory when simulated (integer ** and string constants)",
+      "updated_at": "2026-12-10T13:40:42+00:00"
     },
     {
       "category": "bug",
@@ -14507,10 +14540,13 @@
       "function": "BJT.stamp",
       "id": "F-0107",
       "line": 141,
+      "note": "Jacobian accumulated; mirror, PNP and MOSFET diode tests",
+      "resolved_at": "2026-12-10T13:40:42+00:00",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "suggestion": "Linearize in the junction voltages (vbe, vbc; vgs, vds) and add each partial derivative to the node columns with s.add, which accumulates (or build the dicts by summing), with the constant term f0 - J\u00b7(vbe0, vbc0) instead of v0 per node.",
-      "title": "A diode-connected transistor (base tied to collector, as in every current mirror) never converges"
+      "title": "A diode-connected transistor (base tied to collector, as in every current mirror) never converges",
+      "updated_at": "2026-12-10T13:40:42+00:00"
     }
   ],
   "project": "nervus",
@@ -16442,7 +16478,19 @@
         "bugs"
       ],
       "scope": "own follow-up changes"
+    },
+    {
+      "commit": "1e1c5fc45b1e507faba0241d069a60c7ff3608bc",
+      "date": "2026-12-10T13:40:42+00:00",
+      "files_reviewed": 7,
+      "findings_added": 0,
+      "findings_updated": 7,
+      "focus": [
+        "bugs",
+        "security"
+      ],
+      "scope": "fixes F-0101..F-0107"
     }
   ],
-  "updated_at": "2026-12-10T13:07:48+00:00"
+  "updated_at": "2026-12-10T13:40:42+00:00"
 }

@@ -98,7 +98,8 @@ static int nv_allowed(uintptr_t addr, uint32_t n, uint8_t write)
     uint32_t k;
     for (k = 0u; k < nv_n_regions; k++) {
         const nv_region_t *r = &nv_regions[k];
-        if ((addr >= r->start) && ((addr + n) <= (r->start + r->size))) {
+        /* without overflow: addr + n could wrap past the top of memory */
+        if ((n <= r->size) && (addr >= r->start) && ((addr - r->start) <= (uintptr_t)(r->size - n))) {
             return (write == 0u) || (r->writable != 0u);
         }
     }
@@ -164,6 +165,8 @@ uint8_t nv_xcp_handle(const uint8_t *req, uint8_t len, uint8_t *resp)
     case XCP_DOWNLOAD:
     case XCP_SHORT_DOWNLOAD:
         if ((req[0] == XCP_DOWNLOAD) ? (n > 6u) : (n > 2u)) { return nv_error(resp, XCP_ERR_OUT_OF_RANGE); }
+        if ((req[0] == XCP_SHORT_DOWNLOAD) && (len < 8u)) { return nv_error(resp, XCP_ERR_OUT_OF_RANGE); }
+        if (len < (uint8_t)(2u + n)) { return nv_error(resp, XCP_ERR_OUT_OF_RANGE); } /* the data is in the frame */
         addr = (req[0] == XCP_DOWNLOAD) ? nv_mta : (nv_base + (uintptr_t)nv_address(&req[4]));
         ok = nv_allowed(addr, n, 1u);
         if (ok < 0) { return nv_error(resp, XCP_ERR_OUT_OF_RANGE); }

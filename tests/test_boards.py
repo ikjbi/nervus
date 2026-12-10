@@ -77,3 +77,11 @@ def test_host_board_runs_and_answers_xcp(tmp_path: Path) -> None:
         lib.nv_loop()
         steps += 1
     assert steps == 5 and m.read("ECU_P.Kp") == 2.0
+    # An address that wraps past the top of memory is refused, not read (the range check must not overflow).
+    lib.nv_xcp_set_base(ctypes.c_size_t(2**64 - 4))
+    req, resp = (ctypes.c_uint8 * 8)(0xF4, 7, 0, 0, 0, 0, 0, 0), (ctypes.c_uint8 * 8)()  # SHORT_UPLOAD 7 bytes at 0
+    n = lib.nv_xcp_handle(req, 8, resp)
+    assert n == 2 and resp[0] == 0xFE and resp[1] == 0x22  # ERR_OUT_OF_RANGE
+    req = (ctypes.c_uint8 * 8)(0xF0, 6, 0, 0, 0, 0, 0, 0)  # DOWNLOAD of 6 bytes in a 3-byte frame
+    lib.nv_xcp_set_base(ctypes.c_size_t(base))
+    assert lib.nv_xcp_handle(req, 3, resp) == 2 and resp[1] == 0x22

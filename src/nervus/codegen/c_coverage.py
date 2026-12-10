@@ -161,7 +161,7 @@ void nervus_sil_set_input(int k, const double *v);
 int main(int argc, char **argv)
 {{
     static const int widths[{max(1, len(widths))}] = {{{", ".join(map(str, widths)) or "0"}}};
-    double v[64];
+    double v[{max([1, *widths])}];
     long k;
     int j;
     FILE *f;

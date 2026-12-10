@@ -149,3 +149,33 @@ def test_operating_point_and_dc_sweep() -> None:
     assert vd[-1] < 0.72  # ... and flattens out
     assert c.d.block("Vin").params["V"] == 1.0  # the swept parameter is restored
     assert "R.n" in op.table()
+
+
+def test_current_mirror_and_diode_connected_devices() -> None:
+    """Terminals linked together (base to collector, gate to drain) converge: the linearization adds them up."""
+    c = Circuit()
+    c.add("Vcc", VoltageSource(V=10.0), p="vcc", n="0")
+    c.add("Rref", Resistor(R=1000.0), p="vcc", n="ref")
+    c.add("Q1", BJT(BF=100.0), c="ref", b="ref", e="0")  # diode connected
+    c.add("Q2", BJT(BF=100.0), c="out", b="ref", e="0")
+    c.add("Rl", Resistor(R=1000.0), p="vcc", n="out")
+    c.volt("vref", "ref")
+    c.volt("vout", "out")
+    r = c.run()
+    i_ref, i_out = (10.0 - r["vref"][-1]) / 1000.0, (10.0 - r["vout"][-1]) / 1000.0
+    assert i_out == pytest.approx(i_ref / (1 + 2 / 100.0), rel=1e-4)  # the mirror: Iref = Ic (1 + 2/beta)
+
+    p = Circuit()
+    p.add("Vee", VoltageSource(V=-5.0), p="vee", n="0")
+    p.add("R", Resistor(R=1000.0), p="vee", n="a")
+    p.add("Q", BJT(type="PNP"), c="a", b="a", e="0")
+    p.volt("va", "a")
+    assert -0.8 < p.run()["va"][-1] < -0.6
+
+    m = Circuit()
+    m.add("Vdd", VoltageSource(V=10.0), p="vdd", n="0")
+    m.add("R", Resistor(R=1000.0), p="vdd", n="d")
+    m.add("M", MOSFET(K=0.1, Vth=2.0), d="d", g="d", s="0")  # gate tied to drain: always in saturation
+    m.volt("vd", "d")
+    v = m.run()["vd"][-1]
+    assert (10.0 - v) / 1000.0 == pytest.approx(0.1 / 2 * (v - 2.0) ** 2, rel=1e-6)

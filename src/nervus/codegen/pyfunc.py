@@ -194,7 +194,13 @@ class _Translator:
                 return self.expr(n.operand)
             if isinstance(n.op, ast.Not):
                 return f"({self.cond(n.operand)} ? 0.0 : 1.0)"
-        if isinstance(n, ast.Compare | ast.BoolOp):
+        if isinstance(n, ast.BoolOp):  # Python's rule: 'a or b' is a if a is true, else b; 'a and b' the reverse
+            out = self.expr(n.values[-1])
+            for v in reversed(n.values[:-1]):
+                a = self.expr(v)  # evaluated twice in C: the expressions have no side effects
+                out = f"(({a} != 0.0) ? {a} : {out})" if isinstance(n.op, ast.Or) else f"(({a} != 0.0) ? {out} : {a})"
+            return out
+        if isinstance(n, ast.Compare):
             return f"({self.cond(n)} ? 1.0 : 0.0)"
         if isinstance(n, ast.IfExp):
             return f"({self.cond(n.test)} ? {self.expr(n.body)} : {self.expr(n.orelse)})"

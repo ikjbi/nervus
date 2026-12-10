@@ -111,3 +111,21 @@ def test_a_function_needs_one_rate() -> None:
         d.block(f"cyl{c}").system.block("mem").set_param("sample_time", 0.02)  # type: ignore[attr-defined]
     with pytest.raises(CodegenError, match="one rate"):
         generate_c(d)
+
+
+def test_instances_with_the_same_c_name_are_refused() -> None:
+    d = Diagram("engine")
+    for port, side in enumerate(
+        ("left", "right"), start=1
+    ):  # left/trim and right/trim: both would be engine_trim_* in C
+        inner = Diagram(side)
+        u = inner.add(Inport(port=1), name="u")
+        z = inner.add(ZeroOrderHold(sample_time=0.01), name="z")
+        trim = inner.add(_trim(1.0), name="trim")
+        inner.chain(u, z, trim)
+        inner.connect(trim, inner.add(Outport(port=1), name="y"))
+        group = d.add(Subsystem(system=inner), name=side)
+        d.connect(d.add(Inport(port=port), name=f"in_{side}"), group)
+        d.connect(group, d.add(Outport(port=port), name=f"out_{side}"))
+    with pytest.raises(CodegenError, match="left/trim and right/trim"):
+        generate_c(d)

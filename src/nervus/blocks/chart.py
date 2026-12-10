@@ -219,6 +219,15 @@ def _check_ast(
     for sub in ast.walk(node):
         if not isinstance(sub, _ALLOWED):
             raise ParameterError(f"{where}: '{type(sub).__name__}' is not allowed in charts")
+        if isinstance(sub, ast.Constant):
+            # Numbers only, computed as floats like the generated C: no strings, and no exact big integers ('9 ** 9
+            # ** 9' would compute for minutes instead of overflowing).
+            if not isinstance(sub.value, int | float) or isinstance(sub.value, complex):
+                raise ParameterError(f"{where}: {sub.value!r} is not a number")
+            try:
+                sub.value = float(sub.value)
+            except OverflowError:
+                raise ParameterError(f"{where}: the number {sub.value} is too large") from None
         if isinstance(sub, ast.Call):
             if not isinstance(sub.func, ast.Name) or (
                 sub.func.id not in _FUNCS and sub.func.id not in ("after", "send")

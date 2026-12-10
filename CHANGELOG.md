@@ -81,6 +81,16 @@ All notable changes to this project are documented here. The format follows
 - **Security: FMUs**: a model with an FMU block no longer runs the FMU's compiled code when it is opened or
   compiled (for data type labels, the Model Advisor, analysis); the code is loaded when a simulation starts, and a
   model from a file asks first whether you trust it, as for Python Function blocks.
+- **Security: accelerated simulation** keeps its compiled models in your own cache folder (not the shared temp
+  folder, where another user of the computer could have put a library), and refuses a folder others can write to.
+- **Security: charts** accept only numbers as constants, computed as floats like the generated C: a chart in a
+  model file can no longer hang Nervus with a huge power such as `9 ** 9 ** 9`.
+- **Semiconductors**: a transistor with its base tied to its collector (every current mirror) or a MOSFET with its
+  gate tied to its drain now converges.
+- **Code generation**: board projects' XCP slave refuses addresses that wrap past the end of memory and frames
+  shorter than their data; two reusable subsystems that would get the same C names are a clear error; C code
+  coverage works with inputs wider than 64 values; in accelerated mode `a or b` and `a and b` give one of the
+  values, as in Python.
 - **Security: DoIP over TLS** checks the vehicle's certificate against the maker's CA only, never the public CAs of
   the computer; without a CA certificate, checking must be turned off explicitly (a test bench).
 - **XCP programming** checks every standard checksum type of the ECU (the ADD types, CRC-16, CRC-16 CCITT), not only

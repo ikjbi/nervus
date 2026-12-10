@@ -124,7 +124,9 @@ logged too.
 **Simulation Settings → Simulation mode → Accelerated** runs the whole model as compiled C: Nervus generates C
 code for every block, compiles it, and runs the simulation loop in C. Large models run **30 to 700 times
 faster**. The first run of a model (and the first run after a parameter change) takes a moment longer to
-compile; later runs use the compiled code again.
+compile; later runs use the compiled code again (kept in your own cache folder: `~/Library/Caches/nervus` on
+macOS, `~/.cache/nervus` on Linux, `%LOCALAPPDATA%\nervus\cache` on Windows, or the folder `NERVUS_CACHE`
+names).
 
 | | Normal | Accelerated |
 |---|---|---|

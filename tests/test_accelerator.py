@@ -119,6 +119,7 @@ def f(t, a, b):
         y = max(a, b, 0.1) - min(a, 0.3) + np.sign(b) * np.interp(a, [0, 0.5, 1], [1, -1, 2])
     else:
         y = math.exp(-a) if b > 0 else np.sqrt(abs(b)) + math.pi
+    y += (a > 0.3 or b) - (b and a * 2) + (a or 0.25)  # and/or give an operand, as in Python
     a += 1.0
     y *= k
     return y + a, float(int(x * 10))
@@ -207,3 +208,21 @@ def test_mode_setting() -> None:
     with pytest.raises(ValueError, match="mode"):
         SimulationSettings(mode="fast").validate()
     assert math.isfinite(s.t_final)
+
+
+def test_compiled_models_are_cached_in_a_folder_of_the_user(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import os
+    import tempfile
+
+    from nervus.codegen.accelerator import _own_folder, cache_folder
+    from nervus.codegen.generator import CodegenError
+
+    assert not str(cache_folder()).startswith(tempfile.gettempdir())  # never the shared temp folder
+    monkeypatch.setenv("NERVUS_CACHE", str(tmp_path / "cache"))
+    assert cache_folder() == tmp_path / "cache" / "accelerated"
+    if hasattr(os, "getuid"):
+        shared = tmp_path / "shared"
+        shared.mkdir()
+        shared.chmod(0o777)  # anyone could put a library here
+        with pytest.raises(CodegenError, match="others can write"):
+            _own_folder(shared)

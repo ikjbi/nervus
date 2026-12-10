@@ -25,14 +25,21 @@ G_DEVICE = 1e-12
 """A tiny conductance across every junction (SPICE's GMIN): it keeps blocked parts of a circuit solvable."""
 
 
-def _terminal(s: Stamper, node: int, f0: float, jac: dict[int, float], v0: dict[int, float]) -> None:
-    """Stamp a terminal current f(v) leaving ``node`` into the device, linearized: f0 + Σ J (v - v0)."""
+Combo = tuple[tuple[int, float], ...]
+"""A junction voltage as node voltages: ((node, coefficient), ...), e.g. v_BE = v_b - v_e."""
+
+
+def _terminal(s: Stamper, node: int, f0: float, terms: list[tuple[float, float, Combo]]) -> None:
+    """Stamp the current leaving ``node`` into the device, linearized in its junction voltages:
+    ``f0 + Σ g·(x - x0)`` for each ``(g, x0, x)`` in *terms*. :meth:`Stamper.add` accumulates, so terminals on the
+    same node (a diode-connected transistor: base and collector linked) add up."""
     if node < 0:
         return
     rest = f0
-    for j, g in jac.items():
-        s.add(node, j, g)
-        rest -= g * v0.get(j, 0.0)
+    for g, x0, combo in terms:
+        for n, c in combo:
+            s.add(node, n, g * c)
+        rest -= g * x0
     s.b[node] -= rest
 
 
@@ -149,17 +156,13 @@ class BJT(_Semiconductor):
         i_r, g_r = exp_junction(vbc, i_s, VT)
         ic = i_f - i_r - i_r / br
         ib = i_f / bf + i_r / br
-        # Derivatives of the currents leaving the nodes into the device (for NPN; the signs work out for PNP).
+        # Derivatives of the currents with respect to the (limited) junction voltages the linearization is made at.
         dic_dbe, dic_dbc = g_f, -g_r * (1.0 + 1.0 / br)
         dib_dbe, dib_dbc = g_f / bf, g_r / br
-        # The node voltages (limited junction voltages, mapped back) the linearization is made at.
-        v0 = {b: vb, e: vb - p * vbe, c: vb - p * vbc}
-        jc = {b: dic_dbe + dic_dbc, e: -dic_dbe, c: -dic_dbc}
-        jb = {b: dib_dbe + dib_dbc, e: -dib_dbe, c: -dib_dbc}
-        je = {n: -(jc.get(n, 0.0) + jb.get(n, 0.0)) for n in (b, e, c)}
-        _terminal(s, c, p * ic, jc, v0)
-        _terminal(s, b, p * ib, jb, v0)
-        _terminal(s, e, -p * (ic + ib), je, v0)
+        be, bc = ((b, p), (e, -p)), ((b, p), (c, -p))  # v_BE and v_BC in node voltages
+        _terminal(s, c, p * ic, [(p * dic_dbe, vbe, be), (p * dic_dbc, vbc, bc)])
+        _terminal(s, b, p * ib, [(p * dib_dbe, vbe, be), (p * dib_dbc, vbc, bc)])
+        _terminal(s, e, -p * (ic + ib), [(-p * (dic_dbe + dib_dbe), vbe, be), (-p * (dic_dbc + dib_dbc), vbc, bc)])
         s.conductance(b, e, G_DEVICE)
         s.conductance(b, c, G_DEVICE)
 
@@ -214,10 +217,9 @@ class MOSFET(_Semiconductor):
             vgs = s.limit(vgs, self._v["gs"] + float(np.clip(vgs - self._v["gs"], -2.0, 2.0)))
         self._v["gs"] = vgs
         i, gm, gds = self._id(vgs, vds)
-        v0 = {g: vs + p * vgs, d: vs + p * vds, src: vs}
-        jd = {g: gm, d: gds, src: -(gm + gds)}
-        _terminal(s, d, p * i, jd, v0)
-        _terminal(s, src, -p * i, {n: -v for n, v in jd.items()}, v0)
+        gs, ds = ((g, p), (src, -p)), ((d, p), (src, -p))  # v_GS and v_DS in node voltages
+        _terminal(s, d, p * i, [(p * gm, vgs, gs), (p * gds, vds, ds)])
+        _terminal(s, src, -p * i, [(-p * gm, vgs, gs), (-p * gds, vds, ds)])
         s.conductance(d, src, G_DEVICE)
 
 
