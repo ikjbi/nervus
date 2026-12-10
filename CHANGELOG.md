@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-10
+
+Fixes and security hardening from a code review of the whole package. Changes you may notice: a model with an FMU
+asks whether you trust it (like Python code), and the FMU's code runs only when a simulation starts; DoIP over TLS
+needs the maker's CA certificate (or checking turned off); raw binary images (`.bin`) start at the image's first
+address; compiling a model no longer touches the CAN buses (that happens when a simulation starts:
+`Block.start`).
+
 ### Fixed
 
 - **Calibration, paste:** a blank cell (from a spreadsheet, or copied between selected cells) moved the values
