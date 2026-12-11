@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **PID finder: Save to a car profile and Add the kept ones did nothing** when a match was in byte 26 or later of a
+  long answer (service 21 answers are up to 73 bytes): its formula named the byte `[`, `\` … instead of `AA`, `AB` …
+  Bytes are now named like Torque's (`A`–`Z`, `AA`–`AZ`) and on (`BA` …), and an error is shown instead of nothing.
+
 ## [0.4.2] - 2026-12-11
 
 A fix for a rare freeze or crash after background tasks, and faster simulation (up to 2.4×), start-up and plots.

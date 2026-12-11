@@ -96,3 +96,23 @@ def test_a_car_profile_keeps_both_halves(tmp_path) -> None:  # type: ignore[no-u
     assert [p.name for p in again.pids] == ["oil_temp", "gear"] and again.sources["gear"] == "from Another"
     with pytest.raises(ValueError, match="not a Nervus car profile"):
         CarFile.from_dict({"format": "something else"})
+
+
+def test_bytes_past_z_are_named_like_torque_and_saved(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Service 21 answers are long: byte 27 is AB (it was '\\', which no formula reads), byte 52 is BA."""
+    from nervus.can_reverse import Fit
+    from nervus.obd_custom import _byte_index, byte_name, compile_formula
+    from nervus.pid_discovery import Found, Suggestion
+
+    assert [byte_name(k) for k in (0, 25, 26, 27, 51, 52, 72)] == ["A", "Z", "AA", "AB", "AZ", "BA", "BU"]
+    assert all(_byte_index(byte_name(k)) == k for k in range(702))
+    data = bytes(range(73))
+    found = Found(0x21, 0x04, "7E0", data)
+    s = Suggestion(found, "coolant_temp", "°C", Fit(0, False, 27, 8, False, False, 1.0, -53.0, 0.9991))
+    assert s.formula == "AB-53" and compile_formula(s.formula)(data) == 27 - 53
+    wide = Suggestion(found, "speed", "km/h", Fit(0, False, 60, 16, False, False, 0.01, 0.0, 0.999))
+    assert wide.formula == "(BI*256+BJ)*0.01" and compile_formula(wide.formula)(data) == (60 * 256 + 61) * 0.01
+    car = CarFile("A car")
+    car.add_pids([s.custom_pid("coolant_temp_4"), wide.custom_pid()], source="found")
+    path = car.save(tmp_path / "car.nervcar")
+    assert [p.formula for p in CarFile.load(path).pids] == ["AB-53", "(BI*256+BJ)*0.01"]

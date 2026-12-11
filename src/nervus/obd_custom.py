@@ -129,12 +129,22 @@ _FUNCTIONS: dict[str, Callable[..., float]] = {
 
 
 def _byte_index(name: str) -> int | None:
-    """``A`` → 0, ``Z`` → 25, ``AA`` → 26, ``AB`` → 27 (Torque's names of the data bytes)."""
+    """``A`` → 0, ``Z`` → 25, ``AA`` → 26, ``AZ`` → 51 (Torque's names of the data bytes), and on: ``BA`` → 52 …
+    ``ZZ`` → 701 (long answers, e.g. of service 21)."""
     if re.fullmatch(r"[A-Z]", name):
         return ord(name) - ord("A")
-    if re.fullmatch(r"A[A-Z]", name):
-        return 26 + ord(name[1]) - ord("A")
+    if re.fullmatch(r"[A-Z][A-Z]", name):
+        return 26 * (ord(name[0]) - ord("A") + 1) + ord(name[1]) - ord("A")
     return None
+
+
+def byte_name(index: int) -> str:
+    """The name of data byte *index* in a formula: 0 → ``A``, 26 → ``AA``, 52 → ``BA`` (see :func:`_byte_index`)."""
+    if not 0 <= index < 702:
+        raise ValueError(f"byte {index} has no name (bytes 0 to 701)")
+    if index < 26:
+        return chr(ord("A") + index)
+    return chr(ord("A") + index // 26 - 1) + chr(ord("A") + index % 26)
 
 
 _CACHE: dict[str, Callable[[bytes], float]] = {}

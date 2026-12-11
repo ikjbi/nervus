@@ -154,7 +154,7 @@ class PidFinder(QWidget):
         self.changes_label.setWordWrap(True)
         self.changes_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.add_btn = QPushButton("Add the kept ones to my PIDs")
-        self.add_btn.clicked.connect(lambda: self.keep())
+        self.add_btn.clicked.connect(lambda: self._keep_clicked())
         self.save_btn = QPushButton("Save to a car profile…")
         self.save_btn.setToolTip("Add the kept ones to a .nervcar file (made if it is new): the car's profile")
         self.save_btn.clicked.connect(lambda: self._save_profile())
@@ -353,6 +353,12 @@ class PidFinder(QWidget):
             self.status.setText(f"{len(pids)} added to Manufacturer PIDs: tick them to record them.")
         return len(pids)
 
+    def _keep_clicked(self) -> None:
+        try:
+            self.keep()
+        except ValueError as exc:  # never fail without a word
+            QMessageBox.warning(self, "Manufacturer PIDs", f"The ticked matches cannot be added: {exc}")
+
     def save_profile(self, path: str, name: str = "") -> Path:
         from nervus.car_file import CarFile
 
@@ -364,7 +370,12 @@ class PidFinder(QWidget):
         return out
 
     def _save_profile(self) -> None:
-        if not self.kept():
+        try:
+            kept = self.kept()
+        except ValueError as exc:  # a formula that cannot be read back: say so, never fail without a word
+            QMessageBox.warning(self, "Car profile", f"The ticked matches cannot be saved: {exc}")
+            return
+        if not kept:
             self.status.setText("Tick the matches to keep first.")
             return
         path, _ = QFileDialog.getSaveFileName(self, "Car profile", "my_car.nervcar", "Car profiles (*.nervcar)")

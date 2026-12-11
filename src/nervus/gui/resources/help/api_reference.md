@@ -2773,6 +2773,12 @@ One manufacturer (or any) PID: request ``mode`` + ``pid`` to the ECU at ``header
 
 `nervus.obd_custom.SUFFIX`: str
 
+### byte_name
+
+`nervus.obd_custom.byte_name(index: int) -> str`
+
+The name of data byte *index* in a formula: 0 → ``A``, 26 → ``AA``, 52 → ``BA`` (see :func:`_byte_index`).
+
 ### bytes_needed
 
 `nervus.obd_custom.bytes_needed(formula: str) -> int`

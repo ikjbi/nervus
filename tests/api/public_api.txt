@@ -2144,6 +2144,7 @@ nervus.obd_custom.CustomPid.to_dict(self) -> 'dict[str, Any]'
 nervus.obd_custom.CustomPid.unit: str
 nervus.obd_custom.MODES: tuple
 nervus.obd_custom.SUFFIX: str
+nervus.obd_custom.byte_name(index: 'int') -> 'str'
 nervus.obd_custom.bytes_needed(formula: 'str') -> 'int'
 nervus.obd_custom.compile_formula(formula: 'str') -> 'Callable[[bytes], float]'
 nervus.obd_custom.export_torque_csv(pids: 'Iterable[CustomPid]', path: 'str | Path') -> 'Path'

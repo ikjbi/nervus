@@ -28,7 +28,7 @@ from typing import Any
 import numpy as np
 
 from nervus.can_reverse import Candidate, Fit, find_action, fit_signal
-from nervus.obd_custom import CustomPid
+from nervus.obd_custom import CustomPid, byte_name
 
 SERVICES = {
     0x22: "read data by identifier (UDS, two-byte identifiers: most cars since about 2008)",
@@ -92,7 +92,7 @@ class Suggestion:
     def formula(self) -> str:
         """The formula in the manufacturer-PID language: ``(A*256+B)*0.25-40``."""
         f = self.fit
-        letters = [chr(ord("A") + f.start + k) for k in range(f.length // 8)]
+        letters = [byte_name(f.start + k) for k in range(f.length // 8)]  # A, B, … Z, AA, AB …
         if len(letters) == 1:
             raw = f"signed({letters[0]})" if f.signed else letters[0]
         else:

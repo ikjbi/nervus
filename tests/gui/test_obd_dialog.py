@@ -355,7 +355,7 @@ def test_only_the_values_the_car_reports_are_listed(window) -> None:  # type: ig
     dlg.close()
 
 
-def test_the_pid_finder_and_car_profiles(window, tmp_path) -> None:  # type: ignore[no-untyped-def]
+def test_the_pid_finder_and_car_profiles(window, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     """Scan a (simulated, made-up) car for manufacturer identifiers, drive, match, keep them as PIDs and in a car
     profile, and open the profile again."""
     import sys
@@ -393,6 +393,18 @@ def test_the_pid_finder_and_car_profiles(window, tmp_path) -> None:  # type: ign
     assert "engine_speed_kia" in {p.name for p in kept}
     assert finder.keep() == len(kept) and "engine_speed_kia" in {p.name for p in dlg.custom}
     path = finder.save_profile(str(tmp_path / "made_up.nervcar"), "Made-up car")
+    # A match that cannot be made into a PID: the buttons say so (they did nothing before)
+    warnings: list[str] = []
+
+    def broken() -> list:  # type: ignore[type-arg]
+        raise ValueError("bad formula")
+
+    monkeypatch.setattr(finder, "kept", broken)
+    monkeypatch.setattr("PySide6.QtWidgets.QMessageBox.warning", lambda _p, _t, text, *a: warnings.append(text))
+    finder.save_btn.click()
+    finder.add_btn.click()
+    assert len(warnings) == 2 and all("bad formula" in w for w in warnings)
+    monkeypatch.undo()
     finder.close()
 
     dlg.set_custom([])
