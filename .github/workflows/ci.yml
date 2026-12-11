@@ -17,13 +17,16 @@ concurrency:  # a newer push cancels the run still going for an older one
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
+    name: test (${{ matrix.python-version }}, ${{ matrix.suite }})
     strategy:
       fail-fast: false
-      matrix:
-        os: [ubuntu-latest]
-        python-version: ["3.11", "3.13"]
+      matrix:  # the GUI tests and the rest side by side, each over the runner's cores (pytest-xdist)
+        include:  # only include: each entry is a job of its own
+          - {python-version: "3.11", suite: engine}
+          - {python-version: "3.13", suite: engine}
+          - {python-version: "3.13", suite: gui}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -48,8 +51,8 @@ jobs:
         # PySide6 6.12 aborts intermittently on Python 3.11 in headless CI (a refcount bug inside PySide);
         # the GUI tests therefore run on 3.13 only. The engine, codegen and SIL tests run on every version.
         run: |
-          if [ "${{ matrix.python-version }}" = "3.11" ]; then
-            uv run pytest --ignore=tests/gui
+          if [ "${{ matrix.suite }}" = "gui" ]; then
+            uv run pytest -n auto --timeout=180 tests/gui
           else
-            uv run pytest
+            uv run pytest -n auto --timeout=180 --ignore=tests/gui
           fi

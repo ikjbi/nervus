@@ -168,6 +168,7 @@ def test_input_signals_stop_and_assertion() -> None:
         both(d2, t_final=1.0, solver="rk4", step=0.1, inputs={"u": Signal.steps([(0, 1.0), (0.5, 0.0)])})
 
 
+@pytest.mark.timeout(180)  # compiles C: slower while other test workers use the cores
 def test_variable_step_models_run_with_rk4() -> None:
     d = load(EXAMPLES / "coolant_fan.nervus")
     a = simulate(d)

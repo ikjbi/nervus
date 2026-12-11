@@ -19,8 +19,9 @@ uv run pre-commit install
    - then `uv run python scripts/gen_block_reference.py`.
 3. Run the checks:
    ```bash
-   uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+   uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -n auto
    ```
+   (`-n auto` runs the tests over every core with pytest-xdist; `scripts/check.sh` runs all of this.)
 4. Tick the item off in `plan.md` and add an entry to `CHANGELOG.md` under *Unreleased*.
 5. Commit with a descriptive message.
 
