@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-11
+
+A fix for a rare freeze or crash after background tasks, and faster simulation (up to 2.4×), start-up and plots.
+
 ### Fixed
 
 - **A rare freeze or crash after a simulation, a test run or another background task** (a sweep, OBD, UDS, the CAN
