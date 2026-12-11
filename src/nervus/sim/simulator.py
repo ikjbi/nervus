@@ -201,7 +201,7 @@ class _ZeroCrossings:
         h = 1e-8 * self.span
         dx = m.derivatives(t, x) if x.size else x
         tp, xp = t + h, x + h * dx
-        m.eval_outputs(tp, xp, None)
+        m.eval_outputs(tp, xp, None, plan=m._zc_plan if m._validated else None)  # what the modes depend on
         modes = []
         for i, b, sl, inputs in self.mode_blocks:
             modes.append(
@@ -210,7 +210,8 @@ class _ZeroCrossings:
         for (_i, b, _sl, _inp), mode in zip(self.mode_blocks, modes, strict=True):
             b.mode = None if mode is None else np.asarray(mode, dtype=float)
         self._probe = m.zero_crossing_values(tp, xp)
-        m.eval_outputs(t, x, None)  # outputs at t with the frozen modes
+        # No outputs at t again with the frozen modes: what reads them next (the derivatives, the event values at
+        # the start of the step) computes them itself.
         self._key = None
 
     # ------------------------------------------------------------------ events
@@ -555,6 +556,7 @@ def _run_variable(
     first = True
     after_event = False
     n_major = 0
+    step: list[float] = []  # the solver's step, carried from one segment to the next (see integrate_variable)
     while True:
         hits = sched.hits(t)
         if zc is not None:
@@ -567,6 +569,7 @@ def _run_variable(
         x, jumped = model.apply_major_step(t, x, probe=1e-8 * span if after_event else None)
         if jumped:  # e.g. an integrator reset: the solver restarts from the new state below
             model.eval_outputs(t, x, None)
+            step.clear()
         log.record(t)
         model.collect_coverage(t, hits)
         n_major += 1
@@ -618,7 +621,7 @@ def _run_variable(
 
         x_run = np.zeros(1) if stateless else x
         ts, ys, fired = integrate_variable(f, t, t_next, x_run, opts.method, opts.rtol, opts.atol, max_step, events,
-                                           should_stop)  # fmt: skip
+                                           should_stop, step)  # fmt: skip
         if stateless:
             ys = ys[:0]
         for j in range(1, len(ts) - 1):

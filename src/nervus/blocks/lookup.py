@@ -128,7 +128,7 @@ class Lookup1D(Block):
                 self._lists = _Lists("breakpoints", "table")
             bp_, tab_ = self._lists.get(self.params)
             k, g = locate_scalar(float(x.flat[0]), bp_, self.params["interpolation"], self.params["extrapolation"])
-            return [np.full(x.shape, tab_[k] + g * (tab_[k + 1] - tab_[k]))]
+            return [np.array([tab_[k] + g * (tab_[k + 1] - tab_[k])])]  # np.full costs several times more
         bp, tab = self._data()
         i, f = locate(x, bp, self.params["interpolation"], self.params["extrapolation"])
         return [tab[i] + f * (tab[i + 1] - tab[i])]

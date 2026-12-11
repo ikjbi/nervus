@@ -2258,7 +2258,7 @@ nervus.sim.CompiledModel.collect_coverage(self, t: 'float', hits: 'frozenset[int
 nervus.sim.CompiledModel.derivatives(self, t: 'float', xc: 'Array') -> 'Array'
 nervus.sim.CompiledModel.diagram: Diagram
 nervus.sim.CompiledModel.enable: list[list[tuple[int, int]]]
-nervus.sim.CompiledModel.eval_outputs(self, t: 'float', xc: 'Array', hits: 'frozenset[int] | None', init: 'bool' = False) -> 'None'
+nervus.sim.CompiledModel.eval_outputs(self, t: 'float', xc: 'Array', hits: 'frozenset[int] | None', init: 'bool' = False, plan: 'list[Any] | None' = None) -> 'None'
 nervus.sim.CompiledModel.feedthrough: list[bool]
 nervus.sim.CompiledModel.has_gate_signals: property
 nervus.sim.CompiledModel.has_zero_crossings: property

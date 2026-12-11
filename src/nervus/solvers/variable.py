@@ -56,10 +56,15 @@ def integrate_variable(
     max_step: float,
     events: list[Callable[[float, Array], float]] | None = None,
     should_stop: Callable[[], bool] | None = None,
+    step: list[float] | None = None,
 ) -> tuple[Array, Array, int | None]:
     """Integrate from ``t0`` towards ``t1``, stopping early at the first event (zero crossing).
 
     *should_stop* is asked after every step: when it says yes, the integration ends there.
+
+    *step* carries the step size from one call to the next (a list of one number, or empty): the solver starts
+    with it instead of estimating a first step, and leaves its last step there. The simulation integrates from one
+    sample hit to the next, so without it every segment would start again with tiny steps.
 
     Returns the accepted time points, the states (shape ``(n_states, n_points)``) including both end points,
     and the index of the event that stopped the integration (``None`` if it reached ``t1``).
@@ -70,8 +75,10 @@ def integrate_variable(
     if method not in _METHODS:
         raise SimulationError(f"unknown variable-step solver {method!r}")
     x0 = np.asarray(x0, dtype=np.float64)
-    solver = _METHODS[method](f, t0, x0, t1, rtol=rtol, atol=atol, max_step=max_step)
+    first = min(step[0], t1 - t0) if step and step[0] > 0 and t1 > t0 else None
+    solver = _METHODS[method](f, t0, x0, t1, rtol=rtol, atol=atol, max_step=max_step, first_step=first)
     ts, ys = [t0], [x0.copy()]
+    full = last_h = 0.0
     events = events or []
     g = [float(ev(t0, x0)) for ev in events]
     while solver.status == "running":
@@ -88,10 +95,25 @@ def integrate_variable(
                 t_ev, fired = min(roots)  # the earliest crossing ends the integration
                 ts.append(t_ev)
                 ys.append(np.asarray(sol(t_ev), dtype=np.float64))
+                if step is not None:
+                    step.clear()  # an event: the dynamics change, the next segment finds its own first step
                 return np.asarray(ts), np.stack(ys, axis=1), fired
             g = g_new
         ts.append(t_new)
         ys.append(np.array(y_new, dtype=np.float64))
+        full, last_h = last_h, t_new - t_old  # the step before the last one: the last may be cut short at t1
         if should_stop is not None and should_stop():  # Stop: end here (the caller sees it too and ends the run)
             break
+    if step is not None:
+        _remember(step, solver, full)
     return np.asarray(ts), np.stack(ys, axis=1), None
+
+
+def _remember(step: list[float], solver: object, full: float) -> None:
+    """The step for the next segment: the step the solver would take next (``h_abs``; scipy's LSODA has none, then
+    the last step taken), or the step before the last one if that was larger (the last step is cut short to land on
+    the end of the segment, and the solver's next step with it)."""
+    h = getattr(solver, "h_abs", None) or getattr(solver, "step_size", None) or 0.0
+    h = max(float(h), full)
+    if h > 0:
+        step[:] = [h]

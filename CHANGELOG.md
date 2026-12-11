@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Faster simulation** (up to 2.4× on the examples, the results the same): the variable-step solver keeps its step
+  from one sample hit to the next instead of starting again with tiny steps; between major steps only the blocks
+  the continuous states (and the zero crossings) depend on are computed; less overhead per block.
+- **Faster tests**: they run in parallel (`pytest -n auto`); CI runs the GUI tests and the rest side by side.
+
 ## [0.4.1] - 2026-12-10
 
 A more polished editor: icons coloured by what they belong to, menus that follow the tool you work in, and

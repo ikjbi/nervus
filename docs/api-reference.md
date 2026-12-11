@@ -1975,7 +1975,7 @@ CompiledModel(diagram: 'Diagram', blocks: 'list[Block]', names: 'list[str]', ori
 - `breakpoints`
 - `check_monitors`: Run Stop Simulation / Assertion blocks at a major step. Returns True if the run should stop.
 - `collect_coverage`: Record outcomes at a major step (discrete blocks only when they executed).
-- `derivatives`: dxc/dt for the whole model. Evaluates outputs first (with discrete outputs held).
+- `derivatives`: dxc/dt for the whole model. Evaluates the outputs it needs first (with discrete outputs held): only the blocks that reach a continuous state (the others are computed at the major steps, where they are logged).
 - `eval_outputs`: Compute block outputs at time ``t``.
 - `has_gate_signals`: Some continuous block is enabled or triggered by a continuous signal.
 - `has_zero_crossings`

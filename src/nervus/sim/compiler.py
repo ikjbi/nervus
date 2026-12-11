@@ -165,8 +165,37 @@ class CompiledModel:
         self._monitors = [(i, b, self.inputs[i]) for i, b, *_ in self._plan if hasattr(b, "check_major")]
         self._loop_at = {members[0]: (members, tears) for members, tears in self.loops}
         self._in_loop = {m for members, _ in self.loops for m in members}
+        # Also the continuous blocks of enabled and triggered subsystems: when one is switched off, its outputs hold
+        # the value it last computed, which was in the last solver stage (results stay as they were).
+        gates = [i for i, _b, kind, _r, _sl, _inp in self._plan if self._gated[i] and kind is Kind.CONTINUOUS]
+        cone = self._cone([s for i, _b, _k, _r, sl, _inp in self._plan if sl.stop > sl.start
+                           for s, _p in self.inputs[i]] + gates)  # fmt: skip
+        self._deriv_plan = [entry for entry in self._plan if entry[0] in cone]
+        """The blocks the continuous states' derivatives depend on: all a solver stage has to compute."""
+        zc_cone = self._cone([s for i, _b, _sl, _inp in self._zc_blocks for s, _p in self.inputs[i]]
+                             + [s for s, _p in self._gate_signals])  # fmt: skip
+        self._zc_plan = [entry for entry in self._plan if entry[0] in zc_cone]
+        """The blocks the zero-crossing signals depend on."""
         self.loop_iterations = 0
         """Residual evaluations spent solving algebraic loops (for statistics)."""
+
+    def _cone(self, seeds: list[int]) -> set[int]:
+        """The blocks *seeds* and every block whose outputs reach them (following the wiring back): e.g. what the
+        continuous states' derivatives need, which is all a solver stage has to compute. An algebraic loop counts
+        whole."""
+        loops_of = {m: members for members, _t in self.loops for m in members}
+        todo = list(seeds)
+        cone: set[int] = set()
+        while todo:
+            k = todo.pop()
+            if k in cone:
+                continue
+            group = loops_of.get(k, [k])
+            for m in group:
+                if m not in cone:
+                    cone.add(m)
+                    todo.extend(s for s, _p in self.inputs[m])
+        return cone
 
     def _u(self, i: int) -> list[Array]:
         y = self.y
@@ -203,37 +232,53 @@ class CompiledModel:
             on = on and fired
         return on
 
-    def eval_outputs(self, t: float, xc: Array, hits: frozenset[int] | None, init: bool = False) -> None:
+    def eval_outputs(self, t: float, xc: Array, hits: frozenset[int] | None, init: bool = False,
+                     plan: list[Any] | None = None) -> None:  # fmt: skip
         """Compute block outputs at time ``t``.
 
         ``hits`` is the set of discrete rates that have a sample hit now (``None`` during minor solver steps,
         when discrete outputs are held). ``init`` forces every block, including constant ones, to compute.
+        ``plan`` limits it to some blocks (the solver's stages: :attr:`_deriv_plan`).
         """
-        y = self.y
+        y, xd = self.y, self.xd
         validated = self._validated
+        quantize = self._quantize
         constant, discrete = Kind.CONSTANT, Kind.DISCRETE
         gates = self._gated
-        for i, b, kind, rate, sl, inputs in self._plan:
-            if not init:
-                if kind is constant:
+        in_loop = self._in_loop
+        i = -1
+        try:
+            for i, b, kind, rate, sl, inputs in self._plan if plan is None else plan:
+                if not init:
+                    if kind is constant:
+                        continue
+                    if kind is discrete and (hits is None or rate not in hits):
+                        continue
+                if gates[i] and kind is not constant:
+                    # Enabled/triggered subsystems: decided when the block executes at a major step (including
+                    # the first one), and kept during solver stages (like Simulink, and like the generated code).
+                    if hits is not None:
+                        self._enabled[i] = self._gate(i)
+                    elif init:
+                        continue  # not decided yet: keep the initial outputs
+                    if not self._enabled[i]:
+                        continue  # disabled or not triggered: outputs held
+                if i in in_loop:
+                    if i in self._loop_at:
+                        self._solve_loop(t, xc, *self._loop_at[i])
                     continue
-                if kind is discrete and (hits is None or rate not in hits):
-                    continue
-            if gates[i] and kind is not constant:
-                # Enabled/triggered subsystems: decided when the block executes at a major step (including the
-                # first one), and kept during solver stages (like Simulink, and like the generated code).
-                if hits is not None:
-                    self._enabled[i] = self._gate(i)
-                elif init:
-                    continue  # not decided yet: keep the initial outputs
-                if not self._enabled[i]:
-                    continue  # disabled or not triggered: outputs held
-            if i in self._in_loop:
-                if i in self._loop_at:
-                    self._solve_loop(t, xc, *self._loop_at[i])
-                continue
-            y[i] = self._compute(i, b, t, xc, sl, inputs, validated)
-        self._validated = True
+                if validated and i not in quantize:  # the common case, without a call of _compute per block
+                    out = b.outputs(t, [y[s][p] for s, p in inputs], xc[sl], xd[i])
+                    y[i] = out if type(out) is list else list(out)
+                else:
+                    y[i] = self._compute(i, b, t, xc, sl, inputs, validated)
+        except SimulationError:
+            raise
+        except Exception as exc:  # from a block's outputs() on the fast path
+            name = self.names[i]
+            raise SimulationError(f"{name}: error computing outputs at t={t:g}: {exc}", (name,)) from exc
+        if plan is None:
+            self._validated = True
 
     def _compute(self, i: int, b: Block, t: float, xc: Array, sl: slice, inputs: list[tuple[int, int]],
                  validated: bool) -> list[Array]:  # fmt: skip
@@ -315,8 +360,9 @@ class CompiledModel:
         return checked
 
     def derivatives(self, t: float, xc: Array) -> Array:
-        """dxc/dt for the whole model. Evaluates outputs first (with discrete outputs held)."""
-        self.eval_outputs(t, xc, None)
+        """dxc/dt for the whole model. Evaluates the outputs it needs first (with discrete outputs held): only the
+        blocks that reach a continuous state (the others are computed at the major steps, where they are logged)."""
+        self.eval_outputs(t, xc, None, plan=self._deriv_plan if self._validated else None)
         dx = np.empty_like(xc)
         y, xd = self.y, self.xd
         for i, b, sl, inputs in self._cont_states:
@@ -420,7 +466,7 @@ class CompiledModel:
 
     def zero_crossing_values(self, t: float, xc: Array) -> Array:
         """All zero-crossing signals at (t, xc), with discrete outputs held. Infinite limits are ignored."""
-        self.eval_outputs(t, xc, None)
+        self.eval_outputs(t, xc, None, plan=self._zc_plan if self._validated else None)
         y, xd = self.y, self.xd
         parts = []
         for i, b, sl, inputs in self._zc_blocks:
