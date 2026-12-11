@@ -28493,7 +28493,7 @@
 <li><code>breakpoints</code></li>
 <li><code>check_monitors</code>: Run Stop Simulation / Assertion blocks at a major step. Returns True if the run should stop.</li>
 <li><code>collect_coverage</code>: Record outcomes at a major step (discrete blocks only when they executed).</li>
-<li><code>derivatives</code>: dxc/dt for the whole model. Evaluates outputs first (with discrete outputs held).</li>
+<li><code>derivatives</code>: dxc/dt for the whole model. Evaluates the outputs it needs first (with discrete outputs held): only the blocks that reach a continuous state (the others are computed at the major steps, where they are logged).</li>
 <li><code>eval_outputs</code>: Compute block outputs at time <code>t</code>.</li>
 <li><code>has_gate_signals</code>: Some continuous block is enabled or triggered by a continuous signal.</li>
 <li><code>has_zero_crossings</code></li>
