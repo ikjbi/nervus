@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QPoint, QPointF, QSettings, QSize, Qt
 from PySide6.QtGui import QAction, QCloseEvent, QColor, QGuiApplication, QKeySequence
@@ -42,7 +42,6 @@ from nervus.gui.models import DiagramModel, SimulationModel, SimulationState
 from nervus.gui.theme import ThemeManager, ThemeMode, current_theme
 from nervus.gui.views.about_dialog import AboutDialog
 from nervus.gui.views.advisor_dialog import AdvisorDialog
-from nervus.gui.views.analysis_dialog import AnalysisDialog
 from nervus.gui.views.can_trace_dialog import CanTraceDialog
 from nervus.gui.views.canvas import DiagramScene, DiagramView
 from nervus.gui.views.chart_editor import ChartEditor
@@ -69,6 +68,9 @@ from nervus.gui.views.usages_dialog import UsagesDialog
 from nervus.gui.views.welcome import WelcomeDialog
 from nervus.gui.views.workspace_panel import WorkspacePanel
 from nervus.io import FILE_EXTENSION
+
+if TYPE_CHECKING:
+    from nervus.gui.views.analysis_dialog import AnalysisDialog
 
 FILE_FILTER = f"Nervus models (*{FILE_EXTENSION});;Component libraries (*.nervlib);;All files (*)"
 OPEN_FILTER = f"Nervus models and libraries (*{FILE_EXTENSION} *.nervlib);;All files (*)"
@@ -819,6 +821,8 @@ class MainWindow(QMainWindow):
         return ""
 
     def show_analysis(self) -> AnalysisDialog:
+        from nervus.gui.views.analysis_dialog import AnalysisDialog  # scipy.signal: loaded when it is needed
+
         dlg = AnalysisDialog(self.diagram_model.root, self, self.editor)
         dlg.show()
         return dlg

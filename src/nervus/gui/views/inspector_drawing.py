@@ -35,6 +35,16 @@ from nervus.inspector_project import (
 )
 
 
+def _cached(curve: Any) -> Any:
+    """A curve over time drawn once into a picture that is reused until the view changes: moving the cursor (or a
+    line, a note) then does not draw tens of thousands of antialiased points again. The curve is clipped to the
+    view, so the picture is never larger than the plot."""
+    from PySide6.QtWidgets import QGraphicsItem
+
+    curve.curve.setCacheMode(QGraphicsItem.CacheMode.DeviceCoordinateCache)
+    return curve
+
+
 class _DrawingMixin(InspectorPart):
     """Drawing the plots, undo and redo, and the drawing's helpers."""
 
@@ -230,16 +240,16 @@ class _DrawingMixin(InspectorPart):
                 elif plot.x_signal:
                     self._draw_xy(item, plot, run, xs, y, color, pen, style, label, kwargs)
                 elif multi and group_names.index(group) > 0:  # against an axis of its own beside the plot's
-                    curve = pg.PlotDataItem(xs, y, **{k: v for k, v in kwargs.items() if k != "name"})
+                    curve = _cached(pg.PlotDataItem(xs, y, **{k: v for k, v in kwargs.items() if k != "name"}))
                     extras[group_names.index(group) - 1][0].addItem(curve)
                     legend.addItem(curve, label)
                 elif shown in plot.right and not multi:  # against the second y axis
-                    curve = pg.PlotDataItem(xs, y, **{k: v for k, v in kwargs.items() if k != "name"})
+                    curve = _cached(pg.PlotDataItem(xs, y, **{k: v for k, v in kwargs.items() if k != "name"}))
                     self._right_view(item).addItem(curve)
                     legend.addItem(curve, label + " (right)")
                     right_units.add(unit)
                 else:
-                    item.plot(xs, y, **kwargs)
+                    _cached(item.plot(xs, y, **kwargs))
                 if multi:
                     groups[group].append((shown, color))
                 if self.tools["samples"].isChecked() and plot.over_time and not plot.histogram:

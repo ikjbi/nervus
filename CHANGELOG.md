@@ -16,6 +16,9 @@ All notable changes to this project are documented here. The format follows
 - **Faster simulation** (up to 2.4× on the examples, the results the same): the variable-step solver keeps its step
   from one sample hit to the next instead of starting again with tiny steps; between major steps only the blocks
   the continuous states (and the zero crossings) depend on are computed; less overhead per block.
+- **Faster start and smoother plots**: Nervus starts quicker (scipy's signal and integration modules load when first
+  needed); in the Data Inspector a curve is drawn once and reused while the cursor moves (about twice as smooth with
+  long logs); Scopes draw long runs thinned to what the screen shows, every peak kept.
 - **Faster tests**: they run in parallel (`pytest -n auto`); CI runs the GUI tests and the rest side by side.
 
 ## [0.4.1] - 2026-12-10

@@ -133,6 +133,9 @@ class ScopePlot(QWidget):
         self.path, self.sim, self.options, self.title = path, sim, options, title
         pg.setConfigOptions(antialias=True)
         self.plot = pg.PlotWidget()
+        # A long run has tens of thousands of points per signal: draw what the screen can show (every peak kept),
+        # so the live updates and every repaint stay quick. (Not clipped to the view: Fit needs all the data.)
+        self.plot.getPlotItem().setDownsampling(auto=True, mode="peak")
         self.plot.showGrid(x=True, y=True, alpha=0.6)
         self.plot.setLabel("bottom", "time", units="s")
         self.legend = self.plot.addLegend(offset=(10, 10))

@@ -5,13 +5,13 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import numpy as np
-from scipy.integrate import BDF, DOP853, LSODA, RK23, RK45, Radau
-from scipy.optimize import brentq
 
 from nervus.core.errors import SimulationError
 from nervus.core.types import Array
 
-_METHODS = {"RK45": RK45, "RK23": RK23, "DOP853": DOP853, "Radau": Radau, "BDF": BDF, "LSODA": LSODA}
+METHOD_NAMES = ("RK45", "RK23", "DOP853", "Radau", "BDF", "LSODA")
+"""scipy's solvers by name (imported when a simulation needs one: scipy.integrate takes a third of a second to
+load, also when Nervus starts)."""
 _EPS = np.finfo(float).eps
 
 
@@ -42,6 +42,8 @@ def _locate(event: Callable[[float, Array], float], sol: Callable[[float], Array
         return t_old
     if hb == 0.0 or ha * hb > 0.0:
         return t_old if g_old == 0.0 else t_new
+    from scipy.optimize import brentq
+
     return float(brentq(h, t_old, t_new, xtol=4 * _EPS, rtol=4 * _EPS))
 
 
@@ -72,11 +74,14 @@ def integrate_variable(
     This is the loop of :func:`scipy.integrate.solve_ivp` with the same solvers and the same rule for detecting a
     crossing, but the crossing is located robustly (see :func:`_locate`): ``solve_ivp`` raises an error instead.
     """
-    if method not in _METHODS:
+    if method not in METHOD_NAMES:
         raise SimulationError(f"unknown variable-step solver {method!r}")
     x0 = np.asarray(x0, dtype=np.float64)
     first = min(step[0], t1 - t0) if step and step[0] > 0 and t1 > t0 else None
-    solver = _METHODS[method](f, t0, x0, t1, rtol=rtol, atol=atol, max_step=max_step, first_step=first)
+    import scipy.integrate
+
+    solver_class = getattr(scipy.integrate, method)
+    solver = solver_class(f, t0, x0, t1, rtol=rtol, atol=atol, max_step=max_step, first_step=first)
     ts, ys = [t0], [x0.copy()]
     full = last_h = 0.0
     events = events or []
