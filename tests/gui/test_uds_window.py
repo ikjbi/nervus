@@ -158,7 +158,9 @@ def test_output_control(window) -> None:  # type: ignore[no-untyped-def]
 def test_an_odx_description(window) -> None:  # type: ignore[no-untyped-def]
     from nervus.examples import examples_dir
     from nervus.gui.views.uds_dialog import SIMULATED
+    from nervus.obd_sim import ecu
 
+    ecu("ecu").update({"rpm": 2000.0}, {})  # as an OBD Responder in a running model would (not left by another test)
     dlg = window.show_uds()
     dlg.source.setCurrentText(SIMULATED)
     assert dlg.connect_ecu()
