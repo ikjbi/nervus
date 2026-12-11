@@ -17,14 +17,13 @@ concurrency:  # a newer push cancels the run still going for an older one
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     name: test (${{ matrix.python-version }}, ${{ matrix.suite }})
     strategy:
       fail-fast: false
       matrix:  # the GUI tests and the rest side by side, each over the runner's cores (pytest-xdist)
-        os: [ubuntu-latest]
-        include:
+        include:  # only include: each entry is a job of its own
           - {python-version: "3.11", suite: engine}
           - {python-version: "3.13", suite: engine}
           - {python-version: "3.13", suite: gui}
