@@ -32,6 +32,7 @@ from nervus.core import Diagram, NervusError
 from nervus.core.expressions import format_value, parse_value
 from nervus.gui.controllers.editor_controller import EditorController
 from nervus.gui.theme import current_theme
+from nervus.gui.threads import delete_when_finished
 from nervus.sim import SimResult, compile_diagram
 from nervus.sweep import STATISTICS, SweepTable, grid_points, metric, random_points, run_points
 
@@ -311,7 +312,7 @@ class SweepDialog(QDialog):
         worker.finished.connect(
             thread.quit, Qt.ConnectionType.DirectConnection
         )  # thread-safe; also while the GUI waits
-        thread.finished.connect(worker.deleteLater)
+        delete_when_finished(thread, worker)  # not deleteLater: see nervus.gui.threads
         self._thread, self._worker = thread, worker
         thread.start()
         self.runningChanged.emit(True)

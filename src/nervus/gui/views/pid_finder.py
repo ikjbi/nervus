@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from nervus.gui.threads import delete_when_finished
 from nervus.pid_discovery import ECUS, RANGES, Drive, Found, Suggestion, changes, match, record_drive, scan
 
 REFERENCES = ("rpm", "speed", "coolant_temp", "intake_temp", "oil_temp", "engine_load", "maf", "map", "boost",
@@ -408,7 +409,7 @@ class PidFinder(QWidget):
         worker.done.connect(done)
         worker.done.connect(self._on_done)
         worker.done.connect(thread.quit, Qt.ConnectionType.DirectConnection)
-        thread.finished.connect(worker.deleteLater)
+        delete_when_finished(thread, worker)  # not deleteLater: see nervus.gui.threads
         self._thread, self._worker = thread, worker
         thread.start()
 

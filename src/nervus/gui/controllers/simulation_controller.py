@@ -13,6 +13,7 @@ from nervus.core import ModelError, NervusError, SimulationSettings
 from nervus.gui.controllers.editor_controller import EditorController
 from nervus.gui.models.diagram_model import DiagramModel
 from nervus.gui.models.simulation_model import SimulationModel, SimulationState
+from nervus.gui.threads import delete_when_finished
 from nervus.sim import CompiledModel, SimResult, compile_diagram, simulate
 
 
@@ -113,9 +114,8 @@ class SimulationController(QObject):
         # Direct: quit() is thread-safe, and a queued call would never run while the GUI thread waits in wait().
         worker.finished.connect(thread.quit, Qt.ConnectionType.DirectConnection)
         worker.failed.connect(thread.quit, Qt.ConnectionType.DirectConnection)
-        thread.finished.connect(worker.deleteLater)
         thread.finished.connect(self._thread_finished)  # queued: runs here, before the thread is deleted
-        thread.finished.connect(thread.deleteLater)
+        delete_when_finished(thread, worker, delete_thread=True)  # not deleteLater: see nervus.gui.threads
         self._thread, self._worker = thread, worker
         thread.start()
         return True

@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 from nervus.gps import GPS_UNITS
 from nervus.gui.models.simulation_model import SimulationModel
 from nervus.gui.theme import current_theme
+from nervus.gui.threads import delete_when_finished
 from nervus.gui.views.dashboard import DashboardWidget
 from nervus.obd import PIDS, SLOW_EVERY, SLOW_PIDS, Elm327, ObdError, RecordingInterruptedError, record
 from nervus.obd_custom import CustomPid
@@ -462,7 +463,7 @@ class ObdRecordDialog(QDialog):
         thread.started.connect(worker.run)
         worker.done.connect(self._connected)
         worker.done.connect(thread.quit, Qt.ConnectionType.DirectConnection)  # thread-safe; also while the GUI waits
-        thread.finished.connect(worker.deleteLater)
+        delete_when_finished(thread, worker)  # not deleteLater: see nervus.gui.threads
         self._connecting = (thread, worker)
         thread.start()
 
@@ -525,7 +526,7 @@ class ObdRecordDialog(QDialog):
         thread.started.connect(worker.run)
         worker.done.connect(self._scanned)
         worker.done.connect(thread.quit, Qt.ConnectionType.DirectConnection)  # thread-safe; also while the GUI waits
-        thread.finished.connect(worker.deleteLater)
+        delete_when_finished(thread, worker)  # not deleteLater: see nervus.gui.threads
         self._scan = (thread, worker)
         thread.start()
 
@@ -914,7 +915,7 @@ class ObdRecordDialog(QDialog):
         worker.interrupted.connect(
             thread.quit, Qt.ConnectionType.DirectConnection
         )  # thread-safe; also while the GUI waits
-        thread.finished.connect(worker.deleteLater)
+        delete_when_finished(thread, worker)  # not deleteLater: see nervus.gui.threads
         self._thread, self._worker = thread, worker
         thread.start()
         return True

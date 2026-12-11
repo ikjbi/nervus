@@ -14,6 +14,7 @@ from nervus.coverage import Coverage
 from nervus.gui.controllers.editor_controller import EditorController
 from nervus.gui.models.diagram_model import DiagramModel
 from nervus.gui.models.simulation_model import SimulationModel
+from nervus.gui.threads import delete_when_finished
 from nervus.testing import TestResult, run_test
 
 
@@ -81,9 +82,8 @@ class TestController(QObject):
         worker.resultReady.connect(self._on_result)
         worker.done.connect(self._on_done)
         worker.done.connect(thread.quit, Qt.ConnectionType.DirectConnection)  # see SimulationController.run
-        thread.finished.connect(worker.deleteLater)
         thread.finished.connect(self._thread_finished)  # queued: runs here, before the thread is deleted
-        thread.finished.connect(thread.deleteLater)
+        delete_when_finished(thread, worker, delete_thread=True)  # not deleteLater: see nervus.gui.threads
         self._thread, self._worker = thread, worker
         self._busy = True
         self.started.emit()

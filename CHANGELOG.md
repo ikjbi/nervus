@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A rare freeze or crash after a simulation, a test run or another background task** (a sweep, OBD, UDS, the CAN
+  Monitor): the finished task was cleaned up in a way that could deadlock Python's lock against Qt's. It is now
+  cleaned up from the GUI thread.
+
 ### Changed
 
 - **Faster simulation** (up to 2.4× on the examples, the results the same): the variable-step solver keeps its step

@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 
 from nervus.core.errors import NervusError
 from nervus.gui.theme import current_theme
+from nervus.gui.threads import delete_when_finished
 from nervus.uds import DEFAULT, DIDS, EXTENDED, PROGRAMMING, SESSIONS, UdsClient, UdsError
 
 CAN_SOURCE, SIMULATED = "CAN interface (python-can)", "Simulated ECU of a model (OBD Responder)"
@@ -1078,7 +1079,7 @@ class UdsWindow(QWidget):
         worker.progress.connect(self._flash_progress)
         worker.done.connect(self._flashed)
         worker.done.connect(thread.quit, Qt.ConnectionType.DirectConnection)  # thread-safe; also while the GUI waits
-        thread.finished.connect(worker.deleteLater)
+        delete_when_finished(thread, worker)  # not deleteLater: see nervus.gui.threads
         self._flashing = (thread, worker)
         thread.start()
         if wait:

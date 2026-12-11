@@ -51,6 +51,7 @@ from nervus.can_monitor import (
     replay,
 )
 from nervus.gui.theme import current_theme
+from nervus.gui.threads import delete_when_finished
 from nervus.gui.views.dashboard import DashboardWidget
 from nervus.j1939 import J1939
 
@@ -440,7 +441,7 @@ class CanMonitorWindow(QWidget):
         thread.started.connect(worker.run)
         worker.done.connect(self._scanned)
         worker.done.connect(thread.quit, Qt.ConnectionType.DirectConnection)
-        thread.finished.connect(worker.deleteLater)
+        delete_when_finished(thread, worker)  # not deleteLater: see nervus.gui.threads
         self._finder = (thread, worker)
         thread.start()
 
