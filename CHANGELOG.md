@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-11
+
+From the first sessions in a real car: the PID finder saves what it finds, keeps its drives, and guides the
+quiet and action stretches with a countdown.
+
 ### Added
 
 - **Mark an action…, guided** (PID finder, CAN Monitor's Reverse tab): one button instead of two. It counts down a
