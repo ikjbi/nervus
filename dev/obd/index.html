@@ -8831,12 +8831,15 @@ In Python, <code>record(elm, ["rpm", "oil_temp"], 60, custom=load_pids("my_car.n
    two <em>read</em> services are sent: nothing that changes the car.</li>
 <li><strong>Discovery drive</strong>: press <em>Start</em>, then drive, idle, let the engine warm up, use the gears; Nervus reads the
    answers again and again, beside the standard values the car reports (engine speed, coolant temperature,
-   boost …). For something you can switch (the A/C, the lights, a gear), press <strong>Quiet: the next 5 s</strong> and do
-   nothing, then <strong>Action: the next 5 s</strong> and do it; with a warm engine, standing still.</li>
+   boost …). For something you can switch (the A/C, the lights, a gear), press <strong>Mark an action…</strong> and
+   follow the countdown: nothing while it says <em>Don't touch anything</em>, then do it while it says <em>Listening</em>; with a
+   warm engine, standing still. (5 and 5 seconds; change them in Preferences.)</li>
 <li><strong>Match</strong>: every byte and pair of bytes of every answer is compared with every standard value. An answer whose
    byte follows the coolant temperature exactly is a coolant temperature, and Nervus writes its formula (<code>B-40</code>,
    <code>(A*256+B)*0.25</code>, with the scales ECUs use). <strong>R²</strong> says how closely (1: exactly). <strong>Find changes</strong> lists the
-   bits that changed only in the action stretch: a switch or a gear.</li>
+   bits that changed only in the action stretch: a switch or a gear.
+   The last drive is kept by itself (<strong>Open drive…</strong> finds it again, also after a restart); <strong>Save drive…</strong> keeps
+   one under another name, to match again later.</li>
 </ol>
 <p>Tick the ones to keep, give them names (<code>oil_temp</code>, <code>gear</code>), and <strong>Add the kept ones to my PIDs</strong>, or <strong>Save to a
 car profile…</strong>. A value that matches the standard one is useful as a check, and often comes with neighbours that
