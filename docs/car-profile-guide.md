@@ -66,10 +66,13 @@ Best started with a **cold engine**, so the temperatures change a lot.
 
 1. In the PID finder, after the scan: **2. Start the discovery drive**. Idle a minute, drive in town and on a
    faster road, use every gear, let the engine warm up fully.
-2. For things you can switch, stop somewhere safe with a warm engine: **Quiet: the next 5 s** (do nothing), then
-   **Action: the next 5 s** and do one thing (A/C on, lights on, a gear change in an automatic). One thing per pair.
+2. For things you can switch, stop somewhere safe with a warm engine and press **Mark an action…**: it
+   counts down 5 seconds of *Don't touch anything*, then 5 seconds of *Listening*, in which you do one thing (A/C on,
+   lights on, a gear change in an automatic). One thing each time. (The times can be changed in Preferences.)
 3. Stop the drive, **3. Match**. Each suggestion says which bytes follow which standard value, its formula and its R²
-   (1 is exact). **Find changes** lists the bits of your action.
+   (1 is exact). **Find changes** lists the bits of your action. The drive is kept by itself: if the window closes
+   or Nervus stops, **Open drive…** brings it back (no car needed); **Save drive…** keeps one under a name of your
+   own. A drive holds the raw answers, which can include the VIN: keep it to yourself and share the car profile.
 4. Tick the ones to keep, give them names (`oil_temp`, `gear`, `boost_target_kia` …), **Save to a car profile…**
    (the same `kia_ceed_crdi_2016.nervcar`).
 5. Check what you kept against the car: the coolant or oil temperature on the dashboard, the gear you are in.

@@ -116,3 +116,21 @@ def test_bytes_past_z_are_named_like_torque_and_saved(tmp_path) -> None:  # type
     car.add_pids([s.custom_pid("coolant_temp_4"), wide.custom_pid()], source="found")
     path = car.save(tmp_path / "car.nervcar")
     assert [p.formula for p in CarFile.load(path).pids] == ["AB-53", "(BI*256+BJ)*0.01"]
+
+
+def test_a_drive_is_kept_and_opened_again(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from nervus.pid_discovery import Drive, Found, load_drive, save_drive
+
+    found = Found(0x21, 0x01, "7E0", bytes(range(40)))
+    t = np.linspace(0.0, 10.0, 21)
+    drive = Drive(frames=[(float(k), found.key, False, bytes([k % 256]) * 40) for k in range(20)],
+                  references={"coolant_temp": (t, 20.0 + t, "°C")}, found={found.key: found})  # fmt: skip
+    path = save_drive(drive, tmp_path / "drive", {"quiet": (1.0, 6.0), "action": (6.0, 11.0)})
+    assert path.suffix == ".nervdrive"
+    again, marks = load_drive(path)
+    assert again.frames == drive.frames and again.found == drive.found
+    assert np.allclose(again.references["coolant_temp"][1], 20.0 + t) and again.references["coolant_temp"][2] == "°C"
+    assert marks == {"quiet": (1.0, 6.0), "action": (6.0, 11.0)}
+    (tmp_path / "not.nervdrive").write_text("{}")
+    with pytest.raises(ValueError, match="not a discovery drive"):
+        load_drive(tmp_path / "not.nervdrive")

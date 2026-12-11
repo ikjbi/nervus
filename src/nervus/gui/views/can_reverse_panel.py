@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -39,6 +40,7 @@ from nervus.can_reverse import (
     write_dbc,
 )
 from nervus.gui.theme import current_theme
+from nervus.gui.views.guided_marks import GuidedMarks, banner_label
 
 MAX_FRAMES = 2_000_000
 """A capture keeps at most this many frames (about an hour of a busy bus)."""
@@ -96,12 +98,15 @@ class ReversePanel(QWidget):
 
         # find an action
         self.quiet_from, self.quiet_to, self.action_from, self.action_to = (_spin() for _ in range(4))
-        mark_quiet = QPushButton("Quiet: the next 5 s")
-        mark_quiet.setToolTip("Do nothing for 5 seconds (while capturing)")
-        mark_quiet.clicked.connect(lambda: self._mark(self.quiet_from, self.quiet_to))
-        mark_action = QPushButton("Action: the next 5 s")
-        mark_action.setToolTip("Press the brake, switch the lights on, turn the wheel … for 5 seconds")
-        mark_action.clicked.connect(lambda: self._mark(self.action_from, self.action_to))
+        self.mark_btn = QPushButton("Mark an action…")
+        self.mark_btn.setToolTip("Guided, while capturing: do nothing while it counts down, then do one thing (press "
+                                 "the brake, switch the lights on, turn the wheel) while it counts down again. The "
+                                 "times are in Preferences; the stretches can also be typed in.")  # fmt: skip
+        self.mark_btn.clicked.connect(lambda: self.start_marking())
+        self.banner = banner_label()
+        self._last_wall = time.monotonic()
+        self.guide = GuidedMarks(self, self.banner, self.clock, self._marked, None,  # the main window's settings
+                                 "do it now (brake, lights, steering)")  # fmt: skip
         find = QPushButton("Find")
         find.clicked.connect(lambda: self.find_bits())
         self.found_table = QTableWidget(0, 3)
@@ -113,15 +118,16 @@ class ReversePanel(QWidget):
         self.found_table.itemDoubleClicked.connect(lambda item: self._show_candidate(item.row()))
         act_box = QGroupBox("Find an action")
         av = QVBoxLayout(act_box)
-        for label, a, b, mark in (("Quiet", self.quiet_from, self.quiet_to, mark_quiet),
-                                  ("Action", self.action_from, self.action_to, mark_action)):  # fmt: skip
-            row = QHBoxLayout()
-            row.addWidget(QLabel(label))
-            row.addWidget(a)
-            row.addWidget(QLabel("to"))
-            row.addWidget(b)
-            row.addWidget(mark)
-            av.addLayout(row)
+        marks_row = QHBoxLayout()
+        marks_row.addWidget(self.mark_btn)
+        for label, a, b in (("Quiet", self.quiet_from, self.quiet_to), ("Action", self.action_from, self.action_to)):
+            marks_row.addWidget(QLabel(label))
+            marks_row.addWidget(a)
+            marks_row.addWidget(QLabel("to"))
+            marks_row.addWidget(b)
+        marks_row.addStretch(1)
+        av.addLayout(marks_row)
+        av.addWidget(self.banner)
         keep_bit = QPushButton("Keep as a signal…")
         keep_bit.setToolTip("The selected bit as an on/off signal in the DBC file (brake_switch, cruise_active)")
         keep_bit.clicked.connect(lambda: self.keep_bit())
@@ -189,6 +195,9 @@ class ReversePanel(QWidget):
         self.capturing = on
         if on:
             self.frames, self.t0 = [], None
+            self._last_wall = time.monotonic()
+        else:
+            self.guide.cancel("The capture stopped before the action was marked.")
         self.capture_btn.setText("■ Stop capture" if on else "● Capture")
         self._refresh()
 
@@ -198,9 +207,14 @@ class ReversePanel(QWidget):
             if self.t0 is None:
                 self.t0 = t
             self.frames.append((t - self.t0, can_id, extended, bytes(data)))
+            self._last_wall = time.monotonic()
 
     def now(self) -> float:
         return self.frames[-1][0] if self.frames else 0.0
+
+    def clock(self) -> float:
+        """The capture's time now: the last frame's, and the time since it arrived (frames may pause)."""
+        return self.now() + (time.monotonic() - self._last_wall)
 
     def load(self, path: str) -> int:
         """Read a CAN log (on a worker thread, at most :data:`MAX_FRAMES` frames); raises if it cannot be read."""
@@ -245,14 +259,20 @@ class ReversePanel(QWidget):
                           + (" (capturing)" if self.capturing else ""))  # fmt: skip
         self.show_bits()
 
-    def _mark(self, start: QDoubleSpinBox, end: QDoubleSpinBox) -> None:
+    def start_marking(self) -> None:
+        """Count down a quiet stretch and then an action stretch (see :mod:`nervus.gui.views.guided_marks`)."""
         if not self.capturing:
-            self.info.setText("Press Capture first, then mark the stretches as they happen.")
+            self.info.setText("Press Capture first, then mark an action.")
             return
-        t = self.now()
-        start.setValue(t)
-        end.setValue(t + 5.0)
-        QTimer.singleShot(5200, self._refresh)
+        self.guide.start()
+
+    def _marked(self, kind: str, start: float, end: float) -> None:
+        first, last = (self.quiet_from, self.quiet_to) if kind == "quiet" else (self.action_from, self.action_to)
+        first.setValue(start)
+        last.setValue(end)
+        if kind == "action":
+            self.banner.setText("Recorded. Press Find to see the bits that changed only in the action.")
+            self._refresh()
 
     # tools --------------------------------------------------------------------------------------------------
 

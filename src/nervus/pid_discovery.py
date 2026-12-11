@@ -20,9 +20,12 @@ What is found becomes manufacturer PIDs (:class:`nervus.obd_custom.CustomPid`) a
 
 from __future__ import annotations
 
+import gzip
+import json
 import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -77,6 +80,64 @@ class Drive:
     frames: list[tuple[float, int, bool, bytes]] = field(default_factory=list)
     references: dict[str, tuple[np.ndarray, np.ndarray, str]] = field(default_factory=dict)
     found: dict[int, Found] = field(default_factory=dict)
+
+
+DRIVE_SUFFIX = ".nervdrive"
+DRIVE_FORMAT = "nervus-discovery-drive"
+
+
+def save_drive(drive: Drive, path: str | Path, marks: dict[str, tuple[float, float]] | None = None) -> Path:
+    """Keep a discovery drive (the answers, the standard values beside them, the identifiers and the quiet and
+    action marks) to match again later: gzip-compressed JSON, nothing in it is ever run. It holds the raw answers,
+    which can include the car's VIN: keep it to yourself (the car profile is the file to share)."""
+    p = Path(path)
+    if not p.suffix:
+        p = p.with_suffix(DRIVE_SUFFIX)
+    doc = {
+        "format": DRIVE_FORMAT,
+        "schema_version": 1,
+        "found": [
+            {"service": f.service, "identifier": f.identifier, "header": f.header, "data": f.data.hex()}
+            for f in drive.found.values()
+        ],
+        "frames": [[round(t, 4), key, data.hex()] for t, key, _ext, data in drive.frames],
+        "references": {
+            name: {"t": np.round(t, 4).tolist(), "v": np.asarray(v, dtype=float).tolist(), "unit": unit}
+            for name, (t, v, unit) in drive.references.items()
+        },
+        "marks": {k: list(v) for k, v in (marks or {}).items()},
+    }
+    tmp = p.with_name(p.name + ".tmp")
+    with gzip.open(tmp, "wt", encoding="utf-8") as fh:
+        json.dump(doc, fh, separators=(",", ":"))
+    tmp.replace(p)
+    return p
+
+
+def load_drive(path: str | Path) -> tuple[Drive, dict[str, tuple[float, float]]]:
+    """A drive kept with :func:`save_drive`, and its marks. Raises ValueError for anything else."""
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, EOFError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ValueError(f"{Path(path).name} is not a discovery drive: {exc}") from exc
+    if not isinstance(doc, dict) or doc.get("format") != DRIVE_FORMAT:
+        raise ValueError(f"{Path(path).name} is not a discovery drive")
+    try:
+        found = [Found(int(f["service"]), int(f["identifier"]), str(f["header"]), bytes.fromhex(f["data"]))
+                 for f in doc["found"]]  # fmt: skip
+        drive = Drive(
+            frames=[(float(t), int(key), False, bytes.fromhex(data)) for t, key, data in doc["frames"]],
+            references={
+                str(n): (np.asarray(r["t"], dtype=float), np.asarray(r["v"], dtype=float), str(r["unit"]))
+                for n, r in doc["references"].items()
+            },
+            found={f.key: f for f in found},
+        )
+        marks = {str(k): (float(v[0]), float(v[1])) for k, v in doc.get("marks", {}).items()}
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(f"{Path(path).name}: a damaged discovery drive ({exc})") from exc
+    return drive, marks
 
 
 @dataclass

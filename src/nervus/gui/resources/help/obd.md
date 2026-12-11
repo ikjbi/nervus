@@ -252,12 +252,15 @@ When nobody has published your car's manufacturer PIDs, Nervus can find them wit
    two *read* services are sent: nothing that changes the car.
 2. **Discovery drive**: press *Start*, then drive, idle, let the engine warm up, use the gears; Nervus reads the
    answers again and again, beside the standard values the car reports (engine speed, coolant temperature,
-   boost …). For something you can switch (the A/C, the lights, a gear), press **Quiet: the next 5 s** and do
-   nothing, then **Action: the next 5 s** and do it; with a warm engine, standing still.
+   boost …). For something you can switch (the A/C, the lights, a gear), press **Mark an action…** and
+   follow the countdown: nothing while it says *Don't touch anything*, then do it while it says *Listening*; with a
+   warm engine, standing still. (5 and 5 seconds; change them in Preferences.)
 3. **Match**: every byte and pair of bytes of every answer is compared with every standard value. An answer whose
    byte follows the coolant temperature exactly is a coolant temperature, and Nervus writes its formula (`B-40`,
    `(A*256+B)*0.25`, with the scales ECUs use). **R²** says how closely (1: exactly). **Find changes** lists the
    bits that changed only in the action stretch: a switch or a gear.
+   The last drive is kept by itself (**Open drive…** finds it again, also after a restart); **Save drive…** keeps
+   one under another name, to match again later.
 
 Tick the ones to keep, give them names (`oil_temp`, `gear`), and **Add the kept ones to my PIDs**, or **Save to a
 car profile…**. A value that matches the standard one is useful as a check, and often comes with neighbours that

@@ -26,7 +26,21 @@ from PySide6.QtWidgets import (
 )
 
 from nervus.gui.threads import delete_when_finished
-from nervus.pid_discovery import ECUS, RANGES, Drive, Found, Suggestion, changes, match, record_drive, scan
+from nervus.gui.views.guided_marks import GuidedMarks, banner_label
+from nervus.pid_discovery import (
+    DRIVE_SUFFIX,
+    ECUS,
+    RANGES,
+    Drive,
+    Found,
+    Suggestion,
+    changes,
+    load_drive,
+    match,
+    record_drive,
+    save_drive,
+    scan,
+)
 
 REFERENCES = ("rpm", "speed", "coolant_temp", "intake_temp", "oil_temp", "engine_load", "maf", "map", "boost",
               "fuel_rail_pressure", "throttle", "pedal_d", "module_voltage", "ambient_temp", "fuel_level", "egt_b1s1",
@@ -127,22 +141,33 @@ class PidFinder(QWidget):
         self.drive_btn.setCheckable(True)
         self.drive_btn.setEnabled(False)
         self.drive_btn.toggled.connect(self._drive_toggled)
-        self.quiet_btn = QPushButton("Quiet: the next 5 s")
-        self.quiet_btn.setToolTip("Do nothing for 5 s (for Find changes)")
-        self.quiet_btn.clicked.connect(lambda: self.mark("quiet"))
-        self.action_btn = QPushButton("Action: the next 5 s")
-        self.action_btn.setToolTip("Do one thing within 5 s: shift gear, switch the A/C or the lights on …")
-        self.action_btn.clicked.connect(lambda: self.mark("action"))
-        for b in (self.quiet_btn, self.action_btn):
-            b.setEnabled(False)
+        self.mark_btn = QPushButton("Mark an action…")
+        self.mark_btn.setToolTip("Guided, for Find changes: first do nothing while it counts down, then do one thing "
+                                 "(switch the A/C or the lights, shift gear) while it counts down again. The times "
+                                 "are in Preferences.")  # fmt: skip
+        self.mark_btn.clicked.connect(lambda: self.start_marking())
+        self.mark_btn.setEnabled(False)
+        self.banner = banner_label()  # what to do now, large: read at a glance in the car
+        self.guide = GuidedMarks(self, self.banner, lambda: time.monotonic() - self._drive_t0, self._marked,
+                                 getattr(recorder, "qsettings", None))  # fmt: skip
         self.match_btn = QPushButton("3. Match")
         self.match_btn.setEnabled(False)
         self.match_btn.clicked.connect(lambda: self.show_matches())
         self.changes_btn = QPushButton("Find changes")
         self.changes_btn.setEnabled(False)
         self.changes_btn.clicked.connect(lambda: self.show_changes())
+        self.save_drive_btn = QPushButton("Save drive…")
+        self.save_drive_btn.setToolTip("Keep this drive to match again later (it holds the raw answers, which can "
+                                       "include the VIN: keep it to yourself; share the car profile)")  # fmt: skip
+        self.save_drive_btn.setEnabled(False)
+        self.save_drive_btn.clicked.connect(lambda: self._save_drive())
+        self.open_drive_btn = QPushButton("Open drive…")
+        self.open_drive_btn.setToolTip("A drive kept before (also the last one, kept by itself), to Match and Find "
+                                       "changes again: no car needed")  # fmt: skip
+        self.open_drive_btn.clicked.connect(lambda: self._open_drive())
         drive_row = QHBoxLayout()
-        for button in (self.drive_btn, self.quiet_btn, self.action_btn, self.match_btn, self.changes_btn):
+        for button in (self.drive_btn, self.mark_btn, self.match_btn, self.changes_btn, self.save_drive_btn,
+                       self.open_drive_btn):  # fmt: skip
             drive_row.addWidget(button)
         drive_row.addStretch(1)
 
@@ -170,6 +195,7 @@ class PidFinder(QWidget):
         box2 = QGroupBox("2. and 3. What the answers are")
         b2 = QVBoxLayout(box2)
         b2.addLayout(drive_row)
+        b2.addWidget(self.banner)
         b2.addWidget(self.results, 1)
         b2.addWidget(self.changes_label)
         b2.addLayout(keep_row)
@@ -260,8 +286,7 @@ class PidFinder(QWidget):
         refs, found = self.references(), list(self.found)
         self._drive_t0 = time.monotonic()
         self.marks.clear()
-        for b in (self.quiet_btn, self.action_btn):
-            b.setEnabled(True)
+        self.mark_btn.setEnabled(True)
         self.drive_btn.setText("Stop the discovery drive")
         self.status.setText(f"Recording {len(found)} identifiers and {len(refs)} standard values: drive, idle, let "
                             "the engine warm up, use the gears. Stop when done.")  # fmt: skip
@@ -276,10 +301,23 @@ class PidFinder(QWidget):
             self.status.setText(f"Discovery drive: {time.monotonic() - self._drive_t0:.0f} s. "
                                 + ", ".join(f"{k} marked" for k in self.marks))  # fmt: skip
 
-    def mark(self, kind: str, at: float | None = None) -> None:
-        """Mark *kind* (quiet or action) as the next 5 s of the drive (or from *at*)."""
+    def mark(self, kind: str, at: float | None = None, length: float = 5.0) -> None:
+        """Mark *kind* (quiet or action) as the next *length* seconds of the drive (or from *at*)."""
         start = time.monotonic() - self._drive_t0 if at is None else at
-        self.marks[kind] = (start, start + 5.0)
+        self.marks[kind] = (start, start + length)
+
+    # the guided marking: quiet, then action, each with a countdown (nervus.gui.views.guided_marks)
+
+    def start_marking(self) -> None:
+        """Count down a quiet stretch (do nothing), then an action stretch (do one thing): the drive's marks for
+        Find changes. Clicking again while it runs starts over."""
+        if self.drive_btn.isChecked() or self._thread is not None:
+            self.guide.start()
+
+    def _marked(self, kind: str, start: float, end: float) -> None:
+        self.mark(kind, start, end - start)
+        if kind == "action":
+            self.banner.setText("Recorded. Stop the drive, then Find changes (or mark another action instead).")
 
     def _driven(self, drive: Any) -> None:
         self.timer.stop()
@@ -287,15 +325,71 @@ class PidFinder(QWidget):
         self.drive_btn.setChecked(False)
         self.drive_btn.blockSignals(False)
         self.drive_btn.setText("2. Start the discovery drive")
-        for b in (self.quiet_btn, self.action_btn):
-            b.setEnabled(False)
+        self.mark_btn.setEnabled(False)
+        self.guide.cancel("The drive stopped before the action was marked.")
         if isinstance(drive, Exception):
             self.status.setText(f"The drive stopped: {drive}")
             return
-        self.drive = drive
+        self.use_drive(drive, dict(self.marks))
+        kept = self._keep_last(drive)
+        self.status.setText(f"{len(drive.frames)} answers recorded{kept}. Now 3: Match.")
+
+    # ------------------------------------------------------------------ keeping drives
+
+    def use_drive(self, drive: Drive, marks: dict[str, tuple[float, float]]) -> None:
+        """Work with *drive* (just recorded, or opened): Match and Find changes use it."""
+        self.drive, self.marks = drive, dict(marks)
         self.match_btn.setEnabled(True)
+        self.save_drive_btn.setEnabled(True)
         self.changes_btn.setEnabled({"quiet", "action"} <= set(self.marks))
-        self.status.setText(f"{len(drive.frames)} answers recorded. Now 3: Match.")
+
+    @staticmethod
+    def last_drive_path() -> Path:
+        """Where the last discovery drive is kept by itself (so a crash or a closed window loses nothing)."""
+        from PySide6.QtCore import QStandardPaths
+
+        folder = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)
+        return Path(folder or Path.home() / ".nervus") / "discovery" / f"last_drive{DRIVE_SUFFIX}"
+
+    def _keep_last(self, drive: Drive) -> str:
+        try:
+            path = self.last_drive_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            save_drive(drive, path, self.marks)
+        except OSError:
+            return ""
+        return " (kept: Open drive… finds it again)"
+
+    def save_drive(self, path: str) -> Path:
+        if self.drive is None:
+            raise ValueError("record a drive (or open one) first")
+        return save_drive(self.drive, path, self.marks)
+
+    def open_drive(self, path: str) -> None:
+        drive, marks = load_drive(path)
+        self.use_drive(drive, marks)
+        self.status.setText(f"{Path(path).name}: {len(drive.frames)} answers of {len(drive.found)} identifiers"
+                            f"{', quiet and action marked' if len(marks) == 2 else ''}. Now 3: Match.")  # fmt: skip
+
+    def _save_drive(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Keep the drive", f"discovery_drive{DRIVE_SUFFIX}",
+                                              f"Discovery drives (*{DRIVE_SUFFIX})")  # fmt: skip
+        if path:
+            try:
+                out = self.save_drive(path)
+                self.status.setText(f"Kept as {out.name}.")
+            except (OSError, ValueError) as exc:
+                QMessageBox.warning(self, "Keep the drive", str(exc))
+
+    def _open_drive(self) -> None:
+        last = self.last_drive_path()
+        start = str(last if last.exists() else Path.home())
+        path, _ = QFileDialog.getOpenFileName(self, "Open a drive", start, f"Discovery drives (*{DRIVE_SUFFIX})")
+        if path:
+            try:
+                self.open_drive(path)
+            except ValueError as exc:
+                QMessageBox.warning(self, "Open a drive", str(exc))
 
     # ------------------------------------------------------------------ 3. match, changes, keep
 

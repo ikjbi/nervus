@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Mark an action…, guided** (PID finder, CAN Monitor's Reverse tab): one button instead of two. It counts down a
+  quiet stretch (*Don't touch anything … 5*) and then an action stretch (*Listening: switch it now … 5*), large in
+  the window; the two times (5 and 5 seconds) are in Preferences.
+- **Discovery drives are kept**: the PID finder keeps the last drive by itself, and **Save drive…** / **Open
+  drive…** keep and open drives (`.nervdrive`), to Match and Find changes again without the car.
+
 ### Fixed
 
 - **PID finder: Save to a car profile and Add the kept ones did nothing** when a match was in byte 26 or later of a

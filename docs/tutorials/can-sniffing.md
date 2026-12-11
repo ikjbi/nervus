@@ -73,8 +73,8 @@ Stop the car first (brake until 0 km/h; let go of the brake): on a real car too,
 still, or the gearbox shifting down and the wheel speeds would change at the same time.
 
 1. **Reverse** tab, **● Capture**: from now on every frame is kept.
-2. Press **Quiet: the next 5 s** and do nothing for five seconds.
-3. Press **Action: the next 5 s** and press the **Brake pedal** (and let go again) within those five seconds.
+2. Press **Mark an action…**. While it counts down *Don't touch anything*, do nothing.
+3. When it says *Listening*, press the **Brake pedal** (and let go again) before the countdown ends.
 4. **Find**.
 
 ![The Reverse tab: the brake switch found, engine speed fitted to the OBD answers](../images/sniff-reverse.png)

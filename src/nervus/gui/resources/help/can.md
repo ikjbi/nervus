@@ -224,8 +224,9 @@ A car maker's own CAN messages are rarely documented. The **Reverse** tab finds 
 1. **● Capture** (or **Open a log…**): keep every frame for the tools below.
 2. **Bit activity**: for an identifier, how often each bit changed. Empty bits are constant, a few changes look
    like a switch, many like a counter or a value.
-3. **Find an action**: press **Quiet: the next 5 s** and do nothing, then **Action: the next 5 s** and press the
-   brake (switch the lights on, turn the wheel). **Find** lists the bits that changed only during the action;
+3. **Find an action**: press **Mark an action…** and follow the countdown: do nothing
+   while it says *Don't touch anything*, then press the brake (switch the lights on, turn the wheel) while it says
+   *Listening*. (5 and 5 seconds; change them in Preferences. The stretches can also be typed in.) **Find** lists the bits that changed only during the action;
    switch-like ones (whose neighbours were quiet too) first. Double-click one to see its identifier in the monitor.
 4. **Fit to a value**: give an identifier and a value known at the same time, such as engine speed from the OBD-II
    answers in the capture (record with the OBD recorder while capturing) or a DBC signal. **Fit** tries every

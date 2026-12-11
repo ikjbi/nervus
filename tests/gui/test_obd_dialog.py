@@ -386,6 +386,14 @@ def test_the_pid_finder_and_car_profiles(window, tmp_path, monkeypatch) -> None:
     matches = finder.show_matches()
     assert {(s.found.identifier, s.reference) for s in matches} >= {(0x0101, "coolant_temp"), (0x1310, "rpm"),
                                                                     (0x2005, "boost")}  # fmt: skip
+    # the drive is kept by itself, and can be kept and opened again to match without the car
+    assert finder.last_drive_path().exists() and finder.save_drive_btn.isEnabled()
+    kept = finder.save_drive(str(tmp_path / "drive.nervdrive"))
+    count = len(matches)
+    finder.drive = None
+    finder.open_drive(str(kept))
+    assert len(finder.show_matches()) == count
+    matches = finder.suggestions
     for r, s in enumerate(matches):
         if (s.found.identifier, s.reference) == (0x1310, "rpm"):
             finder.results.item(r, 1).setText("engine_speed_kia")

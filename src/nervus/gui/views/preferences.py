@@ -5,7 +5,17 @@ from __future__ import annotations
 from typing import Any
 
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
 
 from nervus.gui.theme import ThemeManager, ThemeMode
 from nervus.units import METRIC, QUANTITIES, UK, US
@@ -14,6 +24,24 @@ TIME_FORMAT = "inspector/time_format"
 """``auto``: m:ss or h:mm:ss for runs longer than a minute, seconds otherwise; ``seconds``: always seconds."""
 CSV_DECIMAL = "export/decimal"
 """``.`` (``1.5,2.0``) or ``,`` (``1,5;2,0``, as spreadsheets in many European languages read CSV files)."""
+
+
+MARK_QUIET = "pid_finder/quiet_s"
+MARK_ACTION = "pid_finder/action_s"
+"""The PID finder's guided marking: seconds of doing nothing, then seconds to do the one thing (5 and 5)."""
+
+
+def mark_times(settings: QSettings | None) -> tuple[float, float]:
+    """(quiet, action) seconds for the PID finder's *Mark an action*, each 2 to 60 (default 5 and 5)."""
+
+    def get(key: str) -> float:
+        try:
+            value = float(settings.value(key, 5.0)) if settings is not None else 5.0  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            value = 5.0
+        return min(max(value, 2.0), 60.0)
+
+    return get(MARK_QUIET), get(MARK_ACTION)
 
 
 def time_format(settings: QSettings | None) -> str:
@@ -65,12 +93,27 @@ class PreferencesDialog(QDialog):
         self.language.setToolTip("The menus, buttons and window titles; used from the next start. Help pages and "
                                  "messages stay in English.")  # fmt: skip
         self._language_key = LANGUAGE_KEY
+        quiet, action = mark_times(self.settings)
+        self.mark_quiet, self.mark_action = QSpinBox(), QSpinBox()
+        for spin, value in ((self.mark_quiet, quiet), (self.mark_action, action)):
+            spin.setRange(2, 60)
+            spin.setSuffix(" s")
+            spin.setValue(round(value))
+        self.mark_quiet.setToolTip("Mark an action: first this long doing nothing")
+        self.mark_action.setToolTip("Mark an action: then this long to do the one thing (A/C, lights, a gear …)")
+        marks = QHBoxLayout()
+        marks.addWidget(QLabel("quiet"))
+        marks.addWidget(self.mark_quiet)
+        marks.addWidget(QLabel("then action"))
+        marks.addWidget(self.mark_action)
+        marks.addStretch(1)
         form = QFormLayout()
         form.addRow("Language", self.language)
         form.addRow("Theme", self.theme)
         form.addRow("Units", self.system)
         form.addRow("Time axis", self.time)
         form.addRow("CSV numbers", self.decimal)
+        form.addRow("PID finder: mark an action", marks)
         note = QLabel("The units and the time axis are those of the Data Inspector, its map and its reports; logs keep "
                       "their own units. Computed signals use the files' units.")  # fmt: skip
         note.setWordWrap(True)
@@ -92,6 +135,8 @@ class PreferencesDialog(QDialog):
             self.main.statusBar().showMessage("The language changes when Nervus starts again.", 8000)
         self.settings.setValue(TIME_FORMAT, self.time.currentData())
         self.settings.setValue(CSV_DECIMAL, self.decimal.currentData())
+        self.settings.setValue(MARK_QUIET, self.mark_quiet.value())
+        self.settings.setValue(MARK_ACTION, self.mark_action.value())
         insp = getattr(self.main, "_inspector", None)
         if system is not None:
             if insp is not None:
