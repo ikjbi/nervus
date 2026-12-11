@@ -738,7 +738,8 @@ def test_a_sweep_draws_each_run_once(window, qtbot, monkeypatch) -> None:  # typ
     monkeypatch.setattr(dlg, "_plot_traces", lambda: redraws.append(1) or real())
     assert dlg.start()
     qtbot.waitUntil(lambda: dlg.table is not None, timeout=60000)
-    assert len(dlg.traces) == 20 and len(redraws) <= 2
+    errors = [row.get("error") for row in dlg.table.rows if row.get("error")]
+    assert len(dlg.traces) == 20 and len(redraws) <= 2, errors
     assert len(dlg.signal_plot.getPlotItem().listDataItems()) == 12  # the first MAX_DRAWN runs
     assert "first 12 runs" in dlg.status.text()
     dlg.close()

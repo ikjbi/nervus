@@ -52,7 +52,7 @@ jobs:
         # the GUI tests therefore run on 3.13 only. The engine, codegen and SIL tests run on every version.
         run: |
           if [ "${{ matrix.suite }}" = "gui" ]; then
-            uv run pytest -n auto tests/gui
+            uv run pytest -n auto --timeout=180 tests/gui
           else
-            uv run pytest -n auto --ignore=tests/gui
+            uv run pytest -n auto --timeout=180 --ignore=tests/gui
           fi
