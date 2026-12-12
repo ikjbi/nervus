@@ -88,8 +88,8 @@ the soot drops).
 2. Then the real car: **Tools ▸ CAN Monitor…**, interface `elm327`, **Find…** for the adapter, bit rate **Auto**,
    **Connect**. Look at the Monitor: **many identifiers** means your car's own traffic reaches the OBD port and
    sniffing works; **only 7DF and 7E8** means a gateway keeps it out (then skip this session).
-3. If there is traffic: the Reverse tab (brake, lights, steering), **Keep as a signal…**, **Add to a car
-   profile…** into the same file.
+3. If there is traffic: the Reverse tab, **Mark an action…** for each thing (brake, lights,
+   steering), **Keep as a signal…**, **Add to a car profile…** into the same file.
 
 ## What to send to work on it together
 
@@ -101,7 +101,7 @@ and semi trucks (J1939 uses its own standard messages, which the CAN Monitor alr
 ## Safety
 
 Everything above only reads: the PID finder sends only *read data* requests (services 22 and 21), the CAN Monitor
-listens. Do the scans parked, the *Quiet*/*Action* marks standing still, and let someone else drive when you watch
+listens. Do the scans parked, **Mark an action…** standing still, and let someone else drive when you watch
 values. Nothing in Nervus writes to the car from these windows.
 
 ## Read more
