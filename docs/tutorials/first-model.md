@@ -84,15 +84,15 @@ names, so you can tune later without touching the blocks:
 | Block | Parameters |
 |---|---|
 | `set_speed` | time `1`, final `100` |
-| `error`, `net_force` | signs `+-` (the first input is added, the second subtracted) |
+| `error`, `net_force` | signs: click the second input's **+** to make it **−** (`+-`: the first input is added, the second subtracted) |
 | `cruise_control` | P `Kp`, I `Ki`, upper `4000`, lower `-6000` (the engine's and the brakes' limits in N) |
 | `accel` | gain `3.6 / m` (the 3.6 converts m/s to km/h) |
 | `drag` | gain `c_drag` |
 | `scope` | num_inputs `2` |
 
-Press Enter after typing a value. Click in a field (or hover over it) to see what you can write there, e.g. for
-*signs* that `+-` subtracts the second input; press **F1** for the block's
-help page.
+Press Enter after typing a value. Click in a field (or hover over it) to see what you can write there. A Sum's *signs* has the number of inputs
+and a button per input that switches between + and − (a Product's *ops* the same, × and ÷); press **F1** for the
+block's help page.
 
 Finally set the **Stop time** in the toolbar to `40`.
 

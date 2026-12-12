@@ -84,12 +84,14 @@ def test_first_model_tutorial(user: User, window, tmp_path: Path, monkeypatch) -
     assert [(v, ws[v]) for v in ("m", "c_drag", "Kp", "Ki")] == [("m", 1500), ("c_drag", 8), ("Kp", 300),
                                                                       ("Ki", 0)]  # fmt: skip
     for block, name, text in [
-        ("set_speed", "time", "1"), ("set_speed", "final", "100"), ("error", "signs", "+-"),
-        ("net_force", "signs", "+-"), ("cruise_control", "P", "Kp"), ("cruise_control", "I", "Ki"),
+        ("set_speed", "time", "1"), ("set_speed", "final", "100"), ("cruise_control", "P", "Kp"), ("cruise_control", "I", "Ki"),
         ("cruise_control", "upper", "4000"), ("cruise_control", "lower", "-6000"), ("accel", "gain", "3.6 / m"),
         ("drag", "gain", "c_drag"),
     ]:  # fmt: skip
         user.set_param(b[block], name, text)
+    for block in ("error", "net_force"):  # the second input's + becomes -
+        user.click_symbol(b[block], "signs", 2)
+        assert b[block].params["signs"] == "+-"
     user.select(b["error"])
     QTest.mouseMove(window.properties._editors["signs"])  # hovering over a field says what can be written there
     assert "+-" in window.properties.field_help.text()

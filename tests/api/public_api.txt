@@ -1377,7 +1377,7 @@ nervus.core.NervusError(…) [class]
 nervus.core.OutPort(block: 'Block', index: 'int') -> None [class]
 nervus.core.OutPort.block: Block
 nervus.core.OutPort.index: int
-nervus.core.Param(name: 'str', default: 'Any', kind: 'ParamKind' = <ParamKind.FLOAT: 'float'>, description: 'str' = '', unit: 'str' = '', choices: 'tuple[str, ...]' = (), min: 'float | None' = None, max: 'float | None' = None, hint: 'str' = '') -> None [class]
+nervus.core.Param(name: 'str', default: 'Any', kind: 'ParamKind' = <ParamKind.FLOAT: 'float'>, description: 'str' = '', unit: 'str' = '', choices: 'tuple[str, ...]' = (), min: 'float | None' = None, max: 'float | None' = None, hint: 'str' = '', symbols: 'tuple[str, ...]' = ()) -> None [class]
 nervus.core.Param.choices: tuple[str, ...]
 nervus.core.Param.coerce(self, value: 'Any') -> 'Any'
 nervus.core.Param.default: Any
@@ -1388,6 +1388,7 @@ nervus.core.Param.kind: ParamKind
 nervus.core.Param.max: float | None
 nervus.core.Param.min: float | None
 nervus.core.Param.name: str
+nervus.core.Param.symbols: tuple[str, ...]
 nervus.core.Param.unit: str
 nervus.core.ParamKind [enum]
 nervus.core.ParamKind.ARRAY = 'array'

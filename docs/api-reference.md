@@ -354,7 +354,7 @@ OutPort(block: 'Block', index: 'int')
 
 ### Param
 
-`nervus.core.Param(name: str, default: Any, kind: ParamKind = <ParamKind.FLOAT: float>, description: str = '', unit: str = '', choices: tuple[str, ...] = (), min: float | None = None, max: float | None = None, hint: str = '') -> None`
+`nervus.core.Param(name: str, default: Any, kind: ParamKind = <ParamKind.FLOAT: float>, description: str = '', unit: str = '', choices: tuple[str, ...] = (), min: float | None = None, max: float | None = None, hint: str = '', symbols: tuple[str, ...] = ()) -> None`
 
 Declaration of one block parameter.
 

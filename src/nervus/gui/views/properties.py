@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFormLayout,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -31,6 +32,9 @@ from nervus.gui.models.diagram_model import DiagramModel
 from nervus.gui.theme import monospace_font
 from nervus.gui.views.completer import attach_completer
 from nervus.help import block_doc
+
+_SYMBOL_GLYPHS = {"-": "\u2212", "*": "\u00d7", "/": "\u00f7"}
+"""How a symbol editor's buttons show the characters (the text keeps + - * /)."""
 
 
 def _parse(p: Param, text: str) -> Any:
@@ -299,6 +303,8 @@ class PropertyPanel(QWidget):
             box.addWidget(edit)
             box.addWidget(apply, 0, Qt.AlignmentFlag.AlignRight)
             return host
+        if p.kind is ParamKind.STR and p.symbols and value and set(str(value)) <= set(p.symbols):
+            return self._symbols_editor(p, str(value))  # with spacing (Sum's |) it stays a text field
         if p.kind is ParamKind.STR and self.block is not None and self.block.suggestions(p.name):
             combo = QComboBox()
             combo.setEditable(True)
@@ -332,6 +338,40 @@ class PropertyPanel(QWidget):
             attach_completer(line, self.block.diagram)
         line.editingFinished.connect(lambda name=p.name, le=line: self._apply_text(name, le))
         return line
+
+    def _symbols_editor(self, p: Param, value: str) -> QWidget:
+        """One character per input (Sum's +-): the number of inputs, and a button per input that switches it to the
+        next allowed character."""
+        host = QWidget()
+        box = QVBoxLayout(host)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(4)
+        row = QHBoxLayout()
+        count = QSpinBox()
+        count.setRange(1, 32)
+        count.setValue(len(value))
+        count.setKeyboardTracking(False)  # typing 12 applies 12, not 1 and then 2
+        count.valueChanged.connect(
+            lambda n, name=p.name: self._apply(name, (value + p.symbols[0] * n)[:n])  # new inputs get the first
+        )
+        row.addWidget(count)
+        row.addWidget(QLabel("inputs"))
+        row.addStretch(1)
+        box.addLayout(row)
+        grid = QGridLayout()
+        grid.setSpacing(2)
+        for i, ch in enumerate(value):
+            button = QPushButton(_SYMBOL_GLYPHS.get(ch, ch))
+            button.setProperty("compact", True)
+            button.setFixedWidth(28)
+            following = p.symbols[(p.symbols.index(ch) + 1) % len(p.symbols)]
+            button.clicked.connect(
+                lambda _c=False, name=p.name, text=value[:i] + following + value[i + 1 :]: self._apply(name, text)
+            )
+            grid.addWidget(button, i // 6, i % 6)  # six fit the narrowest panel
+        grid.setColumnStretch(6, 1)
+        box.addLayout(grid)
+        return host
 
     # ------------------------------------------------------------------ edits
 

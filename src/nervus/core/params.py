@@ -56,6 +56,9 @@ class Param:
     max: float | None = None
     hint: str = ""
     """What can be written, with examples (shown when the field is hovered or clicked in the editor)."""
+    symbols: tuple[str, ...] = field(default=())
+    """For a text holding one character per port (Sum's ``+-``): the characters allowed, the first one the default.
+    The editor then shows the number of ports and a button per port that switches between them."""
 
     def help_text(self) -> str:
         """The description, what can be written (the hint, or the usual forms for this kind of parameter), the

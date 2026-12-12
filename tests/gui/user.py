@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QLineEdit,
+    QPushButton,
     QToolBar,
     QTreeWidgetItemIterator,
     QWidget,
@@ -199,6 +200,13 @@ class User:
             QTest.keyClick(spin, Qt.Key.Key_Return)
         error = self.w.properties.error
         assert not (error.isVisible() and error.text()), f"{block.name}.{name} = {text!r}: {error.text()}"
+
+    def click_symbol(self, block: Block, name: str, index: int) -> None:
+        """Select the block and click the button of input *index* (1-based) of its parameter *name* (Sum's signs):
+        it switches to the next allowed character."""
+        self.select(block)
+        buttons = self.w.properties._editors[name].findChildren(QPushButton)
+        QTest.mouseClick(buttons[index - 1], Qt.MouseButton.LeftButton)
 
     def edit_cell(self, table: Any, row: int, column: int, text: str) -> None:
         """Double-click the cell, type *text* and press Enter."""

@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Sum's signs and Product's operations, without typing**: the Properties panel shows the number of inputs and a
+  button per input; click it to switch between + and − (× and ÷ for a Product). Signs with `|` (spacing between the
+  ports) stay a text field. For blocks of your own, `Param(symbols=("+", "-"))` gives a text parameter this editor.
+
 ## [0.4.3] - 2026-12-11
 
 From the first sessions in a real car: the PID finder saves what it finds, keeps its drives, and guides the
