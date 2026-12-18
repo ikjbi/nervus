@@ -8022,6 +8022,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#model-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model Reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Model Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#connection-port" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8034,7 +8062,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#parameters_8" class="md-nav__link">
+  <a href="#parameters_9" class="md-nav__link">
     <span class="md-ellipsis">
       
         Parameters
@@ -8599,6 +8627,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#model-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model Reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Model Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#connection-port" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8611,7 +8667,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#parameters_8" class="md-nav__link">
+  <a href="#parameters_9" class="md-nav__link">
     <span class="md-ellipsis">
       
         Parameters
@@ -9003,12 +9059,75 @@ next step. The outputs therefore lag the inputs by one communication step, as in
 </table>
 <p><em>Direct feedthrough:</em> no</p>
 <hr />
+<h2 id="model-reference">Model Reference<a class="headerlink" href="#model-reference" title="Permanent link">&para;</a></h2>
+<p><code>ports.model_reference</code> · Ports &amp; Subsystems</p>
+<p>Runs another model file as a block: a component (a controller, an engine model) that has its own file,
+tested on its own, and used in larger models.</p>
+<p><img alt="A model reference" src="../../images/blocks/model_reference.png" /></p>
+<p>The referenced model's top-level In and Out blocks are the block's ports, in their <em>port</em> order. Its model
+workspace variables become this block's parameters: each Model Reference block can give them its own values
+(the others keep the model's). The contents are read again from the file when the model is opened, when
+<em>model_file</em> changes and with <strong>Edit ▸ Update Library Links</strong>; they are edited in the referenced model itself
+(double-click to look inside). In the simulation and the generated C code it is a subsystem; it can have a
+sample time, an enable or a trigger input like one. When the referenced model's In blocks have a sample time
+(all the same), the block runs at that rate, as a task, unless it has a <em>sample_time</em> of its own.</p>
+<h3 id="parameters_8">Parameters<a class="headerlink" href="#parameters_8" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model_file</code></td>
+<td><code>''</code></td>
+<td></td>
+<td>The model file (.nervus) it runs</td>
+</tr>
+<tr>
+<td><code>sample_time</code></td>
+<td>-1 (inherited)</td>
+<td>s</td>
+<td>Task period for the blocks inside that inherit theirs (-1 = no own rate)</td>
+</tr>
+<tr>
+<td><code>enable_port</code></td>
+<td><code>False</code></td>
+<td></td>
+<td>Add an enable input: the subsystem only runs while it is &gt; 0</td>
+</tr>
+<tr>
+<td><code>when_enabled</code></td>
+<td><code>'held'</code></td>
+<td></td>
+<td>Discrete states when the subsystem is enabled again — one of <code>held</code>, <code>reset</code></td>
+</tr>
+<tr>
+<td><code>trigger</code></td>
+<td><code>'none'</code></td>
+<td></td>
+<td>Add a trigger input: the subsystem only runs when it has this kind of edge — one of <code>none</code>, <code>rising</code>, <code>falling</code>, <code>either</code>, <code>function_call</code></td>
+</tr>
+<tr>
+<td><code>function_name</code></td>
+<td><code>''</code></td>
+<td></td>
+<td>C code: generate this subsystem as a reusable function with this name (empty = inline)</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes</p>
+<hr />
 <h2 id="connection-port">Connection Port<a class="headerlink" href="#connection-port" title="Permanent link">&para;</a></h2>
 <p><code>ports.connection_port</code> · Ports &amp; Subsystems</p>
 <p>A physical port of the subsystem it is in: what is linked to it inside is linked to whatever is linked
 to the subsystem's port of the same name outside. Use it to put a motor, a battery or a heat path into a
 subsystem. The ports appear on the subsystem in the order of <em>port</em>; <em>domain</em> must match the links.</p>
-<h3 id="parameters_8">Parameters<a class="headerlink" href="#parameters_8" title="Permanent link">&para;</a></h3>
+<h3 id="parameters_9">Parameters<a class="headerlink" href="#parameters_9" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>

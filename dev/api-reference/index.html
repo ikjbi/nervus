@@ -2428,6 +2428,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#modelreference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ModelReference
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#movingaverage" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -19006,6 +19017,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#modelreference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ModelReference
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#movingaverage" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -28287,6 +28309,16 @@
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
 <li><code>outputs</code></li>
 </ul>
+<h3 id="modelreference">ModelReference<a class="headerlink" href="#modelreference" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.ModelReference(name: str = '', system: Any = None, **params: Any) -&gt; None</code></p>
+<p>Runs another model file as a block: a component (a controller, an engine model) that has its own file, tested on its own, and used in larger models.</p>
+<ul>
+<li><code>reload</code>: Read the contents again from the model file. The values given to its parameters here are kept.</li>
+<li><code>resolve_file</code>: The model file, a relative one taken from <em>base_dir</em> (default: the folder of the model this block is in).</li>
+<li><code>sample_time</code>: Its own <em>sample_time</em>, or else the rate of the referenced model's In blocks (when they have one): the component runs as the task it was made for, as when its model runs on its own.</li>
+<li><code>set_param</code>: Set one parameter (a value or a workspace expression), validating it. The old value is kept if validation fails.</li>
+<li><code>set_params</code>: Set several parameters together and validate once, so a combination that is only valid as a whole (a new list of groups and the group to play, say) can be set. All are kept as they were if validation fails.</li>
+</ul>
 <h3 id="movingaverage">MovingAverage<a class="headerlink" href="#movingaverage" title="Permanent link">&para;</a></h3>
 <p><code>nervus.blocks.MovingAverage(name: str = '', **params: Any) -&gt; None</code></p>
 <p>Average of the last <em>length</em> samples (including the current one).</p>
@@ -29096,7 +29128,7 @@
 <p>Load a library file (cached until the file changes).</p>
 <h3 id="locked_by">locked_by<a class="headerlink" href="#locked_by" title="Permanent link">&para;</a></h3>
 <p><code>nervus.library.locked_by(diagram: Diagram | None) -&gt; Any</code></p>
-<p>The linked subsystem that <code>diagram</code> is part of (its contents come from a library), or <code>None</code>.</p>
+<p>The linked subsystem or Model Reference that <code>diagram</code> is part of (its contents come from a library or a model file), or <code>None</code>.</p>
 <h3 id="refresh_links">refresh_links<a class="headerlink" href="#refresh_links" title="Permanent link">&para;</a></h3>
 <p><code>nervus.library.refresh_links(diagram: Diagram, base_dir: str | Path | None = None) -&gt; list[str]</code></p>
 <p>Update every linked subsystem from its library. Returns warnings (e.g. a missing library), in which case the copy stored in the model is kept.</p>
