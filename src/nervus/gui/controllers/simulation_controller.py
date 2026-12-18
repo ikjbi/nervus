@@ -6,6 +6,7 @@ import threading
 import time
 import traceback
 from collections.abc import Callable
+from typing import Any
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 
@@ -55,6 +56,8 @@ class _Worker(QObject):
 
 
 class SimulationController(QObject):
+    profiled = Signal(object)  # nervus.profiler.Profile, after a Profile Run
+
     def __init__(
         self,
         diagram_model: DiagramModel,
@@ -70,6 +73,8 @@ class SimulationController(QObject):
         self._worker: _Worker | None = None
         self._stop = threading.Event()
         self._note = ""
+        self._profiler: Any = None
+        """Times the blocks during a Profile Run (None in a normal run)."""
         self.busy_reason: Callable[[], str] = lambda: ""
         """Why a run cannot start now ("" when it can): the main window says when the Test Manager is running
         tests on the same blocks."""
@@ -79,9 +84,10 @@ class SimulationController(QObject):
     def is_running(self) -> bool:
         return self.sim_model.is_running
 
-    def run(self) -> bool:
+    def run(self, profile: bool = False) -> bool:
         """Compile the diagram and start simulating. Returns False if compilation failed, or a run cannot start
-        now (:attr:`busy_reason`, given as the error)."""
+        now (:attr:`busy_reason`, given as the error). *profile*: measure the time of each block (a normal run, not
+        accelerated); :attr:`profiled` gives the :class:`nervus.profiler.Profile` at the end."""
         if self.is_running:
             return False
         reason = self.busy_reason()
@@ -96,6 +102,13 @@ class SimulationController(QObject):
             self.sim_model.set_state(SimulationState.FAILED)
             return False
         settings = SimulationSettings(**self.diagram_model.root.settings.to_dict())
+        if profile:
+            from dataclasses import replace
+
+            from nervus.profiler import Profiler
+
+            settings = replace(settings, mode="normal")
+            self._profiler = Profiler(compiled)
         self._note, self.sim_model.note = self.sim_model.note, ""
         self._stop.clear()
         self.editor.set_editing_enabled(False)
@@ -117,6 +130,8 @@ class SimulationController(QObject):
         thread.finished.connect(self._thread_finished)  # queued: runs here, before the thread is deleted
         delete_when_finished(thread, worker, delete_thread=True)  # not deleteLater: see nervus.gui.threads
         self._thread, self._worker = thread, worker
+        if self._profiler is not None:
+            self._profiler.start()
         thread.start()
         return True
 
@@ -134,17 +149,28 @@ class SimulationController(QObject):
         if self._thread is not None and self._thread is self.sender():
             self._thread, self._worker = None, None
 
+    def _end_profile(self) -> Any:
+        profiler, self._profiler = self._profiler, None
+        if profiler is None:
+            return None
+        profiler.stop()
+        return profiler.result()
+
     @Slot(object)
     def _on_finished(self, result: SimResult) -> None:
+        measured = self._end_profile()
         self.editor.set_editing_enabled(True)
         self.sim_model.set_progress(1.0)
         self.sim_model.add_run(result, note=self._note)  # first, so the Scopes find the run of the result
         self.sim_model.set_result(result)
         stopped = result.stats is not None and result.stats.stopped_early
         self.sim_model.set_state(SimulationState.STOPPED if stopped else SimulationState.FINISHED)
+        if measured is not None:
+            self.profiled.emit(measured)
 
     @Slot(str, tuple)
     def _on_failed(self, message: str, blocks: tuple[str, ...]) -> None:
+        self._end_profile()
         self.editor.set_editing_enabled(True)
         self.sim_model.set_error(message, blocks)
         self.sim_model.set_state(SimulationState.FAILED)

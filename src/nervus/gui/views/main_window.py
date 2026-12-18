@@ -92,7 +92,7 @@ _MENU_ICONS = {
     "act_drives": "drives", "act_can_monitor": "can_monitor", "act_can_trace": "can_trace", "act_codegen": "codegen",
     "act_export_fmu": "export_fmu", "act_board": "board", "act_welcome": "welcome", "act_tour": "tour",
     "act_help": "help", "act_search_help": "search_help", "act_block_help": "block_help", "act_palette": "palette",
-    "act_updates": "updates", "act_whats_new": "whats_new", "act_crash_log": "crash_log", "act_about": "about",
+    "act_updates": "updates", "act_profile": "profile", "act_whats_new": "whats_new", "act_crash_log": "crash_log", "act_about": "about",
 }  # fmt: skip
 """Menu commands → their icon (:data:`nervus.gui.views.icons.ICONS`), in the colour of their category."""
 
@@ -334,6 +334,8 @@ class MainWindow(QMainWindow):
         self.act_run.setShortcuts([QKeySequence("Ctrl+R"), QKeySequence(Qt.Key.Key_F5)])
         self.act_stop = self._action("&Stop", self.simulation.stop, "Ctrl+.", "Stop the simulation", "stop")
         self.act_stop.setEnabled(False)
+        self.act_profile = self._action("&Profile Run", self.profile_run, None,
+                                        "Run the model and show the time each block and subsystem takes", "profile")  # fmt: skip
         self.act_inspector = self._action(
             "&Data Inspector", self.show_inspector, "Ctrl+I", "Compare signals from several runs"
         )
@@ -501,7 +503,7 @@ class MainWindow(QMainWindow):
             a.setData(mode.value)
         self.theme_menu = theme_menu
         m = mb.addMenu("&Simulation")
-        m.addActions([self.act_run, self.act_stop])
+        m.addActions([self.act_run, self.act_stop, self.act_profile])
         m.addSeparator()
         m.addActions([self.act_run_tests, self.act_inspector])
         all_scopes = m.addAction("&All Scopes in One Window", self.show_all_scopes)
@@ -649,6 +651,7 @@ class MainWindow(QMainWindow):
         self.diagram_model.settingsChanged.connect(self._sync_settings_widgets)
         self.diagram_model.diagramReset.connect(self._on_reset)
         self.sim_model.liveResult.connect(self._show_display_values)
+        self.simulation.profiled.connect(self._show_profile)
         self.sim_model.resultChanged.connect(self._show_display_values)
         for changed in (self.diagram_model.connectionAdded, self.diagram_model.connectionRemoved,
                         self.diagram_model.paramsChanged, self.diagram_model.blockRemoved,
@@ -1607,6 +1610,7 @@ class MainWindow(QMainWindow):
         reason = self.model_busy("run")
         busy = bool(reason) and not self.simulation.is_running
         self.act_run.setEnabled(not busy and not self.simulation.is_running)
+        self.act_profile.setEnabled(self.act_run.isEnabled())
         self.tune_panel.setEnabled(not busy)
         self.tune_panel.setToolTip(reason if busy else "")
 
@@ -1618,6 +1622,7 @@ class MainWindow(QMainWindow):
     def _sim_state_changed(self, state: SimulationState) -> None:
         running = state is SimulationState.RUNNING
         self.act_run.setEnabled(not running and not self.model_busy("run"))
+        self.act_profile.setEnabled(self.act_run.isEnabled())
         self.act_stop.setEnabled(running)
         self.progress.setVisible(running)
         self.stop_time.setEnabled(not running)
@@ -1765,6 +1770,22 @@ class MainWindow(QMainWindow):
             if self.diagram_model.diagram.parent is not None:
                 menu.addAction(self.act_up)
         return menu
+
+    def profile_run(self) -> bool:
+        """Run the model and show where the time goes (Simulation ▸ Profile Run)."""
+        started = self.simulation.run(profile=True)
+        if started:
+            self.status_label.setText("Profiling: the blocks are timed while the model runs (a normal, not "
+                                      "accelerated run)")  # fmt: skip
+        return started
+
+    def _show_profile(self, profile: Any) -> Any:
+        from nervus.gui.views.profile_dialog import ProfileDialog
+
+        dialog = ProfileDialog(profile, self.go_to_block, self)
+        dialog.show()
+        self._profile_dialog = dialog
+        return dialog
 
     def _show_display_values(self, result: Any) -> None:
         """Display blocks show the newest value of their input (while the simulation runs, and after)."""

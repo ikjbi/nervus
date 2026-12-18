@@ -48,6 +48,8 @@ All notable changes to this project are documented here. The format follows
 - **Templates** (File ▸ New from Template): start from ECU software with two tasks, a closed loop of controller and
   plant, a test harness with test cases, or a state machine; **Save as Template…** keeps your own models as
   templates. From Python: `nervus.templates`.
+- **Profile Run** (Simulation menu): the time each block and subsystem takes in a run, the slowest first, and the
+  share of the solver; double-click to show the block. From Python: `nervus.profiler.profile(model)`.
 - **Choosing a file** in the Properties panel (*model_file*, a DBC file …) stores it relative to the model's folder
   when it is there or below, so a model and its files can move together.
 

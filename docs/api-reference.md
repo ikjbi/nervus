@@ -2612,6 +2612,50 @@ Update every linked subsystem from its library. Returns warnings (e.g. a missing
 
 Add ``subsystem`` to ``library`` as component ``name`` (default: its name), replacing a component with the same name. Creates the library file if needed. Returns the library path.
 
+## nervus.profiler
+
+*The time of each block in a run.* Where a simulation spends its time: the time in each block and in each subsystem.
+
+### BlockTime
+
+`nervus.profiler.BlockTime(path: str, label: str, seconds: float, calls: int) -> None`
+
+BlockTime(path: 'str', label: 'str', seconds: 'float', calls: 'int')
+
+- `microseconds_per_call`
+
+### Profile
+
+`nervus.profiler.Profile(total_seconds: float, blocks: list[BlockTime] = <factory>) -> None`
+
+Profile(total_seconds: 'float', blocks: 'list[BlockTime]' = <factory>)
+
+- `block_seconds`
+- `engine_seconds`: The time outside the blocks: the solver, logging, passing signals.
+- `share`: *seconds* as a fraction of the whole run.
+- `subsystems`: The time of each subsystem (the blocks inside it, at every depth), the slowest first.
+- `table`: The slowest blocks as text.
+
+### Profiler
+
+`nervus.profiler.Profiler(model: CompiledModel) -> None`
+
+Times the blocks of a compiled model while it runs (``with Profiler(model) as p: simulate(model)``).
+
+- `result`
+- `start`
+- `stop`
+
+### TYPE_CHECKING
+
+`nervus.profiler.TYPE_CHECKING`: bool
+
+### profile
+
+`nervus.profiler.profile(diagram: Diagram, **simulate_args: Any) -> tuple[SimResult, Profile]`
+
+Simulate *diagram* (with :func:`nervus.simulate`'s arguments) and measure where the time goes. The run is a normal one: an accelerated run is compiled C, with no blocks to time.
+
 ## nervus.templates
 
 *Model templates to start from.* Model templates: a model to start from instead of an empty page (**File ▸ New from Template**).

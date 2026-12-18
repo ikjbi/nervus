@@ -35,6 +35,7 @@ PUBLIC_MODULES: tuple[tuple[str, str], ...] = (
     ("nervus.analysis", "linearisation, Bode, step response, PID tuning"),
     ("nervus.coverage", "model coverage"),
     ("nervus.library", "component libraries"),
+    ("nervus.profiler", "the time of each block in a run"),
     ("nervus.templates", "model templates to start from"),
     ("nervus.trace", "tracing a signal through subsystems, Goto/From, buses and data stores"),
     ("nervus.codegen", "C code generation"),

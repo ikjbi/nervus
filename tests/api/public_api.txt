@@ -2372,6 +2372,26 @@ nervus.practice_car.PracticeCarRunner(car: 'PracticeCar | None' = None, channel:
 nervus.practice_car.PracticeCarRunner.stop(self) -> 'None'
 nervus.practice_car.RATIOS: tuple
 nervus.practice_car.UP: tuple
+nervus.profiler.BlockTime(path: 'str', label: 'str', seconds: 'float', calls: 'int') -> None [class]
+nervus.profiler.BlockTime.calls: int
+nervus.profiler.BlockTime.label: str
+nervus.profiler.BlockTime.microseconds_per_call: property
+nervus.profiler.BlockTime.path: str
+nervus.profiler.BlockTime.seconds: float
+nervus.profiler.Profile(total_seconds: 'float', blocks: 'list[BlockTime]' = <factory>) -> None [class]
+nervus.profiler.Profile.block_seconds: property
+nervus.profiler.Profile.blocks: list[BlockTime]
+nervus.profiler.Profile.engine_seconds: property
+nervus.profiler.Profile.share(self, seconds: 'float') -> 'float'
+nervus.profiler.Profile.subsystems(self) -> 'list[tuple[str, float]]'
+nervus.profiler.Profile.table(self, rows: 'int' = 20) -> 'str'
+nervus.profiler.Profile.total_seconds: float
+nervus.profiler.Profiler(model: 'CompiledModel') -> 'None' [class]
+nervus.profiler.Profiler.result(self) -> 'Profile'
+nervus.profiler.Profiler.start(self) -> 'None'
+nervus.profiler.Profiler.stop(self) -> 'None'
+nervus.profiler.TYPE_CHECKING: bool
+nervus.profiler.profile(diagram: 'Diagram', **simulate_args: 'Any') -> 'tuple[SimResult, Profile]'
 nervus.save(diagram: 'Diagram', path: 'str | Path') -> 'Path'
 nervus.sim.CompiledModel(diagram: 'Diagram', blocks: 'list[Block]', names: 'list[str]', origin: 'list[Block]', inputs: 'list[list[tuple[int, int]]]', in_widths: 'list[list[int]]', out_widths: 'list[list[int]]', feedthrough: 'list[bool]', sample_times: 'list[SampleTime]', kinds: 'list[Kind]', rates: 'list[SampleTime]', rate_index: 'list[int]', xc_slices: 'list[slice]', xc0: 'Array', xd0: 'list[Array]', out_types: 'list[list[DataType]]' = <factory>, enable: 'list[list[tuple[int, int]]]' = <factory>, reset_on_enable: 'list[bool]' = <factory>, trigger: 'list[list[tuple[int, int, str]]]' = <factory>, loops: 'list[tuple[list[int], list[int]]]' = <factory>, xd: 'list[Array]' = <factory>, y: 'list[list[Array]]' = <factory>, _validated: 'bool' = False) -> None [class]
 nervus.sim.CompiledModel.apply_major_step(self, t: 'float', xc: 'Array', probe: 'float | None' = None) -> 'tuple[Array, bool]'

@@ -145,3 +145,21 @@ d.settings.mode = "accelerated"
 res = simulate(d)
 print(res.stats.solver)  # "rk4 (accelerated, compiled C)"
 ```
+
+## Where the time goes: profiling a run
+
+**Simulation ▸ Profile Run** runs the model and times every block: a window lists the blocks, the slowest first,
+with their time, their share of the run, how often they ran and the time per call, and the subsystems with the
+time of everything inside them. Double-click a row to show the block. The rest of the run (the solver, logging and
+passing signals between blocks) is shown as one figure: when it is most of the time, a fixed step or a larger
+maximum step helps more than faster blocks. The run is a normal one, also when the model is set to accelerated.
+
+From Python:
+
+```python
+from nervus.profiler import profile
+
+result, prof = profile(model)
+print(prof.table(10))        # the 10 slowest blocks
+prof.subsystems()            # [(path, seconds), ...], the slowest first
+```
