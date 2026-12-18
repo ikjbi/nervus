@@ -47,7 +47,7 @@ speed and by the estimated gear; the map follows the cursor.
 | Editor | block library with search, drag and drop, wires that route around blocks, undo, copy/paste, subsystems, flip/rotate/resize, auto layout, light and dark theme, F1 help with equations for every block, a Python **console** with the model in scope, **Simulink `.slx`/`.mdl` import with Stateflow charts** ([how](docs/coming-from-simulink.md)) | [Editor](docs/editor.md) |
 | Simulation | continuous, discrete and multirate models; fixed-step and variable-step solvers (also stiff: BDF); zero-crossing detection; an algebraic loop solver; real-time pacing; live scopes; **accelerated mode** (the model as compiled C, 30–700× faster) | [Concepts](docs/concepts.md) |
 | Parameters and data | model workspace with units, limits and data types; expressions; calibration sets (`.nervcal`); a **data dictionary** of signal objects (type, unit, range) bound to named wires | [Workspace](docs/workspace.md) |
-| Structure | subsystems, masks, enabled/triggered/function-call subsystems, atomic ECU tasks with their own period, variants, linked component libraries | [Subsystems](docs/subsystems.md), [Libraries](docs/libraries.md) |
+| Structure | subsystems, masks, enabled/triggered/function-call subsystems, atomic ECU tasks with their own period, variants, linked component libraries; for large models **Goto/From**, **buses**, **data stores**, **If/Switch Case** with action subsystems and Merge, and **Model Reference** (a model file as a block) | [Subsystems](docs/subsystems.md), [Libraries](docs/libraries.md) |
 | Logic | State Chart block with a **graphical chart editor**: nested and parallel states, history, events, guards, timers, calibration parameters | [State machines](docs/statecharts.md) |
 | Physical modelling | electrical, rotational, thermal and hydraulic networks connected like real parts; batteries, motors, solenoids, injectors, relays, alternator, glow plugs, NTC thermistors | [Physical modelling](docs/physical.md) |
 | Electronics | LTspice-style circuit simulation: diodes, BJTs, MOSFETs, op-amps, switches; operating point and DC sweeps; SPICE netlist import and export | [Physical modelling](docs/physical.md), [Circuits tutorial](docs/tutorials/circuits.md) |
@@ -95,6 +95,10 @@ CAN/DBC (cantools), OBD-II (pyserial, bleak), MDF4 (asammdf) and FMI (fmpy). If 
 ## Learn Nervus
 
 The documentation is online at **https://ikjbi.github.io/nervus/** (and in the editor: **Help**).
+
+What changed in each release: the [release history](CHANGELOG.md), newest first (also on the
+[documentation site](https://ikjbi.github.io/nervus/latest/changelog/) and on each
+[release page](https://github.com/ikjbi/nervus/releases)).
 
 Where Nervus is going: the [roadmap to 1.0](docs/roadmap.md), where Nervus also reads from and writes to real ECUs
 (measurement, calibration, flashing and diagnostics).

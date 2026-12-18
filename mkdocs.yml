@@ -21,6 +21,7 @@ markdown_extensions:
   - pymdownx.highlight
   - pymdownx.superfences
   - toc: { permalink: true }
+  - pymdownx.snippets: { base_path: ["."], check_paths: true }
 extra:
   version:
     provider: mike  # the version selector: one site per release (see .github/workflows/docs.yml)
@@ -30,6 +31,7 @@ extra_javascript:
 nav:
   - Home: index.md
   - Roadmap to 1.0: roadmap.md
+  - Release history: changelog.md
   - Hardware: hardware.md
   - Glossary: glossary.md
   - "Your car's profile": car-profile-guide.md
