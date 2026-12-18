@@ -4,7 +4,7 @@ import numpy as np
 from PySide6.QtCore import QPointF
 from PySide6.QtWidgets import QComboBox
 
-from tests.gui.user import User
+from .user import User
 
 
 def test_goto_from_in_the_editor(window, qtbot) -> None:  # type: ignore[no-untyped-def]

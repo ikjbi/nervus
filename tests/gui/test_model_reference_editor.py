@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QPointF
 
-from tests.gui.user import User
+from .user import User
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from test_model_reference import component

@@ -3,7 +3,7 @@
 from PySide6.QtCore import QPointF, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QDialogButtonBox, QListWidget, QPushButton
 
-from tests.gui.user import User
+from .user import User
 
 
 def test_choose_the_elements_of_a_bus(window, qtbot) -> None:  # type: ignore[no-untyped-def]
