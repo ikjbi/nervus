@@ -8400,6 +8400,10 @@ maps Simulink names to Nervus names.</p>
 <td>Subsystem with <em>trigger</em> = <code>function_call</code>, called by incrementing a chart output</td>
 </tr>
 <tr>
+<td>If, Switch Case, If Action Subsystem, Merge</td>
+<td>If, Switch Case, Action Subsystem, Merge</td>
+</tr>
+<tr>
 <td>Atomic Subsystem with a sample time</td>
 <td>Subsystem with <em>sample_time</em> (one ECU task)</td>
 </tr>
@@ -8594,7 +8598,7 @@ of R2019b and later), as a new Nervus model (save it as <code>.nervus</code>). F
   Clock), math (Gain, Sum, Product, Bias, Abs, MinMax), continuous and discrete blocks (Integrator, Transfer Fcn,
   State-Space, Unit Delay, Memory, Zero-Order Hold, Discrete-Time Integrator, Discrete Transfer Fcn), discontinuities
   (Saturation, Dead Zone, Rate Limiter, Relay, Quantizer), Repeating Sequence, logic (Relational Operator, Logical Operator, Compare To
-  Constant), routing (Switch, Mux, Demux, Goto, From, Bus Creator, Bus Selector, Data Store Memory, Read and Write, Data Type Conversion), lookup tables (1-D, 2-D), PID controllers, sinks,
+  Constant), If, Switch Case, Merge and action subsystems, routing (Switch, Mux, Demux, Goto, From, Bus Creator, Bus Selector, Data Store Memory, Read and Write, Data Type Conversion), lookup tables (1-D, 2-D), PID controllers, sinks,
   ports and subsystems with their masks.</li>
 <li><strong>Stateflow charts</strong> become State Chart blocks: see <a href="#stateflow-charts">Stateflow charts</a> below.</li>
 <li>The stop time, the solver (fixed or variable step) and the fixed step size come along.</li>

@@ -1503,6 +1503,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#if-switch-case-and-merge-one-branch-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If, Switch Case and Merge: one branch runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#goto-and-from-signals-without-lines" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8378,6 +8389,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#if-switch-case-and-merge-one-branch-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If, Switch Case and Merge: one branch runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#goto-and-from-signals-without-lines" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8577,6 +8599,35 @@ transition high -&gt; low: u &lt; -0.5
 <p>Connect <code>calls</code> to the subsystem's trigger input (marked ƒ()). The subsystem runs in the same time step as the
 call, after the chart, and holds its outputs and states between calls. In generated C it becomes
 <code>if (call counter changed) { ... }</code> around its blocks.</p>
+<h2 id="if-switch-case-and-merge-one-branch-runs">If, Switch Case and Merge: one branch runs<a class="headerlink" href="#if-switch-case-and-merge-one-branch-runs" title="Permanent link">&para;</a></h2>
+<p>ECU logic is full of "if the engine is cold do this, else that": only one of the branches should run, and in the
+C code it should be an <code>if</code>/<code>else</code>. The <strong>If</strong> block decides; each branch is an <strong>Action Subsystem</strong> that runs only
+when its branch is taken; a <strong>Merge</strong> passes on the output of the one that ran (<strong>Library → Ports &amp;
+Subsystems</strong>).</p>
+<p><img alt="An If with three action subsystems and a Merge" src="../../images/blocks/if_action.png" /></p>
+<ol>
+<li>Add an <strong>If</strong>. Its <em>if_expression</em> is a condition on its inputs <code>u1</code>, <code>u2</code> …, e.g. <code>u1 &gt; 0.5</code>;
+   <em>elseif_expressions</em> adds more, separated by <code>;</code> (<code>u1 &lt; -0.5; u2 == 3</code>); <em>show_else</em> adds an else output.
+   Each condition's output is 1 when it is the first one true, else 0; the conditions are written next to the
+   ports.</li>
+<li>Add an <strong>Action Subsystem</strong> per branch and connect each If output to its <strong>▶ action</strong> input. It runs only
+   when that is 1; otherwise its outputs and states are held (<em>when_enabled</em> = <code>reset</code> starts its states
+   again each time it runs after a pause).</li>
+<li>Connect the subsystems' outputs to a <strong>Merge</strong>. It passes on the output of the one that ran in this step;
+   when none ran (no else branch), the output of the one that ran last.</li>
+</ol>
+<p>A <strong>Switch Case</strong> does the same for a whole number: <em>cases</em> <code>{1, [2 3], 4}</code> gives three branches (the second for
+2 and 3) and a default. Its input is cut to a whole number first (2.7 is 2), as C does.</p>
+<p>Conditions can use comparisons (<code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code> <code>==</code> <code>!=</code> or <code>~=</code>), <code>and</code>/<code>&amp;&amp;</code>, <code>or</code>/<code>||</code>, <code>not</code>/<code>~</code>/<code>!</code>,
+<code>+ - * /</code>, numbers, <code>abs</code>, <code>min</code> and <code>max</code>. Simulink's spelling works too. In the generated C code the If is an
+<code>if</code>/<code>else if</code>/<code>else</code> and the Switch Case a <code>switch</code>, and each action subsystem's code runs only in its branch.</p>
+<ul>
+<li>A Merge input that does not come from an action subsystem (or another subsystem with an enable input) is an
+  error: that is how the Merge knows which one ran.</li>
+<li>In a continuous-time model nothing is held: when no branch runs the Merge gives its <em>initial</em> value, so use
+  an else branch there.</li>
+<li>A Simulink model's If, Switch Case, Merge and action subsystems (with an Action Port) are imported.</li>
+</ul>
 <h2 id="goto-and-from-signals-without-lines">Goto and From: signals without lines<a class="headerlink" href="#goto-and-from-signals-without-lines" title="Permanent link">&para;</a></h2>
 <p>In a large model some signals are needed almost everywhere: the engine speed, the battery voltage, the
 coolant temperature. A <strong>Goto</strong> block sends its input under a <em>tag</em>; every <strong>From</strong> block with the same tag

@@ -8766,11 +8766,15 @@
 </ul>
 <h2 id="ports-subsystems"><a href="ports-subsystems/">Ports &amp; Subsystems</a><a class="headerlink" href="#ports-subsystems" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>FMU</strong>: Runs an <strong>FMU</strong> (Functional Mock-up Unit, FMI 2.0 co-simulation) from another tool: Simulink, Dymola,</li>
-<li><strong>Connection Port</strong>: A physical port of the subsystem it is in: what is linked to it inside is linked to whatever is linked</li>
 <li><strong>In</strong>: An input port.</li>
 <li><strong>Out</strong>: An output port. Inside a subsystem it is the subsystem's output number <em>port</em>; at the top level it is an</li>
 <li><strong>Subsystem</strong>: A block that contains its own diagram. Double-click it in the editor to open it.</li>
+<li><strong>If</strong>: Takes one branch of an <code>if</code> / <code>elseif</code> / <code>else</code>: outputs 1 on the port of the first condition that is</li>
+<li><strong>Switch Case</strong>: Takes one branch of a <code>switch</code>: outputs 1 on the port of the case that holds the input's value (or on</li>
+<li><strong>Action Subsystem</strong>: A subsystem that runs only in the time steps when its <strong>action</strong> input is 1: connect it to an output of an</li>
+<li><strong>Merge</strong>: Passes on the input from the action subsystem (or enabled subsystem) that ran in this time step; when none</li>
+<li><strong>FMU</strong>: Runs an <strong>FMU</strong> (Functional Mock-up Unit, FMI 2.0 co-simulation) from another tool: Simulink, Dymola,</li>
+<li><strong>Connection Port</strong>: A physical port of the subsystem it is in: what is linked to it inside is linked to whatever is linked</li>
 </ul>
 <h2 id="rotational"><a href="rotational/">Rotational</a><a class="headerlink" href="#rotational" title="Permanent link">&para;</a></h2>
 <ul>

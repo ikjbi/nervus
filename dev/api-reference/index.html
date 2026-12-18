@@ -1570,6 +1570,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#actionsubsystem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ActionSubsystem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#actuatormodel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2252,6 +2263,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#if" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#inductor" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2377,6 +2399,17 @@
     <span class="md-ellipsis">
       
         MathFunction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#merge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Merge
       
     </span>
   </a>
@@ -2850,6 +2883,17 @@
     <span class="md-ellipsis">
       
         Switch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#switchcase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SwitchCase
       
     </span>
   </a>
@@ -9382,7 +9426,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#merge" class="md-nav__link">
+  <a href="#merge_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         merge
@@ -18104,6 +18148,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#actionsubsystem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ActionSubsystem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#actuatormodel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -18786,6 +18841,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#if" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#inductor" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -18911,6 +18977,17 @@
     <span class="md-ellipsis">
       
         MathFunction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#merge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Merge
       
     </span>
   </a>
@@ -19384,6 +19461,17 @@
     <span class="md-ellipsis">
       
         Switch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#switchcase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SwitchCase
       
     </span>
   </a>
@@ -25916,7 +26004,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#merge" class="md-nav__link">
+  <a href="#merge_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         merge
@@ -27495,6 +27583,9 @@
 <li><code>outputs</code></li>
 <li><code>zero_crossings</code>: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. <code>u - upper</code> for a saturation. Variable-step solvers locate these events precisely. Return <code>None</code> (the default) if the block has none.</li>
 </ul>
+<h3 id="actionsubsystem">ActionSubsystem<a class="headerlink" href="#actionsubsystem" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.ActionSubsystem(name: str = '', system: Diagram | None = None, **params: Any) -&gt; None</code></p>
+<p>A subsystem that runs only in the time steps when its <strong>action</strong> input is 1: connect it to an output of an If or Switch Case block. Otherwise it is a subsystem with an enable input (see Subsystem): when it does not run its outputs and states are held, or its states start again (<em>when_enabled</em> = <code>reset</code>). A Merge passes on the output of whichever action subsystem ran.</p>
 <h3 id="actuatormodel">ActuatorModel<a class="headerlink" href="#actuatormodel" title="Permanent link">&para;</a></h3>
 <p><code>nervus.blocks.ActuatorModel(name: str = '', **params: Any) -&gt; None</code></p>
 <p>A real actuator between the ECU's command and the physical effect, sampled every <em>sample_time</em>: a delay of whole samples (driver stage, bus), a rate limit (it cannot move faster than <em>rate</em> per second) and the limits of its range. <em>fault</em> <code>stuck</code> freezes it at its position from <em>fault_time</em> (a sticking valve).</p>
@@ -28052,6 +28143,18 @@
 <li><code>stamp</code>: Add the component's equations, for its states <code>x</code> and input signals <code>u</code>.</li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
 </ul>
+<h3 id="if">If<a class="headerlink" href="#if" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.If(name: str = '', **params: Any) -&gt; None</code></p>
+<p>Takes one branch of an <code>if</code> / <code>elseif</code> / <code>else</code>: outputs 1 on the port of the first condition that is true (or on <em>else</em>) and 0 on the others. Connect each output to the action input of an Action Subsystem.</p>
+<ul>
+<li><code>branch</code></li>
+<li><code>conditions</code></li>
+<li><code>input_names</code>: Names of the inputs, shown as port tooltips in the editor ("" = no name).</li>
+<li><code>num_inputs</code></li>
+<li><code>num_outputs</code></li>
+<li><code>output_names</code>: Names of the outputs, shown as port tooltips in the editor ("" = no name).</li>
+<li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+</ul>
 <h3 id="inductor">Inductor<a class="headerlink" href="#inductor" title="Permanent link">&para;</a></h3>
 <p><code>nervus.blocks.Inductor(name: str = '', **params: Any) -&gt; None</code></p>
 <p>An ideal inductor; its current is a state:</p>
@@ -28168,6 +28271,13 @@
 <li><code>compute_mode</code>: Which branch of a discontinuity the block is on (e.g. -1/0/+1 for lower/linear/upper of a saturation).</li>
 <li><code>outputs</code></li>
 <li><code>zero_crossings</code>: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. <code>u - upper</code> for a saturation. Variable-step solvers locate these events precisely. Return <code>None</code> (the default) if the block has none.</li>
+</ul>
+<h3 id="merge">Merge<a class="headerlink" href="#merge" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.Merge(name: str = '', **params: Any) -&gt; None</code></p>
+<p>Passes on the input from the action subsystem (or enabled subsystem) that ran in this time step; when none ran, the output of the one that ran last (before any has run, <em>initial</em>).</p>
+<ul>
+<li><code>num_inputs</code></li>
+<li><code>outputs</code></li>
 </ul>
 <h3 id="minmax">MinMax<a class="headerlink" href="#minmax" title="Permanent link">&para;</a></h3>
 <p><code>nervus.blocks.MinMax(name: str = '', **params: Any) -&gt; None</code></p>
@@ -28558,6 +28668,17 @@
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
 <li><code>outputs</code></li>
 <li><code>zero_crossings</code>: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. <code>u - upper</code> for a saturation. Variable-step solvers locate these events precisely. Return <code>None</code> (the default) if the block has none.</li>
+</ul>
+<h3 id="switchcase">SwitchCase<a class="headerlink" href="#switchcase" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.SwitchCase(name: str = '', **params: Any) -&gt; None</code></p>
+<p>Takes one branch of a <code>switch</code>: outputs 1 on the port of the case that holds the input's value (or on <em>default</em>) and 0 on the others. Connect each output to the action input of an Action Subsystem.</p>
+<ul>
+<li><code>branch</code></li>
+<li><code>cases</code></li>
+<li><code>input_names</code>: Names of the inputs, shown as port tooltips in the editor ("" = no name).</li>
+<li><code>num_outputs</code></li>
+<li><code>output_names</code>: Names of the outputs, shown as port tooltips in the editor ("" = no name).</li>
+<li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
 </ul>
 <h3 id="temperaturesensor">TemperatureSensor<a class="headerlink" href="#temperaturesensor" title="Permanent link">&para;</a></h3>
 <p><code>nervus.blocks.TemperatureSensor(name: str = '', **params: Any) -&gt; None</code></p>
@@ -30644,7 +30765,7 @@
 <h3 id="load_data">load_data<a class="headerlink" href="#load_data" title="Permanent link">&para;</a></h3>
 <p><code>nervus.datasets.load_data(path: str | Path, a2l: Any = None) -&gt; DataSet</code></p>
 <p>A data set from a DCM or CDF file, or from a memory image (HEX, S-records) with its A2L file.</p>
-<h3 id="merge">merge<a class="headerlink" href="#merge" title="Permanent link">&para;</a></h3>
+<h3 id="merge_1">merge<a class="headerlink" href="#merge_1" title="Permanent link">&para;</a></h3>
 <p><code>nervus.datasets.merge(base: DataSet, other: DataSet, names: Iterable[str] | None = None) -&gt; DataSet</code></p>
 <p><em>base</em> with the characteristics of <em>other</em> (all, or only <em>names</em>) taken over.</p>
 <h3 id="parse_cdf">parse_cdf<a class="headerlink" href="#parse_cdf" title="Permanent link">&para;</a></h3>
