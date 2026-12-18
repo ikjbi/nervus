@@ -593,6 +593,25 @@ def bus() -> plt.Figure:
     return fig
 
 
+@figure("data_store")
+def data_store() -> plt.Figure:
+    fig, ax = schematic(8.6, 3.3, (0, 13.6), (-0.4, 4.6))
+    box(ax, 5.4, 3.2, 2.8, 1.0, "store\nodometer", color=C4, size=9)
+    ax.text(6.8, 2.85, "Data Store Memory", ha="center", va="top", color=INK, fontsize=9)
+    box(ax, 0.4, 0.2, 2.2, 1.0, "read\nodometer ▸", color=C1, size=9)
+    arrow(ax, (2.6, 0.7), (5.6, 0.7), C1)
+    box(ax, 5.6, 0.2, 2.2, 1.0, "Sum", size=9)
+    arrow(ax, (7.8, 0.7), (10.8, 0.7), C2)
+    box(ax, 10.8, 0.2, 2.2, 1.0, "write\n▸ odometer", color=C2, size=9)
+    ax.add_patch(FancyArrowPatch((5.4, 3.7), (1.5, 1.2), arrowstyle="-|>", mutation_scale=12, lw=1.2, color=C1, ls=":",
+                                 connectionstyle="arc3,rad=0.25"))  # fmt: skip
+    ax.text(1.6, 3.2, "the value at the\nstart of the step", ha="center", color=C1, fontsize=9)
+    ax.add_patch(FancyArrowPatch((11.9, 1.2), (8.2, 3.7), arrowstyle="-|>", mutation_scale=12, lw=1.2, color=C2, ls=":",
+                                 connectionstyle="arc3,rad=0.25"))  # fmt: skip
+    ax.text(11.9, 3.2, "stored at the\nend of the step", ha="center", color=C2, fontsize=9)
+    return fig
+
+
 # Sequential single-hue ramp (light -> dark blue) for magnitude, e.g. a calibration map.
 SEQ_BLUE = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
 

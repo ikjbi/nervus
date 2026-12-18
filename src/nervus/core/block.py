@@ -291,6 +291,11 @@ class Block:
         reset), or ``None``. The solver restarts from the new state."""
         return None
 
+    def inherited_sample_time(self, input_rates: set[SampleTime]) -> SampleTime | None:
+        """The rate this block inherits from the rates of its inputs, when its own is inherited (``None``: the
+        usual rule: one rate is inherited, several make it continuous)."""
+        return None
+
     def output_sample_time(self) -> SampleTime | None:
         """The rate that blocks fed by this one inherit, if it differs from this block's own rate (e.g. a
         Rate Transition from a slow to a fast task). ``None``: the block's resolved rate."""

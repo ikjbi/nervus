@@ -416,3 +416,18 @@ def test_buses(tmp_path: Path) -> None:
     assert d.block("sel").params["elements"] == "signal3, engine_speed"
     r = simulate(d, 0.1)
     assert (r.signal("sel", 0)[-1], r.signal("sel", 1)[-1]) == (8.0, 7.0)
+
+
+def test_data_stores(tmp_path: Path) -> None:
+    from nervus import simulate
+
+    root = """<System>
+      <Block BlockType="DataStoreMemory" Name="mem" SID="1"><P Name="DataStoreName">count</P>
+        <P Name="InitialValue">5</P></Block>
+      <Block BlockType="DataStoreRead" Name="r" SID="2"><P Name="DataStoreName">count</P></Block>
+      <Block BlockType="Outport" Name="y" SID="3"/>
+      <Line><P Name="Src">2#out:1</P><P Name="Dst">3#in:1</P></Line>
+    </System>"""
+    d = read_slx(_archive(tmp_path, {"system_root": root}))
+    assert d.block("mem").params["store"] == "count"
+    assert simulate(d, 0.1)["r"][-1] == 5.0

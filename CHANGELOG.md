@@ -16,6 +16,11 @@ All notable changes to this project are documented here. The format follows
   goes through subsystems, Goto/From, delays, Rate Transition and Switch blocks; in the simulation and the C code
   it is the vector of its elements. The Simulink import names the elements after the lines into the Bus Creator.
   For your own blocks: `Block.output_buses`, `BUS_THROUGH` and `Param(pick_many=True)`.
+- **Data Store Memory, Read and Write** (Signal Routing): a named variable that blocks share, like a global variable
+  in ECU code, seen in its subsystem and the ones inside it. A Read gives the value at the start of the step and a
+  Write stores at the end, so read, add and write back counts without an algebraic loop; a Write in a subsystem that
+  is off writes nothing. The same in the simulation, accelerated mode and the C code. The Simulink import translates
+  them. For your own blocks: `Block.inherited_sample_time`.
 
 ### Changed
 

@@ -24,6 +24,7 @@ Base class for all blocks.
 - `feedthrough_ports`: The input ports that ``outputs`` reads directly (all of them for a direct-feedthrough block). Override when only some ports feed through, e.g. an Integrator's initial-condition input but not its input.
 - `file_path`: The file named by the parameter *param*: a relative path is relative to the model file's folder (if the file is there), else to the current folder.
 - `in_port`
+- `inherited_sample_time`: The rate this block inherits from the rates of its inputs, when its own is inherited (``None``: the usual rule: one rate is inherited, several make it continuous).
 - `initial_continuous_state`
 - `initial_discrete_state`
 - `input_names`: Names of the inputs, shown as port tooltips in the editor ("" = no name).
@@ -226,6 +227,7 @@ Base class for all blocks.
 - `feedthrough_ports`: The input ports that ``outputs`` reads directly (all of them for a direct-feedthrough block). Override when only some ports feed through, e.g. an Integrator's initial-condition input but not its input.
 - `file_path`: The file named by the parameter *param*: a relative path is relative to the model file's folder (if the file is there), else to the current folder.
 - `in_port`
+- `inherited_sample_time`: The rate this block inherits from the rates of its inputs, when its own is inherited (``None``: the usual rule: one rate is inherited, several make it continuous).
 - `initial_continuous_state`
 - `initial_discrete_state`
 - `input_names`: Names of the inputs, shown as port tooltips in the editor ("" = no name).
@@ -786,6 +788,33 @@ A permanent-magnet DC motor: electrical port ``p``/``n``, mechanical port ``shaf
 - `rates`: Derivatives of the component's states.
 - `stamp`: Add the component's equations, for its states ``x`` and input signals ``u``.
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+
+### DataStoreMemory
+
+`nervus.blocks.DataStoreMemory(name: str = '', **params: Any) -> None`
+
+A named variable that Data Store Read and Data Store Write blocks share, without lines: like a global variable in ECU code.
+
+- `output_widths`: Return the width of each output given the (possibly unknown) input widths.
+- `outputs`
+- `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+
+### DataStoreRead
+
+`nervus.blocks.DataStoreRead(name: str = '', **params: Any) -> None`
+
+Outputs the value of the Data Store Memory with the same *store* name, as it was at the start of the time step.
+
+- `outputs`
+
+### DataStoreWrite
+
+`nervus.blocks.DataStoreWrite(name: str = '', **params: Any) -> None`
+
+Writes its input into the Data Store Memory with the same *store* name, at the end of the time step.
+
+- `output_widths`: Return the width of each output given the (possibly unknown) input widths.
+- `outputs`
 
 ### DataTypeConversion
 

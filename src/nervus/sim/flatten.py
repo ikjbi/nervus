@@ -3,7 +3,8 @@
 The In and Out blocks inside a subsystem become identity "port proxy" nodes, so the subsystem boundary
 disappears but every signal keeps a name (``"controller/In1"``). Top-level In/Out blocks stay as they are:
 they are the model's external inputs and outputs. Goto and From blocks become port proxies too, each From's input
-the Goto with its tag, as if a line were drawn.
+the Goto with its tag, as if a line were drawn. A Data Store Memory becomes a store node whose inputs are its
+Write blocks (writer nodes), and its Read blocks port proxies of the store's value.
 """
 
 from __future__ import annotations
@@ -14,10 +15,19 @@ from typing import Any
 import numpy as np
 
 from nervus.blocks.ports import Inport, Outport, PortProxy, Subsystem
-from nervus.blocks.routing import From, Goto
+from nervus.blocks.routing import (
+    DataStoreMemory,
+    DataStoreRead,
+    DataStoreWrite,
+    From,
+    Goto,
+    StoreNode,
+    StoreWriterNode,
+)
 from nervus.core.block import Block
 from nervus.core.diagram import Diagram
 from nervus.core.errors import ModelError, ParameterError
+from nervus.core.types import as_signal
 
 
 @dataclass
@@ -43,12 +53,17 @@ class FlatGraph:
     """Goto blocks: (the subsystem's prefix, tag, visibility, node)."""
     froms: list[tuple[str, str, int]] = field(default_factory=list)
     """From blocks: (the subsystem's prefix, tag, node)."""
+    stores: list[tuple[str, str, int]] = field(default_factory=list)
+    """Data Store Memory blocks: (the subsystem's prefix, name, node)."""
+    store_users: list[tuple[str, str, int]] = field(default_factory=list)
+    """Data Store Read and Write blocks: (the subsystem's prefix, name, node)."""
 
 
 def flatten(diagram: Diagram) -> FlatGraph:
     g = FlatGraph()
     _add(diagram, "", g, top=True)
     _join_goto_from(g)
+    _join_data_stores(g)
     _physical_networks(g)
     return g
 
@@ -74,6 +89,38 @@ def _join_goto_from(g: FlatGraph) -> None:
             raise ModelError(f"{g.names[i]}: no Goto with the tag {tag!r} in its subsystem or global{known}",
                              (g.names[i],))  # fmt: skip
         g.inputs[i] = [(goto, 0)]
+
+
+def _join_data_stores(g: FlatGraph) -> None:
+    """Make each Data Store Memory a store node fed by its writers, and give each Read the store's value. A Read or
+    Write uses the store of its name in its own subsystem, else in the nearest subsystem around it."""
+    stores: dict[tuple[str, str], int] = {}
+    for prefix, name, i in g.stores:
+        if (prefix, name) in stores:
+            other = g.names[stores[(prefix, name)]]
+            raise ModelError(f"two Data Store Memory blocks are named {name!r}: {other} and {g.names[i]}",
+                             (other, g.names[i]))  # fmt: skip
+        stores[(prefix, name)] = i
+    writers: dict[int, list[int]] = {i: [] for i in stores.values()}
+    readers: list[tuple[int, int]] = []
+    for prefix, name, i in g.store_users:
+        levels = prefix.split("/")[:-1]  # "a/b/" -> ["a", "b"]: look in a/b/, a/, then the top
+        found = next((stores[(p, name)] for p in ["/".join(levels[:k]) + "/" * bool(k) for k in
+                                                   range(len(levels), -1, -1)] if (p, name) in stores), None)  # fmt: skip
+        if found is None:
+            raise ModelError(f"{g.names[i]}: no Data Store Memory named {name!r} in its subsystem or around it",
+                             (g.names[i],))  # fmt: skip
+        if isinstance(g.blocks[i], StoreWriterNode):
+            writers[found].append(i)
+        else:
+            readers.append((i, found))
+    for i, ws in writers.items():
+        memory = g.origin[i]
+        g.blocks[i] = StoreNode(g.names[i], as_signal(memory.params["initial"]), len(ws), memory.sample_time(),
+                                [g.names[w] for w in ws])  # fmt: skip
+        g.inputs[i] = [(w, 0) for w in ws]
+    for i, store in readers:
+        g.inputs[i] = [(store, 0)]
 
 
 def _new_node(g: FlatGraph, block: Block, name: str, inputs: list[tuple[int, int] | None], like: int) -> int:
@@ -142,7 +189,15 @@ def _add(diagram: Diagram, prefix: str, g: FlatGraph, top: bool) -> dict[int, in
                     if g.task_rate[k] is None:  # an inner subsystem's own rate wins
                         g.task_rate[k] = rate
             continue
-        if (not top and isinstance(b, Inport | Outport)) or isinstance(b, Goto | From):
+        if isinstance(b, DataStoreWrite):
+            g.blocks.append(StoreWriterNode(name, b.sample_time()))
+            g.inputs.append([None])
+            g.store_users.append((prefix, str(b.params["store"]).strip(), len(g.blocks) - 1))
+        elif isinstance(b, DataStoreMemory):
+            g.blocks.append(b)  # made a store node when its writers are known
+            g.inputs.append([])
+            g.stores.append((prefix, str(b.params["store"]).strip(), len(g.blocks) - 1))
+        elif (not top and isinstance(b, Inport | Outport)) or isinstance(b, Goto | From | DataStoreRead):
             proxy = PortProxy(name)
             g.blocks.append(proxy)
             g.inputs.append([None])
@@ -150,6 +205,8 @@ def _add(diagram: Diagram, prefix: str, g: FlatGraph, top: bool) -> dict[int, in
                 g.gotos.append((prefix, str(b.params["tag"]).strip(), str(b.params["visibility"]), len(g.blocks) - 1))
             elif isinstance(b, From):
                 g.froms.append((prefix, str(b.params["tag"]).strip(), len(g.blocks) - 1))
+            elif isinstance(b, DataStoreRead):
+                g.store_users.append((prefix, str(b.params["store"]).strip(), len(g.blocks) - 1))
         else:
             g.blocks.append(b)
             g.inputs.append([None] * b.num_inputs())

@@ -306,6 +306,33 @@ def _bus_selector(e: Emitter) -> BlockCode:
     return BlockCode(lines)
 
 
+@template("routing.data_store_writer")
+def _data_store_writer(e: Emitter) -> BlockCode:
+    runs = e.state("runs", [0.0], "how often it has written (the store compares)")
+    out = [
+        f"{e.y(0, '0')} = {runs}[0];",
+        *e.each(e.in_widths[0], lambda ix: [f"{e.y(0, c_index(1, ix))} = {e.u(0, ix)};"]),
+    ]
+    return BlockCode(out, [f"{runs}[0] = {runs}[0] + 1.0;"])
+
+
+@template("routing.data_store")
+def _data_store(e: Emitter) -> BlockCode:
+    store: Any = e.block  # a StoreNode
+    n = store.initial.size
+    if not store.n_writers:
+        return BlockCode([f"{e.y(0, str(k))} = {c_float(float(v))};" for k, v in enumerate(store.initial)])
+    value = e.state("value", store.initial, "the stored value")
+    seen = e.state("seen", [-1.0] * store.n_writers, "the writers' runs at the last look")
+    upd = []
+    for j in range(store.n_writers):
+        u = e.u_var(j)
+        upd += [f"if ({u}[0] != {seen}[{j}]) {{  /* {store.writers[j]} wrote */",
+                f"    for (i = 0u; i < {n}u; i++) {{ {value}[i] = {u}[i + 1u]; }}",
+                f"    {seen}[{j}] = {u}[0];", "}"]  # fmt: skip
+    return BlockCode(e.each(n, lambda ix: [f"{e.y(0, ix)} = {value}[{ix}];"]), upd)
+
+
 @template("routing.switch")
 def _switch(e: Emitter) -> BlockCode:
     crit = e.block.params["criterion"]

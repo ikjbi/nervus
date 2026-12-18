@@ -227,3 +227,36 @@ def test_compiled_models_are_cached_in_a_folder_of_the_user(tmp_path, monkeypatc
         shared.chmod(0o777)  # anyone could put a library here
         with pytest.raises(CodegenError, match="others can write"):
             _own_folder(shared)
+
+
+def test_goto_from_buses_and_data_stores() -> None:
+    """The blocks that are joined when the model is flattened run the same in C."""
+    from nervus.blocks import (
+        BusCreator,
+        BusSelector,
+        Constant,
+        DataStoreMemory,
+        DataStoreRead,
+        DataStoreWrite,
+        From,
+        Goto,
+        Scope,
+        Sine,
+        Sum,
+    )
+
+    d = Diagram()
+    d.connect(d.add(Sine(), name="s"), d.add(Goto(tag="s")))
+    bus = d.add(BusCreator(elements="a, b"), name="bus")
+    d.connect(d.add(From(tag="s")), (bus, 0))
+    d.connect(d.add(Constant(value=[2.0, 3.0])), (bus, 1))
+    sel = d.add(BusSelector(elements="b, a"), name="sel")
+    d.connect(bus, sel)
+    d.connect((sel, 0), d.add(Scope()))
+    d.add(DataStoreMemory(store="n", sample_time=0.01))
+    plus = d.add(Sum(signs="++"), name="plus")
+    d.connect(d.add(DataStoreRead(store="n"), name="read"), (plus, 0))
+    d.connect((sel, 1), (plus, 1))
+    d.connect(plus, d.add(DataStoreWrite(store="n", sample_time=0.01)))
+    a, b = both(d, t_final=1.0, solver="rk4", step=0.01)
+    assert_same(a, b)

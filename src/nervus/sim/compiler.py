@@ -921,7 +921,7 @@ def _resolve_sample_times(
                     known.add(src_st)
             if not known:
                 continue
-            new = _combine(known)
+            new = b.inherited_sample_time(known) or _combine(known)
             if new.is_constant and gates[i]:
                 gate_rates = {st for st in (sts[g] for g in gates[i]) if st is not None}
                 rate = _combine(gate_rates) if gate_rates else CONTINUOUS

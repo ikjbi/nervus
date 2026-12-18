@@ -5,7 +5,7 @@ from __future__ import annotations
 import contextlib
 import re
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -13,7 +13,8 @@ from nervus.blocks.registry import register
 from nervus.core.block import Block, BusLayout, Width, broadcast_widths
 from nervus.core.errors import ParameterError
 from nervus.core.params import Param, ParamKind, output_type_param
-from nervus.core.types import Array
+from nervus.core.sample_time import SampleTime
+from nervus.core.types import EMPTY, Array
 
 CATEGORY = "Signal Routing"
 
@@ -450,3 +451,183 @@ class BusSelector(_Routing):
 
     def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
         return [u[0][offset : offset + width].copy() for offset, width, _ in self._picks]
+
+
+def _visible(diagram: Any, kind: type[Block]) -> list[str]:
+    """The names of the *kind* blocks (Data Store Memory) in *diagram* and the subsystems around it."""
+    names: list[str] = []
+    while diagram is not None:
+        names += [str(b.params["store"]) for b in diagram.blocks if isinstance(b, kind)]
+        parent = diagram.parent
+        diagram = parent.diagram if parent is not None else None
+    return sorted(set(names))
+
+
+@register
+class DataStoreMemory(_Routing):
+    """A named variable that Data Store Read and Data Store Write blocks share, without lines: like a global
+    variable in ECU code.
+
+    ![Data Store Memory, Write and Read](figures/data_store.png)
+
+    The Read and Write blocks with the same *store* in this subsystem, and in the subsystems inside it, use it. A
+    Read gives the value at the start of the time step, so reading, adding one and writing back counts; it never
+    makes an algebraic loop. A Write stores its input at the end of the step, when it runs: not while its enabled
+    or triggered subsystem is off. When several Writes run in one step, the last in the model's order wins. The
+    store changes at the fastest rate of its writers, or at *sample_time* when that is set.
+    """
+
+    type_id = "routing.data_store_memory"
+    label = "Data Store Memory"
+    NUM_INPUTS = 0
+    NUM_OUTPUTS = 0
+    PARAMS = (
+        Param("store", "A", ParamKind.STR, "The name the Read and Write blocks use",
+              hint="A name such as A, fuel_learned or odometer: the Data Store Read and Write blocks with the same "
+              "name, here and in the subsystems inside, use this store."),
+        Param("initial", 0.0, ParamKind.ARRAY, "The value before the first write (its size is the store's size)"),
+        Param("sample_time", -1.0, ParamKind.SAMPLE_TIME, "How often the store takes what was written "
+              "(-1: the fastest rate of its writers)", "s"),
+    )  # fmt: skip
+
+    def validate_params(self) -> None:
+        if not _NAME.fullmatch(str(self.params["store"]).strip()):
+            raise ParameterError("store has letters, digits and _, and starts with a letter")
+
+    def output_widths(self, in_widths: list[Width]) -> list[Width]:
+        return []
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        return []  # becomes a store node when the model is flattened
+
+
+class _StoreName(_Routing):
+    PARAMS: ClassVar[tuple[Param, ...]] = (
+        Param("store", "A", ParamKind.STR, "The name of the Data Store Memory",
+              hint="The name of a Data Store Memory in this subsystem or a subsystem around it. The list shows the "
+              "names there are."),
+    )  # fmt: skip
+
+    def suggestions(self, param: str) -> list[str]:
+        return _visible(self.diagram, DataStoreMemory) if param == "store" else []
+
+
+@register
+class DataStoreRead(_StoreName):
+    """Outputs the value of the Data Store Memory with the same *store* name, as it was at the start of the time step.
+
+    ![Data Store Memory, Write and Read](figures/data_store.png)
+    """
+
+    type_id = "routing.data_store_read"
+    label = "Data Store Read"
+    NUM_INPUTS = 0
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        raise RuntimeError("a Data Store Read is joined to its store when the model is flattened")
+
+
+@register
+class DataStoreWrite(_StoreName):
+    """Writes its input into the Data Store Memory with the same *store* name, at the end of the time step.
+
+    ![Data Store Memory, Write and Read](figures/data_store.png)
+
+    It writes only when it runs: not while its enabled or triggered subsystem is off.
+    """
+
+    type_id = "routing.data_store_write"
+    label = "Data Store Write"
+    NUM_OUTPUTS = 0
+    PARAMS = (
+        *_StoreName.PARAMS,
+        Param("sample_time", -1.0, ParamKind.SAMPLE_TIME, "How often it writes (-1: the rate of its input)", "s"),
+    )
+
+    def output_widths(self, in_widths: list[Width]) -> list[Width]:
+        return []
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        return []  # becomes a writer node when the model is flattened
+
+
+class StoreWriterNode(Block):
+    """Internal: a Data Store Write in the flattened model. Its output is (how often it has run, its input), so
+    the store can tell whether it ran in this step, also when it is in a subsystem that is switched off."""
+
+    type_id = "routing.data_store_writer"
+    label = "Data Store Write"
+    NUM_OUTPUTS = 1
+
+    def __init__(self, name: str, sample_time: SampleTime) -> None:
+        super().__init__(name)
+        self._sample_time = sample_time
+
+    def sample_time(self) -> SampleTime:
+        return self._sample_time
+
+    def output_widths(self, in_widths: list[Width]) -> list[Width]:
+        return [None if in_widths[0] is None else in_widths[0] + 1]
+
+    def initial_discrete_state(self) -> Array:
+        return np.zeros(1)
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        return [np.concatenate([xd, u[0]])]
+
+    def update(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array:
+        return xd + 1.0
+
+
+class StoreNode(Block):
+    """Internal: a Data Store Memory in the flattened model. Its inputs are its writers (see
+    :class:`StoreWriterNode`); its output, the stored value, depends only on its state."""
+
+    type_id = "routing.data_store"
+    label = "Data Store Memory"
+    DIRECT_FEEDTHROUGH = False
+    CAN_BE_CONSTANT = False
+
+    def __init__(self, name: str, initial: Array, n_writers: int, sample_time: SampleTime, writers: list[str]) -> None:
+        super().__init__(name)
+        self.initial = initial
+        self.n_writers = n_writers
+        self.writers = writers
+        self._sample_time = sample_time
+
+    def num_inputs(self) -> int:
+        return self.n_writers
+
+    def sample_time(self) -> SampleTime:
+        return self._sample_time
+
+    def inherited_sample_time(self, input_rates: set[SampleTime]) -> SampleTime | None:
+        discrete = [r for r in input_rates if r.is_discrete]
+        return min(discrete, key=lambda r: (r.period, r.offset)) if discrete else None
+
+    def output_widths(self, in_widths: list[Width]) -> list[Width]:
+        return [self.initial.size]
+
+    def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
+        super().configure(in_widths, out_widths)
+        for writer, w in zip(self.writers, in_widths, strict=True):
+            if w - 1 != self.initial.size:
+                raise ValueError(f"{writer} writes a signal of width {w - 1} into a store of width "
+                                 f"{self.initial.size} (set the store's initial value to {w - 1} values)")  # fmt: skip
+
+    def initial_discrete_state(self) -> Array:
+        if not self.n_writers:
+            return EMPTY  # nobody writes: a constant
+        return np.concatenate([self.initial, np.full(self.n_writers, -1.0)])  # the value, the runs seen
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        return [xd[: self.initial.size].copy() if self.n_writers else self.initial.copy()]
+
+    def update(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array:
+        n = self.initial.size
+        x = xd.copy()
+        for j, written in enumerate(u):
+            if written[0] != x[n + j]:  # the writer ran since the last look: take its value (the last one wins)
+                x[:n] = written[1:]
+                x[n + j] = written[0]
+        return x

@@ -175,6 +175,30 @@ wherever the bus goes.
   with Mux): no cost at run time. A Simulink model's Bus Creator and Bus Selector blocks are imported, the element
   names from the names of the lines.
 
+## Data stores: a variable that blocks share
+
+ECU software keeps values from one step to the next in variables that several functions use: a learned fuel
+correction, the odometer, a fault counter. A **Data Store Memory** is such a variable (**Library → Signal
+Routing**); **Data Store Write** blocks write it and **Data Store Read** blocks read it, anywhere in its subsystem
+and in the subsystems inside it, by the name in *store*.
+
+![A Data Store Read, a Sum and a Data Store Write keep an odometer](../images/blocks/data_store.png)
+
+- A **Read** gives the value at the **start** of the time step; a **Write** stores its input at the **end**. So a
+  Read, a Sum and a Write of the same store add up from step to step (an odometer, a counter), and never make an
+  algebraic loop. This is how the generated C code behaves, too.
+- A Write writes only when it runs: not while its enabled or triggered subsystem is off. When several Writes run
+  in the same step, the last in the model's order wins.
+- *initial* is the value before the first write; its size is the store's size (`[0 0 0]` for three values).
+- The store takes what was written at the fastest rate of its writers, or at its own *sample_time* when that is
+  set. Write blocks run at the rate of their input, or at their own *sample_time*.
+- The store's value is in the results under the Data Store Memory's name.
+- A Read or Write without a store of its name, two stores with one name in the same subsystem, or a Write of the
+  wrong size, is an error that names the blocks. Simulink's Data Store blocks are imported with their names.
+
+Prefer a line when there is one place that computes a signal and a few that use it: a data store hides where a
+value comes from. Use it for state that several parts of the model change.
+
 ## Masks: reusable components with parameters
 
 A **masked** subsystem has its own parameters, like a function's arguments. The blocks inside use them in

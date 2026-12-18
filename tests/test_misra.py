@@ -121,3 +121,22 @@ def test_buses(tmp_path: Path) -> None:
     code = generate_c(d)
     assert [str(f) for f in misra_check(code)] == []
     _strict_compile(code, tmp_path)
+
+
+def test_data_stores(tmp_path: Path) -> None:
+    """A store with a writer (read, add one, write) and one nobody writes."""
+    from nervus import Diagram
+    from nervus.blocks import Constant, DataStoreMemory, DataStoreRead, DataStoreWrite, Outport, Sum
+
+    d = Diagram("stores")
+    d.add(DataStoreMemory(store="n", sample_time=0.01))
+    plus = d.add(Sum(signs="++"), name="plus")
+    d.connect(d.add(DataStoreRead(store="n"), name="read"), (plus, 0))
+    d.connect(d.add(Constant(value=1.0)), (plus, 1))
+    d.connect(plus, d.add(DataStoreWrite(store="n", sample_time=0.01)))
+    d.connect(plus, d.add(Outport(port=1), name="y"))
+    d.add(DataStoreMemory(store="fixed", initial=[1.0, 2.0]))
+    d.connect(d.add(DataStoreRead(store="fixed")), d.add(Outport(port=2), name="z"))
+    code = generate_c(d)
+    assert [str(f) for f in misra_check(code)] == []
+    _strict_compile(code, tmp_path)

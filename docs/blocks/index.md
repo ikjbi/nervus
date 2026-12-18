@@ -164,6 +164,9 @@ This reference is generated from the block source code (`scripts/gen_block_refer
 - **From**: Outputs the signal of the Goto block with the same *tag*.
 - **Bus Creator**: Bundles its inputs into a **bus**: one line that carries several named signals.
 - **Bus Selector**: Takes signals out of a bus by name: one output per name in *elements*.
+- **Data Store Memory**: A named variable that Data Store Read and Data Store Write blocks share, without lines: like a global
+- **Data Store Read**: Outputs the value of the Data Store Memory with the same *store* name, as it was at the start of the time step.
+- **Data Store Write**: Writes its input into the Data Store Memory with the same *store* name, at the end of the time step.
 
 ## [Sinks](sinks.md)
 

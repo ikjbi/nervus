@@ -41,6 +41,9 @@ from nervus.blocks import (
     Clock,
     CompareToConstant,
     Constant,
+    DataStoreMemory,
+    DataStoreRead,
+    DataStoreWrite,
     DataTypeConversion,
     DeadZone,
     Demux,
@@ -342,6 +345,12 @@ def _make(btype: str, p: dict[str, str], mask_source: str) -> Block | None:
         return Goto(tag=g("GotoTag", "A"), visibility="local" if g("TagVisibility", "local") == "local" else "global")
     if btype == "From":
         return From(tag=g("GotoTag", "A"))
+    if btype == "DataStoreMemory":
+        return DataStoreMemory(store=_bus_name(g("DataStoreName", "A")), initial=e(g("InitialValue", "0")))
+    if btype == "DataStoreRead":
+        return DataStoreRead(store=_bus_name(g("DataStoreName", "A")))
+    if btype == "DataStoreWrite":
+        return DataStoreWrite(store=_bus_name(g("DataStoreName", "A")))
     if btype == "BusCreator":  # the element names come from the lines into it (see _name_bus_elements)
         return BusCreator(elements=", ".join(f"signal{k + 1}" for k in range(_count(g("Inputs", "2")))))
     if btype == "BusSelector":

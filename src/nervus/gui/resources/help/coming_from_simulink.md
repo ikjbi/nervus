@@ -67,6 +67,7 @@ maps Simulink names to Nervus names.
 | Mux, Demux, Switch | same names | Switch control input is the middle port |
 | Goto, From (local, scoped, global tags) | Goto, From | *visibility* `local` or `global`; scoped tags are imported as global |
 | Bus Creator, Bus Selector (virtual buses) | Bus Creator, Bus Selector | element names in the block (*elements*), not from the line names; nested buses as `engine.rpm` |
+| Data Store Memory, Read, Write | same names | the store's name is *store*; a Read always gives the value at the start of the step (Simulink: the value written earlier in the same step, if the Write ran first) |
 | 1-D / 2-D Lookup Table | 1-D Lookup Table, 2-D Lookup Table | interpolation `linear`/`nearest`/`flat`; extrapolation `clip`/`linear` |
 | Prelookup, Interpolation Using Prelookup | Prelookup, Interpolation using Prelookup | 1-D to 4-D tables over shared axes (n-D lookup) |
 | Relational Operator, Logical Operator, Compare To Constant | same names | booleans are 1.0 / 0.0 |
@@ -84,7 +85,7 @@ of R2019b and later), as a new Nervus model (save it as `.nervus`). From Python:
   Clock), math (Gain, Sum, Product, Bias, Abs, MinMax), continuous and discrete blocks (Integrator, Transfer Fcn,
   State-Space, Unit Delay, Memory, Zero-Order Hold, Discrete-Time Integrator, Discrete Transfer Fcn), discontinuities
   (Saturation, Dead Zone, Rate Limiter, Relay, Quantizer), Repeating Sequence, logic (Relational Operator, Logical Operator, Compare To
-  Constant), routing (Switch, Mux, Demux, Goto, From, Bus Creator, Bus Selector, Data Type Conversion), lookup tables (1-D, 2-D), PID controllers, sinks,
+  Constant), routing (Switch, Mux, Demux, Goto, From, Bus Creator, Bus Selector, Data Store Memory, Read and Write, Data Type Conversion), lookup tables (1-D, 2-D), PID controllers, sinks,
   ports and subsystems with their masks.
 - **Stateflow charts** become State Chart blocks: see [Stateflow charts](#stateflow-charts) below.
 - The stop time, the solver (fixed or variable step) and the fixed step size come along.

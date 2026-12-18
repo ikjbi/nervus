@@ -147,3 +147,69 @@ An element of a bus inside the bus is named with a dot (``engine.rpm``); naming 
 *Direct feedthrough:* yes
 
 ---
+
+## Data Store Memory
+
+`routing.data_store_memory` · Signal Routing
+
+A named variable that Data Store Read and Data Store Write blocks share, without lines: like a global
+variable in ECU code.
+
+![Data Store Memory, Write and Read](../images/blocks/data_store.png)
+
+The Read and Write blocks with the same *store* in this subsystem, and in the subsystems inside it, use it. A
+Read gives the value at the start of the time step, so reading, adding one and writing back counts; it never
+makes an algebraic loop. A Write stores its input at the end of the step, when it runs: not while its enabled
+or triggered subsystem is off. When several Writes run in one step, the last in the model's order wins. The
+store changes at the fastest rate of its writers, or at *sample_time* when that is set.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `store` | `'A'` |  | The name the Read and Write blocks use |
+| `initial` | `0.0` |  | The value before the first write (its size is the store's size) |
+| `sample_time` | -1 (inherited) | s | How often the store takes what was written (-1: the fastest rate of its writers) |
+
+*Direct feedthrough:* yes · no inputs, no outputs
+
+---
+
+## Data Store Read
+
+`routing.data_store_read` · Signal Routing
+
+Outputs the value of the Data Store Memory with the same *store* name, as it was at the start of the time step.
+
+![Data Store Memory, Write and Read](../images/blocks/data_store.png)
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `store` | `'A'` |  | The name of the Data Store Memory |
+
+*Direct feedthrough:* yes · no inputs
+
+---
+
+## Data Store Write
+
+`routing.data_store_write` · Signal Routing
+
+Writes its input into the Data Store Memory with the same *store* name, at the end of the time step.
+
+![Data Store Memory, Write and Read](../images/blocks/data_store.png)
+
+It writes only when it runs: not while its enabled or triggered subsystem is off.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `store` | `'A'` |  | The name of the Data Store Memory |
+| `sample_time` | -1 (inherited) | s | How often it writes (-1: the rate of its input) |
+
+*Direct feedthrough:* yes · no outputs
+
+---
