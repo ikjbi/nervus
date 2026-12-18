@@ -30,6 +30,9 @@ All notable changes to this project are documented here. The format follows
   ports, its workspace variables the block's parameters (each instance its own values), and it runs at its In
   blocks' rate. It is read again when the model opens, when the file is chosen and with File ▸ Update Library
   Links; its inside is edited in its own model. The Simulink import turns Model blocks into Model References.
+- **Autosave and recovery**: while a model has unsaved changes, Nervus keeps a copy every minute, and offers it
+  back at the next start if Nervus closed without saving (a crash, a power cut). Restore, discard, or decide later;
+  the copy goes when the model is saved or its changes discarded. The minutes (or off) are in Preferences.
 - **Choosing a file** in the Properties panel (*model_file*, a DBC file …) stores it relative to the model's folder
   when it is there or below, so a model and its files can move together.
 

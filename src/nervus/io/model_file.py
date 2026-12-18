@@ -294,7 +294,11 @@ def save(diagram: Diagram, path: str | Path) -> Path:
     return p
 
 
-def load(path: str | Path) -> Diagram:
+def load(path: str | Path, as_path: str | Path | None = None) -> Diagram:
+    """Open a model file. *as_path*: where the model belongs when *path* is a copy of it (a recovered autosave):
+    relative file names in it (DBC files, model references) are taken from there, and it is the model's
+    ``source_path``."""
+    own = str(Path(as_path if as_path is not None else path).resolve())
     try:
         text = Path(path).read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
@@ -305,12 +309,12 @@ def load(path: str | Path) -> Diagram:
         raise ModelError(f"model file is not valid JSON: {exc}") from exc
     if isinstance(data, dict) and data.get("format") == FORMAT:
         # Set the source path before building blocks, so relative file parameters (e.g. DBC files) resolve.
-        _SOURCE.path = str(Path(path).resolve())
+        _SOURCE.path = own
     try:
         d = loads(text)
     finally:
         _SOURCE.path = None
-    d.source_path = str(Path(path).resolve())
+    d.source_path = own
     from nervus.library import refresh_links
 
     d.link_warnings = refresh_links(d)  # linked subsystems are updated from their libraries

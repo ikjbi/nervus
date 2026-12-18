@@ -101,6 +101,15 @@ class PreferencesDialog(QDialog):
             spin.setValue(round(value))
         self.mark_quiet.setToolTip("Mark an action: first this long doing nothing")
         self.mark_action.setToolTip("Mark an action: then this long to do the one thing (A/C, lights, a gear …)")
+        from nervus.gui.controllers.autosave import autosave_minutes
+
+        self.autosave = QSpinBox()
+        self.autosave.setRange(0, 30)
+        self.autosave.setSuffix(" min")
+        self.autosave.setSpecialValueText("Off")
+        self.autosave.setValue(autosave_minutes(self.settings))
+        self.autosave.setToolTip("A copy of a model with unsaved changes, offered back if Nervus closes without "
+                                 "saving it (a crash, a power cut)")  # fmt: skip
         marks = QHBoxLayout()
         marks.addWidget(QLabel("quiet"))
         marks.addWidget(self.mark_quiet)
@@ -110,6 +119,7 @@ class PreferencesDialog(QDialog):
         form = QFormLayout()
         form.addRow("Language", self.language)
         form.addRow("Theme", self.theme)
+        form.addRow("Autosave every", self.autosave)
         form.addRow("Units", self.system)
         form.addRow("Time axis", self.time)
         form.addRow("CSV numbers", self.decimal)
@@ -137,6 +147,12 @@ class PreferencesDialog(QDialog):
         self.settings.setValue(CSV_DECIMAL, self.decimal.currentData())
         self.settings.setValue(MARK_QUIET, self.mark_quiet.value())
         self.settings.setValue(MARK_ACTION, self.mark_action.value())
+        from nervus.gui.controllers.autosave import AUTOSAVE_MINUTES
+
+        self.settings.setValue(AUTOSAVE_MINUTES, self.autosave.value())
+        autosave = getattr(self.main, "autosave", None)
+        if autosave is not None:
+            autosave.apply_settings()
         insp = getattr(self.main, "_inspector", None)
         if system is not None:
             if insp is not None:

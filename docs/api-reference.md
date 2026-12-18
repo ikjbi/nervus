@@ -183,9 +183,9 @@ Compile ``diagram``. Raises :class:`ModelError` describing the first problem fou
 
 ### load
 
-`nervus.load(path: str | Path) -> Diagram`
+`nervus.load(path: str | Path, as_path: str | Path | None = None) -> Diagram`
 
-
+Open a model file. *as_path*: where the model belongs when *path* is a copy of it (a recovered autosave): relative file names in it (DBC files, model references) are taken from there, and it is the model's ``source_path``.
 
 ### save
 
@@ -2078,9 +2078,9 @@ Class decorator that adds a block class to the registry.
 
 ### load
 
-`nervus.io.load(path: str | Path) -> Diagram`
+`nervus.io.load(path: str | Path, as_path: str | Path | None = None) -> Diagram`
 
-
+Open a model file. *as_path*: where the model belongs when *path* is a copy of it (a recovered autosave): relative file names in it (DBC files, model references) are taken from there, and it is the model's ``source_path``.
 
 ### loads
 

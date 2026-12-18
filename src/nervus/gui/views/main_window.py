@@ -108,6 +108,9 @@ class MainWindow(QMainWindow):
         self.editor = EditorController(self.diagram_model, self)
         self.files = FileController(self.diagram_model, self.editor, self.qsettings, self)
         self.files.trust = self._ask_trust
+        from nervus.gui.controllers.autosave import Autosave
+
+        self.autosave = Autosave(self.files, self.qsettings, self)
         self.simulation = SimulationController(self.diagram_model, self.sim_model, self.editor, self)
         self.codegen = CodegenController(self.diagram_model, self)
         self.tests = TestController(self.diagram_model, self.sim_model, self.editor, self)
@@ -1170,6 +1173,52 @@ class MainWindow(QMainWindow):
             return True
         return self.save_file_as() if self.diagram_model.file_path is None else False
 
+    def offer_recovery(self, ask: Any = None) -> bool:
+        """After Nervus closed without saving (a crash, a power cut): offer the autosaved copies back, newest first.
+        *ask(recovered) -> "restore" | "discard" | "later"* replaces the question (for tests). True if one was
+        restored."""
+        from nervus.gui.controllers.autosave import left_behind
+
+        for found in left_behind(self.autosave.folder):
+            answer = (ask or self._ask_recovery)(found)
+            if answer == "discard":
+                found.discard()
+            elif answer == "restore":
+                return self.restore(found)
+        return False
+
+    def _ask_recovery(self, found: Any) -> str:
+        where = f"Its file, {found.original}, has" if found.original else "It was never saved, and has"
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle("Restore unsaved changes")
+        box.setText(f"Nervus closed before {found.title} was saved.")
+        box.setInformativeText(f"The autosave from {found.when} has the changes. {where} only what was saved "
+                               "before. Restore the changes?")  # fmt: skip
+        restore = box.addButton("Restore", QMessageBox.ButtonRole.AcceptRole)
+        discard = box.addButton("Discard", QMessageBox.ButtonRole.DestructiveRole)
+        box.addButton("Later", QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(restore)
+        box.exec()
+        return "restore" if box.clickedButton() is restore else "discard" if box.clickedButton() is discard else "later"
+
+    def restore(self, found: Any) -> bool:
+        """Show an autosaved copy as the model, unsaved (File ▸ Save writes it to the model's own file)."""
+        if not self._confirm_discard():
+            return False
+        try:
+            diagram = found.model()
+        except (OSError, NervusError) as exc:
+            QMessageBox.warning(self, "Restore unsaved changes", f"The autosave cannot be read:\n{exc}")
+            return False
+        self.files.check_trust(diagram, found.original or found.copy)
+        self.diagram_model.set_diagram(diagram, found.original)
+        self.editor.undo_stack.resetClean()  # changes not saved yet
+        found.discard()
+        self.autosave.write_now()  # this window's own copy from now on
+        self.status_label.setText(f"Restored {found.title} from the autosave of {found.when}: save it to keep it")
+        return True
+
     def import_simulink(self, path: str | None = None, show_report: bool = True) -> bool:
         """Open a Simulink .slx or .mdl model as a new (unsaved) model, and show what was not translated."""
         if path is None:
@@ -1789,6 +1838,7 @@ class MainWindow(QMainWindow):
             self.status_label.setText("A tool window is busy (a flash?): Nervus stays open until it has finished.")
             event.ignore()
             return
+        self.autosave.finish()  # saved or discarded: nothing to offer at the next start
         self.simulation.stop()
         self.simulation.wait(5000)
         self.tests.stop()

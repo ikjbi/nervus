@@ -58,7 +58,8 @@ def main(argv: list[str] | None = None) -> int:
         window.files.open(files[0])
     window.show()
     splash.finish(window)
-    if not files and show_at_startup(settings):
+    restored = window.offer_recovery()  # Nervus closed before a model was saved: its autosave
+    if not files and not restored and show_at_startup(settings):
         window.show_welcome()
     return app.exec()
 

@@ -1909,7 +1909,7 @@ nervus.io.FILE_EXTENSION: str
 nervus.io.SCHEMA_VERSION: int
 nervus.io.dumps(diagram: 'Diagram') -> 'str'
 nervus.io.from_dict(data: 'dict[str, Any]') -> 'Diagram'
-nervus.io.load(path: 'str | Path') -> 'Diagram'
+nervus.io.load(path: 'str | Path', as_path: 'str | Path | None' = None) -> 'Diagram'
 nervus.io.loads(text: 'str') -> 'Diagram'
 nervus.io.save(diagram: 'Diagram', path: 'str | Path') -> 'Path'
 nervus.io.to_dict(diagram: 'Diagram') -> 'dict[str, Any]'
@@ -2065,7 +2065,7 @@ nervus.lin.read_frames(path: 'str | Path') -> 'list[LinFrame]'
 nervus.lin.read_lin_log(path: 'str | Path', ldf: 'str | Path | Ldf') -> 'dict[str, tuple[np.ndarray, np.ndarray, str]]'
 nervus.lin.simulate(ldf: 'Ldf', seconds: 'float', values: 'Mapping[str, float | str | Callable[[float], Any]] | None' = None, table: 'str | None' = None) -> 'list[LinFrame]'
 nervus.lin.write_frames(frames: 'Sequence[LinFrame]', path: 'str | Path') -> 'Path'
-nervus.load(path: 'str | Path') -> 'Diagram'
+nervus.load(path: 'str | Path', as_path: 'str | Path | None' = None) -> 'Diagram'
 nervus.logs.CAN_LOG_SUFFIXES: tuple
 nervus.logs.is_can_log(path: 'str | Path') -> 'bool'
 nervus.logs.log_channels(path: 'str | Path', dbc: 'str | Path | None' = None) -> 'dict[str, str]'

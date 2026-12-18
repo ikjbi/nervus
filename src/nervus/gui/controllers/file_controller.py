@@ -48,7 +48,7 @@ class FileController(QObject):
         except (OSError, NervusError) as exc:
             self.errorOccurred.emit(f"Could not open {p.name}:\n{exc}")
             return False
-        self._check_trust(diagram, p)
+        self.check_trust(diagram, p)
         self.model.set_diagram(diagram, p)
         self.editor.undo_stack.setClean()
         self._add_recent(p)
@@ -58,7 +58,7 @@ class FileController(QObject):
     """Asks the user whether a model with code (Python Function blocks, FMUs) may run it:
     ``trust(path, block paths) -> bool``."""
 
-    def _check_trust(self, diagram: Diagram, path: Path) -> None:
+    def check_trust(self, diagram: Diagram, path: Path) -> None:
         """A model from a file runs its code (Python Function blocks, FMUs) only if the user trusts it (once per
         file; the examples that come with Nervus are trusted)."""
         from nervus.blocks.fmi import FMU

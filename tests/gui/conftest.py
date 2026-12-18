@@ -40,7 +40,9 @@ def _collect_in_the_gui_thread():  # type: ignore[no-untyped-def]
 
 @pytest.fixture
 def qsettings() -> QSettings:
-    return QSettings(tempfile.mktemp(suffix=".ini"), QSettings.Format.IniFormat)
+    s = QSettings(tempfile.mktemp(suffix=".ini"), QSettings.Format.IniFormat)
+    s.setValue("autosave/folder", tempfile.mkdtemp(prefix="nervus-recovery-"))  # each test its own
+    return s
 
 
 @pytest.fixture

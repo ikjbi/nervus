@@ -113,6 +113,18 @@ in signal-flow order. It can be undone like any other edit.
 
 Every change, including moves, can be undone with ⌘Z and redone with ⇧⌘Z (Ctrl+Z / Ctrl+Y).
 
+## Autosave and recovery
+
+While a model has unsaved changes, Nervus keeps a copy of them every minute. If Nervus closes without saving them
+(a crash, a power cut, a laptop out of battery), it offers them back at the next start: **Restore** opens the model
+with the changes, unsaved, and **File ▸ Save** writes it to its own file; **Discard** deletes the copy; **Later**
+asks again at the next start. The copy is deleted when you save the model or discard its changes, and when Nervus
+closes normally.
+
+The copies are not the model file: your file changes only when you save. **Nervus ▸ Preferences ▸ Autosave every**
+sets the minutes between the copies (1 to 30), or turns autosave off. With several Nervus windows open, each keeps
+its own copy, and a copy is offered only once its window is gone.
+
 ## Zoom and pan
 
 - **Zoom**: ⌘/Ctrl + mouse wheel, trackpad pinch, or ⌘+ / ⌘−. **Fit to window**: ⌘0.
