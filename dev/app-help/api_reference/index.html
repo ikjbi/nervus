@@ -4283,6 +4283,78 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nervusprofiler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nervus.profiler
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="nervus.profiler">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#blocktime" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BlockTime
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Profile
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profiler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Profiler
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#type_checking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TYPE_CHECKING
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profile_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        profile
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#nervustemplates" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4991,7 +5063,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#type_checking" class="md-nav__link">
+  <a href="#type_checking_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         TYPE_CHECKING
@@ -20931,6 +21003,78 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nervusprofiler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nervus.profiler
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="nervus.profiler">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#blocktime" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BlockTime
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Profile
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profiler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Profiler
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#type_checking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TYPE_CHECKING
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#profile_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        profile
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#nervustemplates" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -21639,7 +21783,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#type_checking" class="md-nav__link">
+  <a href="#type_checking_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         TYPE_CHECKING
@@ -29807,6 +29951,37 @@
 <h3 id="save_to_library">save_to_library<a class="headerlink" href="#save_to_library" title="Permanent link">&para;</a></h3>
 <p><code>nervus.library.save_to_library(subsystem: Any, library: str | Path, name: str | None = None) -&gt; Path</code></p>
 <p>Add <code>subsystem</code> to <code>library</code> as component <code>name</code> (default: its name), replacing a component with the same name. Creates the library file if needed. Returns the library path.</p>
+<h2 id="nervusprofiler">nervus.profiler<a class="headerlink" href="#nervusprofiler" title="Permanent link">&para;</a></h2>
+<p><em>The time of each block in a run.</em> Where a simulation spends its time: the time in each block and in each subsystem.</p>
+<h3 id="blocktime">BlockTime<a class="headerlink" href="#blocktime" title="Permanent link">&para;</a></h3>
+<p><code>nervus.profiler.BlockTime(path: str, label: str, seconds: float, calls: int) -&gt; None</code></p>
+<p>BlockTime(path: 'str', label: 'str', seconds: 'float', calls: 'int')</p>
+<ul>
+<li><code>microseconds_per_call</code></li>
+</ul>
+<h3 id="profile">Profile<a class="headerlink" href="#profile" title="Permanent link">&para;</a></h3>
+<p><code>nervus.profiler.Profile(total_seconds: float, blocks: list[BlockTime] = &lt;factory&gt;) -&gt; None</code></p>
+<p>Profile(total_seconds: 'float', blocks: 'list[BlockTime]' = <factory>)</p>
+<ul>
+<li><code>block_seconds</code></li>
+<li><code>engine_seconds</code>: The time outside the blocks: the solver, logging, passing signals.</li>
+<li><code>share</code>: <em>seconds</em> as a fraction of the whole run.</li>
+<li><code>subsystems</code>: The time of each subsystem (the blocks inside it, at every depth), the slowest first.</li>
+<li><code>table</code>: The slowest blocks as text.</li>
+</ul>
+<h3 id="profiler">Profiler<a class="headerlink" href="#profiler" title="Permanent link">&para;</a></h3>
+<p><code>nervus.profiler.Profiler(model: CompiledModel) -&gt; None</code></p>
+<p>Times the blocks of a compiled model while it runs (<code>with Profiler(model) as p: simulate(model)</code>).</p>
+<ul>
+<li><code>result</code></li>
+<li><code>start</code></li>
+<li><code>stop</code></li>
+</ul>
+<h3 id="type_checking">TYPE_CHECKING<a class="headerlink" href="#type_checking" title="Permanent link">&para;</a></h3>
+<p><code>nervus.profiler.TYPE_CHECKING</code>: bool</p>
+<h3 id="profile_1">profile<a class="headerlink" href="#profile_1" title="Permanent link">&para;</a></h3>
+<p><code>nervus.profiler.profile(diagram: Diagram, **simulate_args: Any) -&gt; tuple[SimResult, Profile]</code></p>
+<p>Simulate <em>diagram</em> (with :func:<code>nervus.simulate</code>'s arguments) and measure where the time goes. The run is a normal one: an accelerated run is compiled C, with no blocks to time.</p>
 <h2 id="nervustemplates">nervus.templates<a class="headerlink" href="#nervustemplates" title="Permanent link">&para;</a></h2>
 <p><em>Model templates to start from.</em> Model templates: a model to start from instead of an empty page (<strong>File ▸ New from Template</strong>).</p>
 <h3 id="chart">CHART<a class="headerlink" href="#chart" title="Permanent link">&para;</a></h3>
@@ -30022,7 +30197,7 @@
 <li><code>read_until</code></li>
 <li><code>write</code></li>
 </ul>
-<h3 id="type_checking">TYPE_CHECKING<a class="headerlink" href="#type_checking" title="Permanent link">&para;</a></h3>
+<h3 id="type_checking_1">TYPE_CHECKING<a class="headerlink" href="#type_checking_1" title="Permanent link">&para;</a></h3>
 <p><code>nervus.obd.TYPE_CHECKING</code>: bool</p>
 <h3 id="testresult_1">TestResult<a class="headerlink" href="#testresult_1" title="Permanent link">&para;</a></h3>
 <p><code>nervus.obd.TestResult(mid: int, tid: int, uas: int, value: int, lo: int, hi: int) -&gt; None</code></p>

@@ -4090,6 +4090,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#where-the-time-goes-profiling-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the time goes: profiling a run
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8359,6 +8370,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#where-the-time-goes-profiling-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the time goes: profiling a run
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8588,6 +8610,19 @@ of numbers; loops and arrays keep the model in normal mode. In Python:</p>
 <div class="highlight"><pre><span></span><code><span class="n">d</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">mode</span> <span class="o">=</span> <span class="s2">"accelerated"</span>
 <span class="n">res</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">solver</span><span class="p">)</span>  <span class="c1"># "rk4 (accelerated, compiled C)"</span>
+</code></pre></div>
+<h2 id="where-the-time-goes-profiling-a-run">Where the time goes: profiling a run<a class="headerlink" href="#where-the-time-goes-profiling-a-run" title="Permanent link">&para;</a></h2>
+<p><strong>Simulation ▸ Profile Run</strong> runs the model and times every block: a window lists the blocks, the slowest first,
+with their time, their share of the run, how often they ran and the time per call, and the subsystems with the
+time of everything inside them. Double-click a row to show the block. The rest of the run (the solver, logging and
+passing signals between blocks) is shown as one figure: when it is most of the time, a fixed step or a larger
+maximum step helps more than faster blocks. The run is a normal one, also when the model is set to accelerated.</p>
+<p>From Python:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.profiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
+
+<span class="n">result</span><span class="p">,</span> <span class="n">prof</span> <span class="o">=</span> <span class="n">profile</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">prof</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="mi">10</span><span class="p">))</span>        <span class="c1"># the 10 slowest blocks</span>
+<span class="n">prof</span><span class="o">.</span><span class="n">subsystems</span><span class="p">()</span>            <span class="c1"># [(path, seconds), ...], the slowest first</span>
 </code></pre></div>
 
 
