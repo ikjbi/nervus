@@ -118,11 +118,15 @@ This reference is generated from the block source code (`scripts/gen_block_refer
 
 ## [Ports & Subsystems](ports-subsystems.md)
 
-- **FMU**: Runs an **FMU** (Functional Mock-up Unit, FMI 2.0 co-simulation) from another tool: Simulink, Dymola,
-- **Connection Port**: A physical port of the subsystem it is in: what is linked to it inside is linked to whatever is linked
 - **In**: An input port.
 - **Out**: An output port. Inside a subsystem it is the subsystem's output number *port*; at the top level it is an
 - **Subsystem**: A block that contains its own diagram. Double-click it in the editor to open it.
+- **If**: Takes one branch of an ``if`` / ``elseif`` / ``else``: outputs 1 on the port of the first condition that is
+- **Switch Case**: Takes one branch of a ``switch``: outputs 1 on the port of the case that holds the input's value (or on
+- **Action Subsystem**: A subsystem that runs only in the time steps when its **action** input is 1: connect it to an output of an
+- **Merge**: Passes on the input from the action subsystem (or enabled subsystem) that ran in this time step; when none
+- **FMU**: Runs an **FMU** (Functional Mock-up Unit, FMI 2.0 co-simulation) from another tool: Simulink, Dymola,
+- **Connection Port**: A physical port of the subsystem it is in: what is linked to it inside is linked to whatever is linked
 
 ## [Rotational](rotational.md)
 

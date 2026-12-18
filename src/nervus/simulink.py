@@ -35,6 +35,7 @@ from xml.etree import ElementTree as ET
 from nervus.blocks import (
     PID,
     Abs,
+    ActionSubsystem,
     Bias,
     BusCreator,
     BusSelector,
@@ -54,11 +55,13 @@ from nervus.blocks import (
     Gain,
     Goto,
     Ground,
+    If,
     Inport,
     Integrator,
     LogicalOperator,
     Lookup1D,
     Lookup2D,
+    Merge,
     MinMax,
     Mux,
     Outport,
@@ -78,12 +81,14 @@ from nervus.blocks import (
     Subsystem,
     Sum,
     Switch,
+    SwitchCase,
     Terminator,
     ToWorkspace,
     TransferFunction,
     UnitDelay,
     ZeroOrderHold,
 )
+from nervus.blocks.actions import split_top_level
 from nervus.core import Diagram, Variable
 from nervus.core.block import Block
 from nervus.core.errors import NervusError
@@ -345,6 +350,15 @@ def _make(btype: str, p: dict[str, str], mask_source: str) -> Block | None:
         return Goto(tag=g("GotoTag", "A"), visibility="local" if g("TagVisibility", "local") == "local" else "global")
     if btype == "From":
         return From(tag=g("GotoTag", "A"))
+    if btype == "If":
+        return If(num_inputs=int(g("NumInputs", "1") or 1), if_expression=g("IfExpression", "u1 > 0"),
+                  elseif_expressions="; ".join(split_top_level(g("ElseIfExpressions", ""), ",")),
+                  show_else=g("ShowElse", "on") == "on")  # fmt: skip
+    if btype == "SwitchCase":
+        return SwitchCase(cases=g("CaseConditions", "{1}"), show_default=g("ShowDefaultCase", "on") == "on")
+    if btype == "Merge":
+        initial = g("InitialOutput", "[]").strip()
+        return Merge(num_inputs=_count(g("Inputs", "2")), initial=e(initial) if initial not in ("", "[]") else 0.0)
     if btype == "DataStoreMemory":
         return DataStoreMemory(store=_bus_name(g("DataStoreName", "A")), initial=e(g("InitialValue", "0")))
     if btype == "DataStoreRead":
@@ -447,7 +461,9 @@ def _build(archive: Any, system: ET.Element, d: Diagram, path: str, report: Impo
         btype, name, sid = el.get("BlockType", ""), el.get("Name", ""), el.get("SID", "")
         p = _params(el)
         block: Block | None
-        if btype in ("EnablePort", "TriggerPort", "ActionPort"):
+        if btype == "ActionPort":  # its subsystem became an Action Subsystem
+            continue
+        if btype in ("EnablePort", "TriggerPort"):
             report.notes.append(f"{path}{name}: {btype} — the subsystem's enable/trigger is not translated")
             continue
         if btype == "GotoTagVisibility":  # its scoped Goto blocks become global ones
@@ -468,7 +484,13 @@ def _build(archive: Any, system: ET.Element, d: Diagram, path: str, report: Impo
                 report.unsupported.append(f"{path}{name} (SubSystem without contents)")
             else:
                 inner = Diagram(name)
-                sub = Subsystem(system=inner)
+                ports = archive.system(str(ref.get("Ref"))).findall("Block")
+                act = next((b for b in ports if b.get("BlockType") == "ActionPort"), None)
+                if act is not None:  # run by an If or Switch Case
+                    reset = _params(act).get("InitializeStates", "held") == "reset"
+                    sub: Subsystem = ActionSubsystem(system=inner, when_enabled="reset" if reset else "held")
+                else:
+                    sub = Subsystem(system=inner)
                 for k, v in _mask(el).items():
                     expr = matlab_expr(v)
                     try:
@@ -564,7 +586,7 @@ def _unique(d: Diagram, name: str) -> str:
 
 
 def _end(text: str) -> tuple[str, str, int] | None:
-    m = re.match(r"^(\d+(?::\d+)*)#(in|out|enable|trigger):?(\d*)$", text.strip())
+    m = re.match(r"^(\d+(?::\d+)*)#(in|out|enable|trigger|ifaction):?(\d*)$", text.strip())
     if not m:
         return None
     return m.group(1), m.group(2), int(m.group(3) or 1)
@@ -583,7 +605,10 @@ def _connect(d: Diagram, by_sid: dict[str, Block], line: ET.Element, src: tuple[
         return
     if "Dst" in p:
         end = _end(p["Dst"])
-        if end is not None and end[0] in by_sid and end[1] == "in":
+        dst = by_sid.get(end[0]) if end is not None else None
+        if end is not None and end[1] == "ifaction" and isinstance(dst, ActionSubsystem) and dst.enable_index:
+            d.connect(src, (dst, dst.enable_index))
+        elif end is not None and dst is not None and end[1] == "in":
             try:
                 d.connect(src, (by_sid[end[0]], end[2] - 1))
                 if name:
@@ -703,7 +728,7 @@ class _MdlArchive:
             ET.SubElement(out, "P", Name="Src").text = f"{sids[p['SrcBlock']]}#out:{p.get('SrcPort', '1')}"
         if "DstBlock" in p and p["DstBlock"] in sids:
             port = p.get("DstPort", "1")
-            kind = port if port in ("enable", "trigger") else "in"
+            kind = port if port in ("enable", "trigger", "ifaction") else "in"
             ET.SubElement(out, "P", Name="Dst").text = f"{sids[p['DstBlock']]}#{kind}:{port if kind == 'in' else ''}"
         for branch in (c for c in sec.children if c.kind == "Branch"):
             out.append(self._line(branch, sids))

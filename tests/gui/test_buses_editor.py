@@ -13,7 +13,7 @@ def test_choose_the_elements_of_a_bus(window, qtbot) -> None:  # type: ignore[no
     user.set_param(bus, "elements", "rpm, speed, coolant_temp")
     for k in range(3):
         user.wire(ed.add_block("sources.constant", QPointF(0, 60 * k)), bus, k + 1)
-    sel = ed.add_block("routing.bus_selector", QPointF(300, 0))
+    sel = ed.add_block("routing.bus_selector", QPointF(420, 0))
     user.wire(bus, sel)
     user.select(sel)
     seen: list[str] = []

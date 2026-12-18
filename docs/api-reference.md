@@ -491,6 +491,12 @@ Absolute value, ``|u|``.
 - `outputs`
 - `zero_crossings`: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. ``u - upper`` for a saturation. Variable-step solvers locate these events precisely. Return ``None`` (the default) if the block has none.
 
+### ActionSubsystem
+
+`nervus.blocks.ActionSubsystem(name: str = '', system: Diagram | None = None, **params: Any) -> None`
+
+A subsystem that runs only in the time steps when its **action** input is 1: connect it to an output of an If or Switch Case block. Otherwise it is a subsystem with an enable input (see Subsystem): when it does not run its outputs and states are held, or its states start again (*when_enabled* = ``reset``). A Merge passes on the output of whichever action subsystem ran.
+
 ### ActuatorModel
 
 `nervus.blocks.ActuatorModel(name: str = '', **params: Any) -> None`
@@ -1174,6 +1180,20 @@ A gear without losses or backlash, ratio *n* = ω_a / ω_b:
 - `stamp`: Add the component's equations, for its states ``x`` and input signals ``u``.
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
 
+### If
+
+`nervus.blocks.If(name: str = '', **params: Any) -> None`
+
+Takes one branch of an ``if`` / ``elseif`` / ``else``: outputs 1 on the port of the first condition that is true (or on *else*) and 0 on the others. Connect each output to the action input of an Action Subsystem.
+
+- `branch`
+- `conditions`
+- `input_names`: Names of the inputs, shown as port tooltips in the editor ("" = no name).
+- `num_inputs`
+- `num_outputs`
+- `output_names`: Names of the outputs, shown as port tooltips in the editor ("" = no name).
+- `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+
 ### Inductor
 
 `nervus.blocks.Inductor(name: str = '', **params: Any) -> None`
@@ -1314,6 +1334,15 @@ Applies a mathematical function elementwise: exp, log, sqrt, square, sin, cos, t
 - `compute_mode`: Which branch of a discontinuity the block is on (e.g. -1/0/+1 for lower/linear/upper of a saturation).
 - `outputs`
 - `zero_crossings`: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. ``u - upper`` for a saturation. Variable-step solvers locate these events precisely. Return ``None`` (the default) if the block has none.
+
+### Merge
+
+`nervus.blocks.Merge(name: str = '', **params: Any) -> None`
+
+Passes on the input from the action subsystem (or enabled subsystem) that ran in this time step; when none ran, the output of the one that ran last (before any has run, *initial*).
+
+- `num_inputs`
+- `outputs`
 
 ### MinMax
 
@@ -1791,6 +1820,19 @@ Passes input 0 when the control input (input 1) satisfies *criterion*, otherwise
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
 - `zero_crossings`: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. ``u - upper`` for a saturation. Variable-step solvers locate these events precisely. Return ``None`` (the default) if the block has none.
+
+### SwitchCase
+
+`nervus.blocks.SwitchCase(name: str = '', **params: Any) -> None`
+
+Takes one branch of a ``switch``: outputs 1 on the port of the case that holds the input's value (or on *default*) and 0 on the others. Connect each output to the action input of an Action Subsystem.
+
+- `branch`
+- `cases`
+- `input_names`: Names of the inputs, shown as port tooltips in the editor ("" = no name).
+- `num_outputs`
+- `output_names`: Names of the outputs, shown as port tooltips in the editor ("" = no name).
+- `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
 
 ### TemperatureSensor
 

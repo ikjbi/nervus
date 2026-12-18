@@ -144,14 +144,17 @@ class BlockItem(QGraphicsItem):
         n = max(self.block.num_inputs(), self.block.num_outputs(), 1)
         if getattr(self.block, "system", None) is not None:
             names = [b.name for b in self.block.inports() + self.block.outports()]  # type: ignore[attr-defined]
-            names += ["⏻ enable "] * bool(getattr(self.block, "has_enable", False))
+            names += [getattr(self.block, "ENABLE_LABEL", "⏻ enable") + " "] * bool(
+                getattr(self.block, "has_enable", False)
+            )
             names += ["↑ trigger "] * bool(getattr(self.block, "has_trigger", False))
             icon_lines = str(getattr(self.block, "mask_icon", "")).replace("\\n", "\n").split("\n")
             width = 2 * max((len(x) for x in names), default=4) + max((len(x) for x in icon_lines), default=0)
             lines = [" " * width] * max(1, len(icon_lines))
         elif getattr(self.block, "SHOWS_PORT_NAMES", False):  # a bus block: its element names inside, by the ports
-            names = self.block.input_names() + self.block.output_names()
-            lines = [" " * (max((len(x) for x in names), default=4) + max(len(x) for x in lines) + 2)] * len(lines)
+            longest = [max((len(x) for x in side), default=0) for side in (self.block.input_names(),
+                                                                            self.block.output_names())]  # fmt: skip
+            lines = [" " * (sum(longest) + max(len(x) for x in lines) + 4)] * len(lines)
         text_w = snap(max(len(line) for line in lines) * 8 + 24)
         phys = self.block.physical_ports()
         if self.is_physical:  # physical ports on the sides, signal ports on the top and bottom
@@ -319,7 +322,8 @@ class BlockItem(QGraphicsItem):
             left, right = right, left
         middle = Qt.AlignmentFlag.AlignVCenter
         inputs, outputs = self.block.input_names(), self.block.output_names()
-        painter.drawText(rect.adjusted(8, 4, -8, -4), (right if inputs else left) | middle, glyph(self.block))
+        side = Qt.AlignmentFlag.AlignHCenter if inputs and outputs else right if inputs else left
+        painter.drawText(rect.adjusted(8, 4, -8, -4), side | middle, glyph(self.block))
         small = QFont(painter.font())
         small.setPointSizeF(9)
         painter.setFont(small)
@@ -363,7 +367,7 @@ class BlockItem(QGraphicsItem):
                 painter.drawText(box, align | Qt.AlignmentFlag.AlignVCenter, port_block.name)
         edge_marks = {"rising": "↑", "falling": "↓", "either": "↕", "function_call": "ƒ()"}
         for index, text in (
-            (getattr(sub, "enable_index", None), "⏻ enable"),
+            (getattr(sub, "enable_index", None), getattr(sub, "ENABLE_LABEL", "⏻ enable")),
             (getattr(sub, "trigger_index", None), f"{edge_marks.get(sub.params.get('trigger', ''), '')} trigger"),
         ):
             if index is None or index >= len(self.in_ports):

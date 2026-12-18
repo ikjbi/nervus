@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from nervus.blocks.actions import Merge, MergeNode
 from nervus.blocks.ports import Inport, Outport, PortProxy, Subsystem
 from nervus.blocks.routing import (
     DataStoreMemory,
@@ -64,6 +65,7 @@ def flatten(diagram: Diagram) -> FlatGraph:
     _add(diagram, "", g, top=True)
     _join_goto_from(g)
     _join_data_stores(g)
+    _join_merges(g)
     _physical_networks(g)
     return g
 
@@ -121,6 +123,31 @@ def _join_data_stores(g: FlatGraph) -> None:
         g.inputs[i] = [(w, 0) for w in ws]
     for i, store in readers:
         g.inputs[i] = [(store, 0)]
+
+
+def _join_merges(g: FlatGraph) -> None:
+    """Make each Merge a merge node that also reads the enable signals of the subsystem in front of each input,
+    to know which one ran."""
+    for i, b in enumerate(g.blocks):
+        if not isinstance(b, Merge):
+            continue
+        data = list(g.inputs[i])
+        gates: list[list[int]] = []
+        extra: list[tuple[int, int] | None] = []
+        for k, src in enumerate(data):
+            s = src[0] if src is not None else None
+            while s is not None and not g.enable[s] and isinstance(g.blocks[s], PortProxy):
+                back = g.inputs[s][0]
+                s = back[0] if back is not None else None  # back through ports, Goto/From …, to the subsystem
+            enable = g.enable[s] if s is not None else []
+            if s is not None and not enable:
+                raise ModelError(f"{g.names[i]}: input {k + 1} does not come from an action subsystem (or a "
+                                 "subsystem with an enable input), so the Merge cannot tell when it ran",
+                                 (g.names[i],))  # fmt: skip
+            gates.append(list(range(len(data) + len(extra), len(data) + len(extra) + len(enable))))
+            extra += enable
+        g.blocks[i] = MergeNode(g.names[i], len(data), gates, as_signal(b.params["initial"]), b.sample_time())
+        g.inputs[i] = data + extra
 
 
 def _new_node(g: FlatGraph, block: Block, name: str, inputs: list[tuple[int, int] | None], like: int) -> int:

@@ -324,6 +324,7 @@ nervus.blocks.Abs(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.Abs.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
 nervus.blocks.Abs.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.Abs.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.ActionSubsystem(name: 'str' = '', system: 'Diagram | None' = None, **params: 'Any') -> 'None' [class]
 nervus.blocks.ActuatorModel(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.ActuatorModel.initial_discrete_state(self) -> 'Array'
 nervus.blocks.ActuatorModel.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
@@ -637,6 +638,14 @@ nervus.blocks.HydraulicVolume.validate_params(self) -> 'None'
 nervus.blocks.IdealGear(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.IdealGear.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
 nervus.blocks.IdealGear.validate_params(self) -> 'None'
+nervus.blocks.If(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.If.branch(self, u: 'Sequence[float]') -> 'int'
+nervus.blocks.If.conditions(self) -> 'list[Condition]'
+nervus.blocks.If.input_names(self) -> 'list[str]'
+nervus.blocks.If.num_inputs(self) -> 'int'
+nervus.blocks.If.num_outputs(self) -> 'int'
+nervus.blocks.If.output_names(self) -> 'list[str]'
+nervus.blocks.If.validate_params(self) -> 'None'
 nervus.blocks.Inductor(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.Inductor.physical_states(self) -> 'Array'
 nervus.blocks.Inductor.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
@@ -706,6 +715,9 @@ nervus.blocks.MathFunction(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.MathFunction.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
 nervus.blocks.MathFunction.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.MathFunction.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Merge(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Merge.num_inputs(self) -> 'int'
+nervus.blocks.Merge.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.MinMax(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.MinMax.num_inputs(self) -> 'int'
 nervus.blocks.MinMax.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
@@ -926,6 +938,13 @@ nervus.blocks.Switch.coverage_outcomes(self) -> 'list[str]'
 nervus.blocks.Switch.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
 nervus.blocks.Switch.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.Switch.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.SwitchCase(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.SwitchCase.branch(self, u: 'Sequence[float]') -> 'int'
+nervus.blocks.SwitchCase.cases(self) -> 'list[list[int]]'
+nervus.blocks.SwitchCase.input_names(self) -> 'list[str]'
+nervus.blocks.SwitchCase.num_outputs(self) -> 'int'
+nervus.blocks.SwitchCase.output_names(self) -> 'list[str]'
+nervus.blocks.SwitchCase.validate_params(self) -> 'None'
 nervus.blocks.TemperatureSensor(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.TemperatureSensor.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
 nervus.blocks.TemperatureSource(name: 'str' = '', **params: 'Any') -> 'None' [class]

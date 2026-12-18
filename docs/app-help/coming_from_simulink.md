@@ -29,6 +29,7 @@ maps Simulink names to Nervus names.
 | Enabled Subsystem (held / reset) | Subsystem with *enable_port* and *when_enabled* |
 | Triggered Subsystem (rising / falling / either) | Subsystem with *trigger* |
 | Function-Call Subsystem, called from Stateflow | Subsystem with *trigger* = `function_call`, called by incrementing a chart output |
+| If, Switch Case, If Action Subsystem, Merge | If, Switch Case, Action Subsystem, Merge | conditions in the same spelling (`u1 ~= 0 && u2 > 1`); elseif conditions separated by `;` |
 | Atomic Subsystem with a sample time | Subsystem with *sample_time* (one ECU task) |
 | Rate Transition, "single-tasking" / "multitasking" code | Rate Transition block; `generate_c(..., tasks=True)` for one function per task |
 | Variant Subsystem, variant conditions | Variants…: conditions such as `ENGINE == 2` |
@@ -85,7 +86,7 @@ of R2019b and later), as a new Nervus model (save it as `.nervus`). From Python:
   Clock), math (Gain, Sum, Product, Bias, Abs, MinMax), continuous and discrete blocks (Integrator, Transfer Fcn,
   State-Space, Unit Delay, Memory, Zero-Order Hold, Discrete-Time Integrator, Discrete Transfer Fcn), discontinuities
   (Saturation, Dead Zone, Rate Limiter, Relay, Quantizer), Repeating Sequence, logic (Relational Operator, Logical Operator, Compare To
-  Constant), routing (Switch, Mux, Demux, Goto, From, Bus Creator, Bus Selector, Data Store Memory, Read and Write, Data Type Conversion), lookup tables (1-D, 2-D), PID controllers, sinks,
+  Constant), If, Switch Case, Merge and action subsystems, routing (Switch, Mux, Demux, Goto, From, Bus Creator, Bus Selector, Data Store Memory, Read and Write, Data Type Conversion), lookup tables (1-D, 2-D), PID controllers, sinks,
   ports and subsystems with their masks.
 - **Stateflow charts** become State Chart blocks: see [Stateflow charts](#stateflow-charts) below.
 - The stop time, the solver (fixed or variable step) and the fixed step size come along.

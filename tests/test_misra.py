@@ -140,3 +140,12 @@ def test_data_stores(tmp_path: Path) -> None:
     code = generate_c(d)
     assert [str(f) for f in misra_check(code)] == []
     _strict_compile(code, tmp_path)
+
+
+def test_if_switch_case_and_merge(tmp_path: Path) -> None:
+    from test_actions import branches
+
+    for show_else in (True, False):
+        code = generate_c(branches(show_else))
+        assert [str(f) for f in misra_check(code)] == []
+        _strict_compile(code, tmp_path)

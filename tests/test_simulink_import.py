@@ -431,3 +431,44 @@ def test_data_stores(tmp_path: Path) -> None:
     d = read_slx(_archive(tmp_path, {"system_root": root}))
     assert d.block("mem").params["store"] == "count"
     assert simulate(d, 0.1)["r"][-1] == 5.0
+
+
+def test_if_action_subsystems_and_merge(tmp_path: Path) -> None:
+    """If with elseif conditions (commas, also inside brackets), action subsystems (an Action Port inside) on
+    'ifaction' lines, and a Merge."""
+    from nervus import simulate
+    from nervus.blocks import ActionSubsystem
+
+    def action(k: int, sid: int) -> str:
+        return (
+            f'<Block BlockType="SubSystem" Name="a{k}" SID="{sid}"><P Name="Ports">[1, 1, 0, 0, 0, 0, 0, 1]</P>'
+            f'<System Ref="system_{sid}"/></Block>'
+        )
+
+    def inside(gain: str) -> str:
+        return f"""<System>
+          <Block BlockType="ActionPort" Name="Action Port" SID="1"/>
+          <Block BlockType="Inport" Name="u" SID="2"/>
+          <Block BlockType="Gain" Name="k" SID="3"><P Name="Gain">{gain}</P></Block>
+          <Block BlockType="Outport" Name="y" SID="4"/>
+          <Line><P Name="Src">2#out:1</P><P Name="Dst">3#in:1</P></Line>
+          <Line><P Name="Src">3#out:1</P><P Name="Dst">4#in:1</P></Line>
+        </System>"""
+
+    root = f"""<System>
+      <Block BlockType="Constant" Name="c" SID="1"><P Name="Value">-3</P></Block>
+      <Block BlockType="If" Name="if" SID="2"><P Name="IfExpression">u1 &gt; 0</P>
+        <P Name="ElseIfExpressions">max(u1, -5) &lt; -2, u1 == 0</P><P Name="Ports">[1, 4]</P></Block>
+      {action(0, 10)}{action(1, 11)}{action(2, 12)}{action(3, 13)}
+      <Block BlockType="Merge" Name="merge" SID="5"><P Name="Inputs">4</P></Block>
+      <Line><P Name="Src">1#out:1</P><P Name="Dst">2#in:1</P>
+        <Branch><P Name="Dst">10#in:1</P></Branch><Branch><P Name="Dst">11#in:1</P></Branch>
+        <Branch><P Name="Dst">12#in:1</P></Branch><Branch><P Name="Dst">13#in:1</P></Branch></Line>
+      {"".join(f'<Line><P Name="Src">2#out:{k + 1}</P><P Name="Dst">{10 + k}#ifaction</P></Line>' for k in range(4))}
+      {"".join(f'<Line><P Name="Src">{10 + k}#out:1</P><P Name="Dst">5#in:{k + 1}</P></Line>' for k in range(4))}
+    </System>"""
+    systems = {"system_root": root, **{f"system_{10 + k}": inside(str(k + 1)) for k in range(4)}}
+    d = read_slx(_archive(tmp_path, systems))
+    assert d.block("if").params["elseif_expressions"] == "max(u1, -5) < -2; u1 == 0"
+    assert all(isinstance(d.block(f"a{k}"), ActionSubsystem) for k in range(4))
+    assert simulate(d, 0.1)["merge"][-1] == -6.0  # the elseif branch: gain 2

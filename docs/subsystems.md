@@ -136,6 +136,38 @@ Connect `calls` to the subsystem's trigger input (marked ƒ()). The subsystem ru
 call, after the chart, and holds its outputs and states between calls. In generated C it becomes
 `if (call counter changed) { ... }` around its blocks.
 
+## If, Switch Case and Merge: one branch runs
+
+ECU logic is full of "if the engine is cold do this, else that": only one of the branches should run, and in the
+C code it should be an `if`/`else`. The **If** block decides; each branch is an **Action Subsystem** that runs only
+when its branch is taken; a **Merge** passes on the output of the one that ran (**Library → Ports &
+Subsystems**).
+
+![An If with three action subsystems and a Merge](images/blocks/if_action.png)
+
+1. Add an **If**. Its *if_expression* is a condition on its inputs `u1`, `u2` …, e.g. `u1 > 0.5`;
+   *elseif_expressions* adds more, separated by `;` (`u1 < -0.5; u2 == 3`); *show_else* adds an else output.
+   Each condition's output is 1 when it is the first one true, else 0; the conditions are written next to the
+   ports.
+2. Add an **Action Subsystem** per branch and connect each If output to its **▶ action** input. It runs only
+   when that is 1; otherwise its outputs and states are held (*when_enabled* = `reset` starts its states
+   again each time it runs after a pause).
+3. Connect the subsystems' outputs to a **Merge**. It passes on the output of the one that ran in this step;
+   when none ran (no else branch), the output of the one that ran last.
+
+A **Switch Case** does the same for a whole number: *cases* `{1, [2 3], 4}` gives three branches (the second for
+2 and 3) and a default. Its input is cut to a whole number first (2.7 is 2), as C does.
+
+Conditions can use comparisons (`<` `<=` `>` `>=` `==` `!=` or `~=`), `and`/`&&`, `or`/`||`, `not`/`~`/`!`,
+`+ - * /`, numbers, `abs`, `min` and `max`. Simulink's spelling works too. In the generated C code the If is an
+`if`/`else if`/`else` and the Switch Case a `switch`, and each action subsystem's code runs only in its branch.
+
+- A Merge input that does not come from an action subsystem (or another subsystem with an enable input) is an
+  error: that is how the Merge knows which one ran.
+- In a continuous-time model nothing is held: when no branch runs the Merge gives its *initial* value, so use
+  an else branch there.
+- A Simulink model's If, Switch Case, Merge and action subsystems (with an Action Port) are imported.
+
 ## Goto and From: signals without lines
 
 In a large model some signals are needed almost everywhere: the engine speed, the battery voltage, the

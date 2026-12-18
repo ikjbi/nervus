@@ -260,3 +260,13 @@ def test_goto_from_buses_and_data_stores() -> None:
     d.connect(plus, d.add(DataStoreWrite(store="n", sample_time=0.01)))
     a, b = both(d, t_final=1.0, solver="rk4", step=0.01)
     assert_same(a, b)
+
+
+def test_if_action_subsystems_and_merge() -> None:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_actions import if_model
+
+    a, b = both(if_model("u1 < -0.5", show_else=False), t_final=2.0, solver="rk4", step=0.01)
+    assert_same(a, b)

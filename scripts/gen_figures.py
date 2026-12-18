@@ -612,6 +612,33 @@ def data_store() -> plt.Figure:
     return fig
 
 
+@figure("if_action")
+def if_action() -> plt.Figure:
+    fig, ax = schematic(9.0, 3.8, (0, 15.0), (-0.6, 5.6))
+    arrow(ax, (0.2, 2.5), (1.6, 2.5), text="u")
+    box(ax, 1.6, 0.9, 2.8, 3.2, "", size=9)
+    ax.text(1.75, 2.5, "u1", va="center", color=INK, fontsize=9)
+    rows = [("if u1 > 0.5", "y = 2·u", C1), ("elseif u1 < -0.5", "y = -u", C2), ("else", "y = 0.1·u", C3)]
+    for k, (cond, body, color) in enumerate(rows):
+        y = 3.6 - k * 1.1
+        ax.text(4.3, y, cond, ha="right", va="center", color=color, fontsize=8.5)
+        arrow(ax, (4.4, y), (6.6, 4.4 - k * 1.9), color)
+        box(ax, 6.6, 4.0 - k * 1.9, 2.6, 1.0, body, color=color, size=9)
+        ax.text(6.75, 4.85 - k * 1.9, "▶ action", color=color, fontsize=7.5, va="center")
+        arrow(ax, (9.2, 4.5 - k * 1.9), (10.8, 2.5 + (1 - k) * 0.5), color)
+    box(ax, 10.8, 1.6, 1.6, 1.8, "Merge", size=9)
+    arrow(ax, (12.4, 2.5), (14.4, 2.5), text="y")
+    ax.text(
+        7.9,
+        -0.45,
+        "only the subsystem of the branch taken runs; Merge passes on its output",
+        ha="center",
+        color=INK,
+        fontsize=8.5,
+    )
+    return fig
+
+
 # Sequential single-hue ramp (light -> dark blue) for magnitude, e.g. a calibration map.
 SEQ_BLUE = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
 

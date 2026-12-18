@@ -386,8 +386,10 @@ class AccGenerator(CGenerator):
         steps = [(max(1, round(r.period / step)), round(r.offset / step)) for r in m.rates] or [(1, 0)]
         codes: list[BlockCode] = []
         for i, b in enumerate(m.blocks):
-            if isinstance(b, PortProxy):
+            if isinstance(b, PortProxy):  # held like the blocks around it while its subsystem is off
                 codes.append(_pass_through(Emitter(self, i)))
+                if (m.enable[i] or m.trigger[i]) and m.kinds[i] is not Kind.CONSTANT:
+                    self._gate(i, codes[-1], [])
                 continue
             before = set(self.states)
             fn = ACC_TEMPLATES.get(b.type_id) or TEMPLATES[b.type_id]

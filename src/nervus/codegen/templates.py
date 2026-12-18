@@ -333,6 +333,68 @@ def _data_store(e: Emitter) -> BlockCode:
     return BlockCode(e.each(n, lambda ix: [f"{e.y(0, ix)} = {value}[{ix}];"]), upd)
 
 
+@template("ports.if")
+def _if(e: Emitter) -> BlockCode:
+    block: Any = e.block
+    inputs = [e.u(k, "0") for k in range(block.num_inputs())]
+    n = block.num_outputs()
+    lines = [f"{e.y(k, '0')} = 0.0;" for k in range(n)]
+    for k, cond in enumerate(block.conditions()):
+        lines.append(f"{'if' if k == 0 else '} else if'} ({cond.c_truth(inputs)}) {{  /* {cond.text} */")
+        lines.append(f"    {e.y(k, '0')} = 1.0;")
+    if block.params["show_else"]:
+        lines += ["} else {", f"    {e.y(n - 1, '0')} = 1.0;"]
+    else:
+        lines += ["} else {", "    /* no branch */"]
+    return BlockCode([*lines, "}"])
+
+
+@template("ports.switch_case")
+def _switch_case(e: Emitter) -> BlockCode:
+    block: Any = e.block
+    n = block.num_outputs()
+    u = e.u(0, "0")
+    default = [f"{e.y(n - 1, '0')} = 1.0;"] if block.params["show_default"] else ["/* no case */"]
+    lines = [f"{e.y(k, '0')} = 0.0;" for k in range(n)]
+    lines.append(f"if (({u} > -2147483649.0) && ({u} < 2147483648.0)) {{  /* not NaN, fits an int32_T */")
+    lines.append(f"    switch ((int32_T){u}) {{  /* cut towards zero */")
+    for k, values in enumerate(block.cases()):
+        lines += [f"    case {v}:" for v in values]
+        lines += [f"        {e.y(k, '0')} = 1.0;", "        break;"]
+    lines += ["    default:", *[f"        {x}" for x in default], "        break;", "    }", "} else {",
+              *[f"    {x}" for x in default], "}"]  # fmt: skip
+    return BlockCode(lines)
+
+
+@template("ports.merge_node")
+def _merge_node(e: Emitter) -> BlockCode:
+    node: Any = e.block
+    last = e.state("last", [-1.0], "the input taken last (-1: none yet)")
+    w = e.out_widths[0]
+    initial = np.broadcast_to(node.initial, (w,))
+
+    def ran(k: int) -> str:
+        return " && ".join(f"({e.u(j, '0')} > 0.0)" for j in node.gates[k]) or "1"
+
+    def take(k: int) -> list[str]:
+        return [f"    {line}" for line in e.each(w, lambda ix: [f"{e.y(0, ix)} = {e.u(k, ix)};"])]
+
+    out: list[str] = []
+    upd: list[str] = []
+    for k in range(node.n_data):
+        branch = "if" if k == 0 else "} else if"
+        out += [f"{branch} ({ran(k)}) {{", *take(k)]
+        upd += [f"{branch} ({ran(k)}) {{", f"    {last}[0] = {c_float(float(k))};"]
+    out.append("} else {")  # none ran: the one taken last (its subsystem holds its output), or the initial value
+    for k in range(node.n_data):
+        out += [f"    {'if' if k == 0 else '} else if'} ({last}[0] == {c_float(float(k))}) {{",
+                *[f"    {x}" for x in take(k)]]  # fmt: skip
+    out += ["    } else {", *[f"        {e.y(0, str(i))} = {c_float(float(v))};" for i, v in enumerate(initial)],
+            "    }", "}"]  # fmt: skip
+    upd += ["} else {", "    /* none ran: keep the last */", "}"]
+    return BlockCode(out, upd)
+
+
 @template("routing.switch")
 def _switch(e: Emitter) -> BlockCode:
     crit = e.block.params["criterion"]

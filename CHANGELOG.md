@@ -21,6 +21,16 @@ All notable changes to this project are documented here. The format follows
   Write stores at the end, so read, add and write back counts without an algebraic loop; a Write in a subsystem that
   is off writes nothing. The same in the simulation, accelerated mode and the C code. The Simulink import translates
   them. For your own blocks: `Block.inherited_sample_time`.
+- **If, Switch Case, Action Subsystem and Merge** (Ports & Subsystems): one branch of the logic runs, an
+  `if`/`else if`/`else` or a `switch` in the C code. Conditions on `u1`, `u2` … (`u1 > 0.5 && u2 ~= 0`, `abs`,
+  `min`, `max`) are written by the If's ports; an Action Subsystem runs only when its branch is taken; the Merge
+  passes on the output of the one that ran (and holds it when none ran). The Simulink import translates them,
+  action subsystems included.
+
+### Fixed
+
+- **Accelerated mode**: the In blocks of a switched-off enabled or triggered subsystem showed their live input in
+  the results instead of the held value (the normal simulation and the generated code held it).
 
 ### Changed
 

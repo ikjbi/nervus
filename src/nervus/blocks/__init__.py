@@ -3,6 +3,7 @@
 Importing this package registers every block, so they can be created by ``type_id`` from model files.
 """
 
+from nervus.blocks.actions import ActionSubsystem, If, Merge, SwitchCase
 from nervus.blocks.automotive_electrics import Alternator, FuelInjector, GlowPlug, Solenoid
 from nervus.blocks.automotive_electrics import Relay as RelayContact
 from nervus.blocks.can_blocks import (
@@ -131,6 +132,7 @@ __all__ = [
     "VCCS",
     "VCVS",
     "Abs",
+    "ActionSubsystem",
     "ActuatorModel",
     "AdaptiveMap",
     "Alternator",
@@ -191,6 +193,7 @@ __all__ = [
     "HydraulicReference",
     "HydraulicVolume",
     "IdealGear",
+    "If",
     "Inductor",
     "Inertia",
     "InitialCondition",
@@ -202,6 +205,7 @@ __all__ = [
     "Lookup1D",
     "Lookup2D",
     "MathFunction",
+    "Merge",
     "MinMax",
     "MovingAverage",
     "Mux",
@@ -244,6 +248,7 @@ __all__ = [
     "Subsystem",
     "Sum",
     "Switch",
+    "SwitchCase",
     "TemperatureSensor",
     "TemperatureSource",
     "Terminator",
