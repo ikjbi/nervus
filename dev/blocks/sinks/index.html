@@ -8042,6 +8042,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#display" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Display
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Display">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8361,6 +8389,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#display" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Display
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Display">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8463,6 +8519,34 @@ The error message names the block and the time.</p>
 <td><code>'assertion failed'</code></td>
 <td></td>
 <td>Error message</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> no · no outputs</p>
+<hr />
+<h2 id="display">Display<a class="headerlink" href="#display" title="Permanent link">&para;</a></h2>
+<p><code>sinks.display</code> · Sinks</p>
+<p>Shows the value of its input on the block: the latest value while the simulation runs, the last one after.</p>
+<p><img alt="Display" src="../../images/blocks/display.png" /></p>
+<p><em>format</em> <code>short</code> shows 5 significant digits, <code>long</code> 15, <code>integer</code> the nearest whole number and <code>hex</code>
+a whole number in hexadecimal (for bit masks and CAN data). A vector shows its first elements. In scripts,
+read the values with <code>result.inputs("display_name")</code>.</p>
+<h3 id="parameters_3">Parameters<a class="headerlink" href="#parameters_3" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td><code>'short'</code></td>
+<td></td>
+<td>How the value is written — one of <code>short</code>, <code>long</code>, <code>integer</code>, <code>hex</code></td>
 </tr>
 </tbody>
 </table>

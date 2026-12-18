@@ -7852,6 +7852,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#transport-delay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Transport Delay
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Transport Delay">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8373,6 +8401,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#transport-delay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Transport Delay
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Transport Delay">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8572,6 +8628,47 @@ for <code>1 / (0.5 s + 1)</code>. The initial state is zero.</p>
 </tbody>
 </table>
 <p><em>Direct feedthrough:</em> depends on parameters</p>
+<hr />
+<h2 id="transport-delay">Transport Delay<a class="headerlink" href="#transport-delay" title="Permanent link">&para;</a></h2>
+<p><code>continuous.transport_delay</code> · Continuous</p>
+<p>Delays the signal by a time: a pipe, a conveyor, a gas travelling from the engine to the lambda sensor.</p>
+<div class="arithmatex">\[ y(t) = \begin{cases} \text{initial} &amp; \text{if } t &lt; t_0 + T \\ u(t - T) &amp; \text{otherwise} \end{cases} \]</div>
+<p>with the <em>delay</em> <span class="arithmatex">\(T\)</span> in seconds. In a continuous model the input is kept at every time step and read back
+in between by linear interpolation (a delay shorter than a step gives the last input). With a discrete
+sample time (its own, or inherited) it is a delay of <span class="arithmatex">\(N = \mathrm{round}(T / T_s)\)</span> samples, as in ECU code:
+the C code needs a discrete sample time.</p>
+<h3 id="parameters_4">Parameters<a class="headerlink" href="#parameters_4" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>delay</code></td>
+<td><code>1.0</code></td>
+<td>s</td>
+<td>Delay time T</td>
+</tr>
+<tr>
+<td><code>initial</code></td>
+<td><code>0.0</code></td>
+<td></td>
+<td>Output before the first input arrives</td>
+</tr>
+<tr>
+<td><code>sample_time</code></td>
+<td>-1 (inherited)</td>
+<td>s</td>
+<td>Sample period (-1 = inherit, 0 = continuous)</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> no</p>
 <hr />
 
 

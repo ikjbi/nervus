@@ -8642,7 +8642,17 @@ the input vector:</p>
 <hr />
 <h2 id="math-function">Math Function<a class="headerlink" href="#math-function" title="Permanent link">&para;</a></h2>
 <p><code>math.function</code> · Math Operations</p>
-<p>Applies a mathematical function elementwise: exp, log, sqrt, square, sin, cos, tanh, sign, ...</p>
+<p>Applies a mathematical function elementwise.</p>
+<ul>
+<li>one input: <code>exp</code>, <code>log</code>, <code>log10</code>, <code>sqrt</code>, <code>square</code>, <code>reciprocal</code>; the trigonometric <code>sin</code>,
+  <code>cos</code>, <code>tan</code>, <code>asin</code>, <code>acos</code>, <code>atan</code>, <code>sinh</code>, <code>cosh</code>, <code>tanh</code> (angles in radians); <code>sign</code>
+  (−1, 0 or 1); and the rounding <code>floor</code>, <code>ceil</code>, <code>round</code> (to the nearest, a half to the even one) and
+  <code>fix</code> (towards zero);</li>
+<li>two inputs, <span class="arithmatex">\(y = f(u_1, u_2)\)</span>: <code>atan2</code> (the angle of the point <span class="arithmatex">\((u_2, u_1)\)</span>, −π to π), <code>hypot</code>
+  (<span class="arithmatex">\(\sqrt{u_1^2 + u_2^2}\)</span>), <code>pow</code> (<span class="arithmatex">\(u_1^{u_2}\)</span>), <code>mod</code> (the remainder with the sign of <span class="arithmatex">\(u_2\)</span>, as MATLAB's
+  <code>mod</code>) and <code>rem</code> (with the sign of <span class="arithmatex">\(u_1\)</span>, as C's <code>fmod</code>). <code>mod</code> and <code>rem</code> by 0 give <span class="arithmatex">\(u_1\)</span>.</li>
+</ul>
+<p>Simulink's Trigonometric Function, Rounding Function and Sign blocks are this block.</p>
 <h3 id="parameters_3">Parameters<a class="headerlink" href="#parameters_3" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -8658,7 +8668,7 @@ the input vector:</p>
 <td><code>function</code></td>
 <td><code>'exp'</code></td>
 <td></td>
-<td>Function — one of <code>exp</code>, <code>log</code>, <code>log10</code>, <code>sqrt</code>, <code>square</code>, <code>reciprocal</code>, <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>asin</code>, <code>acos</code>, <code>atan</code>, <code>sinh</code>, <code>cosh</code>, <code>tanh</code>, <code>sign</code>, <code>floor</code>, <code>ceil</code>, <code>round</code></td>
+<td>Function — one of <code>exp</code>, <code>log</code>, <code>log10</code>, <code>sqrt</code>, <code>square</code>, <code>reciprocal</code>, <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>asin</code>, <code>acos</code>, <code>atan</code>, <code>sinh</code>, <code>cosh</code>, <code>tanh</code>, <code>sign</code>, <code>floor</code>, <code>ceil</code>, <code>round</code>, <code>fix</code>, <code>atan2</code>, <code>hypot</code>, <code>pow</code>, <code>mod</code>, <code>rem</code></td>
 </tr>
 </tbody>
 </table>

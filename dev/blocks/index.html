@@ -8704,6 +8704,7 @@
 <li><strong>Derivative</strong>: Approximate time derivative of the input.</li>
 <li><strong>Transfer Fcn</strong>: Continuous SISO transfer function</li>
 <li><strong>State-Space</strong>: Continuous linear state-space system</li>
+<li><strong>Transport Delay</strong>: Delays the signal by a time: a pipe, a conveyor, a gas travelling from the engine to the lambda sensor.</li>
 </ul>
 <h2 id="control"><a href="control/">Control</a><a class="headerlink" href="#control" title="Permanent link">&para;</a></h2>
 <ul>
@@ -8721,6 +8722,8 @@
 <li><strong>Quantizer</strong>: Rounds the input to a multiple of <em>interval</em>, like an ADC or a fixed-resolution sensor.</li>
 <li><strong>Relay</strong>: Switch with hysteresis: turns <strong>on</strong> when the input rises to <em>on_point</em> and <strong>off</strong> when it falls to</li>
 <li><strong>Rate Limiter</strong>: Limits how fast the signal may change, e.g. torque or throttle ramps for drivability.</li>
+<li><strong>Backlash</strong>: Play in a mechanism, like a gear train or a linkage: the output follows the input only once the input has</li>
+<li><strong>Coulomb &amp; Viscous Friction</strong>: Coulomb and viscous friction: a constant force against the motion plus one that grows with the speed.</li>
 <li><strong>Saturation</strong>: Limits the input to the range [<em>lower</em>, <em>upper</em>]:</li>
 </ul>
 <h2 id="discrete"><a href="discrete/">Discrete</a><a class="headerlink" href="#discrete" title="Permanent link">&para;</a></h2>
@@ -8772,6 +8775,8 @@
 <li><strong>Relational Operator</strong>: Compares input 0 with input 1: <code>y = (u0 OP u1)</code>, giving 1 when true and 0 when false.</li>
 <li><strong>Compare To Constant</strong>: Compares the input with a constant: <code>y = (u OP constant)</code>, 1 when true, 0 when false.</li>
 <li><strong>Logical Operator</strong>: Boolean logic. Inputs are true when non-zero. The output is 1 (true) or 0 (false).</li>
+<li><strong>Bitwise Operator</strong>: Bit by bit logic on unsigned integers (uint8, uint16, uint32), as in ECU code that packs flags into a byte.</li>
+<li><strong>Shift Arithmetic</strong>: Shifts the bits of an integer left or right, as <code>u &lt;&lt; n</code> and <code>u &gt;&gt; n</code> in ECU code.</li>
 </ul>
 <h2 id="lookup-tables"><a href="lookup-tables/">Lookup Tables</a><a class="headerlink" href="#lookup-tables" title="Permanent link">&para;</a></h2>
 <ul>
@@ -8787,7 +8792,7 @@
 <li><strong>Sum</strong>: Adds and subtracts its inputs.</li>
 <li><strong>Product</strong>: Multiplies and divides its inputs elementwise.</li>
 <li><strong>Abs</strong>: Absolute value, <code>|u|</code>.</li>
-<li><strong>Math Function</strong>: Applies a mathematical function elementwise: exp, log, sqrt, square, sin, cos, tanh, sign, ...</li>
+<li><strong>Math Function</strong>: Applies a mathematical function elementwise.</li>
 <li><strong>MinMax</strong>: Smallest or largest value.</li>
 <li><strong>Bias</strong>: Adds a constant: <code>y = u + bias</code>.</li>
 </ul>
@@ -8855,6 +8860,7 @@
 <li><strong>Terminator</strong>: Terminates an unused output, so the diagram has no unconnected-output warnings.</li>
 <li><strong>Stop Simulation</strong>: Stops the simulation at the first major time step where the input is non-zero (true).</li>
 <li><strong>Assertion</strong>: Fails the simulation with an error if the input is zero (false) at a major time step.</li>
+<li><strong>Display</strong>: Shows the value of its input on the block: the latest value while the simulation runs, the last one after.</li>
 </ul>
 <h2 id="sources"><a href="sources/">Sources</a><a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
 <ul>
@@ -8869,6 +8875,9 @@
 <li><strong>From Workspace</strong>: Plays back recorded data.</li>
 <li><strong>Ground</strong>: Outputs zero. Use it to connect an input you do not need, instead of leaving it unconnected.</li>
 <li><strong>Drive Cycle</strong>: A standard drive cycle as a speed profile (the target for a driver model):</li>
+<li><strong>Random Number</strong>: Random numbers, a new one at each sample: sensor noise, disturbances, Monte Carlo inputs.</li>
+<li><strong>Chirp</strong>: A sine whose frequency rises linearly with time: a frequency sweep, to see how a system answers at each</li>
+<li><strong>PWM</strong>: Pulse-width modulation: a square wave whose on time follows the input, as an ECU drives a valve, an</li>
 </ul>
 <h2 id="state-machines"><a href="state-machines/">State Machines</a><a class="headerlink" href="#state-machines" title="Permanent link">&para;</a></h2>
 <ul>

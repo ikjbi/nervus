@@ -7874,6 +7874,90 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#random-number" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Random Number
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Random Number">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#chirp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chirp
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Chirp">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pwm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PWM
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PWM">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8697,6 +8781,90 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#random-number" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Random Number
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Random Number">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#chirp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chirp
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Chirp">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pwm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PWM
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PWM">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -9137,6 +9305,168 @@ FTP-75 tables are the official second-by-second values.</p>
 </tbody>
 </table>
 <p><em>Direct feedthrough:</em> yes · no inputs</p>
+<hr />
+<h2 id="random-number">Random Number<a class="headerlink" href="#random-number" title="Permanent link">&para;</a></h2>
+<p><code>sources.random_number</code> · Sources</p>
+<p>Random numbers, a new one at each sample: sensor noise, disturbances, Monte Carlo inputs.</p>
+<p><img alt="Random numbers" src="../../images/blocks/random_number.png" /></p>
+<p><em>distribution</em> <code>normal</code> gives Gaussian numbers with the <em>mean</em> and <em>variance</em>; <code>uniform</code> gives numbers
+evenly spread between <em>minimum</em> and <em>maximum</em>. The same <em>seed</em> gives the same numbers in every run, in the
+simulation and in the generated C code (an xorshift generator; the normal numbers by the Box–Muller method).
+Two blocks with different seeds give unrelated noise.</p>
+<p>For noise with a power spectral density <span class="arithmatex">\(S\)</span> (as Simulink's Band-Limited White Noise), use a normal
+distribution with the variance <span class="arithmatex">\(S / T_s\)</span>.</p>
+<h3 id="parameters_9">Parameters<a class="headerlink" href="#parameters_9" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>distribution</code></td>
+<td><code>'normal'</code></td>
+<td></td>
+<td>Distribution — one of <code>normal</code>, <code>uniform</code></td>
+</tr>
+<tr>
+<td><code>mean</code></td>
+<td><code>0.0</code></td>
+<td></td>
+<td>Mean (normal)</td>
+</tr>
+<tr>
+<td><code>variance</code></td>
+<td><code>1.0</code></td>
+<td></td>
+<td>Variance (normal)</td>
+</tr>
+<tr>
+<td><code>minimum</code></td>
+<td><code>-1.0</code></td>
+<td></td>
+<td>Smallest value (uniform)</td>
+</tr>
+<tr>
+<td><code>maximum</code></td>
+<td><code>1.0</code></td>
+<td></td>
+<td>Largest value (uniform)</td>
+</tr>
+<tr>
+<td><code>seed</code></td>
+<td><code>1</code></td>
+<td></td>
+<td>Seed: the same seed gives the same numbers</td>
+</tr>
+<tr>
+<td><code>sample_time</code></td>
+<td><code>0.1</code></td>
+<td>s</td>
+<td>Sample period: a new number each period</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes · no inputs</p>
+<hr />
+<h2 id="chirp">Chirp<a class="headerlink" href="#chirp" title="Permanent link">&para;</a></h2>
+<p><code>sources.chirp</code> · Sources</p>
+<p>A sine whose frequency rises linearly with time: a frequency sweep, to see how a system answers at each
+frequency (a vibration test, measuring a frequency response).</p>
+<p><img alt="Chirp" src="../../images/blocks/chirp.png" /></p>
+<div class="arithmatex">\[ y(t) = A \sin\left(2\pi\left(f_0 t + \frac{f_1 - f_0}{2T} t^2\right)\right) \]</div>
+<p>The frequency is the <em>initial_frequency</em> <span class="arithmatex">\(f_0\)</span> (Hz) at the start and the <em>target_frequency</em> <span class="arithmatex">\(f_1\)</span> at the
+<em>target_time</em> <span class="arithmatex">\(T\)</span>; it keeps rising after that.</p>
+<h3 id="parameters_10">Parameters<a class="headerlink" href="#parameters_10" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>amplitude</code></td>
+<td><code>1.0</code></td>
+<td></td>
+<td>Amplitude A</td>
+</tr>
+<tr>
+<td><code>initial_frequency</code></td>
+<td><code>0.1</code></td>
+<td>Hz</td>
+<td>Frequency at the start, f0</td>
+</tr>
+<tr>
+<td><code>target_frequency</code></td>
+<td><code>1.0</code></td>
+<td>Hz</td>
+<td>Frequency at the target time, f1</td>
+</tr>
+<tr>
+<td><code>target_time</code></td>
+<td><code>100.0</code></td>
+<td>s</td>
+<td>Target time T</td>
+</tr>
+<tr>
+<td><code>sample_time</code></td>
+<td><code>0.0</code></td>
+<td>s</td>
+<td>0 = continuous, &gt; 0 = discrete period</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes · no inputs</p>
+<hr />
+<h2 id="pwm">PWM<a class="headerlink" href="#pwm" title="Permanent link">&para;</a></h2>
+<p><code>sources.pwm</code> · Sources</p>
+<p>Pulse-width modulation: a square wave whose on time follows the input, as an ECU drives a valve, an
+injector or a fan through a transistor.</p>
+<p><img alt="PWM" src="../../images/blocks/pwm.png" /></p>
+<p>The input is the duty cycle from 0 to 1 (0.25: on for a quarter of each period). The output is <em>amplitude</em>
+while on and 0 while off; each period starts on. With a discrete sample time the period is counted in samples,
+as in ECU code (choose a sample time much shorter than the period); in a continuous model the edges are found
+exactly. It inherits the rate of its input, unless it has a <em>sample_time</em>.</p>
+<h3 id="parameters_11">Parameters<a class="headerlink" href="#parameters_11" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frequency</code></td>
+<td><code>100.0</code></td>
+<td>Hz</td>
+<td>PWM frequency</td>
+</tr>
+<tr>
+<td><code>amplitude</code></td>
+<td><code>1.0</code></td>
+<td></td>
+<td>Output while on</td>
+</tr>
+<tr>
+<td><code>sample_time</code></td>
+<td>-1 (inherited)</td>
+<td>s</td>
+<td>Sample period (-1 = inherit, 0 = continuous)</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes</p>
 <hr />
 
 

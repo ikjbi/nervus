@@ -7768,6 +7768,62 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#bitwise-operator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bitwise Operator
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bitwise Operator">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shift-arithmetic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shift Arithmetic
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Shift Arithmetic">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8317,6 +8373,62 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#bitwise-operator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bitwise Operator
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bitwise Operator">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shift-arithmetic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shift Arithmetic
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Shift Arithmetic">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8453,6 +8565,86 @@
 <td><code>2</code></td>
 <td></td>
 <td>Number of inputs (NOT has 1)</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes</p>
+<hr />
+<h2 id="bitwise-operator">Bitwise Operator<a class="headerlink" href="#bitwise-operator" title="Permanent link">&para;</a></h2>
+<p><code>logic.bitwise</code> · Logic and Bit Operations</p>
+<p>Bit by bit logic on unsigned integers (uint8, uint16, uint32), as in ECU code that packs flags into a byte.</p>
+<p><img alt="Bitwise operator" src="../../images/blocks/bitwise.png" /></p>
+<p>With <em>use_mask</em> the input is combined with the constant <em>mask</em> (<code>0x0F</code>, <code>0b1010</code> or a number): AND keeps
+the bits of the mask (<code>u &amp; 0x0F</code>: the low four bits), OR sets them, XOR flips them. Without it, the inputs
+are combined with each other. NOT flips every bit of its one input (<code>~u</code>, within the type: <code>~0x0F</code> is
+<code>0xF0</code> for a uint8). The output has the type of the inputs.</p>
+<h3 id="parameters_3">Parameters<a class="headerlink" href="#parameters_3" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>operator</code></td>
+<td><code>'AND'</code></td>
+<td></td>
+<td>Operation — one of <code>AND</code>, <code>OR</code>, <code>XOR</code>, <code>NOT</code></td>
+</tr>
+<tr>
+<td><code>use_mask</code></td>
+<td><code>True</code></td>
+<td></td>
+<td>Combine the input with the mask (else the inputs with each other)</td>
+</tr>
+<tr>
+<td><code>mask</code></td>
+<td><code>255</code></td>
+<td></td>
+<td>Bit mask (0x0F, 0b1010 or a number)</td>
+</tr>
+<tr>
+<td><code>num_inputs</code></td>
+<td><code>2</code></td>
+<td></td>
+<td>Number of inputs, without a mask</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes</p>
+<hr />
+<h2 id="shift-arithmetic">Shift Arithmetic<a class="headerlink" href="#shift-arithmetic" title="Permanent link">&para;</a></h2>
+<p><code>logic.shift</code> · Logic and Bit Operations</p>
+<p>Shifts the bits of an integer left or right, as <code>u &lt;&lt; n</code> and <code>u &gt;&gt; n</code> in ECU code.</p>
+<p>A shift left by <em>bits</em> multiplies by <span class="arithmatex">\(2^n\)</span> and drops the bits that leave the type (it wraps); a shift right
+divides by <span class="arithmatex">\(2^n\)</span> rounding down, also for negative numbers (an arithmetic shift: <code>-5 &gt;&gt; 1</code> is −3). For
+integer types up to 32 bits; the output has the type of the input.</p>
+<h3 id="parameters_4">Parameters<a class="headerlink" href="#parameters_4" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>direction</code></td>
+<td><code>'left'</code></td>
+<td></td>
+<td>Shift left or right — one of <code>left</code>, <code>right</code></td>
+</tr>
+<tr>
+<td><code>bits</code></td>
+<td><code>1</code></td>
+<td></td>
+<td>Number of bits n</td>
 </tr>
 </tbody>
 </table>
