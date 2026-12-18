@@ -126,6 +126,7 @@ ICONS: dict[str, tuple[str, str]] = {
     "search_help": ("search", ""),
     "block_help": ("info", ""),
     "palette": ("command", ""),
+    "whats_new": ("sparkles", ""),
     "updates": ("download", ""),
     "crash_log": ("bug", ""),
     "about": ("info", ""),

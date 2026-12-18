@@ -60,7 +60,9 @@ file*, *J1939*, *DLC* …), then where it is used, a block's own page first. **H
 Ctrl+K) finds any menu command by a few letters of its name (`can mon`,
 `record`, `prefer`) and runs it with Enter; its last line searches the help for what you typed. If something goes wrong, the error is written to a crash log:
 **Help ▸ Show the Crash Log** opens its folder, to attach it to a bug report. **Help ▸ Check for Updates…** asks
-PyPI whether a newer Nervus is out (only when you choose it; Nervus does not check by itself).
+PyPI whether a newer Nervus is out (only when you choose it; Nervus does not check by itself). **Help ▸ What's
+New** shows what changed in this version; after an update, Nervus shows it once by itself, for every release since
+the one you used before. Every release is listed in the [release history](changelog.md).
 
 **View ▸ Preferences…** (⌘, / Ctrl+,; on macOS under *Nervus*) sets the theme, the units (metric, US, UK), the
 time axis (m:ss for long runs, or always seconds) and the number format of CSV files (`1.5` or `1,5`).

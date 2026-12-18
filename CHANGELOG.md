@@ -43,6 +43,8 @@ All notable changes to this project are documented here. The format follows
   its input) and **Display** (the value on the block, live while the simulation runs). **Math Function** gained
   `fix` and the two-input `atan2`, `hypot`, `pow`, `mod` and `rem`. All have C code (MISRA-checked), and the
   Simulink import translates them, Trigonometric and Rounding Function and Sign included.
+- **What's New** (Help menu): the release notes of this version; after an update Nervus shows them once by itself,
+  for every release since the version used before. The release history is also on the documentation site.
 - **Choosing a file** in the Properties panel (*model_file*, a DBC file …) stores it relative to the model's folder
   when it is there or below, so a model and its files can move together.
 

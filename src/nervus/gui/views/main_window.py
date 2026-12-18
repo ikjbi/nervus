@@ -91,7 +91,7 @@ _MENU_ICONS = {
     "act_drives": "drives", "act_can_monitor": "can_monitor", "act_can_trace": "can_trace", "act_codegen": "codegen",
     "act_export_fmu": "export_fmu", "act_board": "board", "act_welcome": "welcome", "act_tour": "tour",
     "act_help": "help", "act_search_help": "search_help", "act_block_help": "block_help", "act_palette": "palette",
-    "act_updates": "updates", "act_crash_log": "crash_log", "act_about": "about",
+    "act_updates": "updates", "act_whats_new": "whats_new", "act_crash_log": "crash_log", "act_about": "about",
 }  # fmt: skip
 """Menu commands → their icon (:data:`nervus.gui.views.icons.ICONS`), in the colour of their category."""
 
@@ -425,6 +425,8 @@ class MainWindow(QMainWindow):
         self.act_tour = self._action("Editor &Tour", self.start_tour, None, "A one-minute tour of the editor")
         self.act_block_help = self._action("Help for Selected &Block", self.show_block_help, Qt.Key.Key_F1)
         self.act_about = self._action("&About Nervus", self.about)
+        self.act_whats_new = self._action("&What's New", self.show_whats_new, None,
+                                          "What changed in this version of Nervus", "whats_new")  # fmt: skip
 
     def _menus(self) -> None:
         mb = self.menuBar()
@@ -533,7 +535,7 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         m.addActions([self.act_help, self.act_search_help, self.act_block_help, self.act_palette])
         m.addSeparator()
-        m.addActions([self.act_updates, self.act_crash_log])
+        m.addActions([self.act_whats_new, self.act_updates, self.act_crash_log])
         m.addSeparator()
         m.addAction(self.act_about)
         self._rebuild_recent(self.files.recent_files())
@@ -1434,6 +1436,35 @@ class MainWindow(QMainWindow):
         if fetch is None:
             QMessageBox.information(self, "Check for updates", message)
         return message
+
+    def show_whats_new(self, after_update_from: str = "") -> Any:
+        """The release notes: of this version (Help ▸ What's New), or of every release since *after_update_from*."""
+        from nervus import __version__
+        from nervus.gui.views.whats_new_dialog import WhatsNewDialog
+        from nervus.whats_new import changelog_text, current_notes, news_since, releases
+
+        notes = releases(changelog_text())
+        if after_update_from:
+            shown = news_since(after_update_from, __version__, notes)
+            heading = f"Nervus was updated from {after_update_from} to {__version__}. What changed:"
+        else:
+            shown = current_notes(__version__, notes)
+            heading = f"What's new in Nervus {__version__}"
+        dialog = WhatsNewDialog(shown, heading, self)
+        dialog.show()
+        return dialog
+
+    def news_after_update(self) -> Any:
+        """At the start: the notes of the releases since the version used last time, once (nothing on the very
+        first start: the welcome window is shown then). Returns the window, or None."""
+        from nervus import __version__
+        from nervus.whats_new import version_key
+
+        seen = str(self.qsettings.value("whats_new/seen", "") or "")
+        self.qsettings.setValue("whats_new/seen", __version__)
+        if not seen or version_key(__version__) <= version_key(seen):
+            return None
+        return self.show_whats_new(after_update_from=seen)
 
     def show_crash_log(self) -> str:
         from PySide6.QtCore import QUrl

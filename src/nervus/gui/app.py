@@ -59,7 +59,8 @@ def main(argv: list[str] | None = None) -> int:
     window.show()
     splash.finish(window)
     restored = window.offer_recovery()  # Nervus closed before a model was saved: its autosave
-    if not files and not restored and show_at_startup(settings):
+    news = window.news_after_update()  # once after an update: what changed since the version used before
+    if not files and not restored and news is None and show_at_startup(settings):
         window.show_welcome()
     return app.exec()
 

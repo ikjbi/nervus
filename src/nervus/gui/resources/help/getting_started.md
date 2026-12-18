@@ -11,7 +11,8 @@ Came for your car or an ECU? The welcome window's **Your car and ECU** goes stra
 Enter: what the word means comes first (the **Glossary**: *DBC file*, *J1939*, *DLC* …), then where it is used. **Help ▸ Find a Command…** (⌘K / Ctrl+K) runs any menu command by a few
 letters of its name, or searches the help (its last line). **Help ▸ Show the
 Crash Log** opens the folder of the crash log, for a bug report; **Help ▸ Check for Updates…** asks PyPI for the
-newest version (only when you choose it).
+newest version (only when you choose it). **Help ▸ What's New** shows what changed in this version; after an
+update, Nervus shows it once by itself, for every release since the one you used before.
 **View ▸ Preferences…** (⌘, / Ctrl+,) sets the theme, the units, the time axis and the CSV number format.
 
 **Svenska, Deutsch.** *Preferences… ▸ Language* shows the menus, buttons, tabs, window titles and the common
