@@ -7937,6 +7937,62 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#goto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Goto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="From">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8290,6 +8346,62 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#goto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Goto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="From">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8393,6 +8505,67 @@
 </tbody>
 </table>
 <p><em>Direct feedthrough:</em> yes</p>
+<hr />
+<h2 id="goto">Goto<a class="headerlink" href="#goto" title="Permanent link">&para;</a></h2>
+<p><code>routing.goto</code> · Signal Routing</p>
+<p>Sends its input to the From blocks with the same <em>tag</em>, without a line.</p>
+<p><img alt="Goto and From" src="../../images/blocks/goto_from.png" /></p>
+<p>A <em>local</em> Goto is seen by the From blocks in the same subsystem; a <em>global</em> one by the From blocks anywhere in
+the model. A From looks for a local Goto first. A tag can have one Goto (per subsystem for local ones, in the
+whole model for global ones) and any number of From blocks. When the model runs, the Goto and its From blocks
+become one signal, as if a line were drawn, in the simulation and in the generated C code.</p>
+<h3 id="parameters_3">Parameters<a class="headerlink" href="#parameters_3" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tag</code></td>
+<td><code>'A'</code></td>
+<td></td>
+<td>The name the From blocks use</td>
+</tr>
+<tr>
+<td><code>visibility</code></td>
+<td><code>'local'</code></td>
+<td></td>
+<td>Where the From blocks can be — one of <code>local</code>, <code>global</code></td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes · no outputs</p>
+<hr />
+<h2 id="from">From<a class="headerlink" href="#from" title="Permanent link">&para;</a></h2>
+<p><code>routing.from</code> · Signal Routing</p>
+<p>Outputs the signal of the Goto block with the same <em>tag</em>.</p>
+<p><img alt="Goto and From" src="../../images/blocks/goto_from.png" /></p>
+<p>It looks for a local Goto in the same subsystem first, else a global one anywhere in the model.</p>
+<h3 id="parameters_4">Parameters<a class="headerlink" href="#parameters_4" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tag</code></td>
+<td><code>'A'</code></td>
+<td></td>
+<td>The tag of the Goto block to read</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes · no inputs</p>
 <hr />
 
 

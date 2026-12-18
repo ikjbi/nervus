@@ -8808,6 +8808,8 @@
 <li><strong>Mux</strong>: Combines its inputs into one vector signal, in port order.</li>
 <li><strong>Demux</strong>: Splits a vector signal into <em>num_outputs</em> equally sized parts.</li>
 <li><strong>Switch</strong>: Passes input 0 when the control input (input 1) satisfies <em>criterion</em>, otherwise input 2:</li>
+<li><strong>Goto</strong>: Sends its input to the From blocks with the same <em>tag</em>, without a line.</li>
+<li><strong>From</strong>: Outputs the signal of the Goto block with the same <em>tag</em>.</li>
 </ul>
 <h2 id="sinks"><a href="sinks/">Sinks</a><a class="headerlink" href="#sinks" title="Permanent link">&para;</a></h2>
 <ul>

@@ -2273,6 +2273,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fromworkspace" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2310,6 +2321,17 @@
     <span class="md-ellipsis">
       
         GlowPlug
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#goto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goto
       
     </span>
   </a>
@@ -18513,6 +18535,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fromworkspace" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -18550,6 +18583,17 @@
     <span class="md-ellipsis">
       
         GlowPlug
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#goto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goto
       
     </span>
   </a>
@@ -27746,6 +27790,14 @@
 <li><code>num_inputs</code></li>
 <li><code>stamp</code>: Add the component's equations, for its states <code>x</code> and input signals <code>u</code>.</li>
 </ul>
+<h3 id="from">From<a class="headerlink" href="#from" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.From(name: str = '', **params: Any) -&gt; None</code></p>
+<p>Outputs the signal of the Goto block with the same <em>tag</em>.</p>
+<ul>
+<li><code>outputs</code></li>
+<li><code>suggestions</code>: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).</li>
+<li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+</ul>
 <h3 id="fromworkspace">FromWorkspace<a class="headerlink" href="#fromworkspace" title="Permanent link">&para;</a></h3>
 <p><code>nervus.blocks.FromWorkspace(name: str = '', **params: Any) -&gt; None</code></p>
 <p>Plays back recorded data.</p>
@@ -27779,6 +27831,14 @@
 <li><code>physical_states</code>: Initial values of the component's states.</li>
 <li><code>rates</code>: Derivatives of the component's states.</li>
 <li><code>stamp</code>: Add the component's equations, for its states <code>x</code> and input signals <code>u</code>.</li>
+<li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+</ul>
+<h3 id="goto">Goto<a class="headerlink" href="#goto" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.Goto(name: str = '', **params: Any) -&gt; None</code></p>
+<p>Sends its input to the From blocks with the same <em>tag</em>, without a line.</p>
+<ul>
+<li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
+<li><code>outputs</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
 </ul>
 <h3 id="ground">Ground<a class="headerlink" href="#ground" title="Permanent link">&para;</a></h3>

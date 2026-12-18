@@ -663,6 +663,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#goto-and-from-signals-without-lines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goto and From: signals without lines
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#masks-reusable-components-with-parameters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8288,6 +8299,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#goto-and-from-signals-without-lines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goto and From: signals without lines
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#masks-reusable-components-with-parameters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8496,6 +8518,24 @@ transition high -&gt; low: u &lt; -0.5
 <p>Connect <code>calls</code> to the subsystem's trigger input (marked ƒ()). The subsystem runs in the same time step as the
 call, after the chart, and holds its outputs and states between calls. In generated C it becomes
 <code>if (call counter changed) { ... }</code> around its blocks.</p>
+<h2 id="goto-and-from-signals-without-lines">Goto and From: signals without lines<a class="headerlink" href="#goto-and-from-signals-without-lines" title="Permanent link">&para;</a></h2>
+<p>In a large model some signals are needed almost everywhere: the engine speed, the battery voltage, the
+coolant temperature. A <strong>Goto</strong> block sends its input under a <em>tag</em>; every <strong>From</strong> block with the same tag
+outputs that signal, without a line across the model (<strong>Library → Signal Routing</strong>).</p>
+<p><img alt="A global Goto and two From blocks, one inside a subsystem" src="../images/blocks/goto_from.png" /></p>
+<ul>
+<li><em>visibility</em> <code>local</code> (the default): the From blocks in the same subsystem see it. <code>global</code>: the From blocks
+  anywhere in the model, inside subsystems too.</li>
+<li>A From looks for a local Goto first, then a global one. Its <em>tag</em> field lists the tags it can see.</li>
+<li>One Goto per tag (per subsystem for local tags, in the whole model for global ones), any number of From
+  blocks. Two Gotos with the same tag, or a From without a Goto, is an error that names the blocks.</li>
+<li>When the model runs, a Goto and its From blocks are one signal, exactly as if a line were drawn: in the
+  simulation, in the results (the From block's output is logged under its own name) and in the generated C code.</li>
+<li>A Simulink model's Goto and From blocks are imported with their tags; <em>scoped</em> tags become global ones (the
+  import report says so).</li>
+</ul>
+<p>Use them sparingly: a line shows where a signal goes, a tag has to be looked up. Global tags suit the few
+signals that the whole model shares; inside one function, lines are clearer.</p>
 <h2 id="masks-reusable-components-with-parameters">Masks: reusable components with parameters<a class="headerlink" href="#masks-reusable-components-with-parameters" title="Permanent link">&para;</a></h2>
 <p>A <strong>masked</strong> subsystem has its own parameters, like a function's arguments. The blocks inside use them in
 their expressions, and each copy of the subsystem can have different values. This is how you build
