@@ -127,6 +127,8 @@ _GLYPHS: dict[str, Callable[[Block], str]] = {
     "routing.switch": lambda b: "switch",
     "routing.goto": lambda b: f"[{b.params['tag']}] ▸" + ("\nglobal" if b.params["visibility"] == "global" else ""),
     "routing.from": lambda b: f"▸ [{b.params['tag']}]",
+    "routing.bus_creator": lambda b: "bus ▸",
+    "routing.bus_selector": lambda b: "▸ bus",
     "user.python_function": lambda b: "f(u)",
     "sources.ground": lambda b: "⏚ 0",
     "can.unpack": lambda b: "CAN ▸\n" + (b.params["message"] or "unpack"),

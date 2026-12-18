@@ -43,6 +43,7 @@ class UnitDelay(_Discrete):
     """
 
     type_id = "discrete.unit_delay"
+    BUS_THROUGH = (0,)
     label = "Unit Delay"
     DIRECT_FEEDTHROUGH = False
     PARAMS = (Param("initial", 0.0, ParamKind.ARRAY, "Initial output"), _st(-1.0))
@@ -73,6 +74,7 @@ class ZeroOrderHold(_Discrete):
     """
 
     type_id = "discrete.zero_order_hold"
+    BUS_THROUGH = (0,)
     label = "Zero-Order Hold"
     PARAMS = (_st(1.0),)
 
@@ -231,6 +233,7 @@ class IntegerDelay(_Discrete):
     """
 
     type_id = "discrete.integer_delay"
+    BUS_THROUGH = (0,)
     label = "Integer Delay"
     DIRECT_FEEDTHROUGH = False
     PARAMS = (
@@ -469,6 +472,7 @@ class RateTransition(_Discrete):
     """
 
     type_id = "discrete.rate_transition"
+    BUS_THROUGH = (0,)
     label = "Rate Transition"
     category = "Signal Attributes"
     PARAMS = (

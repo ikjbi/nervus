@@ -376,6 +376,7 @@ class PortProxy(Block):
     type_id = ""
     label = "port"
     PARAMS = ()
+    BUS_THROUGH = (0,)
 
     def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
         return [u[0]]

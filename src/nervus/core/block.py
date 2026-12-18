@@ -31,6 +31,10 @@ from nervus.core.types import EMPTY, Array
 
 Width = int | None
 
+BusLayout = tuple[tuple[str, int], ...]
+"""A bus: its elements in order, as (name, width). The elements of a bus inside a bus are named ``outer.inner``.
+At run time a bus is the vector of its elements, one after the other."""
+
 EXPRESSION_KINDS = frozenset({ParamKind.FLOAT, ParamKind.INT, ParamKind.ARRAY, ParamKind.SAMPLE_TIME})
 """Parameter kinds that may be given as an expression using workspace variables, e.g. ``"2*Kp"``."""
 
@@ -102,6 +106,9 @@ class Block:
     ``inherit``): ``inherit`` (the common type of the inputs), ``double`` or ``boolean``."""
     TYPE_INPUTS: ClassVar[tuple[int, ...] | None] = None
     """Which inputs the type is inherited from (``None``: all)."""
+    BUS_THROUGH: ClassVar[tuple[int, ...]] = ()
+    """Inputs whose bus passes on to output 0 (a delay, a switch's data inputs): when they all carry the same bus,
+    the output carries it too."""
     """Sinks like Scope set this so the result object can look up their input signals."""
 
     def __init__(self, name: str = "", **params: Any) -> None:
@@ -130,6 +137,8 @@ class Block:
         self.out_widths: list[int] = []
         self.resolved_sample_time: SampleTime | None = None
         """Set by the compiler: the sample time after inheritance is resolved."""
+        self.in_buses: list[BusLayout | None] = []
+        """Set by the compiler: the bus on each input (``None``: the input is not a bus)."""
         self.t_start = 0.0
         """Set by the simulator: the start time of the simulation."""
         self.sliding = False
@@ -307,6 +316,21 @@ class Block:
         if self.num_inputs() == 0:
             return [1] * self.num_outputs()
         return [broadcast_widths(in_widths)] * self.num_outputs()
+
+    def width_problem(self) -> str | None:
+        """Why an output width could not be found (``None``: no particular reason); said when the widths settle
+        with this block's still unknown."""
+        return None
+
+    def output_buses(self, in_buses: list[BusLayout | None], in_widths: list[Width]) -> list[BusLayout | None]:
+        """The bus on each output (``None``: not a bus), given the buses and widths of the inputs. Called with the
+        widths until they settle. The default passes on the bus of the :attr:`BUS_THROUGH` inputs."""
+        out: list[BusLayout | None] = [None] * self.num_outputs()
+        if self.BUS_THROUGH and out:
+            buses = {in_buses[k] for k in self.BUS_THROUGH if k < len(in_buses)}
+            if len(buses) == 1:
+                out[0] = buses.pop()
+        return out
 
     def output_types(self, in_types: list[Any]) -> list[Any]:
         """Data types of the outputs (:class:`~nervus.core.datatypes.DataType`) given the input types

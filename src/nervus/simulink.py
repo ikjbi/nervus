@@ -36,6 +36,8 @@ from nervus.blocks import (
     PID,
     Abs,
     Bias,
+    BusCreator,
+    BusSelector,
     Clock,
     CompareToConstant,
     Constant,
@@ -340,9 +342,30 @@ def _make(btype: str, p: dict[str, str], mask_source: str) -> Block | None:
         return Goto(tag=g("GotoTag", "A"), visibility="local" if g("TagVisibility", "local") == "local" else "global")
     if btype == "From":
         return From(tag=g("GotoTag", "A"))
+    if btype == "BusCreator":  # the element names come from the lines into it (see _name_bus_elements)
+        return BusCreator(elements=", ".join(f"signal{k + 1}" for k in range(_count(g("Inputs", "2")))))
+    if btype == "BusSelector":
+        return BusSelector(elements=", ".join(_bus_name(n) for n in g("OutputSignals", "signal1").split(",")))
     if btype == "CompareToConstant":
         return CompareToConstant(operator=g("relop", "<=").replace("~=", "!="), constant=e(g("const", "3")))
     return None
+
+
+def _bus_name(text: str) -> str:
+    """A Simulink signal name as a bus element name (letters, digits and _; dots between the levels)."""
+    parts = [re.sub(r"\W", "_", part.strip()) or "signal" for part in text.strip().strip("<>").split(".")]
+    return ".".join(p if p[0].isalpha() or p[0] == "_" else f"s_{p}" for p in parts)
+
+
+def _name_bus_elements(d: Diagram, line_names: dict[tuple[int, int], str]) -> None:
+    """Name each Bus Creator's elements after the lines into it (Simulink's way), else signal1, signal2 …"""
+    for b in d.blocks:
+        if isinstance(b, BusCreator):
+            names: list[str] = []
+            for k in range(b.num_inputs()):
+                name = _bus_name(line_names.get((id(b), k), "")) if line_names.get((id(b), k)) else f"signal{k + 1}"
+                names.append(name if name not in names else f"{name}_{k + 1}")
+            b.set_param("elements", ", ".join(names))
 
 
 def _port_number(p: dict[str, str], where: str) -> int:
@@ -373,6 +396,8 @@ def _not_imported(btype: str, p: dict[str, str]) -> list[str]:
         interp = p.get("InterpMethod", "")
         if interp not in ("", "Linear", "Linear point-slope"):
             notes.append(f"interpolation {interp!r} not imported: the Nervus table interpolates linearly")
+    if btype == "BusSelector" and p.get("OutputAsBus", "off") == "on":
+        notes.append("'output as bus' not imported: the selector has one output per element")
     if btype == "Goto" and p.get("TagVisibility", "local") == "scoped":
         notes.append("scoped tag imported as global: its From blocks are found anywhere in the model (check that "
                      "no other Goto has the same tag)")  # fmt: skip
@@ -475,8 +500,10 @@ def _build(archive: Any, system: ET.Element, d: Diagram, path: str, report: Impo
             block.meta["flipped"] = True
         d.add(block, name=_unique(d, name))
         by_sid[sid] = block
+    line_names: dict[tuple[int, int], str] = {}
     for line in system.findall("Line"):
-        _connect(d, by_sid, line, None, path, report)
+        _connect(d, by_sid, line, None, path, report, line_names)
+    _name_bus_elements(d, line_names)
 
 
 def _chart(archive: Any, block_path: str, name: str, ports: tuple[int, int], report: ImportReport) -> Block:
@@ -535,8 +562,9 @@ def _end(text: str) -> tuple[str, str, int] | None:
 
 
 def _connect(d: Diagram, by_sid: dict[str, Block], line: ET.Element, src: tuple[Block, int] | None, path: str,
-             report: ImportReport) -> None:  # fmt: skip
+             report: ImportReport, names: dict[tuple[int, int], str], name: str = "") -> None:  # fmt: skip
     p = _params(line)
+    name = p.get("Name", name)  # a branch has its line's name
     if "Src" in p:
         end = _end(p["Src"])
         if end is None or end[0] not in by_sid:
@@ -549,10 +577,12 @@ def _connect(d: Diagram, by_sid: dict[str, Block], line: ET.Element, src: tuple[
         if end is not None and end[0] in by_sid and end[1] == "in":
             try:
                 d.connect(src, (by_sid[end[0]], end[2] - 1))
+                if name:
+                    names[(id(by_sid[end[0]]), end[2] - 1)] = name
             except (IndexError, NervusError) as exc:
                 report.notes.append(f"{path}: line {p.get('Src', '')} → {p['Dst']} not connected ({exc})")
     for branch in line.findall("Branch"):
-        _connect(d, by_sid, branch, src, path, report)
+        _connect(d, by_sid, branch, src, path, report, names, name)
 
 
 # ---------------------------------------------------------------------------- the .mdl text format
@@ -658,6 +688,8 @@ class _MdlArchive:
     def _line(self, sec: _Section, sids: dict[str, str]) -> ET.Element:
         out = ET.Element("Line" if sec.kind == "Line" else "Branch")
         p = sec.params
+        if p.get("Name"):  # the signal's name (a bus element's name)
+            ET.SubElement(out, "P", Name="Name").text = p["Name"]
         if "SrcBlock" in p and p["SrcBlock"] in sids:
             ET.SubElement(out, "P", Name="Src").text = f"{sids[p['SrcBlock']]}#out:{p.get('SrcPort', '1')}"
         if "DstBlock" in p and p["DstBlock"] in sids:

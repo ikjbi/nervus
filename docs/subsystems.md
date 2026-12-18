@@ -157,6 +157,29 @@ outputs that signal, without a line across the model (**Library → Signal Routi
 Use them sparingly: a line shows where a signal goes, a tag has to be looked up. Global tags suit the few
 signals that the whole model shares; inside one function, lines are clearer.
 
+## Buses: many signals on one line
+
+An ECU function needs a dozen signals from the rest of the model: the engine speed, the vehicle speed, the
+temperatures, the pedal. A **bus** carries them all on one line. The **Bus Creator** (**Library → Signal
+Routing**) bundles its inputs, each under a name; a **Bus Selector** takes the ones it needs out again, by name,
+wherever the bus goes.
+
+![A bus from a Bus Creator to a Bus Selector](images/blocks/bus.png)
+
+- Bus Creator *elements*: one name per input, separated by commas (`rpm, speed, coolant_temp`). The names are
+  written by the ports on the block.
+- Bus Selector *elements*: the names to take out, one output each, in that order. **Choose…** checks the model
+  and lists the names on the bus to tick.
+- A bus can go into a bus: connect a bus to a Bus Creator input named `engine`, and its elements are
+  `engine.rpm`, `engine.speed` … A selector can take `engine.rpm`, or `engine` as a whole (still a bus).
+- A bus goes through subsystem ports, Goto and From, Unit Delay, Integer Delay, Zero-Order Hold, Rate Transition,
+  Initial Condition and Switch (when both data inputs carry the same bus).
+- A selector whose input is not a bus, or a name that is not on the bus, is an error that lists the names there
+  are.
+- In the simulation and in the generated C code a bus is the vector of its elements, one after the other (as
+  with Mux): no cost at run time. A Simulink model's Bus Creator and Bus Selector blocks are imported, the element
+  names from the names of the lines.
+
 ## Masks: reusable components with parameters
 
 A **masked** subsystem has its own parameters, like a function's arguments. The blocks inside use them in

@@ -10,11 +10,16 @@ from PySide6.QtCore import QEvent, QObject, Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QFormLayout,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
@@ -305,6 +310,18 @@ class PropertyPanel(QWidget):
             return host
         if p.kind is ParamKind.STR and p.symbols and value and set(str(value)) <= set(p.symbols):
             return self._symbols_editor(p, str(value))  # with spacing (Sum's |) it stays a text field
+        if p.kind is ParamKind.STR and p.pick_many:
+            host = QWidget()
+            row = QHBoxLayout(host)
+            row.setContentsMargins(0, 0, 0, 0)
+            names_edit = QLineEdit(str(value))
+            choose = QPushButton("Choose…")
+            choose.setProperty("compact", True)
+            names_edit.editingFinished.connect(lambda name=p.name, le=names_edit: self._apply_text(name, le))
+            choose.clicked.connect(lambda _c=False, name=p.name, le=names_edit: self._choose_names(name, le))
+            row.addWidget(names_edit, 1)
+            row.addWidget(choose)
+            return host
         if p.kind is ParamKind.STR and self.block is not None and self.block.suggestions(p.name):
             combo = QComboBox()
             combo.setEditable(True)
@@ -338,6 +355,41 @@ class PropertyPanel(QWidget):
             attach_completer(line, self.block.diagram)
         line.editingFinished.connect(lambda name=p.name, le=line: self._apply_text(name, le))
         return line
+
+    def _choose_names(self, name: str, edit: QLineEdit) -> None:
+        """A checklist of the block's suggestions (a Bus Selector: the names on its bus); the ticked ones, in the
+        list's order, become the parameter."""
+        if self.block is None:
+            return
+        block = self.block
+        options = block.suggestions(name)
+        chosen = [n.strip() for n in edit.text().split(",") if n.strip()]
+        if not options:
+            QMessageBox.information(
+                self, "Choose", "There is nothing to choose from yet: connect the input (a bus) and check that the "
+                "rest of the model has no problems."
+            )  # fmt: skip
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle(f"{block.name}: {name}")
+        box = QVBoxLayout(dialog)
+        listing = QListWidget()
+        for option in options:
+            item = QListWidgetItem(option)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if option in chosen else Qt.CheckState.Unchecked)
+            listing.addItem(item)
+        box.addWidget(listing)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        box.addWidget(buttons)
+        if dialog.exec() != QDialog.DialogCode.Accepted or block is not self.block:
+            return
+        ticked = [listing.item(k).text() for k in range(listing.count())
+                  if listing.item(k).checkState() == Qt.CheckState.Checked]  # fmt: skip
+        if ticked:
+            self._apply(name, ", ".join(ticked))
 
     def _symbols_editor(self, p: Param, value: str) -> QWidget:
         """One character per input (Sum's +-): the number of inputs, and a button per input that switches it to the

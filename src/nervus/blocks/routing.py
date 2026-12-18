@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
+import re
 from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 
 from nervus.blocks.registry import register
-from nervus.core.block import Block, Width, broadcast_widths
+from nervus.core.block import Block, BusLayout, Width, broadcast_widths
 from nervus.core.errors import ParameterError
 from nervus.core.params import Param, ParamKind, output_type_param
 from nervus.core.types import Array
@@ -80,6 +83,7 @@ class Switch(_Routing):
     """
 
     type_id = "routing.switch"
+    BUS_THROUGH = (0, 2)
     label = "Switch"
     NUM_INPUTS = 3
     TYPE_INPUTS = (0, 2)  # the control input does not determine the output type
@@ -168,6 +172,7 @@ class InitialCondition(_Routing):
     """
 
     type_id = "routing.initial_condition"
+    BUS_THROUGH = (0,)
     label = "Initial Condition"
     category = "Signal Attributes"
     CAN_BE_CONSTANT = False
@@ -252,3 +257,196 @@ class From(_Routing):
 
     def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
         raise RuntimeError("a From block is joined to its Goto when the model is flattened")
+
+
+_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _names(text: str) -> list[str]:
+    return [n.strip() for n in str(text).split(",") if n.strip()]
+
+
+@register
+class BusCreator(_Routing):
+    """Bundles its inputs into a **bus**: one line that carries several named signals.
+
+    ![A bus from a Bus Creator to a Bus Selector](figures/bus.png)
+
+    *elements* names the inputs, one name per input, separated by commas (``rpm, speed, coolant_temp``); the number
+    of names is the number of inputs. An input that is a bus itself becomes a bus inside the bus: its elements are
+    then named with a dot (``engine.rpm``). Bus Selector blocks take elements out by name, wherever the bus goes:
+    into subsystems, through Goto and From, Unit Delay, Rate Transition and Switch blocks. In the simulation and in
+    the generated C code a bus is the vector of its elements, one after the other, as with Mux.
+    """
+
+    type_id = "routing.bus_creator"
+    SHOWS_PORT_NAMES = True  # the editor writes the element names by the ports
+    label = "Bus Creator"
+    PARAMS = (
+        Param("elements", "signal1, signal2", ParamKind.STR, "The names of the inputs, separated by commas",
+              hint="One name per input, e.g. rpm, speed, coolant_temp: the number of names is the number of inputs. "
+              "Names have letters, digits and _, and start with a letter."),
+    )  # fmt: skip
+
+    def element_names(self) -> list[str]:
+        return _names(self.params["elements"])
+
+    def validate_params(self) -> None:
+        names = self.element_names()
+        if not names:
+            raise ParameterError("elements must name at least one input")
+        bad = [n for n in names if not _NAME.fullmatch(n)]
+        if bad:
+            raise ParameterError(f"element names have letters, digits and _ and start with a letter: {bad[0]!r}")
+        twice = sorted({n for n in names if names.count(n) > 1})
+        if twice:
+            raise ParameterError(f"element {twice[0]!r} is named twice")
+
+    def num_inputs(self) -> int:
+        return len(self.element_names())
+
+    def input_names(self) -> list[str]:
+        return self.element_names()
+
+    def output_widths(self, in_widths: list[Width]) -> list[Width]:
+        if any(w is None for w in in_widths):
+            return [None]
+        return [sum(w for w in in_widths if w is not None)]
+
+    def output_buses(self, in_buses: list[BusLayout | None], in_widths: list[Width]) -> list[BusLayout | None]:
+        if any(w is None for w in in_widths):
+            return [None]
+        layout: list[tuple[str, int]] = []
+        for name, bus, w in zip(self.element_names(), in_buses, in_widths, strict=True):
+            if bus is not None:
+                layout += [(f"{name}.{inner}", n) for inner, n in bus]
+            else:
+                layout.append((name, int(w or 0)))
+        return [tuple(layout)]
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        return [np.concatenate(u)]
+
+
+def _pick(bus: BusLayout, name: str) -> tuple[int, int, BusLayout | None]:
+    """Where element *name* is in *bus*: (offset, width, its own bus if it is a bus inside the bus)."""
+    offset = 0
+    start, width, inner = -1, 0, []
+    for element, w in bus:
+        if element == name:
+            return offset, w, None
+        if element.startswith(name + "."):
+            start = offset if start < 0 else start
+            width += w
+            inner.append((element[len(name) + 1 :], w))
+        offset += w
+    if start < 0:
+        raise ValueError(f"the bus has no element {name!r}; it has {', '.join(bus_element_names(bus))}")
+    return start, width, tuple(inner)
+
+
+def bus_element_names(bus: BusLayout) -> list[str]:
+    """The names a Bus Selector can pick from *bus*: every element, and every bus inside it (``engine``)."""
+    out: list[str] = []
+    for element, _w in bus:
+        parts = element.split(".")
+        for k in range(1, len(parts) + 1):
+            name = ".".join(parts[:k])
+            if name not in out:
+                out.append(name)
+    return out
+
+
+@register
+class BusSelector(_Routing):
+    """Takes signals out of a bus by name: one output per name in *elements*.
+
+    ![A bus from a Bus Creator to a Bus Selector](figures/bus.png)
+
+    An element of a bus inside the bus is named with a dot (``engine.rpm``); naming the inner bus itself
+    (``engine``) outputs it as a bus. In the Properties panel, **Choose…** lists the names on the bus.
+    """
+
+    type_id = "routing.bus_selector"
+    SHOWS_PORT_NAMES = True  # the editor writes the element names by the ports
+    label = "Bus Selector"
+    PARAMS = (
+        Param("elements", "signal1", ParamKind.STR, "The elements to output, separated by commas",
+              pick_many=True,
+              hint="One output per name, in this order, e.g. rpm, coolant_temp; Choose… lists the names on the bus. "
+              "An element of a bus inside the bus is named with a dot (engine.rpm); the name of an inner bus "
+              "(engine) outputs it as a bus."),
+    )  # fmt: skip
+
+    def __init__(self, name: str = "", **params: Any) -> None:
+        super().__init__(name, **params)
+        self._picks: list[tuple[int, int, BusLayout | None]] = []
+
+    def element_names(self) -> list[str]:
+        return _names(self.params["elements"])
+
+    def validate_params(self) -> None:
+        names = self.element_names()
+        if not names:
+            raise ParameterError("elements must name at least one element of the bus")
+        bad = [n for n in names if not all(_NAME.fullmatch(part) for part in n.split("."))]
+        if bad:
+            raise ParameterError(f"{bad[0]!r} is not an element name (letters, digits, _ and dots)")
+
+    def num_outputs(self) -> int:
+        return len(self.element_names())
+
+    def output_names(self) -> list[str]:
+        return self.element_names()
+
+    def suggestions(self, param: str) -> list[str]:
+        """The names on the bus: the model is checked to find them (as far as it gets, if it has a problem)."""
+        if param != "elements":
+            return []
+        root = self.diagram.root if self.diagram is not None else None
+        if root is not None:
+            from nervus.sim.compiler import compile_diagram
+
+            with contextlib.suppress(Exception):  # e.g. an element not on the bus yet: the buses are known by then
+                compile_diagram(root)
+        bus = self.in_buses[0] if self.in_buses else None
+        return bus_element_names(bus) if bus else []
+
+    def _found(self) -> list[tuple[int, int, BusLayout | None] | None]:
+        bus = self.in_buses[0] if self.in_buses else None
+        found: list[tuple[int, int, BusLayout | None] | None] = []
+        for name in self.element_names():
+            try:
+                found.append(_pick(bus, name) if bus is not None else None)
+            except ValueError:
+                found.append(None)
+        return found
+
+    def width_problem(self) -> str | None:
+        bus = self.in_buses[0] if self.in_buses else None
+        if bus is None:
+            return "its input is not a bus: connect it to a Bus Creator, or to a line that carries a bus"
+        for name in self.element_names():
+            try:
+                _pick(bus, name)
+            except ValueError as exc:
+                return str(exc)
+        return None
+
+    def output_widths(self, in_widths: list[Width]) -> list[Width]:
+        return [f[1] if f is not None else None for f in self._found()]
+
+    def output_buses(self, in_buses: list[BusLayout | None], in_widths: list[Width]) -> list[BusLayout | None]:
+        return [f[2] if f is not None else None for f in self._found()]
+
+    def configure(self, in_widths: list[int], out_widths: list[int]) -> None:
+        super().configure(in_widths, out_widths)
+        bus = self.in_buses[0] if self.in_buses else None
+        self._picks = [_pick(bus, n) for n in self.element_names()] if bus is not None else []
+
+    def slices(self) -> list[tuple[int, int]]:
+        """(offset, width) of each output in the bus (valid after the model is compiled)."""
+        return [(offset, width) for offset, width, _ in self._picks]
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        return [u[0][offset : offset + width].copy() for offset, width, _ in self._picks]

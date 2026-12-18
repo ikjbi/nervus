@@ -278,7 +278,7 @@ def _logical(e: Emitter) -> BlockCode:
 # ---------------------------------------------------------------------------- routing
 
 
-@template("routing.mux")
+@template("routing.mux", "routing.bus_creator")  # a bus is the vector of its elements
 def _mux(e: Emitter) -> BlockCode:
     lines, offset = [], 0
     for k, w in enumerate(e.in_widths):
@@ -295,6 +295,14 @@ def _demux(e: Emitter) -> BlockCode:
     for p, w in enumerate(e.out_widths):
         lines.append(f"for (i = 0u; i < {w}u; i++) {{ {e.y(p, 'i')} = {u}[{c_index(offset, 'i')}]; }}")
         offset += w
+    return BlockCode(lines)
+
+
+@template("routing.bus_selector")
+def _bus_selector(e: Emitter) -> BlockCode:
+    u = e.u_var(0)
+    lines = [f"for (i = 0u; i < {w}u; i++) {{ {e.y(p, 'i')} = {u}[{c_index(offset, 'i')}]; }}"
+             for p, (offset, w) in enumerate(e.block.slices())]  # type: ignore[attr-defined]  # fmt: skip
     return BlockCode(lines)
 
 

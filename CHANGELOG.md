@@ -11,6 +11,11 @@ All notable changes to this project are documented here. The format follows
   subsystem or *global* to the whole model. A From's tag field lists the tags it can see; two Gotos with one tag,
   or a From without a Goto, is an error naming the blocks. They are joined into one signal when the model runs,
   in the simulation and in the generated C code. The Simulink import translates them (scoped tags become global).
+- **Buses: Bus Creator and Bus Selector** (Signal Routing): many named signals on one line. The selector takes
+  elements out by name (**Choose…** lists the names on the bus), also from a bus inside a bus (`engine.rpm`). A bus
+  goes through subsystems, Goto/From, delays, Rate Transition and Switch blocks; in the simulation and the C code
+  it is the vector of its elements. The Simulink import names the elements after the lines into the Bus Creator.
+  For your own blocks: `Block.output_buses`, `BUS_THROUGH` and `Param(pick_many=True)`.
 
 ### Changed
 

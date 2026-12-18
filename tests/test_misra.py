@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(cppcheck_path() is None, reason="needs cppcheck"
 # Blocks that need more than their defaults to generate code (a DBC file, frame bytes, a wider input); they are
 # covered by the example models below or by their own tests.
 NEEDS_SETUP = {"can.e2e_check", "can.e2e_protect", "can.pack", "can.unpack", "routing.demux",
-               "ports.inport", "sources.constant", "sources.ground"}  # fmt: skip
+               "ports.inport", "sources.constant", "sources.ground", "routing.bus_selector"}  # fmt: skip
 TYPES = sorted(t for t in TEMPLATES if t in _REGISTRY and t not in NEEDS_SETUP)
 
 
@@ -103,3 +103,21 @@ def test_findings_are_reported() -> None:
 
     findings = misra_check(generate_c(harness(Gain(gain=2.0), 1)), deviations={})
     assert any(f.rule == "2.5" and "BASE_PERIOD" in f.source for f in findings)
+
+
+def test_buses(tmp_path: Path) -> None:
+    """A Bus Creator and a Bus Selector (it needs a bus on its input)."""
+    from nervus import Diagram
+    from nervus.blocks import BusCreator, BusSelector, Constant, Inport, Outport
+
+    d = Diagram("buses")
+    bus = d.add(BusCreator(elements="u, pair"), name="bus")
+    d.connect(d.add(Inport(port=1, sample_time=0.01), name="u"), (bus, 0))
+    d.connect(d.add(Constant(value=[3.0, 4.0])), (bus, 1))
+    sel = d.add(BusSelector(elements="pair, u"), name="sel")
+    d.connect(bus, sel)
+    d.connect((sel, 0), d.add(Outport(port=1), name="pair"))
+    d.connect((sel, 1), d.add(Outport(port=2), name="y"))
+    code = generate_c(d)
+    assert [str(f) for f in misra_check(code)] == []
+    _strict_compile(code, tmp_path)

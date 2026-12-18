@@ -571,6 +571,28 @@ def goto_from() -> plt.Figure:
     return fig
 
 
+@figure("bus")
+def bus() -> plt.Figure:
+    fig, ax = schematic(9.0, 3.0, (0, 14.4), (-0.3, 4.3))
+    colors = (C1, C2, C3)
+    for k, (name, color) in enumerate(zip(("rpm", "speed", "coolant_temp"), colors, strict=True)):
+        y = 3.4 - k * 1.1
+        arrow(ax, (0.2, y), (3.0, y), color)
+        ax.text(0.2, y + 0.12, name, color=color, fontsize=9, va="bottom")
+    box(ax, 3.0, 0.8, 1.6, 3.2, "Bus\nCreator", size=9)
+    for k, color in enumerate(colors):  # one line that carries the three signals
+        ax.plot([4.6, 8.6], [2.5 + (1 - k) * 0.09] * 2, color=color, lw=1.6, solid_capstyle="butt")
+    ax.text(6.6, 2.75, "one line: the bus", ha="center", color=INK, fontsize=9)
+    ax.text(6.6, 2.0, "through subsystems,\nGoto/From, delays", ha="center", va="top", color=INK, fontsize=8)
+    ax.add_patch(FancyArrowPatch((8.4, 2.5), (8.8, 2.5), arrowstyle="-|>", mutation_scale=12, lw=1.2, color=INK))
+    box(ax, 8.8, 1.3, 1.6, 2.4, "Bus\nSelector", size=9)
+    for k, (name, color) in enumerate((("coolant_temp", C3), ("rpm", C1))):
+        y = 3.0 - k * 1.0
+        arrow(ax, (10.4, y), (12.4, y), color)
+        ax.text(12.55, y, name, color=color, va="center", fontsize=9)
+    return fig
+
+
 # Sequential single-hue ramp (light -> dark blue) for magnitude, e.g. a calibration map.
 SEQ_BLUE = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
 

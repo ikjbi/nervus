@@ -393,3 +393,26 @@ def test_goto_and_from(tmp_path: Path) -> None:
     assert {b.name for b in d.blocks} == {"c", "g", "sub"}
     assert d.meta["simulink_report"].count("scoped tag imported as global") == 1
     assert simulate(d, 0.1)["sub/f"][-1] == 7.0
+
+
+def test_buses(tmp_path: Path) -> None:
+    """A Bus Creator's elements are named after the lines into it (a branch has its line's name, an unnamed line
+    gives signal<n>), and a Bus Selector picks them by name."""
+    from nervus import simulate
+
+    root = """<System>
+      <Block BlockType="Constant" Name="c" SID="1"><P Name="Value">7</P></Block>
+      <Block BlockType="Constant" Name="d" SID="2"><P Name="Value">8</P></Block>
+      <Block BlockType="BusCreator" Name="bus" SID="3"><P Name="Inputs">3</P></Block>
+      <Block BlockType="BusSelector" Name="sel" SID="4"><P Name="OutputSignals">signal3,engine speed</P>
+        <P Name="Ports">[1, 2]</P></Block>
+      <Line><P Name="Name">engine speed</P><P Name="Src">1#out:1</P>
+        <Branch><P Name="Dst">3#in:1</P></Branch><Branch><P Name="Dst">3#in:2</P></Branch></Line>
+      <Line><P Name="Src">2#out:1</P><P Name="Dst">3#in:3</P></Line>
+      <Line><P Name="Src">3#out:1</P><P Name="Dst">4#in:1</P></Line>
+    </System>"""
+    d = read_slx(_archive(tmp_path, {"system_root": root}))
+    assert d.block("bus").params["elements"] == "engine_speed, engine_speed_2, signal3"
+    assert d.block("sel").params["elements"] == "signal3, engine_speed"
+    r = simulate(d, 0.1)
+    assert (r.signal("sel", 0)[-1], r.signal("sel", 1)[-1]) == (8.0, 7.0)

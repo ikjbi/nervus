@@ -23,7 +23,7 @@ from typing import Any
 
 import numpy as np
 
-from nervus.core.block import Block, Width
+from nervus.core.block import Block, BusLayout, Width
 from nervus.core.datatypes import DOUBLE, DataType
 from nervus.core.diagram import Diagram, Severity
 from nervus.core.errors import AlgebraicLoopError, ModelError, SimulationError
@@ -661,25 +661,33 @@ def compile_diagram(
 
 def _propagate_widths(blocks: list[Block], inputs: list[list[tuple[int, int]]], names: list[str]) -> list[list[int]]:
     out_w: list[list[Width]] = [[None] * b.num_outputs() for b in blocks]
+    out_b: list[list[BusLayout | None]] = [[None] * b.num_outputs() for b in blocks]  # the buses, with the widths
     max_iter = 2 * len(blocks) + 5
     for _ in range(max_iter):
         changed = False
         for i, b in enumerate(blocks):
             in_w = [out_w[s][p] for s, p in inputs[i]]
+            b.in_buses = [out_b[s][p] for s, p in inputs[i]]
             try:
                 new = list(b.output_widths(in_w))
+                buses = list(b.output_buses(b.in_buses, in_w))
             except (ValueError, TypeError) as exc:
                 raise ModelError(f"{names[i]}: {exc}", (names[i],)) from exc
             if len(new) != b.num_outputs():
                 raise ModelError(f"{names[i]}: output_widths() returned the wrong number of widths", (names[i],))
-            if new != out_w[i]:
+            if new != out_w[i] or buses != out_b[i]:
                 out_w[i] = new
+                out_b[i] = buses
                 changed = True
         if not changed:
             break
     else:
         raise ModelError("signal widths did not settle; check vector sizes in feedback loops")
     unresolved = [n for n, ws in zip(names, out_w, strict=True) if any(w is None for w in ws)]
+    for i, b in enumerate(blocks):
+        problem = b.width_problem() if names[i] in unresolved else None
+        if problem:
+            raise ModelError(f"{names[i]}: {problem}", (names[i],))
     if unresolved:
         raise ModelError("could not determine the signal width of: " + ", ".join(unresolved), tuple(unresolved))
     for n, ws in zip(names, out_w, strict=True):

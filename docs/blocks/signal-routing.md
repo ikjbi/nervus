@@ -102,3 +102,48 @@ It looks for a local Goto in the same subsystem first, else a global one anywher
 *Direct feedthrough:* yes · no inputs
 
 ---
+
+## Bus Creator
+
+`routing.bus_creator` · Signal Routing
+
+Bundles its inputs into a **bus**: one line that carries several named signals.
+
+![A bus from a Bus Creator to a Bus Selector](../images/blocks/bus.png)
+
+*elements* names the inputs, one name per input, separated by commas (``rpm, speed, coolant_temp``); the number
+of names is the number of inputs. An input that is a bus itself becomes a bus inside the bus: its elements are
+then named with a dot (``engine.rpm``). Bus Selector blocks take elements out by name, wherever the bus goes:
+into subsystems, through Goto and From, Unit Delay, Rate Transition and Switch blocks. In the simulation and in
+the generated C code a bus is the vector of its elements, one after the other, as with Mux.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `elements` | `'signal1, signal2'` |  | The names of the inputs, separated by commas |
+
+*Direct feedthrough:* yes
+
+---
+
+## Bus Selector
+
+`routing.bus_selector` · Signal Routing
+
+Takes signals out of a bus by name: one output per name in *elements*.
+
+![A bus from a Bus Creator to a Bus Selector](../images/blocks/bus.png)
+
+An element of a bus inside the bus is named with a dot (``engine.rpm``); naming the inner bus itself
+(``engine``) outputs it as a bus. In the Properties panel, **Choose…** lists the names on the bus.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `elements` | `'signal1'` |  | The elements to output, separated by commas |
+
+*Direct feedthrough:* yes
+
+---

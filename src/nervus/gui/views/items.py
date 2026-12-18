@@ -149,6 +149,9 @@ class BlockItem(QGraphicsItem):
             icon_lines = str(getattr(self.block, "mask_icon", "")).replace("\\n", "\n").split("\n")
             width = 2 * max((len(x) for x in names), default=4) + max((len(x) for x in icon_lines), default=0)
             lines = [" " * width] * max(1, len(icon_lines))
+        elif getattr(self.block, "SHOWS_PORT_NAMES", False):  # a bus block: its element names inside, by the ports
+            names = self.block.input_names() + self.block.output_names()
+            lines = [" " * (max((len(x) for x in names), default=4) + max(len(x) for x in lines) + 2)] * len(lines)
         text_w = snap(max(len(line) for line in lines) * 8 + 24)
         phys = self.block.physical_ports()
         if self.is_physical:  # physical ports on the sides, signal ports on the top and bottom
@@ -288,6 +291,8 @@ class BlockItem(QGraphicsItem):
         system = getattr(self.block, "system", None)
         if system is not None:
             self._paint_subsystem(painter, rect)
+        elif getattr(self.block, "SHOWS_PORT_NAMES", False) and not self.vertical:
+            self._paint_port_names(painter, rect)
         else:
             painter.drawText(rect.adjusted(6, 4, -6, -4), Qt.AlignmentFlag.AlignCenter, glyph(self.block))
 
@@ -306,6 +311,23 @@ class BlockItem(QGraphicsItem):
             r = self.resize_handle()
             for k in (3, 6):
                 painter.drawLine(QPointF(r.right() - k, r.bottom() - 1), QPointF(r.right() - 1, r.bottom() - k))
+
+    def _paint_port_names(self, painter: QPainter, rect: QRectF) -> None:
+        """A bus block: the element names by their ports, the glyph on the other side."""
+        left, right = Qt.AlignmentFlag.AlignLeft, Qt.AlignmentFlag.AlignRight
+        if self.flipped:
+            left, right = right, left
+        middle = Qt.AlignmentFlag.AlignVCenter
+        inputs, outputs = self.block.input_names(), self.block.output_names()
+        painter.drawText(rect.adjusted(8, 4, -8, -4), (right if inputs else left) | middle, glyph(self.block))
+        small = QFont(painter.font())
+        small.setPointSizeF(9)
+        painter.setFont(small)
+        painter.setPen(current_theme().color("text_secondary"))
+        for names, items, align in ((inputs, self.in_ports, left), (outputs, self.out_ports, right)):
+            for name, item in zip(names, items, strict=False):
+                y = item.pos().y()
+                painter.drawText(QRectF(6, y - 8, rect.width() - 12, 16), align | middle, name)
 
     def _paint_subsystem(self, painter: QPainter, rect: QRectF) -> None:
         """Port names inside the block, like Simulink's subsystem icon."""

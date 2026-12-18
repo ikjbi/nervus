@@ -18,6 +18,7 @@ nervus.Block.major_step(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd:
 nervus.Block.num_inputs(self) -> 'int'
 nervus.Block.num_outputs(self) -> 'int'
 nervus.Block.out_port(self, index: 'int' = 0) -> 'OutPort'
+nervus.Block.output_buses(self, in_buses: 'list[BusLayout | None]', in_widths: 'list[Width]') -> 'list[BusLayout | None]'
 nervus.Block.output_names(self) -> 'list[str]'
 nervus.Block.output_sample_time(self) -> 'SampleTime | None'
 nervus.Block.output_types(self, in_types: 'list[Any]') -> 'list[Any]'
@@ -38,6 +39,7 @@ nervus.Block.start(self) -> 'None'
 nervus.Block.suggestions(self, param: 'str') -> 'list[str]'
 nervus.Block.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
 nervus.Block.validate_params(self) -> 'None'
+nervus.Block.width_problem(self) -> 'str | None'
 nervus.Block.workspace_names(self) -> 'set[str]'
 nervus.Block.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
 nervus.Diagram(name: 'str' = 'untitled') -> 'None' [class]
@@ -359,6 +361,26 @@ nervus.blocks.Battery.validate_params(self) -> 'None'
 nervus.blocks.Bias(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.Bias.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
 nervus.blocks.Bias.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.BusCreator(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.BusCreator.element_names(self) -> 'list[str]'
+nervus.blocks.BusCreator.input_names(self) -> 'list[str]'
+nervus.blocks.BusCreator.num_inputs(self) -> 'int'
+nervus.blocks.BusCreator.output_buses(self, in_buses: 'list[BusLayout | None]', in_widths: 'list[Width]') -> 'list[BusLayout | None]'
+nervus.blocks.BusCreator.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.BusCreator.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.BusCreator.validate_params(self) -> 'None'
+nervus.blocks.BusSelector(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.BusSelector.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
+nervus.blocks.BusSelector.element_names(self) -> 'list[str]'
+nervus.blocks.BusSelector.num_outputs(self) -> 'int'
+nervus.blocks.BusSelector.output_buses(self, in_buses: 'list[BusLayout | None]', in_widths: 'list[Width]') -> 'list[BusLayout | None]'
+nervus.blocks.BusSelector.output_names(self) -> 'list[str]'
+nervus.blocks.BusSelector.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.BusSelector.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.BusSelector.slices(self) -> 'list[tuple[int, int]]'
+nervus.blocks.BusSelector.suggestions(self, param: 'str') -> 'list[str]'
+nervus.blocks.BusSelector.validate_params(self) -> 'None'
+nervus.blocks.BusSelector.width_problem(self) -> 'str | None'
 nervus.blocks.CanBusSetup(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.CanBusSetup.initial_discrete_state(self) -> 'Array'
 nervus.blocks.CanBusSetup.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
@@ -1301,6 +1323,7 @@ nervus.core.Block.major_step(self, t: 'float', u: 'Sequence[Array]', xc: 'Array'
 nervus.core.Block.num_inputs(self) -> 'int'
 nervus.core.Block.num_outputs(self) -> 'int'
 nervus.core.Block.out_port(self, index: 'int' = 0) -> 'OutPort'
+nervus.core.Block.output_buses(self, in_buses: 'list[BusLayout | None]', in_widths: 'list[Width]') -> 'list[BusLayout | None]'
 nervus.core.Block.output_names(self) -> 'list[str]'
 nervus.core.Block.output_sample_time(self) -> 'SampleTime | None'
 nervus.core.Block.output_types(self, in_types: 'list[Any]') -> 'list[Any]'
@@ -1321,6 +1344,7 @@ nervus.core.Block.start(self) -> 'None'
 nervus.core.Block.suggestions(self, param: 'str') -> 'list[str]'
 nervus.core.Block.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
 nervus.core.Block.validate_params(self) -> 'None'
+nervus.core.Block.width_problem(self) -> 'str | None'
 nervus.core.Block.workspace_names(self) -> 'set[str]'
 nervus.core.Block.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
 nervus.core.CONSTANT: SampleTime
@@ -1385,7 +1409,7 @@ nervus.core.NervusError(…) [class]
 nervus.core.OutPort(block: 'Block', index: 'int') -> None [class]
 nervus.core.OutPort.block: Block
 nervus.core.OutPort.index: int
-nervus.core.Param(name: 'str', default: 'Any', kind: 'ParamKind' = <ParamKind.FLOAT: 'float'>, description: 'str' = '', unit: 'str' = '', choices: 'tuple[str, ...]' = (), min: 'float | None' = None, max: 'float | None' = None, hint: 'str' = '', symbols: 'tuple[str, ...]' = ()) -> None [class]
+nervus.core.Param(name: 'str', default: 'Any', kind: 'ParamKind' = <ParamKind.FLOAT: 'float'>, description: 'str' = '', unit: 'str' = '', choices: 'tuple[str, ...]' = (), min: 'float | None' = None, max: 'float | None' = None, hint: 'str' = '', symbols: 'tuple[str, ...]' = (), pick_many: 'bool' = False) -> None [class]
 nervus.core.Param.choices: tuple[str, ...]
 nervus.core.Param.coerce(self, value: 'Any') -> 'Any'
 nervus.core.Param.default: Any
@@ -1396,6 +1420,7 @@ nervus.core.Param.kind: ParamKind
 nervus.core.Param.max: float | None
 nervus.core.Param.min: float | None
 nervus.core.Param.name: str
+nervus.core.Param.pick_many: bool
 nervus.core.Param.symbols: tuple[str, ...]
 nervus.core.Param.unit: str
 nervus.core.ParamKind [enum]

@@ -162,6 +162,8 @@ This reference is generated from the block source code (`scripts/gen_block_refer
 - **Switch**: Passes input 0 when the control input (input 1) satisfies *criterion*, otherwise input 2:
 - **Goto**: Sends its input to the From blocks with the same *tag*, without a line.
 - **From**: Outputs the signal of the Goto block with the same *tag*.
+- **Bus Creator**: Bundles its inputs into a **bus**: one line that carries several named signals.
+- **Bus Selector**: Takes signals out of a bus by name: one output per name in *elements*.
 
 ## [Sinks](sinks.md)
 

@@ -27,6 +27,11 @@ File formats of CAN logs: ASC (Vector, text), BLF (Vector, binary), TRC (PEAK), 
 frame with its time. The CAN Monitor records them (**● Record…**), and **Tools ▸ Open Vehicle Log** opens them
 in the Data Inspector, decoded with a DBC file.
 
+## Bus
+
+One line in a model that carries several named signals, as one cable carries many wires. A Bus Creator makes
+it, a Bus Selector takes signals out by name ([Buses](subsystems.md#buses-many-signals-on-one-line)). Not the same as a CAN bus, the network.
+
 ## Bit rate
 
 How fast a bus sends its bits, in bits per second: CAN in cars runs at **500 kbit/s** (500 000 bit/s; the OBD

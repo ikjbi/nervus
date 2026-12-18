@@ -59,6 +59,9 @@ class Param:
     symbols: tuple[str, ...] = field(default=())
     """For a text holding one character per port (Sum's ``+-``): the characters allowed, the first one the default.
     The editor then shows the number of ports and a button per port that switches between them."""
+    pick_many: bool = False
+    """For a text holding names separated by commas: the editor has a Choose… button with a checklist of the
+    block's :meth:`~nervus.core.Block.suggestions`."""
 
     def help_text(self) -> str:
         """The description, what can be written (the hint, or the usual forms for this kind of parameter), the
