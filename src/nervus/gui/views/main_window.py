@@ -281,7 +281,10 @@ class MainWindow(QMainWindow):
             "Show the components of a .nervlib file in the Library panel",
         )
         self.act_refresh_links = self._action(
-            "&Update Library Links", self.refresh_links, None, "Update linked subsystems from their libraries"
+            "&Update Library Links",
+            self.refresh_links,
+            None,
+            "Update linked subsystems from their libraries, and Model References from their model files",
         )
         self.act_save_to_library = self._action(
             "Save Subsystem to Li&brary…",

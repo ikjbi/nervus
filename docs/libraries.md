@@ -78,6 +78,28 @@ reopen the comparison model: both engines use the new model.
 uv run python examples/engine_library.py
 ```
 
+## Model references: a model file as a block
+
+A library holds many small components in one file. A **Model Reference** runs a whole other model file as a
+block: a component big enough to be a model of its own, with its own test cases, perhaps made by someone else
+(a controller, an engine model). **Library → Ports & Subsystems → Model Reference**, then choose its
+*model_file* with **…**.
+
+![Two Model Reference blocks run the same model file, each with its own value of K](images/blocks/model_reference.png)
+
+- The referenced model's top-level **In** and **Out** blocks become the block's ports, in their *port* order.
+- Its **model workspace** variables become the block's parameters, shown in the Properties panel: each Model
+  Reference block can give them its own values; the others keep the model's.
+- When the referenced model's In blocks have a sample time (all the same, e.g. 10 ms), the block runs at that
+  rate, as a task, just as when the model runs on its own. A *sample_time* of the block's own wins.
+- The contents are read from the file when your model is opened, when *model_file* changes and with **File ▸
+  Update Library Links**. Double-click to look inside; to change it, open its model. A copy is saved in your
+  model, used when the file is missing (you are told).
+- The path is relative to your model's folder, so the two files can move together.
+- In the simulation and in the generated C code it is a subsystem: it can have an enable or trigger input too.
+- A model that refers to itself (also through other models) is an error. Simulink's Model blocks are imported
+  as Model References to `<name>.nervus`: import the referenced `.slx` too and save it next to the model.
+
 ## In Python
 
 ```python

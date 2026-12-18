@@ -42,6 +42,19 @@ _SYMBOL_GLYPHS = {"-": "\u2212", "*": "\u00d7", "/": "\u00f7"}
 """How a symbol editor's buttons show the characters (the text keeps + - * /)."""
 
 
+def _relative_to_model(block: Block | None, path: str) -> str:
+    """*path* relative to the folder of the saved model when it is in that folder or below (files are found from
+    there, so the model and its files can move together), else as it is."""
+    root = block.diagram.root if block is not None and block.diagram is not None else None
+    source = getattr(root, "source_path", None)
+    if not source:
+        return path
+    try:
+        return Path(path).resolve().relative_to(Path(source).resolve().parent).as_posix()
+    except ValueError:
+        return path
+
+
 def _parse(p: Param, text: str) -> Any:
     if p.kind in (ParamKind.STR, ParamKind.CODE, ParamKind.CHOICE):
         return text
@@ -486,6 +499,7 @@ class PropertyPanel(QWidget):
 
         path, _ = QFileDialog.getOpenFileName(self, f"Choose {name.replace('_', ' ')}", edit.text())
         if path:
+            path = _relative_to_model(self.block, path)
             edit.setText(path)
             self._apply(name, path)
 

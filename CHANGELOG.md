@@ -26,6 +26,12 @@ All notable changes to this project are documented here. The format follows
   `min`, `max`) are written by the If's ports; an Action Subsystem runs only when its branch is taken; the Merge
   passes on the output of the one that ran (and holds it when none ran). The Simulink import translates them,
   action subsystems included.
+- **Model Reference** (Ports & Subsystems): another `.nervus` model file as a block. Its In and Out blocks are the
+  ports, its workspace variables the block's parameters (each instance its own values), and it runs at its In
+  blocks' rate. It is read again when the model opens, when the file is chosen and with File ▸ Update Library
+  Links; its inside is edited in its own model. The Simulink import turns Model blocks into Model References.
+- **Choosing a file** in the Properties panel (*model_file*, a DBC file …) stores it relative to the model's folder
+  when it is there or below, so a model and its files can move together.
 
 ### Fixed
 

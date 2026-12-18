@@ -91,6 +91,12 @@ class EditorController(QObject):
             from nervus.library import locked_by
 
             owner = locked_by(self.model.diagram)
+            if owner is not None and getattr(owner, "library_link", None) is None:  # a Model Reference
+                self.errorOccurred.emit(
+                    f"{owner.name!r} runs the model {owner.params['model_file']}. Edit that model (File → Open); "
+                    "this one reads it again when it is opened, or with File → Update Library Links."
+                )
+                return False
             if owner is not None:
                 self.errorOccurred.emit(
                     f"{owner.name!r} is a linked copy of library component {owner.library_link}. Edit the library "
@@ -304,13 +310,13 @@ class EditorController(QObject):
         from nervus.core.workspace import Workspace
 
         sub: Any = subsystem
-        if sub.library_link is not None:
+        if sub.library_link is not None or sub.type_id == "ports.model_reference":
             names = [v["name"] for v in variables]
             same_definition = names == list(sub.mask) and (icon, description) == (sub.mask_icon, sub.mask_description)
             if not same_definition:
                 self.errorOccurred.emit(
-                    f"{subsystem.name}: the mask of a linked subsystem is defined in its library; only the "
-                    "parameter values can be changed here"
+                    f"{subsystem.name}: the mask of a linked subsystem (or a Model Reference) is defined in its "
+                    "library (or model); only the parameter values can be changed here"
                 )
                 return False
 

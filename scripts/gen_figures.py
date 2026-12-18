@@ -639,6 +639,41 @@ def if_action() -> plt.Figure:
     return fig
 
 
+@figure("model_reference")
+def model_reference() -> plt.Figure:
+    fig, ax = schematic(9.0, 3.4, (0, 15.0), (-0.4, 5.4))
+    ax.add_patch(FancyBboxPatch((0.2, 0.4), 5.4, 4.4, boxstyle="round,pad=0.02,rounding_size=0.12", ec=C1, fc="none",
+                                lw=1.4, ls="--"))  # fmt: skip
+    ax.text(2.9, 4.45, "controller.nervus", ha="center", color=C1, fontsize=10)
+    ax.text(2.9, 4.0, "its own model: tested on its own", ha="center", color=INK, fontsize=8)
+    box(ax, 0.6, 1.9, 1.0, 0.8, "In", size=8)
+    arrow(ax, (1.6, 2.3), (2.4, 2.3))
+    box(ax, 2.4, 1.8, 1.4, 1.0, "K · u", size=9)
+    arrow(ax, (3.8, 2.3), (4.6, 2.3))
+    box(ax, 4.6, 1.9, 0.8, 0.8, "Out", size=8)
+    ax.text(2.9, 0.8, "workspace: K = 3", ha="center", color=INK, fontsize=8.5)
+    ax.add_patch(FancyBboxPatch((7.4, 0.4), 7.4, 4.4, boxstyle="round,pad=0.02,rounding_size=0.12", ec=INK, fc="none",
+                                lw=1.4))  # fmt: skip
+    ax.text(11.1, 4.45, "vehicle.nervus", ha="center", color=INK, fontsize=10)
+    for y, value in ((2.9, "K = 3"), (1.0, "K = 5")):
+        arrow(ax, (7.8, y + 0.45), (9.4, y + 0.45))
+        box(ax, 9.4, y, 3.2, 0.9, f"controller  ({value})", color=C1, size=9)
+        arrow(ax, (12.6, y + 0.45), (14.2, y + 0.45))
+    ax.add_patch(FancyArrowPatch((5.6, 3.2), (9.4, 3.35), arrowstyle="-|>", mutation_scale=12, lw=1.2, color=C1,
+                                 ls=":"))  # fmt: skip
+    ax.add_patch(FancyArrowPatch((5.6, 2.0), (9.4, 1.45), arrowstyle="-|>", mutation_scale=12, lw=1.2, color=C1,
+                                 ls=":"))  # fmt: skip
+    ax.text(
+        7.5,
+        -0.2,
+        "two Model Reference blocks run the same file, each with its own K",
+        ha="center",
+        color=INK,
+        fontsize=8.5,
+    )
+    return fig
+
+
 # Sequential single-hue ramp (light -> dark blue) for magnitude, e.g. a calibration map.
 SEQ_BLUE = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
 

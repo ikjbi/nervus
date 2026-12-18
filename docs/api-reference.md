@@ -1354,6 +1354,18 @@ Smallest or largest value.
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
 
+### ModelReference
+
+`nervus.blocks.ModelReference(name: str = '', system: Any = None, **params: Any) -> None`
+
+Runs another model file as a block: a component (a controller, an engine model) that has its own file, tested on its own, and used in larger models.
+
+- `reload`: Read the contents again from the model file. The values given to its parameters here are kept.
+- `resolve_file`: The model file, a relative one taken from *base_dir* (default: the folder of the model this block is in).
+- `sample_time`: Its own *sample_time*, or else the rate of the referenced model's In blocks (when they have one): the component runs as the task it was made for, as when its model runs on its own.
+- `set_param`: Set one parameter (a value or a workspace expression), validating it. The old value is kept if validation fails.
+- `set_params`: Set several parameters together and validate once, so a combination that is only valid as a whole (a new list of groups and the group to play, say) can be set. All are kept as they were if validation fails.
+
 ### MovingAverage
 
 `nervus.blocks.MovingAverage(name: str = '', **params: Any) -> None`
@@ -2479,7 +2491,7 @@ Load a library file (cached until the file changes).
 
 `nervus.library.locked_by(diagram: Diagram | None) -> Any`
 
-The linked subsystem that ``diagram`` is part of (its contents come from a library), or ``None``.
+The linked subsystem or Model Reference that ``diagram`` is part of (its contents come from a library or a model file), or ``None``.
 
 ### refresh_links
 

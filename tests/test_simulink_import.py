@@ -472,3 +472,19 @@ def test_if_action_subsystems_and_merge(tmp_path: Path) -> None:
     assert d.block("if").params["elseif_expressions"] == "max(u1, -5) < -2; u1 == 0"
     assert all(isinstance(d.block(f"a{k}"), ActionSubsystem) for k in range(4))
     assert simulate(d, 0.1)["merge"][-1] == -6.0  # the elseif branch: gain 2
+
+
+def test_model_reference(tmp_path: Path) -> None:
+    """A Model block becomes a Model Reference to <name>.nervus with the block's ports (the referenced model is
+    imported on its own)."""
+    from nervus.blocks import ModelReference
+
+    root = """<System>
+      <Block BlockType="ModelReference" Name="ctrl" SID="1"><P Name="ModelNameDialog">controller.slx</P>
+        <P Name="Ports">[2, 1]</P></Block>
+    </System>"""
+    d = read_slx(_archive(tmp_path, {"system_root": root}))
+    ref = d.block("ctrl")
+    assert isinstance(ref, ModelReference) and ref.params["model_file"] == "controller.nervus"
+    assert (ref.num_inputs(), ref.num_outputs()) == (2, 1)
+    assert "import controller.slx too" in d.meta["simulink_report"]

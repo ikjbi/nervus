@@ -126,6 +126,7 @@ This reference is generated from the block source code (`scripts/gen_block_refer
 - **Action Subsystem**: A subsystem that runs only in the time steps when its **action** input is 1: connect it to an output of an
 - **Merge**: Passes on the input from the action subsystem (or enabled subsystem) that ran in this time step; when none
 - **FMU**: Runs an **FMU** (Functional Mock-up Unit, FMI 2.0 co-simulation) from another tool: Simulink, Dymola,
+- **Model Reference**: Runs another model file as a block: a component (a controller, an engine model) that has its own file,
 - **Connection Port**: A physical port of the subsystem it is in: what is linked to it inside is linked to whatever is linked
 
 ## [Rotational](rotational.md)

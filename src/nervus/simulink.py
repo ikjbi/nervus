@@ -63,6 +63,7 @@ from nervus.blocks import (
     Lookup2D,
     Merge,
     MinMax,
+    ModelReference,
     Mux,
     Outport,
     Product,
@@ -472,6 +473,13 @@ def _build(archive: Any, system: ET.Element, d: Diagram, path: str, report: Impo
             block = Inport(port=_port_number(p, f"{path}{name}"))
         elif btype == "Outport":
             block = Outport(port=_port_number(p, f"{path}{name}"))
+        elif btype == "ModelReference":
+            model = Path(
+                (p.get("ModelFile") or p.get("ModelNameDialog") or p.get("ModelName") or name).strip("'\"")
+            ).stem
+            block = ModelReference(system=_placeholder(*_ports(p), "Model").system, model_file=f"{model}.nervus")
+            report.notes.append(f"{path}{name}: a Model Reference to {model}.nervus: import {model}.slx too and save "
+                                "it as a .nervus file next to this model; it is read when this model is opened")  # fmt: skip
         elif btype == "SubSystem" and p.get("SFBlockType", "") == "Chart":
             block = _chart(archive, f"{path}{name}", name, _ports(p), report)
         elif btype == "SubSystem" and p.get("SFBlockType", "") not in ("", "NONE"):

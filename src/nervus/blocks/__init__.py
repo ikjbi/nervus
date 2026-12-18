@@ -89,6 +89,7 @@ from nervus.blocks.mechanical import (
     TorqueSensor,
     TorqueSource,
 )
+from nervus.blocks.model_reference import ModelReference
 from nervus.blocks.physical_ports import ConnectionPort
 from nervus.blocks.ports import Inport, Outport, Subsystem
 from nervus.blocks.registry import block_types, categories, create_block, get_block_class, register
@@ -207,6 +208,7 @@ __all__ = [
     "MathFunction",
     "Merge",
     "MinMax",
+    "ModelReference",
     "MovingAverage",
     "Mux",
     "ObdResponder",

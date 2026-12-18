@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from nervus.core.diagram import Diagram
-from nervus.core.errors import ModelError
+from nervus.core.errors import ModelError, ParameterError
 
 LIBRARY_EXTENSION = ".nervlib"
 
@@ -148,6 +148,13 @@ def refresh_links(diagram: Diagram, base_dir: str | Path | None = None) -> list[
             _apply(block, _component(link.resolve(base_dir), link.component))
         except ModelError as exc:
             warnings.append(f"{path}: {exc}; using the copy saved in the model")
+    from nervus.blocks.model_reference import model_references
+
+    for path, ref in model_references(diagram):  # Model Reference blocks: read their model files again
+        try:
+            ref.reload(base_dir)
+        except (ModelError, ParameterError) as exc:
+            warnings.append(f"{path}: {exc}; using the copy saved in the model")
     return warnings
 
 
@@ -177,10 +184,13 @@ def save_to_library(subsystem: Any, library: str | Path, name: str | None = None
 
 
 def locked_by(diagram: Diagram | None) -> Any:
-    """The linked subsystem that ``diagram`` is part of (its contents come from a library), or ``None``."""
+    """The linked subsystem or Model Reference that ``diagram`` is part of (its contents come from a library or a
+    model file), or ``None``."""
+    from nervus.blocks.model_reference import ModelReference
+
     d = diagram
     while d is not None and d.parent is not None:
-        if getattr(d.parent, "library_link", None) is not None:
+        if getattr(d.parent, "library_link", None) is not None or isinstance(d.parent, ModelReference):
             return d.parent
         d = d.parent.diagram
     return None

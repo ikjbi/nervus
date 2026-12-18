@@ -722,6 +722,12 @@ nervus.blocks.MinMax(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.MinMax.num_inputs(self) -> 'int'
 nervus.blocks.MinMax.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
 nervus.blocks.MinMax.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.ModelReference(name: 'str' = '', system: 'Any' = None, **params: 'Any') -> 'None' [class]
+nervus.blocks.ModelReference.reload(self, base_dir: 'str | Path | None' = None) -> 'None'
+nervus.blocks.ModelReference.resolve_file(self, base_dir: 'str | Path | None' = None) -> 'Path'
+nervus.blocks.ModelReference.sample_time(self) -> 'SampleTime'
+nervus.blocks.ModelReference.set_param(self, name: 'str', value: 'Any') -> 'None'
+nervus.blocks.ModelReference.set_params(self, values: 'dict[str, Any]') -> 'None'
 nervus.blocks.MovingAverage(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.MovingAverage.initial_discrete_state(self) -> 'Array'
 nervus.blocks.MovingAverage.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'

@@ -213,6 +213,38 @@ next step. The outputs therefore lag the inputs by one communication step, as in
 
 ---
 
+## Model Reference
+
+`ports.model_reference` · Ports & Subsystems
+
+Runs another model file as a block: a component (a controller, an engine model) that has its own file,
+tested on its own, and used in larger models.
+
+![A model reference](../images/blocks/model_reference.png)
+
+The referenced model's top-level In and Out blocks are the block's ports, in their *port* order. Its model
+workspace variables become this block's parameters: each Model Reference block can give them its own values
+(the others keep the model's). The contents are read again from the file when the model is opened, when
+*model_file* changes and with **Edit ▸ Update Library Links**; they are edited in the referenced model itself
+(double-click to look inside). In the simulation and the generated C code it is a subsystem; it can have a
+sample time, an enable or a trigger input like one. When the referenced model's In blocks have a sample time
+(all the same), the block runs at that rate, as a task, unless it has a *sample_time* of its own.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `model_file` | `''` |  | The model file (.nervus) it runs |
+| `sample_time` | -1 (inherited) | s | Task period for the blocks inside that inherit theirs (-1 = no own rate) |
+| `enable_port` | `False` |  | Add an enable input: the subsystem only runs while it is > 0 |
+| `when_enabled` | `'held'` |  | Discrete states when the subsystem is enabled again — one of `held`, `reset` |
+| `trigger` | `'none'` |  | Add a trigger input: the subsystem only runs when it has this kind of edge — one of `none`, `rising`, `falling`, `either`, `function_call` |
+| `function_name` | `''` |  | C code: generate this subsystem as a reusable function with this name (empty = inline) |
+
+*Direct feedthrough:* yes
+
+---
+
 ## Connection Port
 
 `ports.connection_port` · Ports & Subsystems

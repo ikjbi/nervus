@@ -34,6 +34,7 @@ maps Simulink names to Nervus names.
 | Rate Transition, "single-tasking" / "multitasking" code | Rate Transition block; `generate_c(..., tasks=True)` for one function per task |
 | Variant Subsystem, variant conditions | Variants…: conditions such as `ENGINE == 2` |
 | Library (`.slx` library), library links | Component libraries (`.nervlib`), linked subsystems ([Libraries](libraries.md)) |
+| Model block (model reference), model arguments | Model Reference: a `.nervus` file as a block; the referenced model's workspace variables are the block's parameters |
 | Flip block (Ctrl+I), rotate block (Ctrl+R) | Flip Block (Ctrl+Shift+F), Rotate Block (Ctrl+Shift+R) |
 | Stateflow chart | State Chart block with a text definition ([State machines](statecharts.md)); imported with the model |
 | Simscape (Electrical, rotational mechanics, thermal) | physical blocks joined by links ([Physical modelling](physical.md)) |
