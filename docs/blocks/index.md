@@ -160,6 +160,8 @@ This reference is generated from the block source code (`scripts/gen_block_refer
 - **Mux**: Combines its inputs into one vector signal, in port order.
 - **Demux**: Splits a vector signal into *num_outputs* equally sized parts.
 - **Switch**: Passes input 0 when the control input (input 1) satisfies *criterion*, otherwise input 2:
+- **Goto**: Sends its input to the From blocks with the same *tag*, without a line.
+- **From**: Outputs the signal of the Goto block with the same *tag*.
 
 ## [Sinks](sinks.md)
 

@@ -370,3 +370,26 @@ def test_a_mask_parameter_does_not_hide_a_workspace_variable_of_the_same_name(tm
     assert d.block("Controller_Gain").param_source("gain") == "K"
     assert "K" in d.workspace and "K" in d.meta["simulink_report"]
     assert d.block("Scaled").mask["K"] == 4.0
+
+
+def test_goto_and_from(tmp_path: Path) -> None:
+    """Goto/From pairs keep their tags; a scoped Goto becomes a global one (with a note), its Goto Tag Visibility
+    block is dropped, and the model runs."""
+    from nervus import simulate
+
+    root = """<System>
+      <Block BlockType="Constant" Name="c" SID="1"><P Name="Value">7</P></Block>
+      <Block BlockType="Goto" Name="g" SID="2"><P Name="GotoTag">rpm</P><P Name="TagVisibility">scoped</P></Block>
+      <Block BlockType="GotoTagVisibility" Name="vis" SID="3"><P Name="GotoTag">rpm</P></Block>
+      <Block BlockType="SubSystem" Name="sub" SID="4"><P Name="Ports">[0, 1]</P><System Ref="system_4"/></Block>
+      <Line><P Name="Src">1#out:1</P><P Name="Dst">2#in:1</P></Line>
+    </System>"""
+    sub = """<System>
+      <Block BlockType="From" Name="f" SID="5"><P Name="GotoTag">rpm</P></Block>
+      <Block BlockType="Outport" Name="y" SID="6"/>
+      <Line><P Name="Src">5#out:1</P><P Name="Dst">6#in:1</P></Line>
+    </System>"""
+    d = read_slx(_archive(tmp_path, {"system_root": root, "system_4": sub}))
+    assert {b.name for b in d.blocks} == {"c", "g", "sub"}
+    assert d.meta["simulink_report"].count("scoped tag imported as global") == 1
+    assert simulate(d, 0.1)["sub/f"][-1] == 7.0

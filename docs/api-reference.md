@@ -983,6 +983,16 @@ A pump with a given flow from ``a`` (suction) to ``b`` (outlet), whatever the pr
 - `num_inputs`
 - `stamp`: Add the component's equations, for its states ``x`` and input signals ``u``.
 
+### From
+
+`nervus.blocks.From(name: str = '', **params: Any) -> None`
+
+Outputs the signal of the Goto block with the same *tag*.
+
+- `outputs`
+- `suggestions`: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).
+- `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+
 ### FromWorkspace
 
 `nervus.blocks.FromWorkspace(name: str = '', **params: Any) -> None`
@@ -1024,6 +1034,16 @@ A diesel glow plug: a heater whose resistance rises with its temperature, which 
 - `physical_states`: Initial values of the component's states.
 - `rates`: Derivatives of the component's states.
 - `stamp`: Add the component's equations, for its states ``x`` and input signals ``u``.
+- `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+
+### Goto
+
+`nervus.blocks.Goto(name: str = '', **params: Any) -> None`
+
+Sends its input to the From blocks with the same *tag*, without a line.
+
+- `output_widths`: Return the width of each output given the (possibly unknown) input widths.
+- `outputs`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
 
 ### Ground

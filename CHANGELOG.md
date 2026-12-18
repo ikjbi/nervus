@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Goto and From blocks** (Signal Routing): a signal by its *tag* instead of a line across the model, *local* to a
+  subsystem or *global* to the whole model. A From's tag field lists the tags it can see; two Gotos with one tag,
+  or a From without a Goto, is an error naming the blocks. They are joined into one signal when the model runs,
+  in the simulation and in the generated C code. The Simulink import translates them (scoped tags become global).
+
 ### Changed
 
 - **Sum's signs and Product's operations, without typing**: the Properties panel shows the number of inputs and a

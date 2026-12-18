@@ -136,6 +136,27 @@ Connect `calls` to the subsystem's trigger input (marked ƒ()). The subsystem ru
 call, after the chart, and holds its outputs and states between calls. In generated C it becomes
 `if (call counter changed) { ... }` around its blocks.
 
+## Goto and From: signals without lines
+
+In a large model some signals are needed almost everywhere: the engine speed, the battery voltage, the
+coolant temperature. A **Goto** block sends its input under a *tag*; every **From** block with the same tag
+outputs that signal, without a line across the model (**Library → Signal Routing**).
+
+![A global Goto and two From blocks, one inside a subsystem](images/blocks/goto_from.png)
+
+- *visibility* `local` (the default): the From blocks in the same subsystem see it. `global`: the From blocks
+  anywhere in the model, inside subsystems too.
+- A From looks for a local Goto first, then a global one. Its *tag* field lists the tags it can see.
+- One Goto per tag (per subsystem for local tags, in the whole model for global ones), any number of From
+  blocks. Two Gotos with the same tag, or a From without a Goto, is an error that names the blocks.
+- When the model runs, a Goto and its From blocks are one signal, exactly as if a line were drawn: in the
+  simulation, in the results (the From block's output is logged under its own name) and in the generated C code.
+- A Simulink model's Goto and From blocks are imported with their tags; *scoped* tags become global ones (the
+  import report says so).
+
+Use them sparingly: a line shows where a signal goes, a tag has to be looked up. Global tags suit the few
+signals that the whole model shares; inside one function, lines are clearer.
+
 ## Masks: reusable components with parameters
 
 A **masked** subsystem has its own parameters, like a function's arguments. The blocks inside use them in

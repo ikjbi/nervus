@@ -65,6 +65,7 @@ maps Simulink names to Nervus names.
 | PID Controller (continuous/discrete) | PID Controller, Discrete PID Controller | parallel form, filter coefficient N, anti-windup |
 | Scope, To Workspace, Terminator, Stop Simulation, Assertion | same names | |
 | Mux, Demux, Switch | same names | Switch control input is the middle port |
+| Goto, From (local, scoped, global tags) | Goto, From | *visibility* `local` or `global`; scoped tags are imported as global |
 | 1-D / 2-D Lookup Table | 1-D Lookup Table, 2-D Lookup Table | interpolation `linear`/`nearest`/`flat`; extrapolation `clip`/`linear` |
 | Prelookup, Interpolation Using Prelookup | Prelookup, Interpolation using Prelookup | 1-D to 4-D tables over shared axes (n-D lookup) |
 | Relational Operator, Logical Operator, Compare To Constant | same names | booleans are 1.0 / 0.0 |
@@ -82,7 +83,7 @@ of R2019b and later), as a new Nervus model (save it as `.nervus`). From Python:
   Clock), math (Gain, Sum, Product, Bias, Abs, MinMax), continuous and discrete blocks (Integrator, Transfer Fcn,
   State-Space, Unit Delay, Memory, Zero-Order Hold, Discrete-Time Integrator, Discrete Transfer Fcn), discontinuities
   (Saturation, Dead Zone, Rate Limiter, Relay, Quantizer), Repeating Sequence, logic (Relational Operator, Logical Operator, Compare To
-  Constant), routing (Switch, Mux, Demux, Data Type Conversion), lookup tables (1-D, 2-D), PID controllers, sinks,
+  Constant), routing (Switch, Mux, Demux, Goto, From, Data Type Conversion), lookup tables (1-D, 2-D), PID controllers, sinks,
   ports and subsystems with their masks.
 - **Stateflow charts** become State Chart blocks: see [Stateflow charts](#stateflow-charts) below.
 - The stop time, the solver (fixed or variable step) and the fixed step size come along.

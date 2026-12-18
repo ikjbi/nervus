@@ -91,7 +91,7 @@ from nervus.blocks.mechanical import (
 from nervus.blocks.physical_ports import ConnectionPort
 from nervus.blocks.ports import Inport, Outport, Subsystem
 from nervus.blocks.registry import block_types, categories, create_block, get_block_class, register
-from nervus.blocks.routing import DataTypeConversion, Demux, InitialCondition, Mux, Switch
+from nervus.blocks.routing import DataTypeConversion, Demux, From, Goto, InitialCondition, Mux, Switch
 from nervus.blocks.semiconductors import BJT, MOSFET, OpAmp, SemiconductorDiode
 from nervus.blocks.sensors import ActuatorModel, SensorModel
 from nervus.blocks.signal_builder import SignalBuilder
@@ -160,10 +160,12 @@ __all__ = [
     "ElectricalSwitch",
     "FlowSensor",
     "FlowSource",
+    "From",
     "FromWorkspace",
     "FuelInjector",
     "Gain",
     "GlowPlug",
+    "Goto",
     "Ground",
     "HBridge",
     "HeatFlowSensor",

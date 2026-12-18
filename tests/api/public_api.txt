@@ -556,6 +556,10 @@ nervus.blocks.FlowSource(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.FlowSource.input_names(self) -> 'list[str]'
 nervus.blocks.FlowSource.num_inputs(self) -> 'int'
 nervus.blocks.FlowSource.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
+nervus.blocks.From(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.From.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.From.suggestions(self, param: 'str') -> 'list[str]'
+nervus.blocks.From.validate_params(self) -> 'None'
 nervus.blocks.FromWorkspace(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.FromWorkspace.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
 nervus.blocks.FromWorkspace.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
@@ -575,6 +579,10 @@ nervus.blocks.GlowPlug.physical_states(self) -> 'Array'
 nervus.blocks.GlowPlug.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
 nervus.blocks.GlowPlug.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
 nervus.blocks.GlowPlug.validate_params(self) -> 'None'
+nervus.blocks.Goto(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Goto.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Goto.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Goto.validate_params(self) -> 'None'
 nervus.blocks.Ground(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.Ground.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.HBridge(name: 'str' = '', **params: 'Any') -> 'None' [class]

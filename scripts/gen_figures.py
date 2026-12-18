@@ -547,6 +547,30 @@ def mux_demux() -> plt.Figure:
     return fig
 
 
+@figure("goto_from")
+def goto_from() -> plt.Figure:
+    fig, ax = schematic(8.4, 3.4, (0, 13.2), (-0.6, 4.6))
+    box(ax, 0.2, 2.9, 1.8, 0.9, "sensor", size=9)
+    arrow(ax, (2.0, 3.35), (3.4, 3.35), C1, text="rpm")
+    box(ax, 3.4, 2.95, 1.7, 0.8, "[rpm] ▸", color=C1, size=10)
+    ax.text(4.25, 2.6, "Goto (global)", ha="center", color=INK, fontsize=9)
+    box(ax, 7.2, 2.95, 1.7, 0.8, "▸ [rpm]", color=C1, size=10)
+    arrow(ax, (8.9, 3.35), (10.4, 3.35), C1)
+    box(ax, 10.4, 2.9, 1.7, 0.9, "Scope", size=9)
+    ax.text(8.05, 2.6, "From", ha="center", color=INK, fontsize=9)
+    ax.add_patch(FancyBboxPatch((6.6, -0.4), 6.2, 2.4, boxstyle="round,pad=0.02,rounding_size=0.12", ec=INK, fc="none",
+                                lw=1.2, ls="--"))  # fmt: skip
+    ax.text(12.7, 1.75, "subsystem controller", ha="right", color=INK, fontsize=9)
+    box(ax, 7.2, 0.3, 1.7, 0.8, "▸ [rpm]", color=C1, size=10)
+    arrow(ax, (8.9, 0.7), (10.4, 0.7), C1)
+    box(ax, 10.4, 0.25, 1.7, 0.9, "PID", size=9)
+    for y in (3.35, 0.7):  # the signal goes by its tag, without a line
+        ax.add_patch(FancyArrowPatch((5.1, 3.35), (7.2, y), arrowstyle="-|>", mutation_scale=12, lw=1.2, color=C2,
+                                     ls=":", connectionstyle="arc3,rad=0.0"))  # fmt: skip
+    ax.text(5.0, 1.2, "same signal,\nno line drawn", ha="center", color=C2, fontsize=9)
+    return fig
+
+
 # Sequential single-hue ramp (light -> dark blue) for magnitude, e.g. a calibration map.
 SEQ_BLUE = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
 

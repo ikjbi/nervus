@@ -8,6 +8,7 @@ import numpy as np
 
 from nervus.blocks.registry import register
 from nervus.core.block import Block, Width, broadcast_widths
+from nervus.core.errors import ParameterError
 from nervus.core.params import Param, ParamKind, output_type_param
 from nervus.core.types import Array
 
@@ -181,3 +182,73 @@ class InitialCondition(_Routing):
         if t <= self.t_start + 1e-12 * max(1.0, abs(self.t_start)):
             return [np.broadcast_to(np.asarray(self.params["value"], dtype=float).ravel(), (w,)).copy()]
         return [np.broadcast_to(u[0], (w,)).copy()]
+
+
+GOTO_VISIBILITY = ("local", "global")
+
+
+@register
+class Goto(_Routing):
+    """Sends its input to the From blocks with the same *tag*, without a line.
+
+    ![Goto and From](figures/goto_from.png)
+
+    A *local* Goto is seen by the From blocks in the same subsystem; a *global* one by the From blocks anywhere in
+    the model. A From looks for a local Goto first. A tag can have one Goto (per subsystem for local ones, in the
+    whole model for global ones) and any number of From blocks. When the model runs, the Goto and its From blocks
+    become one signal, as if a line were drawn, in the simulation and in the generated C code.
+    """
+
+    type_id = "routing.goto"
+    label = "Goto"
+    NUM_OUTPUTS = 0
+    PARAMS = (
+        Param("tag", "A", ParamKind.STR, "The name the From blocks use",
+              hint="A name such as A, engine_speed or rpm_filt. The From blocks with the same tag get this signal."),
+        Param("visibility", "local", ParamKind.CHOICE, "Where the From blocks can be", choices=GOTO_VISIBILITY,
+              hint="local: the From blocks in this subsystem; global: the From blocks anywhere in the model."),
+    )  # fmt: skip
+
+    def validate_params(self) -> None:
+        if not str(self.params["tag"]).strip():
+            raise ParameterError("tag must not be empty")
+
+    def output_widths(self, in_widths: list[Width]) -> list[Width]:
+        return []
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        return []  # joined to its From blocks when the model is flattened
+
+
+@register
+class From(_Routing):
+    """Outputs the signal of the Goto block with the same *tag*.
+
+    ![Goto and From](figures/goto_from.png)
+
+    It looks for a local Goto in the same subsystem first, else a global one anywhere in the model.
+    """
+
+    type_id = "routing.from"
+    label = "From"
+    NUM_INPUTS = 0
+    PARAMS = (
+        Param("tag", "A", ParamKind.STR, "The tag of the Goto block to read",
+              hint="The tag of a Goto in this subsystem, or of a global Goto anywhere in the model. The list shows "
+              "the tags there are."),
+    )  # fmt: skip
+
+    def validate_params(self) -> None:
+        if not str(self.params["tag"]).strip():
+            raise ParameterError("tag must not be empty")
+
+    def suggestions(self, param: str) -> list[str]:
+        if param != "tag" or self.diagram is None:
+            return []
+        local = [b.params["tag"] for b in self.diagram.blocks if isinstance(b, Goto)]
+        found = [b.params["tag"] for _p, b in self.diagram.root.walk()
+                 if isinstance(b, Goto) and b.params["visibility"] == "global"]  # fmt: skip
+        return sorted(set(local) | set(found))
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        raise RuntimeError("a From block is joined to its Goto when the model is flattened")

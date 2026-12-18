@@ -45,7 +45,9 @@ from nervus.blocks import (
     DiscreteIntegrator,
     DiscretePID,
     DiscreteTransferFunction,
+    From,
     Gain,
+    Goto,
     Ground,
     Inport,
     Integrator,
@@ -334,6 +336,10 @@ def _make(btype: str, p: dict[str, str], mask_source: str) -> Block | None:
         return Terminator()
     if btype == "ToWorkspace":
         return ToWorkspace(variable=g("VariableName", "simout"))
+    if btype == "Goto":
+        return Goto(tag=g("GotoTag", "A"), visibility="local" if g("TagVisibility", "local") == "local" else "global")
+    if btype == "From":
+        return From(tag=g("GotoTag", "A"))
     if btype == "CompareToConstant":
         return CompareToConstant(operator=g("relop", "<=").replace("~=", "!="), constant=e(g("const", "3")))
     return None
@@ -367,6 +373,9 @@ def _not_imported(btype: str, p: dict[str, str]) -> list[str]:
         interp = p.get("InterpMethod", "")
         if interp not in ("", "Linear", "Linear point-slope"):
             notes.append(f"interpolation {interp!r} not imported: the Nervus table interpolates linearly")
+    if btype == "Goto" and p.get("TagVisibility", "local") == "scoped":
+        notes.append("scoped tag imported as global: its From blocks are found anywhere in the model (check that "
+                     "no other Goto has the same tag)")  # fmt: skip
     if btype == "Lookup" and p.get("LookUpMeth", "") != "Interpolation-Use End Values":
         method = p.get("LookUpMeth", "") or "(Simulink default)"
         notes.append(f"lookup method {method!r} not imported: the Nervus table interpolates linearly and clips at "
@@ -406,6 +415,8 @@ def _build(archive: Any, system: ET.Element, d: Diagram, path: str, report: Impo
         block: Block | None
         if btype in ("EnablePort", "TriggerPort", "ActionPort"):
             report.notes.append(f"{path}{name}: {btype} — the subsystem's enable/trigger is not translated")
+            continue
+        if btype == "GotoTagVisibility":  # its scoped Goto blocks become global ones
             continue
         if btype == "Inport":
             block = Inport(port=_port_number(p, f"{path}{name}"))

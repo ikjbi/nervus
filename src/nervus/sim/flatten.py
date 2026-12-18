@@ -2,7 +2,8 @@
 
 The In and Out blocks inside a subsystem become identity "port proxy" nodes, so the subsystem boundary
 disappears but every signal keeps a name (``"controller/In1"``). Top-level In/Out blocks stay as they are:
-they are the model's external inputs and outputs.
+they are the model's external inputs and outputs. Goto and From blocks become port proxies too, each From's input
+the Goto with its tag, as if a line were drawn.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from typing import Any
 import numpy as np
 
 from nervus.blocks.ports import Inport, Outport, PortProxy, Subsystem
+from nervus.blocks.routing import From, Goto
 from nervus.core.block import Block
 from nervus.core.diagram import Diagram
 from nervus.core.errors import ModelError, ParameterError
@@ -37,13 +39,41 @@ class FlatGraph:
     """For each node, the trigger signals (source node, port, edge) of enclosing triggered subsystems."""
     links: list[tuple[int, str, int, str]] = field(default_factory=list)
     """Physical links between ports of physical blocks: (node, port, node, port)."""
+    gotos: list[tuple[str, str, str, int]] = field(default_factory=list)
+    """Goto blocks: (the subsystem's prefix, tag, visibility, node)."""
+    froms: list[tuple[str, str, int]] = field(default_factory=list)
+    """From blocks: (the subsystem's prefix, tag, node)."""
 
 
 def flatten(diagram: Diagram) -> FlatGraph:
     g = FlatGraph()
     _add(diagram, "", g, top=True)
+    _join_goto_from(g)
     _physical_networks(g)
     return g
+
+
+def _join_goto_from(g: FlatGraph) -> None:
+    """Give each From the signal of its Goto: a local one in the same subsystem, else a global one."""
+    local: dict[tuple[str, str], int] = {}
+    shared: dict[str, int] = {}
+    for prefix, tag, visibility, i in g.gotos:
+        before = local.get((prefix, tag)) if visibility == "local" else shared.get(tag)
+        if before is not None:
+            raise ModelError(f"two {visibility} Goto blocks have the tag {tag!r}: {g.names[before]} and {g.names[i]}",
+                             (g.names[before], g.names[i]))  # fmt: skip
+        if visibility == "local":
+            local[(prefix, tag)] = i
+        else:
+            shared[tag] = i
+    for prefix, tag, i in g.froms:
+        goto = local.get((prefix, tag), shared.get(tag))
+        if goto is None:
+            near = [t for p, t in local if p == prefix] + list(shared)
+            known = f" (the tags here: {', '.join(sorted(set(near)))})" if near else ""
+            raise ModelError(f"{g.names[i]}: no Goto with the tag {tag!r} in its subsystem or global{known}",
+                             (g.names[i],))  # fmt: skip
+        g.inputs[i] = [(goto, 0)]
 
 
 def _new_node(g: FlatGraph, block: Block, name: str, inputs: list[tuple[int, int] | None], like: int) -> int:
@@ -112,10 +142,14 @@ def _add(diagram: Diagram, prefix: str, g: FlatGraph, top: bool) -> dict[int, in
                     if g.task_rate[k] is None:  # an inner subsystem's own rate wins
                         g.task_rate[k] = rate
             continue
-        if not top and isinstance(b, Inport | Outport):
+        if (not top and isinstance(b, Inport | Outport)) or isinstance(b, Goto | From):
             proxy = PortProxy(name)
             g.blocks.append(proxy)
             g.inputs.append([None])
+            if isinstance(b, Goto):
+                g.gotos.append((prefix, str(b.params["tag"]).strip(), str(b.params["visibility"]), len(g.blocks) - 1))
+            elif isinstance(b, From):
+                g.froms.append((prefix, str(b.params["tag"]).strip(), len(g.blocks) - 1))
         else:
             g.blocks.append(b)
             g.inputs.append([None] * b.num_inputs())
