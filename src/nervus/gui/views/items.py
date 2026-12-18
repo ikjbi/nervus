@@ -113,6 +113,8 @@ class BlockItem(QGraphicsItem):
         super().__init__()
         self.block = block
         self.error = False
+        self.traced = False
+        """On the path of the traced signal (View ▸ Trace Signal)."""
         self.rate_color: QColor | None = None
         """Border colour for View → Sample Time Colours (``None``: normal border)."""
         self.in_ports: list[PortItem] = []
@@ -276,6 +278,8 @@ class BlockItem(QGraphicsItem):
             if self.error
             else t.color("selection")
             if self.isSelected()
+            else t.color("warning")
+            if self.traced
             else self.rate_color or t.color("block_border")
         )
         # soft shadow
@@ -284,7 +288,8 @@ class BlockItem(QGraphicsItem):
         painter.setBrush(shadow)
         painter.drawRoundedRect(rect.translated(0, 2), 7, 7)
         painter.setBrush(t.color("block_fill"))
-        painter.setPen(QPen(border, 2.0 if (self.isSelected() or self.error or self.rate_color) else 1.2))
+        thick = self.isSelected() or self.error or self.traced or self.rate_color
+        painter.setPen(QPen(border, 2.0 if thick else 1.2))
         painter.drawRoundedRect(rect, 7, 7)
 
         font = QFont(painter.font())
@@ -446,6 +451,8 @@ class WireItem(QGraphicsPathItem):
         """A vector signal: drawn with a thicker line (View → Signal Widths)."""
         self.rate_color: QColor | None = None
         """Colour of the source block's sample time (View → Sample Time Colours)."""
+        self.traced = False
+        """The traced signal is on this line (View ▸ Trace Signal)."""
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable)
         self.setAcceptHoverEvents(True)
         self.setZValue(0)
@@ -501,11 +508,12 @@ class WireItem(QGraphicsPathItem):
     def paint(self, painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget | None = None) -> None:
         t = current_theme()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        color = t.color("selection") if (self.isSelected() or self.hover) else self.rate_color or t.color("wire")
+        color = (t.color("selection") if (self.isSelected() or self.hover)
+                 else t.color("warning") if self.traced else self.rate_color or t.color("wire"))  # fmt: skip
         painter.setPen(
             QPen(
                 color,
-                (2.0 if self.isSelected() else 1.5) + (1.5 if self.wide else 0.0),
+                (2.0 if self.isSelected() else 2.5 if self.traced else 1.5) + (1.5 if self.wide else 0.0),
                 Qt.PenStyle.SolidLine,
                 Qt.PenCapStyle.RoundCap,
                 Qt.PenJoinStyle.RoundJoin,

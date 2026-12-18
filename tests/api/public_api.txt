@@ -2474,6 +2474,19 @@ nervus.testing.run_test(diagram: 'Diagram', case: 'TestCase', base_dir: 'str | P
 nervus.testing.run_tests(diagram: 'Diagram', cases: 'list[TestCase] | None' = None, base_dir: 'str | Path | None' = None, coverage: 'Any' = None) -> 'list[TestResult]'
 nervus.testing.save_html_report(results: 'list[TestResult]', path: 'str | Path', title: 'str' = 'Test report', coverage: 'Any' = None) -> 'Path'
 nervus.testing.save_suite(tests: 'list[TestCase]', path: 'str | Path') -> 'Path'
+nervus.trace.End(path: 'str', port: 'int') -> None [class]
+nervus.trace.End.path: str
+nervus.trace.End.port: int
+nervus.trace.Trace(sources: 'list[End]' = <factory>, destinations: 'list[End]' = <factory>, lines: 'list[Connection]' = <factory>, through: 'list[str]' = <factory>) -> None [class]
+nervus.trace.Trace.blocks(self) -> 'set[str]'
+nervus.trace.Trace.destinations: list[End]
+nervus.trace.Trace.has_line(self, line: 'Connection') -> 'bool'
+nervus.trace.Trace.lines: list[Connection]
+nervus.trace.Trace.sources: list[End]
+nervus.trace.Trace.summary(self) -> 'str'
+nervus.trace.Trace.through: list[str]
+nervus.trace.block_path(block: 'Block') -> 'str'
+nervus.trace.trace_signal(line: 'Connection') -> 'Trace'
 nervus.triggers.DONE: str
 nervus.triggers.RECORDING: str
 nervus.triggers.STOPPING: str

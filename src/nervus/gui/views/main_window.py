@@ -83,7 +83,7 @@ _MENU_ICONS = {
     "act_quit": "quit", "act_cut": "cut", "act_copy": "copy", "act_paste": "paste", "act_delete": "delete",
     "act_select_all": "select_all", "act_create_subsystem": "create_subsystem", "act_flip": "flip",
     "act_rotate": "rotate", "act_reset_size": "reset_size", "act_save_to_library": "save_to_library",
-    "act_layout": "layout", "act_zoom_in": "zoom_in", "act_zoom_out": "zoom_out", "act_up": "up",
+    "act_layout": "layout", "act_zoom_in": "zoom_in", "act_zoom_out": "zoom_out", "act_up": "up", "act_trace": "trace", "act_clear_trace": "clear_trace",
     "act_types": "types", "act_widths": "widths", "act_rates": "rates", "act_dock_tools": "dock_tools",
     "act_preferences": "preferences", "act_run_tests": "run_tests", "act_inspector": "inspector",
     "act_settings": "sim_settings", "act_analysis": "analysis", "act_sweep": "sweep", "act_advisor": "advisor",
@@ -135,6 +135,9 @@ class MainWindow(QMainWindow):
         self._types_timer.setInterval(300)
         self._types_timer.timeout.connect(self.refresh_types)
         self._help: HelpBrowser | None = None
+        self._trace: Any = None
+        """The traced signal (:class:`nervus.trace.Trace`), or None."""
+        self._trace_start: Connection | None = None
         self._welcome: WelcomeDialog | None = None
         self._tour: EditorTour | None = None
         from nervus.gui.views.tool_docks import ToolDocking
@@ -315,6 +318,11 @@ class MainWindow(QMainWindow):
         )
         self.act_rates.setCheckable(True)
         self.act_up = self._action("&Up to Parent", self.diagram_model.up, "Ctrl+Up", "Leave this subsystem")
+        self.act_trace = self._action("T&race Signal", self.trace_selected, "Ctrl+Shift+T",
+                                      "Highlight where the selected line's signal comes from and goes, through "
+                                      "subsystems, Goto/From, buses and data stores")  # fmt: skip
+        self.act_clear_trace = self._action("C&lear Signal Trace", self.clear_trace, None, "Remove the highlight")
+        self.act_clear_trace.setEnabled(False)
         self.act_layout = self._action(
             "Auto &Layout", self.auto_layout, "Ctrl+Shift+L", "Arrange the blocks of this diagram left to right"
         )
@@ -449,6 +457,7 @@ class MainWindow(QMainWindow):
         m = mb.addMenu("&View")
         m.addActions([self.act_zoom_in, self.act_zoom_out, self.act_fit])
         m.addAction(self.act_up)
+        m.addActions([self.act_trace, self.act_clear_trace])
         m.addAction(self.act_types)
         m.addAction(self.act_widths)
         m.addAction(self.act_rates)
@@ -632,6 +641,10 @@ class MainWindow(QMainWindow):
         self.diagram_model.filePathChanged.connect(lambda _p: self._update_title())
         self.diagram_model.settingsChanged.connect(self._sync_settings_widgets)
         self.diagram_model.diagramReset.connect(self._on_reset)
+        for changed in (self.diagram_model.connectionAdded, self.diagram_model.connectionRemoved,
+                        self.diagram_model.paramsChanged, self.diagram_model.blockRemoved,
+                        self.diagram_model.diagramReset):  # fmt: skip
+            changed.connect(lambda *_a: self._retrace())
         self.diagram_model.currentChanged.connect(self._on_current_changed)
         self.diagram_model.changed.connect(lambda: self._annotations_on() and self._types_timer.start())
         self.diagram_model.blockRenamed.connect(self._on_renamed)
@@ -1594,6 +1607,18 @@ class MainWindow(QMainWindow):
             menu.addAction("Delete Link", lambda: self.editor.delete([], [link]))
         elif isinstance(target, Connection):  # a wire
             wire = target
+            menu.addAction("Trace Signal", lambda: self.trace_signal(wire))
+            trace = self._trace if self._trace is not None and self._trace.has_line(wire) else None
+            if trace is not None:
+                for title, ends in (("Go to Source", trace.sources), ("Go to Destination", trace.destinations)):
+                    if len(ends) == 1:
+                        menu.addAction(f"{title}: {ends[0].path}", partial(self.go_to_block, ends[0].path))
+                    elif ends:
+                        sub = menu.addMenu(title)
+                        for e in ends:
+                            sub.addAction(str(e), partial(self.go_to_block, e.path))
+                menu.addAction(self.act_clear_trace)
+            menu.addSeparator()
             menu.addAction("Name Signal…", lambda: self.name_signal(wire))
             menu.addAction("Delete Wire", lambda: self.editor.delete([], [wire]))
             if wire.meta.get("points"):
@@ -1609,6 +1634,50 @@ class MainWindow(QMainWindow):
             if self.diagram_model.diagram.parent is not None:
                 menu.addAction(self.act_up)
         return menu
+
+    # ------------------------------------------------------------------ signal tracing
+
+    def trace_signal(self, wire: Connection) -> Any:
+        """Highlight the signal on *wire*: its lines and the blocks it passes, in every subsystem (View ▸ Trace
+        Signal). Returns the :class:`nervus.trace.Trace`."""
+        from nervus.trace import trace_signal
+
+        self._trace_start = wire
+        self._trace = trace_signal(wire)
+        self.scene.set_trace(self._trace)
+        self.act_clear_trace.setEnabled(True)
+        self.status_label.setText(f"Signal trace: {self._trace.summary()} (View ▸ Clear Signal Trace removes it)")
+        return self._trace
+
+    def trace_selected(self) -> None:
+        wires = self.scene.selected_connections()
+        if not wires:
+            self.status_label.setText("Select a line first, then View ▸ Trace Signal (or right-click the line)")
+            return
+        self.trace_signal(wires[0])
+
+    def clear_trace(self) -> None:
+        self._trace = self._trace_start = None
+        self.scene.set_trace(None)
+        self.act_clear_trace.setEnabled(False)
+
+    def _retrace(self) -> None:
+        """The model changed: trace again from the same line (gone: no trace)."""
+        start = self._trace_start
+        if start is None:
+            return
+        d = start.src.diagram
+        if d is None or not any(c is start for c in d.connections) or d.root is not self.diagram_model.root:
+            self.clear_trace()
+            return
+        from nervus.trace import trace_signal
+
+        self._trace = trace_signal(start)
+        self.scene.set_trace(self._trace)
+
+    def go_to_block(self, path: str) -> None:
+        """Show the subsystem a block is in and select it (Go to Source / Destination of a traced signal)."""
+        self._highlight((path,))
 
     def link_requirements(self, block: Block, ids: list[str] | None = None) -> bool:
         """Choose the requirements a block implements (right-click ▸ Requirements…)."""

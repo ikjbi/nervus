@@ -229,6 +229,39 @@ def dictionary_shots(win) -> None:  # type: ignore[no-untyped-def]
         win.editor.undo_stack.undo()
 
 
+def trace_shots(win) -> None:  # type: ignore[no-untyped-def]
+    """View ▸ Trace Signal: engine speed traced into a bus, through a subsystem and out of a Bus Selector."""
+    from nervus.blocks import BusCreator, BusSelector, Constant, Gain, Inport, Outport, Scope, Sine, Subsystem
+    from nervus.core import Diagram
+
+    inner = Diagram()
+    bus = inner.add(Inport(port=1), name="sensors")
+    sel = inner.add(BusSelector(elements="rpm, speed"), name="pick")
+    inner.connect(bus, sel)
+    inner.connect((sel, 0), inner.add(Gain(gain=0.01), name="rpm_gain"))
+    inner.connect(inner.block("rpm_gain"), inner.add(Outport(port=1), name="load"))
+    inner.connect((sel, 1), inner.add(Outport(port=2), name="speed"))
+    d = Diagram("trace")
+    rpm = d.add(Sine(amplitude=1000.0, bias=2000.0), name="engine_speed")
+    speed = d.add(Constant(value=50.0), name="vehicle_speed")
+    bc = d.add(BusCreator(elements="rpm, speed"), name="sensor_bus")
+    d.connect(rpm, (bc, 0))
+    d.connect(speed, (bc, 1))
+    ctrl = d.add(Subsystem(system=inner), name="controller")
+    d.connect(bc, ctrl)
+    d.connect((ctrl, 0), d.add(Scope(), name="load_scope"))
+    d.connect((ctrl, 1), d.add(Scope(), name="speed_scope"))
+    d.connect(rpm, d.add(Scope(), name="rpm_scope"))
+    win.diagram_model.set_diagram(d)
+    win.trace_signal(d.connections[0])
+    win.view.fit()
+    grab(win.view, "trace-signal.png")
+    win.go_to_block("controller/rpm_gain")
+    win.scene.clearSelection()
+    win.view.fit()
+    grab(win.view, "trace-signal-inside.png")
+
+
 def first_model_shots(win) -> None:  # type: ignore[no-untyped-def]
     """The first tutorial, step by step: blocks, wires, parameters, scope, Data Inspector."""
     import importlib.util
@@ -1339,6 +1372,7 @@ def main() -> None:
         ["video"],
         ["engines"],
         ["sniffing"],
+        ["trace"],
     ):  # only the newest shots
         from nervus.gui.views.main_window import MainWindow
 
@@ -1355,7 +1389,7 @@ def main() -> None:
                  "pids": pid_shots, "canmonitor": can_monitor_shots, "drives": drive_library_shots,
                  "helpsearch": help_search_shots, "docked": docked_shots, "xdf": xdf_shots, "autocal": autocal_shots, "swedish": swedish_shots,
                  "orders": orders_shots, "axes": axes_shots,
-                 "video": video_shots, "engines": engine_shots, "sniffing": sniffing_shots}  # fmt: skip
+                 "video": video_shots, "engines": engine_shots, "sniffing": sniffing_shots, "trace": trace_shots}  # fmt: skip
         shots[sys.argv[1]](win)
         win.editor.undo_stack.setClean()
         win.close()

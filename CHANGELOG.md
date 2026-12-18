@@ -33,6 +33,9 @@ All notable changes to this project are documented here. The format follows
 - **Autosave and recovery**: while a model has unsaved changes, Nervus keeps a copy every minute, and offers it
   back at the next start if Nervus closed without saving (a crash, a power cut). Restore, discard, or decide later;
   the copy goes when the model is saved or its changes discarded. The minutes (or off) are in Preferences.
+- **Trace Signal** (right-click a line, or View ▸ Trace Signal): highlights where a signal comes from and where it
+  goes, through subsystems, Goto/From, data stores and buses (an element of a bus only where it is taken out), in
+  every subsystem you open; Go to Source and Go to Destination jump there. From Python: `nervus.trace`.
 - **Choosing a file** in the Properties panel (*model_file*, a DBC file …) stores it relative to the model's folder
   when it is there or below, so a model and its files can move together.
 

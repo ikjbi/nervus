@@ -2505,6 +2505,38 @@ Update every linked subsystem from its library. Returns warnings (e.g. a missing
 
 Add ``subsystem`` to ``library`` as component ``name`` (default: its name), replacing a component with the same name. Creates the library file if needed. Returns the library path.
 
+## nervus.trace
+
+*Tracing a signal through subsystems, Goto/From, buses and data stores.* Tracing a signal: where the signal on a line comes from and where it goes, through the blocks that only pass it on (the ports of subsystems, Goto and From, buses and data stores).
+
+### End
+
+`nervus.trace.End(path: str, port: int) -> None`
+
+An end of the traced signal: a block's output (a source) or input (a destination), 0-based.
+
+### Trace
+
+`nervus.trace.Trace(sources: list[End] = <factory>, destinations: list[End] = <factory>, lines: list[Connection] = <factory>, through: list[str] = <factory>) -> None`
+
+Trace(sources: 'list[End]' = <factory>, destinations: 'list[End]' = <factory>, lines: 'list[Connection]' = <factory>, through: 'list[str]' = <factory>)
+
+- `blocks`: Every block on the way, the ends included.
+- `has_line`
+- `summary`
+
+### block_path
+
+`nervus.trace.block_path(block: Block) -> str`
+
+The full path of a block (``"controller/pid"``), as in simulation results.
+
+### trace_signal
+
+`nervus.trace.trace_signal(line: Connection) -> Trace`
+
+Trace the signal on *line* (a line of the model or of a subsystem in it).
+
 ## nervus.codegen
 
 *C code generation.* C code generation for discrete-time models and subsystems, with software-in-the-loop testing.

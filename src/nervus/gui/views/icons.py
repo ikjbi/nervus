@@ -81,6 +81,8 @@ ICONS: dict[str, tuple[str, str]] = {
     "zoom_in": ("zoom-in", ""),
     "zoom_out": ("zoom-out", ""),
     "up": ("arrow-up", ""),
+    "trace": ("waypoints", ""),
+    "clear_trace": ("eraser", ""),
     "types": ("type", ""),
     "widths": ("arrow-left-right", ""),
     "rates": ("palette", ""),

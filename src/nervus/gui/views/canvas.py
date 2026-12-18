@@ -40,6 +40,7 @@ from nervus.gui.views.items import (
     snap,
 )
 from nervus.gui.views.routing import Point, Rect
+from nervus.trace import Trace
 
 BLOCK_MIME = "application/x-nervus-block-type"
 
@@ -73,6 +74,8 @@ class DiagramScene(QGraphicsScene):
         self._resizing: tuple[BlockItem, list[float] | None] | None = None  # item, size before the drag
         # Wire segment drag: (wires with their corners before the drag and the dragged segment), press position
         self._segment_drag: tuple[list[tuple[WireItem, list[Point], int]], QPointF] | None = None
+        self.trace: Trace | None = None
+        """The traced signal (View ▸ Trace Signal), shown in every subsystem it goes through."""
         self.setSceneRect(QRectF(-5000, -5000, 10000, 10000))
 
         model.blockAdded.connect(self._on_block_added)
@@ -114,6 +117,26 @@ class DiagramScene(QGraphicsScene):
             self._on_connection_added(c)
         for link in self.model.diagram.links:
             self._on_link_added(link)
+        self._show_trace()
+
+    def set_trace(self, trace: Trace | None) -> None:
+        """Highlight the lines and blocks of a traced signal (None: no trace)."""
+        self.trace = trace
+        self._show_trace()
+
+    def _show_trace(self) -> None:
+        t = self.trace
+        paths = t.blocks() if t is not None else set()
+        for w in self.wires.values():
+            on = t is not None and t.has_line(w.connection)
+            if on != w.traced:
+                w.traced = on
+                w.update()
+        for item in self.blocks.values():
+            on = self.model.path_of(item.block) in paths
+            if on != item.traced:
+                item.traced = on
+                item.update()
 
     def _item(self, block: Block) -> BlockItem | None:
         return self.blocks.get(id(block))

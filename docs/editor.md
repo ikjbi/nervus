@@ -71,6 +71,30 @@ so the menus keep their places.
 - **Hover over a port** to see which input it is, e.g. *input 2: reset (rising)* on a Discrete-Time
   Integrator with an external reset, or *k1*, *f1* on an Interpolation block.
 
+## Tracing a signal
+
+In a large model a signal goes through subsystems, Goto and From blocks, buses and data stores, and its line ends
+at a port. **Right-click a line ▸ Trace Signal** (or select it and **View ▸ Trace Signal**, ⇧⌘T / Ctrl+Shift+T)
+highlights where the signal comes from and where it goes: every line it is on and every block it passes, in
+amber, in each subsystem you open.
+
+![Engine speed traced into a bus, the subsystem and a scope](images/trace-signal.png)
+
+![Inside the subsystem: out of the bus by its Bus Selector to the gain](images/trace-signal-inside.png)
+
+- It goes **through the blocks that only pass a signal on**: into a subsystem by its In block and out by its Out
+  block, from a Goto to its From blocks, from a Data Store Write to the Reads of the same store.
+- An **element of a bus** is followed into the bus and out of the Bus Selectors that take it out (and those that
+  take out the bus it is in); the other elements are not highlighted. Tracing the bus line itself highlights every
+  element.
+- It stops at the blocks that compute something (a Gain, a delay, a Scope): those are its **source** and its
+  **destinations**. The status bar names them.
+- Right-click a traced line for **Go to Source** and **Go to Destination**: the subsystem opens with that block
+  selected.
+- The trace follows your edits; **View ▸ Clear Signal Trace** removes it.
+
+From Python: `nervus.trace.trace_signal(line)` gives the sources, the destinations and the lines.
+
 ## Sample times, widths and data types on the canvas
 
 The **View** menu can annotate the diagram with what the compiler found out:
@@ -140,7 +164,7 @@ Right-click a block, a wire or the empty canvas for the actions that fit it:
 |---|---|
 | a block | Rename, help, cut / copy / delete, create a subsystem from the selection; *Open Scope* for scopes |
 | a subsystem | also *Open Subsystem*, *Edit Mask…*, *Variants…*, *Save Subsystem to Library…*, *Generate C Code…* (or *Break Library Link* when it is linked) |
-| a wire | *Delete Wire* |
+| a wire | *Trace Signal* (and *Go to Source* / *Go to Destination* on a traced line), *Name Signal…*, *Delete Wire*, *Reset Route* |
 | the canvas | paste, select all, auto layout, fit to window, up to the parent system |
 
 Right-clicking a block that is part of a selection keeps the selection, so *Delete* or *Create Subsystem*
