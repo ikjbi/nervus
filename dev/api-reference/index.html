@@ -27401,7 +27401,8 @@
 <p><code>nervus.compile_diagram(diagram: Diagram, params: dict[str, Any] | None = None, default_rate: SampleTime | None = None, algebraic_loops: str | None = None) -&gt; CompiledModel</code></p>
 <p>Compile <code>diagram</code>. Raises :class:<code>ModelError</code> describing the first problem found.</p>
 <h3 id="load">load<a class="headerlink" href="#load" title="Permanent link">&para;</a></h3>
-<p><code>nervus.load(path: str | Path) -&gt; Diagram</code></p>
+<p><code>nervus.load(path: str | Path, as_path: str | Path | None = None) -&gt; Diagram</code></p>
+<p>Open a model file. <em>as_path</em>: where the model belongs when <em>path</em> is a copy of it (a recovered autosave): relative file names in it (DBC files, model references) are taken from there, and it is the model's <code>source_path</code>.</p>
 <h3 id="save">save<a class="headerlink" href="#save" title="Permanent link">&para;</a></h3>
 <p><code>nervus.save(diagram: Diagram, path: str | Path) -&gt; Path</code></p>
 <p>Save <code>diagram</code> to <code>path</code> (the <code>.nervus</code> extension is added if missing). Returns the path.</p>
@@ -28902,7 +28903,8 @@
 <h3 id="from_dict">from_dict<a class="headerlink" href="#from_dict" title="Permanent link">&para;</a></h3>
 <p><code>nervus.io.from_dict(data: dict[str, Any]) -&gt; Diagram</code></p>
 <h3 id="load_1">load<a class="headerlink" href="#load_1" title="Permanent link">&para;</a></h3>
-<p><code>nervus.io.load(path: str | Path) -&gt; Diagram</code></p>
+<p><code>nervus.io.load(path: str | Path, as_path: str | Path | None = None) -&gt; Diagram</code></p>
+<p>Open a model file. <em>as_path</em>: where the model belongs when <em>path</em> is a copy of it (a recovered autosave): relative file names in it (DBC files, model references) are taken from there, and it is the model's <code>source_path</code>.</p>
 <h3 id="loads">loads<a class="headerlink" href="#loads" title="Permanent link">&para;</a></h3>
 <p><code>nervus.io.loads(text: str) -&gt; Diagram</code></p>
 <h3 id="save_1">save<a class="headerlink" href="#save_1" title="Permanent link">&para;</a></h3>

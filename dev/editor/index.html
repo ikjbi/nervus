@@ -634,6 +634,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#autosave-and-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Autosave and recovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#zoom-and-pan" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8403,6 +8414,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#autosave-and-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Autosave and recovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#zoom-and-pan" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8705,6 +8727,15 @@ kept.</p>
 in signal-flow order. It can be undone like any other edit.</p>
 <h2 id="undo">Undo<a class="headerlink" href="#undo" title="Permanent link">&para;</a></h2>
 <p>Every change, including moves, can be undone with ⌘Z and redone with ⇧⌘Z (Ctrl+Z / Ctrl+Y).</p>
+<h2 id="autosave-and-recovery">Autosave and recovery<a class="headerlink" href="#autosave-and-recovery" title="Permanent link">&para;</a></h2>
+<p>While a model has unsaved changes, Nervus keeps a copy of them every minute. If Nervus closes without saving them
+(a crash, a power cut, a laptop out of battery), it offers them back at the next start: <strong>Restore</strong> opens the model
+with the changes, unsaved, and <strong>File ▸ Save</strong> writes it to its own file; <strong>Discard</strong> deletes the copy; <strong>Later</strong>
+asks again at the next start. The copy is deleted when you save the model or discard its changes, and when Nervus
+closes normally.</p>
+<p>The copies are not the model file: your file changes only when you save. <strong>Nervus ▸ Preferences ▸ Autosave every</strong>
+sets the minutes between the copies (1 to 30), or turns autosave off. With several Nervus windows open, each keeps
+its own copy, and a copy is offered only once its window is gone.</p>
 <h2 id="zoom-and-pan">Zoom and pan<a class="headerlink" href="#zoom-and-pan" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Zoom</strong>: ⌘/Ctrl + mouse wheel, trackpad pinch, or ⌘+ / ⌘−. <strong>Fit to window</strong>: ⌘0.</li>
