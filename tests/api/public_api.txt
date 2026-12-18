@@ -2506,6 +2506,19 @@ nervus.sweep.monte_carlo(diagram: 'Diagram', distributions: 'Mapping[str, tuple[
 nervus.sweep.random_points(distributions: 'Mapping[str, tuple[Any, ...]]', runs: 'int', seed: 'int | None' = None) -> 'list[dict[str, Any]]'
 nervus.sweep.run_points(diagram: 'Diagram', points: 'Sequence[dict[str, Any]]', metrics: 'Mapping[str, Metric] | None' = None, t_final: 'float | None' = None, keep_results: 'bool' = False, on_result: 'Callable[[int, dict[str, Any], SimResult | None], None] | None' = None, should_stop: 'Callable[[], bool] | None' = None) -> 'SweepTable'
 nervus.sweep.sweep(diagram: 'Diagram', grid: 'Mapping[str, Sequence[Any]]', metrics: 'Mapping[str, Metric] | None' = None, t_final: 'float | None' = None, keep_results: 'bool' = False) -> 'SweepTable'
+nervus.templates.CHART: str
+nervus.templates.TEMPLATES: list
+nervus.templates.Template(key: 'str', title: 'str', description: 'str', build: 'Callable[[], Diagram]') -> None [class]
+nervus.templates.Template.build: Callable[[], Diagram]
+nervus.templates.Template.description: str
+nervus.templates.Template.key: str
+nervus.templates.Template.title: str
+nervus.templates.closed_loop() -> 'Diagram'
+nervus.templates.ecu_tasks() -> 'Diagram'
+nervus.templates.new_from_template(key: 'str') -> 'Diagram'
+nervus.templates.state_machine() -> 'Diagram'
+nervus.templates.test_harness() -> 'Diagram'
+nervus.templates.user_templates(folder: 'str | Path') -> 'list[Path]'
 nervus.testing.CheckResult(check: 'Check', passed: 'bool', message: 'str') -> None [class]
 nervus.testing.CheckResult.check: Check
 nervus.testing.CheckResult.message: str

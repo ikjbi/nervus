@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
@@ -431,7 +432,11 @@ class MainWindow(QMainWindow):
     def _menus(self) -> None:
         mb = self.menuBar()
         m = mb.addMenu("&File")
-        m.addActions([self.act_new, self.act_open])
+        m.addAction(self.act_new)
+        self.templates_menu = m.addMenu("New from &Template")
+        self.templates_menu.aboutToShow.connect(self._fill_templates_menu)
+        self._fill_templates_menu()
+        m.addAction(self.act_open)
         self.examples_menu = m.addMenu("Open &Example")
         self._build_examples_menu()
         self.recent_menu = m.addMenu("Open &Recent")
@@ -543,7 +548,7 @@ class MainWindow(QMainWindow):
             a = getattr(self, attr)
             if not a.property("icon_name"):  # the toolbar's own icons stay
                 self._set_icon(a, name)
-        for menu, name in ((self.examples_menu, "examples"), (self.recent_menu, "recent"),
+        for menu, name in ((self.examples_menu, "examples"), (self.templates_menu, "templates"), (self.recent_menu, "recent"),
                            (self.layouts_menu, "layouts"), (self.theme_menu, "theme")):  # fmt: skip
             self._set_icon(menu.menuAction(), name)
         for dock, name in ((self.library_dock, "library"), (self.properties_dock, "properties"),
@@ -1129,6 +1134,99 @@ class MainWindow(QMainWindow):
     def new_file(self) -> None:
         if self._confirm_discard():
             self.files.new()
+
+    # ------------------------------------------------------------------ templates
+
+    def templates_folder(self) -> Path:
+        """Where your own templates are (Save as Template…): the setting ``templates/folder``, else ``templates``
+        in Nervus's application data folder."""
+        from PySide6.QtCore import QStandardPaths
+
+        chosen = str(self.qsettings.value("templates/folder", "") or "")
+        base = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation) or str(Path.home())
+        return Path(chosen) if chosen else Path(base) / "templates"
+
+    def _fill_templates_menu(self) -> None:
+        from nervus.templates import TEMPLATES, user_templates
+
+        menu = self.templates_menu
+        menu.clear()
+        menu.setToolTipsVisible(True)
+        for t in TEMPLATES:
+            act = menu.addAction(t.title, partial(self.new_from_template, t.key))
+            act.setToolTip(t.description)
+        mine = user_templates(self.templates_folder())
+        if mine:
+            menu.addSeparator()
+            for p in mine:
+                act = menu.addAction(p.stem.replace("_", " "), partial(self.new_from_template_file, p))
+                act.setToolTip(str(p))
+        menu.addSeparator()
+        menu.addAction("Save as Template…", self.save_as_template)
+        menu.addAction("Open Templates Folder", self.open_templates_folder)
+
+    def new_from_template(self, key: str) -> bool:
+        """A new, unsaved model from a built-in template."""
+        from nervus.templates import new_from_template
+
+        if not self._confirm_discard():
+            return False
+        self.files.new()
+        self.diagram_model.set_diagram(new_from_template(key), None)
+        self.editor.undo_stack.setClean()
+        self.view.fit()
+        self.status_label.setText(f"A new model from the template {key!r}: File ▸ Save As to keep it")
+        return True
+
+    def new_from_template_file(self, path: Path) -> bool:
+        """A new, unsaved model: a copy of one of your templates."""
+        from nervus.io import load
+
+        if not self._confirm_discard():
+            return False
+        try:
+            diagram = load(path)
+        except (OSError, NervusError) as exc:
+            QMessageBox.warning(self, "New from Template", f"Cannot read the template {path.name}:\n{exc}")
+            return False
+        self.files.check_trust(diagram, path)
+        diagram.name = "untitled"
+        self.diagram_model.set_diagram(diagram, None)
+        self.editor.undo_stack.setClean()
+        self.view.fit()
+        self.status_label.setText(f"A new model from your template {path.stem}: File ▸ Save As to keep it")
+        return True
+
+    def save_as_template(self, name: str | None = None) -> Path | None:
+        """Keep a copy of the model as a template of your own (File ▸ New from Template lists it)."""
+        from nervus.io import dumps
+
+        if name is None:
+            name, ok = QInputDialog.getText(self, "Save as Template", "Name of the template:",
+                                            text=self.diagram_model.root.name)  # fmt: skip
+            if not ok:
+                return None
+        stem = re.sub(r"[^\w\- ]", "", name).strip().replace(" ", "_")
+        if not stem:
+            return None
+        folder = self.templates_folder()
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            path = folder / f"{stem}.nervus"
+            path.write_text(dumps(self.diagram_model.root), encoding="utf-8")  # a copy: the model keeps its own file
+        except OSError as exc:
+            QMessageBox.warning(self, "Save as Template", f"Could not save the template:\n{exc}")
+            return None
+        self.status_label.setText(f"Saved the template {stem}: File ▸ New from Template lists it")
+        return path
+
+    def open_templates_folder(self) -> None:
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+
+        folder = self.templates_folder()
+        folder.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
     def _build_examples_menu(self) -> None:
         """The example models, grouped like the tutorials (each tutorial's models under its topic)."""

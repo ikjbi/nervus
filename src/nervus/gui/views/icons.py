@@ -57,6 +57,7 @@ ICONS: dict[str, tuple[str, str]] = {
     "help": ("circle-help", ""),
     # File
     "examples": ("book-open", ""),
+    "templates": ("layout-template", ""),
     "recent": ("history", ""),
     "save_as": ("save-all", ""),
     "import_simulink": ("import", "simulink"),

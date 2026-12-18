@@ -2612,6 +2612,60 @@ Update every linked subsystem from its library. Returns warnings (e.g. a missing
 
 Add ``subsystem`` to ``library`` as component ``name`` (default: its name), replacing a component with the same name. Creates the library file if needed. Returns the library path.
 
+## nervus.templates
+
+*Model templates to start from.* Model templates: a model to start from instead of an empty page (**File ▸ New from Template**).
+
+### CHART
+
+`nervus.templates.CHART`: str
+
+### TEMPLATES
+
+`nervus.templates.TEMPLATES`: list
+
+### Template
+
+`nervus.templates.Template(key: str, title: str, description: str, build: Callable[[], Diagram]) -> None`
+
+Template(key: 'str', title: 'str', description: 'str', build: 'Callable[[], Diagram]')
+
+### closed_loop
+
+`nervus.templates.closed_loop() -> Diagram`
+
+A discrete PID controller on a first-order plant with a dead time, the gains in the workspace.
+
+### ecu_tasks
+
+`nervus.templates.ecu_tasks() -> Diagram`
+
+An ECU subsystem with a 10 ms and a 100 ms task, its calibration parameters in the workspace, driven by test signals. Generate C code for the subsystem *ecu*.
+
+### new_from_template
+
+`nervus.templates.new_from_template(key: str) -> Diagram`
+
+A new model from a built-in template (*key*: one of :data:`TEMPLATES`).
+
+### state_machine
+
+`nervus.templates.state_machine() -> Diagram`
+
+A State Chart (a fan switched by a temperature, with hysteresis) running every 10 ms; double-click it to edit its states and transitions.
+
+### test_harness
+
+`nervus.templates.test_harness() -> Diagram`
+
+A component (a subsystem) between In and Out blocks, with test cases that drive the inputs and check the outputs: put your component inside, then Run All Tests (Test Manager).
+
+### user_templates
+
+`nervus.templates.user_templates(folder: str | Path) -> list[Path]`
+
+The model files in a templates folder, by name.
+
 ## nervus.trace
 
 *Tracing a signal through subsystems, Goto/From, buses and data stores.* Tracing a signal: where the signal on a line comes from and where it goes, through the blocks that only pass it on (the ports of subsystems, Goto and From, buses and data stores).

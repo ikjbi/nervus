@@ -130,6 +130,22 @@ res.to_csv("out.csv")
 res.to_dataframe()  # needs pandas
 ```
 
+## Starting from a template
+
+**File ▸ New from Template** starts a new model from one that already has the usual structure, instead of an empty
+page:
+
+| Template | What is in it |
+|---|---|
+| ECU software with two tasks | an ECU subsystem with a 10 ms and a 100 ms task (an idle speed PI controller and a fan relay), its calibration parameters in the workspace, ready for C code (generate code for the subsystem *ecu*) |
+| Closed loop: controller and plant | a discrete PID controller on a first-order plant with a dead time; the gains and the plant in the workspace |
+| Test harness for a component | a subsystem between In and Out blocks, with two test cases that drive and check it: put your component inside and run the tests |
+| State machine | a State Chart with two states and hysteresis (a fan switched by a temperature), running every 10 ms |
+
+The new model is unsaved: **File ▸ Save As** gives it its name. **Save as Template…** (in the same menu) keeps a copy
+of the open model as a template of your own, listed below the built-in ones; **Open Templates Folder** shows where
+they are, to share them with colleagues. From Python: `nervus.templates.new_from_template("closed_loop")`.
+
 ## Saving and loading
 
 ```python

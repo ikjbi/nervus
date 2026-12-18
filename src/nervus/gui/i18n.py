@@ -38,7 +38,8 @@ LANGUAGE_KEY = "language"
 SV: dict[str, str] = {
     # menus
     "File": "Arkiv", "Edit": "Redigera", "View": "Visa", "Simulation": "Simulering", "Analysis": "Analys",
-    "Tools": "Verktyg", "Code": "Kod", "Help": "Hjälp", "New": "Ny", "Open": "Öppna", "Open Example": "Öppna exempel",
+    "Tools": "Verktyg", "Code": "Kod", "Help": "Hjälp", "New": "Ny", "Open": "Öppna", "Open Example": "Öppna exempel", "New from Template": "Ny från mall", "Save as Template…": "Spara som mall…",
+    "Open Templates Folder": "Öppna mallmappen",
     "Open Recent": "Öppna senaste", "Save": "Spara", "Save As": "Spara som", "Quit": "Avsluta",
     "Import Simulink Model": "Importera Simulink-modell", "Import SPICE Netlist": "Importera SPICE-nätlista",
     "Export SPICE Netlist": "Exportera SPICE-nätlista", "Export FMU": "Exportera FMU", "Undo": "Ångra",
@@ -136,7 +137,8 @@ SV: dict[str, str] = {
 DE: dict[str, str] = {
     "File": "Datei", "Edit": "Bearbeiten", "View": "Ansicht", "Simulation": "Simulation", "Analysis": "Analyse",
     "Tools": "Werkzeuge", "Code": "Code", "Help": "Hilfe", "New": "Neu", "Open": "Öffnen",
-    "Open Example": "Beispiel öffnen", "Open Recent": "Zuletzt geöffnet", "Save": "Speichern",
+    "Open Example": "Beispiel öffnen", "New from Template": "Neu aus Vorlage", "Save as Template…": "Als Vorlage speichern…",
+    "Open Templates Folder": "Vorlagenordner öffnen", "Open Recent": "Zuletzt geöffnet", "Save": "Speichern",
     "Save As": "Speichern unter", "Quit": "Beenden", "Import Simulink Model": "Simulink-Modell importieren",
     "Import SPICE Netlist": "SPICE-Netzliste importieren", "Export SPICE Netlist": "SPICE-Netzliste exportieren",
     "Export FMU": "FMU exportieren", "Undo": "Rückgängig", "Redo": "Wiederholen", "Cut": "Ausschneiden",
