@@ -36,12 +36,16 @@ from nervus.blocks import (
     PID,
     Abs,
     ActionSubsystem,
+    Backlash,
     Bias,
+    BitwiseOperator,
     BusCreator,
     BusSelector,
+    Chirp,
     Clock,
     CompareToConstant,
     Constant,
+    CoulombFriction,
     DataStoreMemory,
     DataStoreRead,
     DataStoreWrite,
@@ -51,6 +55,7 @@ from nervus.blocks import (
     DiscreteIntegrator,
     DiscretePID,
     DiscreteTransferFunction,
+    Display,
     From,
     Gain,
     Goto,
@@ -61,6 +66,7 @@ from nervus.blocks import (
     LogicalOperator,
     Lookup1D,
     Lookup2D,
+    MathFunction,
     Merge,
     MinMax,
     ModelReference,
@@ -69,12 +75,14 @@ from nervus.blocks import (
     Product,
     Quantizer,
     Ramp,
+    RandomNumber,
     RateLimiter,
     RelationalOperator,
     Relay,
     RepeatingSequence,
     Saturation,
     Scope,
+    ShiftArithmetic,
     Sine,
     StateChart,
     StateSpace,
@@ -86,6 +94,7 @@ from nervus.blocks import (
     Terminator,
     ToWorkspace,
     TransferFunction,
+    TransportDelay,
     UnitDelay,
     ZeroOrderHold,
 )
@@ -257,6 +266,22 @@ def _make(btype: str, p: dict[str, str], mask_source: str) -> Block | None:
             return PID(**kw)
         if "Repeating" in source and "Sequence" in source and "Stair" not in source:
             return RepeatingSequence(times=e(g("rep_seq_t", "[0 2]")), values=e(g("rep_seq_y", "[0 2]")))
+        if "Bitwise" in source:
+            op = g("logicop", "AND").upper()
+            if op not in ("AND", "OR", "XOR", "NOT"):
+                return None
+            masked = g("UseBitMask", "on") == "on" and op != "NOT"
+            return BitwiseOperator(operator=op, use_mask=masked, mask=_integer(g("BitMask", "255")),
+                                   num_inputs=max(2, _count(g("NumInputPorts", "2"))))  # fmt: skip
+        if "Chirp" in source:
+            return Chirp(initial_frequency=e(g("f1", "0.1")), target_time=e(g("T", "100")),
+                         target_frequency=e(g("f2", "1")))  # fmt: skip
+        if "Coulomb" in source:
+            return CoulombFriction(offset=e(g("offset", "[1 3 2 0]")), gain=e(g("gain", "1")))
+        if "White Noise" in source:
+            ts = e(g("Ts", "0.1"))
+            return RandomNumber(variance=f"({e(g('Cov', '0.1'))}) / ({ts})", sample_time=ts,
+                                seed=_integer(g("seed", "23341")))  # fmt: skip
         return None
     if btype == "Gain":
         return Gain(gain=e(g("Gain", "1")))
@@ -370,9 +395,41 @@ def _make(btype: str, p: dict[str, str], mask_source: str) -> Block | None:
         return BusCreator(elements=", ".join(f"signal{k + 1}" for k in range(_count(g("Inputs", "2")))))
     if btype == "BusSelector":
         return BusSelector(elements=", ".join(_bus_name(n) for n in g("OutputSignals", "signal1").split(",")))
+    if btype in ("Trigonometry", "Math", "Rounding", "Signum"):
+        op = "sign" if btype == "Signum" else g("Operator", {"Trigonometry": "sin", "Math": "exp"}.get(btype, "floor"))
+        op = {"10^u": "", "magnitude^2": "", "conj": "", "transpose": "", "hermitian": ""}.get(op, op)
+        return MathFunction(function=op) if op in MathFunction.param_spec("function").choices else None
+    if btype == "TransportDelay":
+        return TransportDelay(delay=e(g("DelayTime", "1")), initial=e(g("InitialOutput", "0")))
+    if btype == "Backlash":
+        return Backlash(width=e(g("BacklashWidth", "1")), initial=e(g("InitialOutput", "0")))
+    if btype == "Display":
+        fmt = g("Format", "short").lower()
+        return Display(format="long" if fmt.startswith("long") else "hex" if "hex" in fmt else "short")
+    if btype == "RandomNumber":
+        return RandomNumber(mean=e(g("Mean", "0")), variance=e(g("Variance", "1")), seed=_integer(g("Seed", "0")),
+                            sample_time=e(g("SampleTime", "0.1")))  # fmt: skip
+    if btype == "UniformRandomNumber":
+        return RandomNumber(distribution="uniform", minimum=e(g("Minimum", "-1")), maximum=e(g("Maximum", "1")),
+                            seed=_integer(g("Seed", "0")), sample_time=e(g("SampleTime", "0.1")))  # fmt: skip
+    if btype == "ArithShift":
+        direction = g("BitShiftDirection", "Left").lower()
+        return ShiftArithmetic(direction="right" if direction.startswith("right") else "left",
+                               bits=_integer(g("BitShiftNumber", "8")))  # fmt: skip
     if btype == "CompareToConstant":
         return CompareToConstant(operator=g("relop", "<=").replace("~=", "!="), constant=e(g("const", "3")))
     return None
+
+
+def _integer(text: str) -> int:
+    """A whole number written as ``8``, ``[23341]``, ``bin2dec('1101')`` or ``hex2dec('FF')`` (0 if none)."""
+    m = re.search(r"(bin|hex)2dec\(\s*'([0-9A-Fa-f]+)'", text)
+    if m:
+        return int(m.group(2), 2 if m.group(1) == "bin" else 16)
+    m = re.search(r"0x[0-9A-Fa-f]+|\d+", text)
+    if not m:
+        return 0
+    return int(m.group(0), 16) if m.group(0).startswith("0x") else int(m.group(0))
 
 
 def _bus_name(text: str) -> str:

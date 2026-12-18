@@ -235,22 +235,83 @@ _FUNCTIONS: dict[str, Callable[[Array], Array]] = {
     "floor": np.floor,
     "ceil": np.ceil,
     "round": np.round,
+    "fix": np.trunc,
 }
+
+
+def _mod(a: Array, b: Array) -> Array:
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(b == 0, a, a - np.floor(a / np.where(b == 0, 1.0, b)) * b)
+
+
+def _rem(a: Array, b: Array) -> Array:
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(b == 0, a, a - np.trunc(a / np.where(b == 0, 1.0, b)) * b)
+
+
+def _pow(a: Array, b: Array) -> Array:
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        return np.power(a, b)
+
+
+_BINARY: dict[str, Callable[[Array, Array], Array]] = {
+    "atan2": np.arctan2,
+    "hypot": np.hypot,
+    "pow": _pow,
+    "mod": _mod,
+    "rem": _rem,
+}
+"""The functions of two inputs: ``f(u1, u2)``."""
 
 
 @register
 class MathFunction(_Math):
-    """Applies a mathematical function elementwise: exp, log, sqrt, square, sin, cos, tanh, sign, ..."""
+    r"""Applies a mathematical function elementwise.
+
+    - one input: ``exp``, ``log``, ``log10``, ``sqrt``, ``square``, ``reciprocal``; the trigonometric ``sin``,
+      ``cos``, ``tan``, ``asin``, ``acos``, ``atan``, ``sinh``, ``cosh``, ``tanh`` (angles in radians); ``sign``
+      (−1, 0 or 1); and the rounding ``floor``, ``ceil``, ``round`` (to the nearest, a half to the even one) and
+      ``fix`` (towards zero);
+    - two inputs, $y = f(u_1, u_2)$: ``atan2`` (the angle of the point $(u_2, u_1)$, −π to π), ``hypot``
+      ($\sqrt{u_1^2 + u_2^2}$), ``pow`` ($u_1^{u_2}$), ``mod`` (the remainder with the sign of $u_2$, as MATLAB's
+      ``mod``) and ``rem`` (with the sign of $u_1$, as C's ``fmod``). ``mod`` and ``rem`` by 0 give $u_1$.
+
+    Simulink's Trigonometric Function, Rounding Function and Sign blocks are this block.
+    """
 
     type_id = "math.function"
+    ALSO_KNOWN_AS = (
+        "Sign",
+        "Signum",
+        "Rounding Function",
+        "Trigonometric Function",
+        "atan2",
+        "mod",
+        "power",
+        "sqrt",
+        "floor",
+    )
     label = "Math Function"
     TYPE_RULE = "double"
-    PARAMS = (Param("function", "exp", ParamKind.CHOICE, "Function", choices=tuple(_FUNCTIONS)),)
+    PARAMS = (Param("function", "exp", ParamKind.CHOICE, "Function", choices=(*_FUNCTIONS, *_BINARY)),)
+
+    def num_inputs(self) -> int:
+        return 2 if self.params["function"] in _BINARY else 1
+
+    def input_names(self) -> list[str]:
+        return ["u1", "u2"] if self.num_inputs() == 2 else []
+
+    def output_widths(self, in_widths: list[Width]) -> list[Width]:
+        return [broadcast_widths(in_widths)]
 
     def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
-        if self.mode is not None and self.params["function"] == "sign":
+        fn = self.params["function"]
+        if fn in _BINARY:
+            w = self.out_widths[0]
+            return [_BINARY[fn](np.broadcast_to(u[0], (w,)), np.broadcast_to(u[1], (w,)))]
+        if self.mode is not None and fn == "sign":
             return [self.mode.copy()]
-        return [_FUNCTIONS[self.params["function"]](u[0])]
+        return [_FUNCTIONS[fn](u[0])]
 
     def zero_crossings(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array | None:
         return u[0] if self.params["function"] == "sign" else None

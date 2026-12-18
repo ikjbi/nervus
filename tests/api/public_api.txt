@@ -354,6 +354,14 @@ nervus.blocks.Assertion.check_major(self, t: 'float', u: 'Sequence[Array]') -> '
 nervus.blocks.BJT(name: 'str' = '', **params: 'object') -> 'None' [class]
 nervus.blocks.BJT.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
 nervus.blocks.BJT.validate_params(self) -> 'None'
+nervus.blocks.Backlash(name: 'str' = '', **params: 'object') -> 'None' [class]
+nervus.blocks.Backlash.initial_discrete_state(self) -> 'Array'
+nervus.blocks.Backlash.major_step(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.Backlash.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.Backlash.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Backlash.start(self) -> 'None'
+nervus.blocks.Backlash.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.Backlash.validate_params(self) -> 'None'
 nervus.blocks.Battery(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.Battery.measure(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'list[float]'
 nervus.blocks.Battery.physical_states(self) -> 'Array'
@@ -363,6 +371,10 @@ nervus.blocks.Battery.validate_params(self) -> 'None'
 nervus.blocks.Bias(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.Bias.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
 nervus.blocks.Bias.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.BitwiseOperator(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.BitwiseOperator.num_inputs(self) -> 'int'
+nervus.blocks.BitwiseOperator.output_types(self, in_types: 'list[Any]') -> 'list[Any]'
+nervus.blocks.BitwiseOperator.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.BusCreator(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.BusCreator.element_names(self) -> 'list[str]'
 nervus.blocks.BusCreator.input_names(self) -> 'list[str]'
@@ -437,6 +449,9 @@ nervus.blocks.Capacitor.physical_states(self) -> 'Array'
 nervus.blocks.Capacitor.rates(self, sol: 'Solution', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'Array'
 nervus.blocks.Capacitor.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'list[int]', x: 'Array', u: 'Sequence[float]') -> 'None'
 nervus.blocks.Capacitor.validate_params(self) -> 'None'
+nervus.blocks.Chirp(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Chirp.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.Chirp.validate_params(self) -> 'None'
 nervus.blocks.Clock(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.Clock.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.CompareToConstant(name: 'str' = '', **params: 'Any') -> 'None' [class]
@@ -450,6 +465,11 @@ nervus.blocks.ConnectionPort.physical_ports(self) -> 'list[tuple[str, str]]'
 nervus.blocks.Constant(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.Constant.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
 nervus.blocks.Constant.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CoulombFriction(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.CoulombFriction.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.CoulombFriction.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.CoulombFriction.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.CoulombFriction.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
 nervus.blocks.Counter(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.Counter.initial_discrete_state(self) -> 'Array'
 nervus.blocks.Counter.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
@@ -537,6 +557,8 @@ nervus.blocks.DiscretePID.validate_params(self) -> 'None'
 nervus.blocks.DiscreteTransferFunction(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.DiscreteTransferFunction.matrices(self) -> 'tuple[Array, Array, Array, Array]'
 nervus.blocks.DiscreteTransferFunction.validate_params(self) -> 'None'
+nervus.blocks.Display(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.Display.text(self, value: 'Array') -> 'str'
 nervus.blocks.DriveCycle(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.DriveCycle.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
 nervus.blocks.DriveCycle.configure(self, in_widths: 'list[int]', out_widths: 'list[int]') -> 'None'
@@ -713,6 +735,9 @@ nervus.blocks.MOSFET.stamp(self, s: 'Stamper', nodes: 'list[int]', branches: 'li
 nervus.blocks.MOSFET.validate_params(self) -> 'None'
 nervus.blocks.MathFunction(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.MathFunction.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.MathFunction.input_names(self) -> 'list[str]'
+nervus.blocks.MathFunction.num_inputs(self) -> 'int'
+nervus.blocks.MathFunction.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
 nervus.blocks.MathFunction.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.MathFunction.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
 nervus.blocks.Merge(name: 'str' = '', **params: 'Any') -> 'None' [class]
@@ -765,6 +790,15 @@ nervus.blocks.PID.derivatives(self, t: 'float', u: 'Sequence[Array]', xc: 'Array
 nervus.blocks.PID.initial_continuous_state(self) -> 'Array'
 nervus.blocks.PID.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.PID.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.PWM(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.PWM.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
+nervus.blocks.PWM.compute_mode(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.PWM.initial_discrete_state(self) -> 'Array'
+nervus.blocks.PWM.input_names(self) -> 'list[str]'
+nervus.blocks.PWM.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.PWM.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.PWM.validate_params(self) -> 'None'
+nervus.blocks.PWM.zero_crossings(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
 nervus.blocks.Prelookup(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.Prelookup.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
 nervus.blocks.Prelookup.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
@@ -795,6 +829,12 @@ nervus.blocks.Quantizer.validate_params(self) -> 'None'
 nervus.blocks.Ramp(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.Ramp.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
 nervus.blocks.Ramp.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.RandomNumber(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.RandomNumber.first_state(self) -> 'int'
+nervus.blocks.RandomNumber.initial_discrete_state(self) -> 'Array'
+nervus.blocks.RandomNumber.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.RandomNumber.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.RandomNumber.validate_params(self) -> 'None'
 nervus.blocks.RateLimiter(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.RateLimiter.coverage_hits(self: 'Block', t: 'float', u: 'Sequence[Array]', y: 'Sequence[Array]', xd: 'Array') -> 'list[str]'
 nervus.blocks.RateLimiter.coverage_outcomes(self: 'Block') -> 'list[str]'
@@ -863,6 +903,10 @@ nervus.blocks.SensorModel.output_widths(self, in_widths: 'list[Width]') -> 'list
 nervus.blocks.SensorModel.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
 nervus.blocks.SensorModel.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
 nervus.blocks.SensorModel.validate_params(self) -> 'None'
+nervus.blocks.ShiftArithmetic(name: 'str' = '', **params: 'Any') -> 'None' [class]
+nervus.blocks.ShiftArithmetic.output_types(self, in_types: 'list[Any]') -> 'list[Any]'
+nervus.blocks.ShiftArithmetic.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.ShiftArithmetic.quantization(self) -> 'tuple[str, str]'
 nervus.blocks.SignalBuilder(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.SignalBuilder.active_group(self) -> 'SignalGroup'
 nervus.blocks.SignalBuilder.breakpoints(self, t_start: 'float', t_final: 'float') -> 'list[float]'
@@ -985,6 +1029,15 @@ nervus.blocks.TorqueSource.stamp(self, s: 'Stamper', nodes: 'list[int]', branche
 nervus.blocks.TransferFunction(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.TransferFunction.matrices(self) -> 'tuple[Array, Array, Array, Array]'
 nervus.blocks.TransferFunction.validate_params(self) -> 'None'
+nervus.blocks.TransportDelay(name: 'str' = '', **params: 'object') -> 'None' [class]
+nervus.blocks.TransportDelay.initial_discrete_state(self) -> 'Array'
+nervus.blocks.TransportDelay.major_step(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array | None'
+nervus.blocks.TransportDelay.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'
+nervus.blocks.TransportDelay.outputs(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'list[Array]'
+nervus.blocks.TransportDelay.samples(self) -> 'int'
+nervus.blocks.TransportDelay.start(self) -> 'None'
+nervus.blocks.TransportDelay.update(self, t: 'float', u: 'Sequence[Array]', xc: 'Array', xd: 'Array') -> 'Array'
+nervus.blocks.TransportDelay.validate_params(self) -> 'None'
 nervus.blocks.UnitDelay(name: 'str' = '', **params: 'Any') -> 'None' [class]
 nervus.blocks.UnitDelay.initial_discrete_state(self) -> 'Array'
 nervus.blocks.UnitDelay.output_widths(self, in_widths: 'list[Width]') -> 'list[Width]'

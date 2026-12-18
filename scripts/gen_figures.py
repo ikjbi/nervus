@@ -819,6 +819,114 @@ def rate_limiter() -> plt.Figure:
     return fig
 
 
+@figure("backlash")
+def backlash() -> plt.Figure:
+    from nervus.blocks import Backlash
+
+    d = Diagram()
+    d.chain(d.add(Sine(amplitude=2.0, frequency=1.5), name="u"), d.add(Backlash(width=1.0), name="y"), d.add(Scope()))
+    r = run(d, 6.0, solver="rk4", step=0.002)
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(9.6, 3.0), gridspec_kw={"width_ratios": [1, 1.6]})
+    a1.plot(r["u"], r["y"], color=C1)
+    a1.annotate("", (1.0, -0.6), (0.0, -0.6), arrowprops={"arrowstyle": "<->", "color": C2})
+    a1.text(0.1, -1.0, "width", color=C2, fontsize=9)
+    a1.set_xlabel("input u")
+    a1.set_ylabel("output y")
+    a1.set_title("The play: width 1", color=INK, fontsize=10)
+    a2.plot(r.t, r["u"], color=INK, ls="--", lw=1.2, label="input")
+    a2.plot(r.t, r["y"], color=C1, label="output")
+    a2.set_xlabel("time [s]")
+    a2.legend(loc="lower left", fontsize=9, ncols=2)
+    fig.tight_layout()
+    return fig
+
+
+@figure("coulomb_friction")
+def coulomb_friction() -> plt.Figure:
+    u = np.linspace(-3, 3, 601)
+    y = np.sign(u) * (1.0 + 0.5 * np.abs(u))
+    fig, ax = plt.subplots(figsize=(4.4, 2.8))
+    ax.plot(u[u < 0], y[u < 0], color=C1)
+    ax.plot(u[u > 0], y[u > 0], color=C1)
+    ax.plot([0], [0], "o", color=C1, ms=4)
+    ax.annotate("", (0.05, 1.0), (0.05, 0.0), arrowprops={"arrowstyle": "<->", "color": C2})
+    ax.text(0.15, 0.35, "offset $F_c$", color=C2, fontsize=9)
+    ax.text(1.4, 1.2, "slope = gain $c$", color=C2, fontsize=9)
+    ax.set_xlabel("input u (a speed)")
+    ax.set_ylabel("friction y")
+    fig.tight_layout()
+    return fig
+
+
+@figure("bitwise")
+def bitwise() -> plt.Figure:
+    fig, ax = schematic(6.4, 1.9, (0, 10.2), (0, 3.0))
+    rows = [("u", "0101 1010", "0x5A", INK), ("mask", "0000 1111", "0x0F", C2), ("u AND mask", "0000 1010", "0x0A", C1)]
+    for k, (name, bits, hexa, color) in enumerate(rows):
+        y = 2.4 - k * 0.9
+        ax.text(0.1, y, name, fontsize=11, color=color, va="center")
+        ax.text(3.2, y, bits, fontsize=13, color=color, va="center", family="monospace")
+        ax.text(7.6, y, hexa, fontsize=11, color=color, va="center", family="monospace")
+    ax.plot([3.1, 6.9], [1.1, 1.1], color=INK, lw=1)
+    return fig
+
+
+@figure("random_number")
+def random_number() -> plt.Figure:
+    from nervus.blocks import RandomNumber
+
+    d = Diagram()
+    d.chain(d.add(RandomNumber(mean=0.0, variance=1.0, seed=3, sample_time=0.05), name="n"), d.add(Scope()))
+    d.chain(d.add(RandomNumber(distribution="uniform", minimum=2.0, maximum=4.0, seed=4, sample_time=0.05),
+                  name="u"), d.add(Scope()))  # fmt: skip
+    r = run(d, 5.0, solver="rk4", step=0.05)
+    fig, ax = plt.subplots(figsize=(6.4, 2.6))
+    ax.step(r.t, r["n"], where="post", color=C1, lw=1.4, label="normal: mean 0, variance 1")
+    ax.step(r.t, r["u"], where="post", color=C2, lw=1.4, label="uniform: 2 to 4")
+    ax.set_xlabel("time [s]")
+    ax.set_ylim(-3.2, 6.0)
+    ax.legend(loc="upper left", fontsize=9, ncols=2)
+    fig.tight_layout()
+    return fig
+
+
+@figure("chirp")
+def chirp() -> plt.Figure:
+    t = np.linspace(0, 10, 4001)
+    y = np.sin(2 * np.pi * (0.2 * t + (2.0 - 0.2) / 20 * t**2))
+    fig = _source_plot(t, y, "Chirp: 0.2 Hz at the start, 2 Hz at the target time 10 s", [])
+    fig.axes[0].set_ylim(-1.3, 1.5)
+    return fig
+
+
+@figure("pwm")
+def pwm() -> plt.Figure:
+    from nervus.blocks import PWM
+
+    d = Diagram()
+    duty = d.add(Step(time=1.0, initial=0.2, final=0.7), name="duty")
+    d.chain(duty, d.add(PWM(frequency=4.0), name="pwm"), d.add(Scope()))
+    r = run(d, 2.0)
+    fig, ax = plt.subplots(figsize=(6.4, 2.6))
+    ax.step(r.t, r["pwm"], where="post", color=C1, label="output (4 Hz)")
+    ax.step(r.t, r["duty"], where="post", color=C2, ls="--", lw=1.4, label="duty input")
+    ax.set_xlabel("time [s]")
+    ax.set_ylim(-0.1, 1.35)
+    ax.legend(loc="upper left", fontsize=9, ncols=2)
+    fig.tight_layout()
+    return fig
+
+
+@figure("display")
+def display() -> plt.Figure:
+    fig, ax = schematic(5.6, 1.4, (0, 8.0), (0, 2.0))
+    box(ax, 0.2, 0.55, 1.6, 0.9, "∿", C1)
+    arrow(ax, (1.9, 1.0), (3.4, 1.0))
+    box(ax, 3.5, 0.55, 2.6, 0.9, "0.84147", INK, size=13)
+    ax.text(4.8, 0.15, "the newest value", ha="center", color=C2, fontsize=9)
+    return fig
+
+
 def _bool_figure(t: np.ndarray, rows: list[tuple[str, np.ndarray, str]], title: str) -> plt.Figure:
     fig, axes = plt.subplots(len(rows), 1, figsize=(6.4, 0.9 + 0.75 * len(rows)), sharex=True)
     for ax, (label, y, color) in zip(axes, rows, strict=True):

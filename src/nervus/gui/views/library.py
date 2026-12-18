@@ -35,6 +35,9 @@ CATEGORY_ORDER = [
     "User-Defined",
 ]
 
+SEARCH_ROLE = Qt.ItemDataRole.UserRole + 1
+"""Item data: the other names a block is found by (its ``ALSO_KNOWN_AS``)."""
+
 
 class _Tree(QTreeWidget):
     def startDrag(self, supported: Qt.DropAction) -> None:
@@ -154,6 +157,7 @@ class LibraryBrowser(QWidget):
             for cls in sorted(cats[cat], key=lambda c: c.label):
                 child = QTreeWidgetItem([cls.label])
                 child.setData(0, Qt.ItemDataRole.UserRole, cls.type_id)
+                child.setData(0, SEARCH_ROLE, " ".join(cls.ALSO_KNOWN_AS).lower())
                 child.setToolTip(0, block_doc(cls).split("\n\n")[0])
                 parent.addChild(child)
             parent.setExpanded(True)
@@ -175,7 +179,8 @@ class LibraryBrowser(QWidget):
             for j in range(cat.childCount()):
                 child = cat.child(j)
                 assert child is not None
-                match = not text or text in child.text(0).lower() or text in cat.text(0).lower()
+                words = str(child.data(0, SEARCH_ROLE) or "")
+                match = not text or text in child.text(0).lower() or text in cat.text(0).lower() or text in words
                 child.setHidden(not match)
                 visible += match
             cat.setHidden(visible == 0)

@@ -62,3 +62,50 @@ Boolean logic. Inputs are true when non-zero. The output is 1 (true) or 0 (false
 *Direct feedthrough:* yes
 
 ---
+
+## Bitwise Operator
+
+`logic.bitwise` · Logic and Bit Operations
+
+Bit by bit logic on unsigned integers (uint8, uint16, uint32), as in ECU code that packs flags into a byte.
+
+![Bitwise operator](../images/blocks/bitwise.png)
+
+With *use_mask* the input is combined with the constant *mask* (``0x0F``, ``0b1010`` or a number): AND keeps
+the bits of the mask (``u & 0x0F``: the low four bits), OR sets them, XOR flips them. Without it, the inputs
+are combined with each other. NOT flips every bit of its one input (``~u``, within the type: ``~0x0F`` is
+``0xF0`` for a uint8). The output has the type of the inputs.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `operator` | `'AND'` |  | Operation — one of `AND`, `OR`, `XOR`, `NOT` |
+| `use_mask` | `True` |  | Combine the input with the mask (else the inputs with each other) |
+| `mask` | `255` |  | Bit mask (0x0F, 0b1010 or a number) |
+| `num_inputs` | `2` |  | Number of inputs, without a mask |
+
+*Direct feedthrough:* yes
+
+---
+
+## Shift Arithmetic
+
+`logic.shift` · Logic and Bit Operations
+
+Shifts the bits of an integer left or right, as ``u << n`` and ``u >> n`` in ECU code.
+
+A shift left by *bits* multiplies by $2^n$ and drops the bits that leave the type (it wraps); a shift right
+divides by $2^n$ rounding down, also for negative numbers (an arithmetic shift: ``-5 >> 1`` is −3). For
+integer types up to 32 bits; the output has the type of the input.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `direction` | `'left'` |  | Shift left or right — one of `left`, `right` |
+| `bits` | `1` |  | Number of bits n |
+
+*Direct feedthrough:* yes
+
+---

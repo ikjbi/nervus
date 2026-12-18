@@ -524,6 +524,8 @@ class CGenerator:
         for i, b in enumerate(m.blocks):
             if m.xc_slices[i].stop > m.xc_slices[i].start:
                 problems.append(f"{m.names[i]}: continuous states (only discrete-time blocks can become C code)")
+            elif b.C_NEEDS_DISCRETE_RATE and m.kinds[i] is Kind.CONTINUOUS:
+                problems.append(f"{m.names[i]}: {b.label} runs continuously; give it a sample time for C code")
             elif self.integer_only and b.type_id not in _int_templates() and not isinstance(b, PortProxy):
                 problems.append(f"{m.names[i]}: {b.label or b.type_id} is not supported in integer-only code")
             elif b.type_id not in TEMPLATES and not isinstance(b, PortProxy):
@@ -797,7 +799,7 @@ class CGenerator:
             *self._struct(
                 f"{pfx}_DW_t",
                 [(f.name, f.size, f.comment) for f in self.states.values()],
-                {f.name: f.dtype for f in self.states.values()} if self.integer_only else None,
+                {f.name: f.dtype for f in self.states.values() if self.integer_only or not f.dtype.is_double},
             ),
             "",
             f"extern {pfx}_U_t {pfx}_U;",
@@ -886,12 +888,14 @@ class CGenerator:
             ]
         lines += [f"void {pfx}_initialize(void)", "{", "    uint32_T i;", "    (void)i;"]
         for f in self.states.values():
+            typed = not f.dtype.is_double  # an integer state (the stored integers of integer-only code)
             if all(v == 0 for v in f.init):
-                zero = f"({f.dtype.c_type})0" if self.integer_only and not f.dtype.is_double else "0.0"
+                zero = f"({f.dtype.c_type})0" if typed else "0.0"
                 lines.append(f"    for (i = 0u; i < {f.size}u; i++) {{ {self.ref('DW')}.{f.name}[i] = {zero}; }}")
             else:
                 for k, v in enumerate(f.init):
-                    value = f"({f.dtype.c_type}){int(v)}" if self.integer_only and not f.dtype.is_double else c_float(v)
+                    big = not f.dtype.signed and int(v) > 2147483647  # MISRA C:2012 rule 7.2: a u suffix
+                    value = f"({f.dtype.c_type}){int(v)}{'u' if big else ''}" if typed else c_float(v)
                     lines.append(f"    {self.ref('DW')}.{f.name}[{k}] = {value};")
         if multirate:
             for k, (n, off) in enumerate(steps):

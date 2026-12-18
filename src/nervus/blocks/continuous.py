@@ -388,3 +388,98 @@ class StateSpace(_StateSpaceBase, _Continuous):
 
     def initial_state_param(self) -> Array:
         return as_signal(self.params["initial"])
+
+
+@register
+class TransportDelay(Block):
+    """Delays the signal by a time: a pipe, a conveyor, a gas travelling from the engine to the lambda sensor.
+
+    $$ y(t) = \\begin{cases} \\text{initial} & \\text{if } t < t_0 + T \\\\ u(t - T) & \\text{otherwise} \\end{cases} $$
+
+    with the *delay* $T$ in seconds. In a continuous model the input is kept at every time step and read back
+    in between by linear interpolation (a delay shorter than a step gives the last input). With a discrete
+    sample time (its own, or inherited) it is a delay of $N = \\mathrm{round}(T / T_s)$ samples, as in ECU code:
+    the C code needs a discrete sample time.
+    """
+
+    type_id = "continuous.transport_delay"
+    ALSO_KNOWN_AS = ("dead time", "time delay")
+    label = "Transport Delay"
+    category = CATEGORY
+    DIRECT_FEEDTHROUGH = False
+    C_NEEDS_DISCRETE_RATE = True
+    PARAMS = (
+        Param("delay", 1.0, ParamKind.FLOAT, "Delay time T", "s", min=0.0),
+        Param("initial", 0.0, ParamKind.ARRAY, "Output before the first input arrives"),
+        Param("sample_time", -1.0, ParamKind.SAMPLE_TIME, "Sample period (-1 = inherit, 0 = continuous)", "s"),
+    )
+
+    def __init__(self, name: str = "", **params: object) -> None:
+        super().__init__(name, **params)
+        self._times: list[float] = []
+        self._values: list[Array] = []
+
+    def validate_params(self) -> None:
+        if self.params["delay"] <= 0:
+            raise ParameterError("delay must be > 0 (no delay: leave the block out)")
+
+    def output_widths(self, in_widths: list[Width]) -> list[Width]:
+        n = as_signal(self.params["initial"]).size
+        return [n if n > 1 else in_widths[0] if in_widths[0] is not None else 1]
+
+    def _discrete(self) -> bool:
+        st = self.resolved_sample_time
+        return st is not None and st.is_discrete
+
+    def samples(self) -> int:
+        """The delay in samples of the discrete sample time."""
+        n = round(self.params["delay"] / self.period())
+        if n < 1:
+            raise ParameterError(f"delay {self.params['delay']:g} s is less than half the sample time "
+                                 f"{self.period():g} s")  # fmt: skip
+        return n
+
+    def initial_discrete_state(self) -> Array:
+        if not self._discrete():
+            return np.zeros(0)
+        w = self.out_widths[0]
+        return np.tile(np.broadcast_to(as_signal(self.params["initial"]), (w,)), self.samples()).astype(float)
+
+    def start(self) -> None:
+        self._times, self._values = [], []
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        w = self.out_widths[0]
+        if xd.size:  # discrete: the oldest of the kept inputs
+            return [xd[:w].copy()]
+        initial = np.broadcast_to(as_signal(self.params["initial"]), (w,)).astype(float)
+        times = self._times
+        back = t - self.params["delay"]
+        if not times or back < times[0]:
+            return [initial]
+        if back >= times[-1]:
+            return [self._values[-1].copy()]
+        k = int(np.searchsorted(times, back, side="right")) - 1
+        t0, t1 = times[k], times[k + 1]
+        a = (back - t0) / (t1 - t0) if t1 > t0 else 1.0
+        return [(1 - a) * self._values[k] + a * self._values[k + 1]]
+
+    def update(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array:
+        w = self.out_widths[0]
+        return np.concatenate([xd[w:], np.broadcast_to(u[0], (w,))])
+
+    def major_step(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array | None:
+        if self._discrete():
+            return None
+        value = np.broadcast_to(u[0], (self.out_widths[0],)).astype(float)
+        if self._times and t <= self._times[-1]:  # the same step again (after an event): the newer input
+            self._values[-1] = value
+            return None
+        self._times.append(t)
+        self._values.append(value)
+        keep = t - self.params["delay"]
+        if len(self._times) > 64 and self._times[32] < keep:  # forget what is no longer needed, now and then
+            k = int(np.searchsorted(self._times, keep, side="right")) - 2
+            if k > 0:
+                del self._times[:k], self._values[:k]
+        return None

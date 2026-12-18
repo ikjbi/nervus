@@ -243,3 +243,89 @@ FTP-75 tables are the official second-by-second values.
 *Direct feedthrough:* yes · no inputs
 
 ---
+
+## Random Number
+
+`sources.random_number` · Sources
+
+Random numbers, a new one at each sample: sensor noise, disturbances, Monte Carlo inputs.
+
+![Random numbers](../images/blocks/random_number.png)
+
+*distribution* ``normal`` gives Gaussian numbers with the *mean* and *variance*; ``uniform`` gives numbers
+evenly spread between *minimum* and *maximum*. The same *seed* gives the same numbers in every run, in the
+simulation and in the generated C code (an xorshift generator; the normal numbers by the Box–Muller method).
+Two blocks with different seeds give unrelated noise.
+
+For noise with a power spectral density $S$ (as Simulink's Band-Limited White Noise), use a normal
+distribution with the variance $S / T_s$.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `distribution` | `'normal'` |  | Distribution — one of `normal`, `uniform` |
+| `mean` | `0.0` |  | Mean (normal) |
+| `variance` | `1.0` |  | Variance (normal) |
+| `minimum` | `-1.0` |  | Smallest value (uniform) |
+| `maximum` | `1.0` |  | Largest value (uniform) |
+| `seed` | `1` |  | Seed: the same seed gives the same numbers |
+| `sample_time` | `0.1` | s | Sample period: a new number each period |
+
+*Direct feedthrough:* yes · no inputs
+
+---
+
+## Chirp
+
+`sources.chirp` · Sources
+
+A sine whose frequency rises linearly with time: a frequency sweep, to see how a system answers at each
+frequency (a vibration test, measuring a frequency response).
+
+![Chirp](../images/blocks/chirp.png)
+
+$$ y(t) = A \sin\left(2\pi\left(f_0 t + \frac{f_1 - f_0}{2T} t^2\right)\right) $$
+
+The frequency is the *initial_frequency* $f_0$ (Hz) at the start and the *target_frequency* $f_1$ at the
+*target_time* $T$; it keeps rising after that.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `amplitude` | `1.0` |  | Amplitude A |
+| `initial_frequency` | `0.1` | Hz | Frequency at the start, f0 |
+| `target_frequency` | `1.0` | Hz | Frequency at the target time, f1 |
+| `target_time` | `100.0` | s | Target time T |
+| `sample_time` | `0.0` | s | 0 = continuous, > 0 = discrete period |
+
+*Direct feedthrough:* yes · no inputs
+
+---
+
+## PWM
+
+`sources.pwm` · Sources
+
+Pulse-width modulation: a square wave whose on time follows the input, as an ECU drives a valve, an
+injector or a fan through a transistor.
+
+![PWM](../images/blocks/pwm.png)
+
+The input is the duty cycle from 0 to 1 (0.25: on for a quarter of each period). The output is *amplitude*
+while on and 0 while off; each period starts on. With a discrete sample time the period is counted in samples,
+as in ECU code (choose a sample time much shorter than the period); in a continuous model the edges are found
+exactly. It inherits the rate of its input, unless it has a *sample_time*.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `frequency` | `100.0` | Hz | PWM frequency |
+| `amplitude` | `1.0` |  | Output while on |
+| `sample_time` | -1 (inherited) | s | Sample period (-1 = inherit, 0 = continuous) |
+
+*Direct feedthrough:* yes
+
+---

@@ -96,6 +96,62 @@ with rising rate $R_r > 0$ and falling rate $R_f < 0$ in units per second, and s
 
 ---
 
+## Backlash
+
+`discontinuities.backlash` · Discontinuities
+
+Play in a mechanism, like a gear train or a linkage: the output follows the input only once the input has
+taken up the play.
+
+![Backlash](../images/blocks/backlash.png)
+
+With the play *width* $w$, the output $y$ stays where it is while the input is inside the band
+$y \pm w/2$; when the input pushes at an edge, the output moves with it:
+
+$$ y = \begin{cases} u - w/2 & \text{if } u - w/2 > y_0 \\ u + w/2 & \text{if } u + w/2 < y_0 \\ y_0 & \text{otherwise} \end{cases} $$
+
+where $y_0$ is the output before.
+
+*initial* is the output at the start. With a discrete sample time it decides at each sample, as in ECU code;
+in a continuous model at each time step (the C code needs a sample time).
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `width` | `1.0` |  | Width of the play |
+| `initial` | `0.0` |  | Output at the start |
+| `sample_time` | -1 (inherited) | s | Sample period (-1 = inherit, 0 = continuous) |
+
+*Direct feedthrough:* yes
+
+---
+
+## Coulomb & Viscous Friction
+
+`discontinuities.coulomb_friction` · Discontinuities
+
+Coulomb and viscous friction: a constant force against the motion plus one that grows with the speed.
+
+![Coulomb and viscous friction](../images/blocks/coulomb_friction.png)
+
+$$ y = \mathrm{sign}(u) \, (F_c + c \, |u|) $$
+
+with the Coulomb friction *offset* $F_c$ and the viscous *gain* $c$; $y = 0$ at $u = 0$. The input is
+usually a speed, the output the friction force or torque. The jump at zero is found exactly in a continuous
+model (a zero crossing).
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `offset` | `1.0` |  | Coulomb friction Fc (the jump at zero speed) |
+| `gain` | `1.0` |  | Viscous friction c (per unit of the input) |
+
+*Direct feedthrough:* yes
+
+---
+
 ## Saturation
 
 `math.saturation` · Discontinuities

@@ -95,12 +95,13 @@ class _Logger:
             self.live(self.scope_snapshot())
 
     def scope_snapshot(self) -> SimResult:
-        """The signals logged so far that feed Scope blocks (for live plots while the simulation runs)."""
+        """The signals logged so far that feed Scope and Display blocks (for live plots and values while the
+        simulation runs)."""
         m = self.model
         input_keys: dict[str, list[str]] = {}
         signals: dict[str, Array] = {}
         for i, (name, b) in enumerate(zip(m.names, m.blocks, strict=True)):
-            if b.type_id != "sinks.scope":
+            if b.type_id not in ("sinks.scope", "sinks.display"):
                 continue
             keys = [f"{m.names[s]}:{p}" for s, p in m.inputs[i]]
             input_keys[name] = keys

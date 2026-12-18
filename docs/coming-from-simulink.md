@@ -77,6 +77,13 @@ maps Simulink names to Nervus names.
 | Delay / Integer Delay, Counter Limited, Detect Rise/Fall | Integer Delay, Counter, Edge Detect | |
 | Discrete Filter (first order), Moving Average, debouncing | Discrete Filter (PT1), Moving Average, Debounce | |
 | MinMax, Bias, Ground, Data Type Conversion, IC | same names (IC: Initial Condition) | |
+| Trigonometric Function, Rounding Function, Sign | Math Function | one block: *function* `sin` … `atan2`, `floor`, `ceil`, `round`, `fix`, `sign`; also `hypot`, `pow`, `mod`, `rem` |
+| Transport Delay | Transport Delay | with a discrete sample time: a delay of round(T / Ts) samples (also in C code) |
+| Backlash, Coulomb & Viscous Friction | same names | |
+| Bitwise Operator, Arithmetic Shift | Bitwise Operator, Shift Arithmetic | Bitwise: unsigned integers (uint8 … uint32); AND, OR, XOR, NOT |
+| Random Number, Uniform Random Number, Band-Limited White Noise | Random Number | *distribution* `normal` or `uniform`; white noise: a normal distribution with the variance power / Ts; the numbers differ from MATLAB's for the same seed |
+| Chirp Signal, PWM | Chirp, PWM | Chirp frequencies in Hz; PWM's duty cycle is its input |
+| Display | Display | the value on the block, also while the simulation runs |
 
 ## Importing a Simulink model
 
@@ -86,7 +93,9 @@ of R2019b and later), as a new Nervus model (save it as `.nervus`). From Python:
 - The common blocks are translated with their parameters and positions: sources (Constant, Step, Sine Wave, Ramp,
   Clock), math (Gain, Sum, Product, Bias, Abs, MinMax), continuous and discrete blocks (Integrator, Transfer Fcn,
   State-Space, Unit Delay, Memory, Zero-Order Hold, Discrete-Time Integrator, Discrete Transfer Fcn), discontinuities
-  (Saturation, Dead Zone, Rate Limiter, Relay, Quantizer), Repeating Sequence, logic (Relational Operator, Logical Operator, Compare To
+  (Saturation, Dead Zone, Rate Limiter, Relay, Quantizer, Backlash, Coulomb & Viscous Friction), Repeating
+  Sequence, Math, Trigonometric and Rounding Function, Sign, Transport Delay, Random Number, Uniform Random Number,
+  Band-Limited White Noise, Chirp Signal, Display, Bitwise Operator, Arithmetic Shift, logic (Relational Operator, Logical Operator, Compare To
   Constant), If, Switch Case, Merge and action subsystems, routing (Switch, Mux, Demux, Goto, From, Bus Creator, Bus Selector, Data Store Memory, Read and Write, Data Type Conversion), lookup tables (1-D, 2-D), PID controllers, sinks,
   ports and subsystems with their masks.
 - **Stateflow charts** become State Chart blocks: see [Stateflow charts](#stateflow-charts) below.

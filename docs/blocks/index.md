@@ -29,6 +29,7 @@ This reference is generated from the block source code (`scripts/gen_block_refer
 - **Derivative**: Approximate time derivative of the input.
 - **Transfer Fcn**: Continuous SISO transfer function
 - **State-Space**: Continuous linear state-space system
+- **Transport Delay**: Delays the signal by a time: a pipe, a conveyor, a gas travelling from the engine to the lambda sensor.
 
 ## [Control](control.md)
 
@@ -46,6 +47,8 @@ This reference is generated from the block source code (`scripts/gen_block_refer
 - **Quantizer**: Rounds the input to a multiple of *interval*, like an ADC or a fixed-resolution sensor.
 - **Relay**: Switch with hysteresis: turns **on** when the input rises to *on_point* and **off** when it falls to
 - **Rate Limiter**: Limits how fast the signal may change, e.g. torque or throttle ramps for drivability.
+- **Backlash**: Play in a mechanism, like a gear train or a linkage: the output follows the input only once the input has
+- **Coulomb & Viscous Friction**: Coulomb and viscous friction: a constant force against the motion plus one that grows with the speed.
 - **Saturation**: Limits the input to the range [*lower*, *upper*]:
 
 ## [Discrete](discrete.md)
@@ -97,6 +100,8 @@ This reference is generated from the block source code (`scripts/gen_block_refer
 - **Relational Operator**: Compares input 0 with input 1: ``y = (u0 OP u1)``, giving 1 when true and 0 when false.
 - **Compare To Constant**: Compares the input with a constant: ``y = (u OP constant)``, 1 when true, 0 when false.
 - **Logical Operator**: Boolean logic. Inputs are true when non-zero. The output is 1 (true) or 0 (false).
+- **Bitwise Operator**: Bit by bit logic on unsigned integers (uint8, uint16, uint32), as in ECU code that packs flags into a byte.
+- **Shift Arithmetic**: Shifts the bits of an integer left or right, as ``u << n`` and ``u >> n`` in ECU code.
 
 ## [Lookup Tables](lookup-tables.md)
 
@@ -112,7 +117,7 @@ This reference is generated from the block source code (`scripts/gen_block_refer
 - **Sum**: Adds and subtracts its inputs.
 - **Product**: Multiplies and divides its inputs elementwise.
 - **Abs**: Absolute value, ``|u|``.
-- **Math Function**: Applies a mathematical function elementwise: exp, log, sqrt, square, sin, cos, tanh, sign, ...
+- **Math Function**: Applies a mathematical function elementwise.
 - **MinMax**: Smallest or largest value.
 - **Bias**: Adds a constant: ``y = u + bias``.
 
@@ -180,6 +185,7 @@ This reference is generated from the block source code (`scripts/gen_block_refer
 - **Terminator**: Terminates an unused output, so the diagram has no unconnected-output warnings.
 - **Stop Simulation**: Stops the simulation at the first major time step where the input is non-zero (true).
 - **Assertion**: Fails the simulation with an error if the input is zero (false) at a major time step.
+- **Display**: Shows the value of its input on the block: the latest value while the simulation runs, the last one after.
 
 ## [Sources](sources.md)
 
@@ -194,6 +200,9 @@ This reference is generated from the block source code (`scripts/gen_block_refer
 - **From Workspace**: Plays back recorded data.
 - **Ground**: Outputs zero. Use it to connect an input you do not need, instead of leaving it unconnected.
 - **Drive Cycle**: A standard drive cycle as a speed profile (the target for a driver model):
+- **Random Number**: Random numbers, a new one at each sample: sensor noise, disturbances, Monte Carlo inputs.
+- **Chirp**: A sine whose frequency rises linearly with time: a frequency sweep, to see how a system answers at each
+- **PWM**: Pulse-width modulation: a square wave whose on time follows the input, as an ECU drives a valve, an
 
 ## [State Machines](state-machines.md)
 

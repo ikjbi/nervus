@@ -28,7 +28,7 @@ Base class for all blocks.
 - `initial_continuous_state`
 - `initial_discrete_state`
 - `input_names`: Names of the inputs, shown as port tooltips in the editor ("" = no name).
-- `major_step`: Called at every major time step: return a new continuous state to make it jump (e.g. an integrator reset), or ``None``. The solver restarts from the new state.
+- `major_step`: Called at every major time step: return a new continuous state to make it jump (e.g. an integrator reset), or ``None``. The solver restarts from the new state. Also called for continuous blocks without a state, to keep what they need between steps (the input history of a Transport Delay).
 - `num_inputs`
 - `num_outputs`
 - `out_port`
@@ -231,7 +231,7 @@ Base class for all blocks.
 - `initial_continuous_state`
 - `initial_discrete_state`
 - `input_names`: Names of the inputs, shown as port tooltips in the editor ("" = no name).
-- `major_step`: Called at every major time step: return a new continuous state to make it jump (e.g. an integrator reset), or ``None``. The solver restarts from the new state.
+- `major_step`: Called at every major time step: return a new continuous state to make it jump (e.g. an integrator reset), or ``None``. The solver restarts from the new state. Also called for continuous blocks without a state, to keep what they need between steps (the input history of a Transport Delay).
 - `num_inputs`
 - `num_outputs`
 - `out_port`
@@ -562,6 +562,20 @@ A bipolar transistor (Ebers-Moll transport model), NPN or PNP. Ports ``c`` (coll
 - `stamp`: Add the component's equations, for its states ``x`` and input signals ``u``.
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
 
+### Backlash
+
+`nervus.blocks.Backlash(name: str = '', **params: object) -> None`
+
+Play in a mechanism, like a gear train or a linkage: the output follows the input only once the input has taken up the play.
+
+- `initial_discrete_state`
+- `major_step`: Called at every major time step: return a new continuous state to make it jump (e.g. an integrator reset), or ``None``. The solver restarts from the new state. Also called for continuous blocks without a state, to keep what they need between steps (the input history of a Transport Delay).
+- `output_widths`: Return the width of each output given the (possibly unknown) input widths.
+- `outputs`
+- `start`: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise ``ValueError`` if it cannot be set up.
+- `update`
+- `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+
 ### Battery
 
 `nervus.blocks.Battery(name: str = '', **params: Any) -> None`
@@ -581,6 +595,16 @@ A battery: open-circuit voltage from its state of charge, and an internal resist
 Adds a constant: ``y = u + bias``.
 
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
+- `outputs`
+
+### BitwiseOperator
+
+`nervus.blocks.BitwiseOperator(name: str = '', **params: Any) -> None`
+
+Bit by bit logic on unsigned integers (uint8, uint16, uint32), as in ECU code that packs flags into a byte.
+
+- `num_inputs`
+- `output_types`: Data types of the outputs (:class:`~nervus.core.datatypes.DataType`) given the input types (``None`` = not known yet). Called repeatedly until the types settle, like :meth:`output_widths`.
 - `outputs`
 
 ### BusCreator
@@ -717,6 +741,15 @@ An ideal capacitor; its voltage is a state:
 - `stamp`: Add the component's equations, for its states ``x`` and input signals ``u``.
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
 
+### Chirp
+
+`nervus.blocks.Chirp(name: str = '', **params: Any) -> None`
+
+A sine whose frequency rises linearly with time: a frequency sweep, to see how a system answers at each frequency (a vibration test, measuring a frequency response).
+
+- `outputs`
+- `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+
 ### Clock
 
 `nervus.blocks.Clock(name: str = '', **params: Any) -> None`
@@ -753,6 +786,17 @@ Outputs a constant value (scalar or vector).
 
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
+
+### CoulombFriction
+
+`nervus.blocks.CoulombFriction(name: str = '', **params: Any) -> None`
+
+Coulomb and viscous friction: a constant force against the motion plus one that grows with the speed.
+
+- `compute_mode`: Which branch of a discontinuity the block is on (e.g. -1/0/+1 for lower/linear/upper of a saturation).
+- `output_widths`: Return the width of each output given the (possibly unknown) input widths.
+- `outputs`
+- `zero_crossings`: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. ``u - upper`` for a saturation. Variable-step solvers locate these events precisely. Return ``None`` (the default) if the block has none.
 
 ### Counter
 
@@ -948,6 +992,14 @@ Discrete SISO transfer function
 
 - `matrices`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+
+### Display
+
+`nervus.blocks.Display(name: str = '', **params: Any) -> None`
+
+Shows the value of its input on the block: the latest value while the simulation runs, the last one after.
+
+- `text`: The value as the block shows it.
 
 ### DriveCycle
 
@@ -1261,7 +1313,7 @@ Integrates its input:
 - `feedthrough_ports`: The input ports that ``outputs`` reads directly (all of them for a direct-feedthrough block). Override when only some ports feed through, e.g. an Integrator's initial-condition input but not its input.
 - `initial_continuous_state`: The integrator state, plus the reset input at the last major step (derivative 0) with a reset.
 - `input_names`: Names of the inputs, shown as port tooltips in the editor ("" = no name).
-- `major_step`: Called at every major time step: return a new continuous state to make it jump (e.g. an integrator reset), or ``None``. The solver restarts from the new state.
+- `major_step`: Called at every major time step: return a new continuous state to make it jump (e.g. an integrator reset), or ``None``. The solver restarts from the new state. Also called for continuous blocks without a state, to keep what they need between steps (the input history of a Transport Delay).
 - `num_inputs`
 - `num_outputs`
 - `output_widths`: Return the width of each output given the (possibly unknown) input widths.
@@ -1329,9 +1381,12 @@ A MOSFET (SPICE level 1, square law), N- or P-channel. Ports ``d`` (drain), ``g`
 
 `nervus.blocks.MathFunction(name: str = '', **params: Any) -> None`
 
-Applies a mathematical function elementwise: exp, log, sqrt, square, sin, cos, tanh, sign, ...
+Applies a mathematical function elementwise.
 
 - `compute_mode`: Which branch of a discontinuity the block is on (e.g. -1/0/+1 for lower/linear/upper of a saturation).
+- `input_names`: Names of the inputs, shown as port tooltips in the editor ("" = no name).
+- `num_inputs`
+- `output_widths`: Return the width of each output given the (possibly unknown) input widths.
 - `outputs`
 - `zero_crossings`: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. ``u - upper`` for a saturation. Variable-step solvers locate these events precisely. Return ``None`` (the default) if the block has none.
 
@@ -1445,6 +1500,21 @@ Continuous PID controller (parallel form) with a filtered derivative:
 - `outputs`
 - `zero_crossings`: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. ``u - upper`` for a saturation. Variable-step solvers locate these events precisely. Return ``None`` (the default) if the block has none.
 
+### PWM
+
+`nervus.blocks.PWM(name: str = '', **params: Any) -> None`
+
+Pulse-width modulation: a square wave whose on time follows the input, as an ECU drives a valve, an injector or a fan through a transistor.
+
+- `breakpoints`: Times where the block's output is discontinuous (e.g. a step). Variable-step solvers stop exactly at these times instead of stepping over them.
+- `compute_mode`: Which branch of a discontinuity the block is on (e.g. -1/0/+1 for lower/linear/upper of a saturation).
+- `initial_discrete_state`
+- `input_names`: Names of the inputs, shown as port tooltips in the editor ("" = no name).
+- `outputs`
+- `update`
+- `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+- `zero_crossings`: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. ``u - upper`` for a saturation. Variable-step solvers locate these events precisely. Return ``None`` (the default) if the block has none.
+
 ### Prelookup
 
 `nervus.blocks.Prelookup(name: str = '', **params: Any) -> None`
@@ -1522,6 +1592,18 @@ A ramp starting at *start_time*:
 
 - `breakpoints`: Times where the block's output is discontinuous (e.g. a step). Variable-step solvers stop exactly at these times instead of stepping over them.
 - `outputs`
+
+### RandomNumber
+
+`nervus.blocks.RandomNumber(name: str = '', **params: Any) -> None`
+
+Random numbers, a new one at each sample: sensor noise, disturbances, Monte Carlo inputs.
+
+- `first_state`: The generator's state before the first number: the seed spread over all 32 bits and stirred (small seeds would start with small numbers), never 0.
+- `initial_discrete_state`
+- `outputs`
+- `update`
+- `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
 
 ### RateLimiter
 
@@ -1679,6 +1761,16 @@ A real sensor between the physical value and the ECU's input, sampled every *sam
 - `outputs`
 - `update`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+
+### ShiftArithmetic
+
+`nervus.blocks.ShiftArithmetic(name: str = '', **params: Any) -> None`
+
+Shifts the bits of an integer left or right, as ``u << n`` and ``u >> n`` in ECU code.
+
+- `output_types`: Data types of the outputs (:class:`~nervus.core.datatypes.DataType`) given the input types (``None`` = not known yet). Called repeatedly until the types settle, like :meth:`output_widths`.
+- `outputs`
+- `quantization`: (rounding, overflow) used when the block's outputs are converted to their data type.
 
 ### SignalBuilder
 
@@ -1937,6 +2029,21 @@ A torque on a flange, against the reference: the parameter *tau*, or the input s
 Continuous SISO transfer function
 
 - `matrices`
+- `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
+
+### TransportDelay
+
+`nervus.blocks.TransportDelay(name: str = '', **params: object) -> None`
+
+Delays the signal by a time: a pipe, a conveyor, a gas travelling from the engine to the lambda sensor.
+
+- `initial_discrete_state`
+- `major_step`: Called at every major time step: return a new continuous state to make it jump (e.g. an integrator reset), or ``None``. The solver restarts from the new state. Also called for continuous blocks without a state, to keep what they need between steps (the input history of a Transport Delay).
+- `output_widths`: Return the width of each output given the (possibly unknown) input widths.
+- `outputs`
+- `samples`: The delay in samples of the discrete sample time.
+- `start`: Called when a simulation of the compiled model starts (not when it is only compiled: for the data type annotations, the advisor, linear analysis or code generation). Set up what lives outside the model here, e.g. a CAN bus and its hardware. Raise ``ValueError`` if it cannot be set up.
+- `update`
 - `validate_params`: Check parameter combinations. Raise :class:`ParameterError` if invalid.
 
 ### UnitDelay

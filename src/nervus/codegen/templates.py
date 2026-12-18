@@ -55,7 +55,7 @@ def _dtc(e: Emitter) -> BlockCode:
     return BlockCode(e.each(e.w(), lambda ix: [f"{e.y(0, ix)} = {e.u(0, ix)};"]))  # quantized afterwards
 
 
-@template("sinks.scope", "sinks.to_workspace", "sinks.terminator", "sinks.stop", "sinks.assertion")
+@template("sinks.scope", "sinks.to_workspace", "sinks.terminator", "sinks.stop", "sinks.assertion", "sinks.display")
 def _sink(e: Emitter) -> BlockCode:
     return BlockCode()  # simulation-only blocks: nothing on the target
 
@@ -160,13 +160,24 @@ _C_FUNCTIONS = {
     "floor": "floor({u})",
     "ceil": "ceil({u})",
     "round": "nearbyint({u})",
+    "fix": "trunc({u})",
+    "atan2": "atan2({u}, {v})",
+    "hypot": "hypot({u}, {v})",
+    "pow": "pow({u}, {v})",
+    "mod": "(({v}) == 0.0) ? ({u}) : (({u}) - (floor(({u}) / ({v})) * ({v})))",
+    "rem": "(({v}) == 0.0) ? ({u}) : (({u}) - (trunc(({u}) / ({v})) * ({v})))",
 }
 
 
 @template("math.function")
 def _math_function(e: Emitter) -> BlockCode:
     fmt = _C_FUNCTIONS[e.block.params["function"]]
-    return BlockCode(e.each(e.w(), lambda ix: [f"{e.y(0, ix)} = {fmt.format(u=e.u(0, ix))};"]))
+    two = e.block.num_inputs() == 2
+
+    def body(ix: str) -> list[str]:
+        return [f"{e.y(0, ix)} = {fmt.format(u=e.u(0, ix), v=e.u(1, ix) if two else '')};"]
+
+    return BlockCode(e.each(e.w(), body))
 
 
 @template("math.minmax")
@@ -454,6 +465,121 @@ def _integer_delay(e: Emitter) -> BlockCode:
     out = e.each(w, lambda ix: [f"{e.y(0, ix)} = {s}[{ix}];"])
     upd = [f"for (i = 0u; i < {(n - 1) * w}u; i++) {{ {s}[i] = {s}[i + {w}u]; }}"] if n > 1 else []
     upd += e.each(w, lambda ix: [f"{s}[{c_index((n - 1) * w, ix)}] = {e.u(0, ix)};"])
+    return BlockCode(out, upd)
+
+
+@template("continuous.transport_delay")
+def _transport_delay(e: Emitter) -> BlockCode:
+    w, n = e.w(), int(e.block.samples())  # type: ignore[attr-defined]
+    s = e.state(
+        "buf", e.block.initial_discrete_state(), f"last {n} inputs ({e.block.params['delay']:g} s), oldest first"
+    )
+    out = e.each(w, lambda ix: [f"{e.y(0, ix)} = {s}[{ix}];"])
+    upd = [f"for (i = 0u; i < {(n - 1) * w}u; i++) {{ {s}[i] = {s}[i + {w}u]; }}"] if n > 1 else []
+    upd += e.each(w, lambda ix: [f"{s}[{c_index((n - 1) * w, ix)}] = {e.u(0, ix)};"])
+    return BlockCode(out, upd)
+
+
+@template("discontinuities.backlash")
+def _backlash(e: Emitter) -> BlockCode:
+    s = e.state("held", e.block.initial_discrete_state(), "output before this step")
+    half = f"({e.p('width', '0')} / 2.0)"
+
+    def body(ix: str) -> list[str]:
+        u, y, held = e.u(0, ix), e.y(0, ix), f"{s}[{ix}]"
+        return [
+            f"if (({u} - {half}) > {held}) {{ {y} = {u} - {half}; }}",
+            f"else if (({u} + {half}) < {held}) {{ {y} = {u} + {half}; }}",
+            f"else {{ {y} = {held}; }}",
+        ]
+
+    return BlockCode(e.each(e.w(), body), e.each(e.w(), lambda ix: [f"{s}[{ix}] = {e.y(0, ix)};"]))
+
+
+@template("discontinuities.coulomb_friction")
+def _coulomb(e: Emitter) -> BlockCode:
+    def body(ix: str) -> list[str]:
+        u = e.u(0, ix)
+        sign = f"(({u} > 0.0) ? 1.0 : (({u} < 0.0) ? -1.0 : 0.0))"
+        return [f"{e.y(0, ix)} = {sign} * ({e.p('offset', ix)} + ({e.p('gain', ix)} * fabs({u})));"]
+
+    return BlockCode(e.each(e.w(), body))
+
+
+@template("logic.bitwise")
+def _bitwise(e: Emitter) -> BlockCode:
+    c_type = e.gen.model.out_types[e.i][0].c_type
+    op = e.block.params["operator"]
+    sym = {"AND": "&", "OR": "|", "XOR": "^"}.get(op, "")
+
+    def word(port: int, ix: str) -> str:
+        return f"(({c_type}){e.u(port, ix)})"
+
+    def body(ix: str) -> list[str]:
+        if op == "NOT":
+            expr = f"~{word(0, ix)}"
+        elif e.block.params["use_mask"]:
+            expr = f"{word(0, ix)} {sym} {int(e.block.params['mask'])}u"
+        else:
+            expr = f" {sym} ".join(word(k, ix) for k in range(e.block.num_inputs()))
+        return [f"{e.y(0, ix)} = (real_T)(({c_type})({expr}));"]
+
+    return BlockCode(e.each(e.w(), body))
+
+
+@template("logic.shift")
+def _shift(e: Emitter) -> BlockCode:
+    scale = c_float(float(2 ** int(e.block.params["bits"])))
+    left = e.block.params["direction"] == "left"
+
+    def body(ix: str) -> list[str]:
+        u = e.u(0, ix)
+        return [f"{e.y(0, ix)} = " + (f"{u} * {scale};" if left else f"floor({u} / {scale});")]
+
+    return BlockCode(e.each(e.w(), body))  # wrapped into the type afterwards
+
+
+def _xorshift(var: str) -> list[str]:
+    return [f"{var} ^= ({var} << 13u);", f"{var} ^= ({var} >> 17u);", f"{var} ^= ({var} << 5u);"]
+
+
+@template("sources.random_number")
+def _random_number(e: Emitter) -> BlockCode:
+    from nervus.core.datatypes import parse_datatype
+
+    b = e.block
+    uint32 = parse_datatype("uint32")
+    assert uint32 is not None
+    s = e.state("rng", b.initial_discrete_state(), "xorshift32 random generator state", uint32)
+    y = e.y(0, "0")
+    # A number in (0, 1) from the upper 24 bits of the state (shifted into a variable first: MISRA C:2012 10.8).
+    uniform = "(((real_T)top + 0.5) / 16777216.0)"
+    out = ["{", f"    uint32_T rng = {s}[0];", "    uint32_T top = rng >> 8u;"]
+    if b.params["distribution"] == "uniform":
+        lo, hi = e.p("minimum", "0"), e.p("maximum", "0")
+        out += [f"    {y} = {lo} + (({hi} - {lo}) * {uniform});"]
+        draws = 1
+    else:
+        mean, var = e.p("mean", "0"), e.p("variance", "0")
+        two_pi = c_float(2.0 * np.pi)
+        out += [f"    real_T u1 = {uniform};", *[f"    {x}" for x in _xorshift("rng")], "    top = rng >> 8u;",
+                f"    {y} = {mean} + (sqrt({var}) * (sqrt(-2.0 * log(u1)) * cos({two_pi} * {uniform})));"]  # fmt: skip
+        draws = 2
+    out.append("}")
+    upd = ["{", f"    uint32_T rng = {s}[0];"]
+    for _ in range(draws):
+        upd += [f"    {x}" for x in _xorshift("rng")]
+    upd += [f"    {s}[0] = rng;", "}"]
+    return BlockCode(out, upd)
+
+
+@template("sources.pwm")
+def _pwm(e: Emitter) -> BlockCode:
+    s = e.state("phase", [0.0], "position in the PWM period, 0 to 1")
+    step = f"({e.p('frequency', '0')} * {c_float(e.period)})"
+    out = [f"{e.y(0, '0')} = ({s}[0] < {e.u(0, '0')}) ? {e.p('amplitude', '0')} : 0.0;"]
+    upd = ["{", f"    real_T phase = {s}[0] + {step};", "    if (phase >= 1.0) { phase = phase - 1.0; }",
+           f"    {s}[0] = phase;", "}"]  # fmt: skip
     return BlockCode(out, upd)
 
 

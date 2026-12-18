@@ -509,3 +509,29 @@ def _integer_delay(e: Emitter) -> BlockCode:
     upd = [f"for (i = 0u; i < {(n - 1) * w}u; i++) {{ {s}[i] = {s}[i + {w}u]; }}"] if n > 1 else []
     upd += e.each(w, lambda ix: [f"{s}[{c_index((n - 1) * w, ix)}] = {e.u(0, ix)};"])
     return _bc(out, upd)
+
+
+@int_template("logic.bitwise")
+def _bitwise(e: Emitter) -> BlockCode:
+    dt = e.gen.model.out_types[e.i][0]
+    op = e.block.params["operator"]
+    sym = {"AND": "&", "OR": "|", "XOR": "^"}.get(op, "")
+
+    def body(ix: str) -> list[str]:
+        if op == "NOT":
+            expr = f"~{e.u(0, ix)}"
+        elif e.block.params["use_mask"]:
+            expr = f"{e.u(0, ix)} {sym} {int(e.block.params['mask'])}u"
+        else:
+            expr = f" {sym} ".join(e.u(k, ix) for k in range(e.block.num_inputs()))
+        return [f"{e.y(0, ix)} = ({dt.c_type})({expr});"]
+
+    return _bc(e.each(e.w(), body))
+
+
+@int_template("logic.shift")
+def _shift(e: Emitter) -> BlockCode:
+    t = Int(e)
+    n = int(e.block.params["bits"])
+    k = n if e.block.params["direction"] == "right" else -n  # the value is stored · 2^-k
+    return _bc(e.each(e.w(), lambda ix: [f"{e.y(0, ix)} = {t.store(t.u(0, ix), t.k_in(0) + k)};"]))

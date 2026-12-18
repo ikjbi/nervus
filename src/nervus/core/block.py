@@ -101,6 +101,7 @@ class Block:
     """Inherits its type, but arithmetic on booleans gives numbers: boolean inputs make a double output
     (``3 * true`` is 3, and a sum of flags is a count)."""
     LOGS_INPUTS: ClassVar[bool] = False
+    """Sinks like Scope set this so the result object can look up their input signals."""
     TYPE_RULE: ClassVar[str] = "inherit"
     """How output data types are chosen when the block has no ``output_type`` parameter (or it is
     ``inherit``): ``inherit`` (the common type of the inputs), ``double`` or ``boolean``."""
@@ -109,7 +110,11 @@ class Block:
     BUS_THROUGH: ClassVar[tuple[int, ...]] = ()
     """Inputs whose bus passes on to output 0 (a delay, a switch's data inputs): when they all carry the same bus,
     the output carries it too."""
-    """Sinks like Scope set this so the result object can look up their input signals."""
+    ALSO_KNOWN_AS: ClassVar[tuple[str, ...]] = ()
+    """Other names the block library's search finds the block by (Simulink's names for what it does)."""
+    C_NEEDS_DISCRETE_RATE: ClassVar[bool] = False
+    """The block keeps a history between time steps in Python when it runs continuously (its :meth:`major_step`
+    records it): its C code needs a discrete sample time."""
 
     def __init__(self, name: str = "", **params: Any) -> None:
         self.name = name
@@ -288,7 +293,8 @@ class Block:
 
     def major_step(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array | None:
         """Called at every major time step: return a new continuous state to make it jump (e.g. an integrator
-        reset), or ``None``. The solver restarts from the new state."""
+        reset), or ``None``. The solver restarts from the new state. Also called for continuous blocks without a
+        state, to keep what they need between steps (the input history of a Transport Delay)."""
         return None
 
     def inherited_sample_time(self, input_rates: set[SampleTime]) -> SampleTime | None:

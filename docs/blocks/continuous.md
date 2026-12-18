@@ -110,3 +110,28 @@ The input width must equal the number of columns of *B*; the output width is the
 *Direct feedthrough:* depends on parameters
 
 ---
+
+## Transport Delay
+
+`continuous.transport_delay` · Continuous
+
+Delays the signal by a time: a pipe, a conveyor, a gas travelling from the engine to the lambda sensor.
+
+$$ y(t) = \begin{cases} \text{initial} & \text{if } t < t_0 + T \\ u(t - T) & \text{otherwise} \end{cases} $$
+
+with the *delay* $T$ in seconds. In a continuous model the input is kept at every time step and read back
+in between by linear interpolation (a delay shorter than a step gives the last input). With a discrete
+sample time (its own, or inherited) it is a delay of $N = \mathrm{round}(T / T_s)$ samples, as in ECU code:
+the C code needs a discrete sample time.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `delay` | `1.0` | s | Delay time T |
+| `initial` | `0.0` |  | Output before the first input arrives |
+| `sample_time` | -1 (inherited) | s | Sample period (-1 = inherit, 0 = continuous) |
+
+*Direct feedthrough:* no
+
+---

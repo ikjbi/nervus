@@ -93,3 +93,43 @@ class Assertion(_Sink):
         if np.any(u[0] == 0):
             return f"error:{self.params['message']} at t = {t:g}"
         return None
+
+
+@register
+class Display(_Sink):
+    """Shows the value of its input on the block: the latest value while the simulation runs, the last one after.
+
+    ![Display](figures/display.png)
+
+    *format* ``short`` shows 5 significant digits, ``long`` 15, ``integer`` the nearest whole number and ``hex``
+    a whole number in hexadecimal (for bit masks and CAN data). A vector shows its first elements. In scripts,
+    read the values with ``result.inputs("display_name")``.
+    """
+
+    type_id = "sinks.display"
+    label = "Display"
+    LOGS_INPUTS = True
+    PARAMS = (
+        Param("format", "short", ParamKind.CHOICE, "How the value is written",
+              choices=("short", "long", "integer", "hex")),
+    )  # fmt: skip
+
+    def text(self, value: Array) -> str:
+        """The value as the block shows it."""
+        values = np.atleast_1d(np.asarray(value, dtype=float)).ravel()
+        fmt = self.params["format"]
+
+        def one(v: float) -> str:
+            if not np.isfinite(v):
+                return str(v)
+            if fmt == "long":
+                return f"{v:.15g}"
+            if fmt == "integer":
+                return str(round(v))
+            if fmt == "hex":
+                n = round(v)
+                return f"-0x{-n:X}" if n < 0 else f"0x{n:X}"
+            return f"{v:.5g}"
+
+        shown = ", ".join(one(float(v)) for v in values[:4])
+        return shown if values.size == 1 else f"[{shown}{', …' if values.size > 4 else ''}]"

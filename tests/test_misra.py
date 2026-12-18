@@ -21,7 +21,8 @@ pytestmark = pytest.mark.skipif(cppcheck_path() is None, reason="needs cppcheck"
 # Blocks that need more than their defaults to generate code (a DBC file, frame bytes, a wider input); they are
 # covered by the example models below or by their own tests.
 NEEDS_SETUP = {"can.e2e_check", "can.e2e_protect", "can.pack", "can.unpack", "routing.demux",
-               "ports.inport", "sources.constant", "sources.ground", "routing.bus_selector"}  # fmt: skip
+               "ports.inport", "sources.constant", "sources.ground", "routing.bus_selector", "logic.bitwise",
+               "logic.shift"}  # fmt: skip
 TYPES = sorted(t for t in TEMPLATES if t in _REGISTRY and t not in NEEDS_SETUP)
 
 
@@ -149,3 +150,30 @@ def test_if_switch_case_and_merge(tmp_path: Path) -> None:
         code = generate_c(branches(show_else))
         assert [str(f) for f in misra_check(code)] == []
         _strict_compile(code, tmp_path)
+
+
+@pytest.mark.parametrize("integer_only", [False, True])
+def test_bitwise_and_shift(integer_only: bool, tmp_path: Path) -> None:
+    """Bit operations need integer inputs: every operator, with and without a mask, and both shifts."""
+    from nervus import Diagram
+    from nervus.blocks import BitwiseOperator, Inport, Outport, ShiftArithmetic
+
+    d = Diagram("bits")
+    u = d.add(Inport(port=1, sample_time=0.01, output_type="uint16"), name="u")
+    v = d.add(Inport(port=2, sample_time=0.01, output_type="uint16"), name="v")
+    s = d.add(Inport(port=3, sample_time=0.01, output_type="int16"), name="s")
+    blocks = [BitwiseOperator(operator=op, mask=0x0F0F) for op in ("AND", "OR", "XOR", "NOT")]
+    blocks += [BitwiseOperator(operator="OR", use_mask=False, num_inputs=2)]
+    for k, b in enumerate(blocks):
+        d.add(b, name=f"b{k}")
+        d.connect(u, (b, 0))
+        if b.num_inputs() == 2:
+            d.connect(v, (b, 1))
+        d.connect(b, d.add(Outport(port=k + 1), name=f"y{k}"))
+    for k, b in enumerate([ShiftArithmetic(bits=2), ShiftArithmetic(direction="right", bits=3)]):
+        d.add(b, name=f"s{k}")
+        d.connect(s, b)
+        d.connect(b, d.add(Outport(port=10 + k), name=f"z{k}"))
+    code = generate_c(d, integer_only=integer_only)
+    assert [str(f) for f in misra_check(code)] == []
+    _strict_compile(code, tmp_path)

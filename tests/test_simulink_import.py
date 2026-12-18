@@ -488,3 +488,60 @@ def test_model_reference(tmp_path: Path) -> None:
     assert isinstance(ref, ModelReference) and ref.params["model_file"] == "controller.nervus"
     assert (ref.num_inputs(), ref.num_outputs()) == (2, 1)
     assert "import controller.slx too" in d.meta["simulink_report"]
+
+
+def test_everyday_blocks(tmp_path: Path) -> None:
+    """Math, Trigonometry, Rounding and Signum as Math Function; Transport Delay, Backlash, Display, random numbers,
+    Arithmetic Shift; and the library blocks Bitwise Operator, Chirp Signal, Coulomb friction, white noise."""
+    from nervus import blocks as nb
+
+    def ref(name: str, sid: int, source: str, params: str = "") -> str:
+        return (f'<Block BlockType="Reference" Name="{name}" SID="{sid}"><P Name="SourceBlock">{source}</P>'
+                f"{params}</Block>")  # fmt: skip
+
+    root = f"""<System>
+      <Block BlockType="Trigonometry" Name="trig" SID="1"><P Name="Operator">atan2</P></Block>
+      <Block BlockType="Math" Name="math" SID="2"><P Name="Operator">mod</P></Block>
+      <Block BlockType="Math" Name="ten" SID="3"><P Name="Operator">10^u</P></Block>
+      <Block BlockType="Rounding" Name="round" SID="4"><P Name="Operator">fix</P></Block>
+      <Block BlockType="Signum" Name="sign" SID="5"/>
+      <Block BlockType="TransportDelay" Name="td" SID="6"><P Name="DelayTime">0.2</P></Block>
+      <Block BlockType="Backlash" Name="bl" SID="7"><P Name="BacklashWidth">0.5</P></Block>
+      <Block BlockType="Display" Name="disp" SID="8"><P Name="Format">long</P></Block>
+      <Block BlockType="RandomNumber" Name="rn" SID="9"><P Name="Variance">4</P><P Name="Seed">[7]</P>
+        <P Name="SampleTime">0.01</P></Block>
+      <Block BlockType="UniformRandomNumber" Name="ru" SID="10"><P Name="Minimum">-2</P></Block>
+      <Block BlockType="ArithShift" Name="sh" SID="11"><P Name="BitShiftNumber">3</P>
+        <P Name="BitShiftDirection">Right</P></Block>
+      {
+        ref(
+            "bits",
+            12,
+            "simulink/Logic and Bit&#xA;Operations/Bitwise&#xA;Operator",
+            '<P Name="logicop">XOR</P><P Name="BitMask">bin2dec(&apos;1010&apos;)</P>',
+        )
+    }
+      {ref("chirp", 13, "simulink/Sources/Chirp Signal", '<P Name="f1">1</P><P Name="T">5</P><P Name="f2">3</P>')}
+      {ref("fric", 14, "simulink/Discontinuities/Coulomb &amp;&#xA;Viscous Friction", '<P Name="offset">2</P>')}
+      {
+        ref(
+            "noise",
+            15,
+            "simulink/Sources/Band-Limited&#xA;White Noise",
+            '<P Name="Cov">0.5</P><P Name="Ts">0.1</P><P Name="seed">[23341]</P>',
+        )
+    }
+    </System>"""
+    d = read_slx(_archive(tmp_path, {"system_root": root}))
+    assert [d.block(n).params["function"] for n in ("trig", "math", "round", "sign")] == ["atan2", "mod", "fix", "sign"]
+    assert "ten (Math)" in d.meta["simulink_report"]  # 10^u has no Nervus function
+    assert isinstance(d.block("td"), nb.TransportDelay) and d.block("td").params["delay"] == 0.2
+    assert d.block("bl").params["width"] == 0.5 and d.block("disp").params["format"] == "long"
+    rn, ru = d.block("rn"), d.block("ru")
+    assert (rn.params["variance"], rn.params["seed"], ru.params["distribution"]) == (4.0, 7, "uniform")
+    assert (d.block("sh").params["direction"], d.block("sh").params["bits"]) == ("right", 3)
+    bits = d.block("bits")
+    assert (bits.params["operator"], bits.params["mask"], bits.params["use_mask"]) == ("XOR", 10, True)
+    assert d.block("chirp").params["target_frequency"] == 3.0 and d.block("fric").params["offset"] == 2.0
+    noise = d.block("noise")
+    assert noise.params["variance"] == pytest.approx(5.0) and noise.params["seed"] == 23341

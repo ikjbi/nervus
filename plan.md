@@ -170,8 +170,10 @@ tests/
       (local and global tags), buses (Bus Creator/Selector, nested), Data Store Memory/Read/Write, If/Switch Case
       with action subsystems and Merge, Model Reference (a `.nervus` file as a block); all with C code, accelerated
       mode and the Simulink import
-- [ ] Everyday blocks still missing: Transport Delay, Sign, Rounding, Trigonometry, Bitwise/Shift, random noise,
-      Chirp, PWM, Backlash, Coulomb friction, Display
+- [x] Everyday blocks: Transport Delay, Bitwise Operator, Shift Arithmetic, Random Number, Chirp, PWM, Backlash,
+      Coulomb & Viscous Friction, Display; Math Function with fix, atan2, hypot, pow, mod, rem (Sign, Rounding and
+      Trigonometry are Math Function)
+- [x] Autosave and recovery; Trace Signal (through subsystems, Goto/From, buses, data stores)
 - [ ] Editor for big models: find in model, comment out a block, compare two models
 
 ## Phase 10 – Test cases, scenarios and results

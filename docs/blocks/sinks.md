@@ -73,3 +73,25 @@ The error message names the block and the time.
 *Direct feedthrough:* no · no outputs
 
 ---
+
+## Display
+
+`sinks.display` · Sinks
+
+Shows the value of its input on the block: the latest value while the simulation runs, the last one after.
+
+![Display](../images/blocks/display.png)
+
+*format* ``short`` shows 5 significant digits, ``long`` 15, ``integer`` the nearest whole number and ``hex``
+a whole number in hexadecimal (for bit masks and CAN data). A vector shows its first elements. In scripts,
+read the values with ``result.inputs("display_name")``.
+
+### Parameters
+
+| Name | Default | Unit | Description |
+|---|---|---|---|
+| `format` | `'short'` |  | How the value is written — one of `short`, `long`, `integer`, `hex` |
+
+*Direct feedthrough:* no · no outputs
+
+---

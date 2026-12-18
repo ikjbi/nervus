@@ -118,6 +118,21 @@ _GLYPHS: dict[str, Callable[[Block], str]] = {
     "control.discrete_pid": lambda b: "PID(z)",
     "sinks.scope": lambda b: "📈",
     "sinks.to_workspace": lambda b: b.params["variable"],
+    "sinks.display": lambda b: getattr(b, "shown", "") or "  ·····  ",
+    "continuous.transport_delay": lambda b: f"e^-Ts\n{_num(b.param_source('delay'))} s",
+    "discontinuities.backlash": lambda b: "⊐⊏\nbacklash",
+    "discontinuities.coulomb_friction": lambda b: "─╯╭─\nfriction",
+    "logic.bitwise": lambda b: (
+        "~u"
+        if b.params["operator"] == "NOT"
+        else f"{b.params['operator']}\n{b.params['mask']:#x}"
+        if b.params["use_mask"]
+        else b.params["operator"]
+    ),
+    "logic.shift": lambda b: ("<< " if b.params["direction"] == "left" else ">> ") + str(b.params["bits"]),
+    "sources.random_number": lambda b: "⁂ rand\n" + str(b.params["distribution"]),
+    "sources.chirp": lambda b: "∿∿〰\nchirp",
+    "sources.pwm": lambda b: "PWM\n⊓_⊓_",
     "sinks.terminator": lambda b: "⊣",
     "sinks.stop": lambda b: "■ stop",
     "charts.state_chart": lambda b: f"chart\n{len(b.spec.states)} states",  # type: ignore[attr-defined]

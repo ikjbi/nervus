@@ -641,6 +641,8 @@ class MainWindow(QMainWindow):
         self.diagram_model.filePathChanged.connect(lambda _p: self._update_title())
         self.diagram_model.settingsChanged.connect(self._sync_settings_widgets)
         self.diagram_model.diagramReset.connect(self._on_reset)
+        self.sim_model.liveResult.connect(self._show_display_values)
+        self.sim_model.resultChanged.connect(self._show_display_values)
         for changed in (self.diagram_model.connectionAdded, self.diagram_model.connectionRemoved,
                         self.diagram_model.paramsChanged, self.diagram_model.blockRemoved,
                         self.diagram_model.diagramReset):  # fmt: skip
@@ -1634,6 +1636,26 @@ class MainWindow(QMainWindow):
             if self.diagram_model.diagram.parent is not None:
                 menu.addAction(self.act_up)
         return menu
+
+    def _show_display_values(self, result: Any) -> None:
+        """Display blocks show the newest value of their input (while the simulation runs, and after)."""
+        if result is None:
+            return
+        changed = False
+        for path, b in self.diagram_model.root.walk():
+            if b.type_id != "sinks.display":
+                continue
+            try:
+                values = result.inputs(path)[0]
+            except (KeyError, IndexError):
+                continue
+            if len(values):
+                b.shown = b.text(values[-1])  # type: ignore[attr-defined]
+                changed = True
+        if changed:
+            for item in self.scene.blocks.values():
+                if item.block.type_id == "sinks.display":
+                    item.update()
 
     # ------------------------------------------------------------------ signal tracing
 

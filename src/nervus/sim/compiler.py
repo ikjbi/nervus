@@ -140,8 +140,8 @@ class CompiledModel:
         self.n_zero_crossings = -1  # determined on first evaluation
         self._jumpers = [
             (i, b, sl, self.inputs[i])
-            for i, b, _k, _r, sl, _inp in self._plan
-            if sl.stop > sl.start and type(b).major_step is not _Block.major_step
+            for i, b, kind, _r, sl, _inp in self._plan
+            if (sl.stop > sl.start or kind is Kind.CONTINUOUS) and type(b).major_step is not _Block.major_step
         ]
         self._gated = [bool(e or tr) for e, tr in zip(self.enable, self.trigger, strict=True)]
         # Enable/trigger signals of continuous gated blocks that change continuously: a variable-step solver
@@ -594,8 +594,11 @@ def compile_diagram(
     xd0: list[Array] = []
     n = 0
     for b, name, st, triggered, rate in zip(blocks, names, sample_times, trigger, task_rate, strict=True):
-        xc = as_signal(b.initial_continuous_state())
-        xd = as_signal(b.initial_discrete_state())
+        try:
+            xc = as_signal(b.initial_continuous_state())
+            xd = as_signal(b.initial_discrete_state())
+        except (ValueError, TypeError) as exc:  # e.g. a delay shorter than the sample time it now has
+            raise ModelError(f"{name}: {exc}", (name,)) from exc
         if xc.size and rate is not None and rate.is_discrete:
             raise ModelError(
                 f"{name}: blocks with continuous states cannot be inside a subsystem with a discrete sample time "

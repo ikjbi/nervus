@@ -36,6 +36,13 @@ All notable changes to this project are documented here. The format follows
 - **Trace Signal** (right-click a line, or View ▸ Trace Signal): highlights where a signal comes from and where it
   goes, through subsystems, Goto/From, data stores and buses (an element of a bus only where it is taken out), in
   every subsystem you open; Go to Source and Go to Destination jump there. From Python: `nervus.trace`.
+- **Everyday blocks**: **Transport Delay** (a delay in seconds: interpolated in a continuous model, whole samples
+  with a sample time and in C code), **Backlash**, **Coulomb & Viscous Friction**, **Bitwise Operator** (AND, OR,
+  XOR, NOT on unsigned integers, with a mask), **Shift Arithmetic**, **Random Number** (normal or uniform, the same
+  numbers in the simulation and the C code for a seed), **Chirp** (a frequency sweep), **PWM** (the duty cycle as
+  its input) and **Display** (the value on the block, live while the simulation runs). **Math Function** gained
+  `fix` and the two-input `atan2`, `hypot`, `pow`, `mod` and `rem`. All have C code (MISRA-checked), and the
+  Simulink import translates them, Trigonometric and Rounding Function and Sign included.
 - **Choosing a file** in the Properties panel (*model_file*, a DBC file …) stores it relative to the model's folder
   when it is there or below, so a model and its files can move together.
 

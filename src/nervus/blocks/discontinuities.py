@@ -1,4 +1,5 @@
-"""Discontinuous blocks: dead zone, relay, rate limiter, quantizer (Saturation lives in math_ops)."""
+"""Discontinuous blocks: dead zone, relay, rate limiter, quantizer, backlash, Coulomb and viscous friction
+(Saturation lives in math_ops)."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ from collections.abc import Sequence
 import numpy as np
 
 from nervus.blocks.registry import register
-from nervus.core.block import Block, Width
+from nervus.core.block import Block, Width, broadcast_widths
 from nervus.core.errors import ParameterError
 from nervus.core.params import Param, ParamKind
 from nervus.core.types import Array, as_signal
@@ -161,6 +162,118 @@ class RateLimiter(Block):
 
     def update(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array:
         return self._limit(np.broadcast_to(u[0], xd.shape), xd)
+
+
+@register
+class Backlash(Block):
+    r"""Play in a mechanism, like a gear train or a linkage: the output follows the input only once the input has
+    taken up the play.
+
+    ![Backlash](figures/backlash.png)
+
+    With the play *width* $w$, the output $y$ stays where it is while the input is inside the band
+    $y \pm w/2$; when the input pushes at an edge, the output moves with it:
+
+    $$ y = \begin{cases} u - w/2 & \text{if } u - w/2 > y_0 \\ u + w/2 & \text{if } u + w/2 < y_0 \\ y_0 & \text{otherwise} \end{cases} $$
+
+    where $y_0$ is the output before.
+
+    *initial* is the output at the start. With a discrete sample time it decides at each sample, as in ECU code;
+    in a continuous model at each time step (the C code needs a sample time).
+    """
+
+    type_id = "discontinuities.backlash"
+    ALSO_KNOWN_AS = ("play", "gear lash")
+    label = "Backlash"
+    category = CATEGORY
+    C_NEEDS_DISCRETE_RATE = True
+    PARAMS = (
+        Param("width", 1.0, ParamKind.FLOAT, "Width of the play", min=0.0),
+        Param("initial", 0.0, ParamKind.ARRAY, "Output at the start"),
+        Param("sample_time", -1.0, ParamKind.SAMPLE_TIME, "Sample period (-1 = inherit, 0 = continuous)", "s"),
+    )
+
+    def __init__(self, name: str = "", **params: object) -> None:
+        super().__init__(name, **params)
+        self._held: Array | None = None
+
+    def validate_params(self) -> None:
+        if self.params["width"] < 0:
+            raise ParameterError("width must be >= 0")
+
+    def output_widths(self, in_widths: list[Width]) -> list[Width]:
+        n = as_signal(self.params["initial"]).size
+        return [n if n > 1 else in_widths[0] if in_widths[0] is not None else 1]
+
+    def _initial(self) -> Array:
+        return np.broadcast_to(as_signal(self.params["initial"]), (self.out_widths[0],)).astype(float)
+
+    def _discrete(self) -> bool:
+        st = self.resolved_sample_time
+        return st is not None and st.is_discrete
+
+    def initial_discrete_state(self) -> Array:
+        return self._initial() if self._discrete() else np.zeros(0)
+
+    def start(self) -> None:
+        self._held = None
+
+    def _follow(self, u: Array, before: Array) -> Array:
+        half = self.params["width"] / 2
+        x = np.broadcast_to(u, before.shape)
+        return np.where(x - half > before, x - half, np.where(x + half < before, x + half, before))
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        before = xd if xd.size else (self._held if self._held is not None else self._initial())
+        return [self._follow(u[0], before)]
+
+    def update(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array:
+        return self._follow(u[0], xd)
+
+    def major_step(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array | None:
+        if not self._discrete():
+            self._held = self._follow(u[0], self._held if self._held is not None else self._initial())
+        return None
+
+
+@register
+class CoulombFriction(Block):
+    r"""Coulomb and viscous friction: a constant force against the motion plus one that grows with the speed.
+
+    ![Coulomb and viscous friction](figures/coulomb_friction.png)
+
+    $$ y = \mathrm{sign}(u) \, (F_c + c \, |u|) $$
+
+    with the Coulomb friction *offset* $F_c$ and the viscous *gain* $c$; $y = 0$ at $u = 0$. The input is
+    usually a speed, the output the friction force or torque. The jump at zero is found exactly in a continuous
+    model (a zero crossing).
+    """
+
+    type_id = "discontinuities.coulomb_friction"
+    ALSO_KNOWN_AS = ("friction", "stiction")
+    label = "Coulomb & Viscous Friction"
+    category = CATEGORY
+    TYPE_RULE = "double"
+    PARAMS = (
+        Param("offset", 1.0, ParamKind.ARRAY, "Coulomb friction Fc (the jump at zero speed)"),
+        Param("gain", 1.0, ParamKind.ARRAY, "Viscous friction c (per unit of the input)"),
+    )
+
+    def output_widths(self, in_widths: list[Width]) -> list[Width]:
+        sizes = [as_signal(self.params[n]).size for n in ("offset", "gain")]
+        return [broadcast_widths([in_widths[0], *sizes])]
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        w = self.out_widths[0]
+        x = np.broadcast_to(u[0], (w,))
+        sign = self.mode if self.mode is not None else np.sign(x)
+        return [sign * (as_signal(self.params["offset"]) + as_signal(self.params["gain"]) * np.abs(x))]
+
+    def zero_crossings(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array | None:
+        return np.broadcast_to(u[0], (self.out_widths[0],)).astype(float)
+
+    def compute_mode(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array | None:
+        return np.sign(np.broadcast_to(u[0], (self.out_widths[0],))).astype(float)
 
 
 def _relay_outcomes(self: Block) -> list[str]:

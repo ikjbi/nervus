@@ -19,10 +19,10 @@ from nervus.blocks.can_blocks import (
     XcpSlave,
 )
 from nervus.blocks.chart import StateChart
-from nervus.blocks.continuous import Derivative, Integrator, StateSpace, TransferFunction
+from nervus.blocks.continuous import Derivative, Integrator, StateSpace, TransferFunction, TransportDelay
 from nervus.blocks.control import PID, DiscretePID
 from nervus.blocks.diagnostics import DiagnosticMonitor, ObdResponder
-from nervus.blocks.discontinuities import DeadZone, Quantizer, RateLimiter, Relay
+from nervus.blocks.discontinuities import Backlash, CoulombFriction, DeadZone, Quantizer, RateLimiter, Relay
 from nervus.blocks.discrete import (
     Counter,
     Debounce,
@@ -68,7 +68,13 @@ from nervus.blocks.hydraulic import (
     PressureSource,
     ReliefValve,
 )
-from nervus.blocks.logic import CompareToConstant, LogicalOperator, RelationalOperator
+from nervus.blocks.logic import (
+    BitwiseOperator,
+    CompareToConstant,
+    LogicalOperator,
+    RelationalOperator,
+    ShiftArithmetic,
+)
 from nervus.blocks.lookup import AdaptiveMap, Interpolation, Lookup1D, Lookup2D, Prelookup
 from nervus.blocks.math_ops import Abs, Bias, Gain, MathFunction, MinMax, Product, Saturation, Sum
 from nervus.blocks.mechanical import (
@@ -110,8 +116,10 @@ from nervus.blocks.routing import (
 from nervus.blocks.semiconductors import BJT, MOSFET, OpAmp, SemiconductorDiode
 from nervus.blocks.sensors import ActuatorModel, SensorModel
 from nervus.blocks.signal_builder import SignalBuilder
-from nervus.blocks.sinks import Assertion, Scope, StopSimulation, Terminator, ToWorkspace
+from nervus.blocks.sinks import Assertion, Display, Scope, StopSimulation, Terminator, ToWorkspace
 from nervus.blocks.sources import (
+    PWM,
+    Chirp,
     Clock,
     Constant,
     DriveCycle,
@@ -119,6 +127,7 @@ from nervus.blocks.sources import (
     Ground,
     Pulse,
     Ramp,
+    RandomNumber,
     RepeatingSequence,
     Sine,
     Step,
@@ -130,6 +139,7 @@ __all__ = [
     "FMU",
     "MOSFET",
     "PID",
+    "PWM",
     "VCCS",
     "VCVS",
     "Abs",
@@ -139,8 +149,10 @@ __all__ = [
     "Alternator",
     "AngleSensor",
     "Assertion",
+    "Backlash",
     "Battery",
     "Bias",
+    "BitwiseOperator",
     "BusCreator",
     "BusSelector",
     "CanBusSetup",
@@ -151,10 +163,12 @@ __all__ = [
     "CanTransmit",
     "CanUnpack",
     "Capacitor",
+    "Chirp",
     "Clock",
     "CompareToConstant",
     "ConnectionPort",
     "Constant",
+    "CoulombFriction",
     "Counter",
     "CurrentSensor",
     "CurrentSource",
@@ -173,6 +187,7 @@ __all__ = [
     "DiscreteIntegrator",
     "DiscretePID",
     "DiscreteTransferFunction",
+    "Display",
     "DriveCycle",
     "E2ECheck",
     "E2EProtect",
@@ -223,6 +238,7 @@ __all__ = [
     "PythonFunction",
     "Quantizer",
     "Ramp",
+    "RandomNumber",
     "RateLimiter",
     "RateTransition",
     "RelationalOperator",
@@ -238,6 +254,7 @@ __all__ = [
     "Scope",
     "SemiconductorDiode",
     "SensorModel",
+    "ShiftArithmetic",
     "SignalBuilder",
     "Sine",
     "Solenoid",
@@ -261,6 +278,7 @@ __all__ = [
     "TorqueSensor",
     "TorqueSource",
     "TransferFunction",
+    "TransportDelay",
     "UnitDelay",
     "VariableResistor",
     "VoltageSensor",

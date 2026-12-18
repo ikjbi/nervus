@@ -148,6 +148,28 @@ def _pulse(e: Emitter) -> BlockCode:
     ])  # fmt: skip
 
 
+@acc_template("sources.chirp")
+def _chirp(e: Emitter) -> BlockCode:
+    a, f0, f1, tt = (e.p(n, "0") for n in ("amplitude", "initial_frequency", "target_frequency", "target_time"))
+    rate = f"(({f1} - {f0}) / (2.0 * {tt}))"
+    two_pi = c_float(2.0 * math.pi)
+    return BlockCode([f"{e.y(0, '0')} = {a} * sin({two_pi} * (({f0} * {T}) + (({rate} * {T}) * {T})));"])
+
+
+@acc_template("sources.pwm")
+def _pwm(e: Emitter) -> BlockCode:
+    if e.block.resolved_sample_time is not None and e.block.resolved_sample_time.is_discrete:
+        return TEMPLATES["sources.pwm"](e)
+    f, a = e.p("frequency", "0"), e.p("amplitude", "0")
+    return BlockCode([
+        "{",
+        f"    real_T cycles = {T} * {f};",
+        "    real_T phase = (cycles > 0.0) ? (cycles - floor(cycles + 1e-12)) : 0.0;",
+        f"    {e.y(0, '0')} = (phase < {e.u(0, '0')}) ? {a} : 0.0;",
+        "}",
+    ])  # fmt: skip
+
+
 @acc_template("sources.clock")
 def _clock(e: Emitter) -> BlockCode:
     return BlockCode([f"{e.y(0, '0')} = {T};"])
@@ -371,6 +393,8 @@ class AccGenerator(CGenerator):
             continuous = m.xc_slices[i].stop > m.xc_slices[i].start
             if b.type_id not in ACC_TEMPLATES and (continuous or b.type_id not in TEMPLATES):
                 out.append(f"{m.names[i]}: {b.label or b.type_id or type(b).__name__} has no C code")
+            elif b.C_NEEDS_DISCRETE_RATE and m.kinds[i] is Kind.CONTINUOUS and b.type_id not in ACC_TEMPLATES:
+                out.append(f"{m.names[i]}: {b.label} runs continuously (it has C code only with a sample time)")
             elif (m.enable[i] or m.trigger[i]) and m.kinds[i] is Kind.CONTINUOUS:
                 out.append(f"{m.names[i]}: continuous blocks in enabled or triggered subsystems")
         for members, _tears in m.loops:

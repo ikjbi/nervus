@@ -405,3 +405,192 @@ class DriveCycle(_Source):
     def breakpoints(self, t_start: float, t_final: float) -> list[float]:
         times, _ = self._profile()
         return [float(x) for x in times if t_start < x <= t_final] if times.size < 400 else []
+
+
+_TWO_TO_24 = 16777216.0
+
+
+def xorshift32(state: int) -> int:
+    """The next state of the random generator (Marsaglia's xorshift32): the same numbers in Python and in C."""
+    x = state & 0xFFFFFFFF
+    x ^= (x << 13) & 0xFFFFFFFF
+    x ^= x >> 17
+    x ^= (x << 5) & 0xFFFFFFFF
+    return x
+
+
+def _uniform(state: int) -> float:
+    """A number in (0, 1) from a state: its upper 24 bits."""
+    return ((state >> 8) + 0.5) / _TWO_TO_24
+
+
+@register
+class RandomNumber(_Source):
+    """Random numbers, a new one at each sample: sensor noise, disturbances, Monte Carlo inputs.
+
+    ![Random numbers](figures/random_number.png)
+
+    *distribution* ``normal`` gives Gaussian numbers with the *mean* and *variance*; ``uniform`` gives numbers
+    evenly spread between *minimum* and *maximum*. The same *seed* gives the same numbers in every run, in the
+    simulation and in the generated C code (an xorshift generator; the normal numbers by the Box–Muller method).
+    Two blocks with different seeds give unrelated noise.
+
+    For noise with a power spectral density $S$ (as Simulink's Band-Limited White Noise), use a normal
+    distribution with the variance $S / T_s$.
+    """
+
+    type_id = "sources.random_number"
+    ALSO_KNOWN_AS = ("Band-Limited White Noise", "noise", "Uniform Random Number", "Gaussian")
+    label = "Random Number"
+    PARAMS = (
+        Param("distribution", "normal", ParamKind.CHOICE, "Distribution", choices=("normal", "uniform")),
+        Param("mean", 0.0, ParamKind.FLOAT, "Mean (normal)"),
+        Param("variance", 1.0, ParamKind.FLOAT, "Variance (normal)", min=0.0),
+        Param("minimum", -1.0, ParamKind.FLOAT, "Smallest value (uniform)"),
+        Param("maximum", 1.0, ParamKind.FLOAT, "Largest value (uniform)"),
+        Param("seed", 1, ParamKind.INT, "Seed: the same seed gives the same numbers", min=0),
+        Param("sample_time", 0.1, ParamKind.SAMPLE_TIME, "Sample period: a new number each period", "s"),
+    )
+
+    def validate_params(self) -> None:
+        if self.params["distribution"] == "uniform" and self.params["minimum"] > self.params["maximum"]:
+            raise ParameterError("minimum must be <= maximum")
+        st = self.params["sample_time"]
+        if not (isinstance(st, int | float) and 0 < st < math.inf):
+            raise ParameterError("a random number needs a sample time > 0 (a new number each period)")
+
+    def first_state(self) -> int:
+        """The generator's state before the first number: the seed spread over all 32 bits and stirred (small
+        seeds would start with small numbers), never 0."""
+        state = (int(self.params["seed"]) * 0x9E3779B9 + 0x7F4A7C15) & 0xFFFFFFFF or 0x9E3779B9
+        for _ in range(8):
+            state = xorshift32(state)
+        return state
+
+    def initial_discrete_state(self) -> Array:
+        return np.array([float(self.first_state())])
+
+    def _draws(self) -> int:
+        return 2 if self.params["distribution"] == "normal" else 1
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        p = self.params
+        s1 = int(xd[0])
+        if p["distribution"] == "uniform":
+            return [as_signal(p["minimum"] + (p["maximum"] - p["minimum"]) * _uniform(s1))]
+        u1, u2 = _uniform(s1), _uniform(xorshift32(s1))
+        gauss = math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)
+        return [as_signal(p["mean"] + math.sqrt(p["variance"]) * gauss)]
+
+    def update(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array:
+        s = int(xd[0])
+        for _ in range(self._draws()):
+            s = xorshift32(s)
+        return np.array([float(s)])
+
+
+@register
+class Chirp(_Source):
+    """A sine whose frequency rises linearly with time: a frequency sweep, to see how a system answers at each
+    frequency (a vibration test, measuring a frequency response).
+
+    ![Chirp](figures/chirp.png)
+
+    $$ y(t) = A \\sin\\left(2\\pi\\left(f_0 t + \\frac{f_1 - f_0}{2T} t^2\\right)\\right) $$
+
+    The frequency is the *initial_frequency* $f_0$ (Hz) at the start and the *target_frequency* $f_1$ at the
+    *target_time* $T$; it keeps rising after that.
+    """
+
+    type_id = "sources.chirp"
+    ALSO_KNOWN_AS = ("Chirp Signal", "frequency sweep")
+    label = "Chirp"
+    PARAMS = (
+        Param("amplitude", 1.0, ParamKind.FLOAT, "Amplitude A"),
+        Param("initial_frequency", 0.1, ParamKind.FLOAT, "Frequency at the start, f0", "Hz", min=0.0),
+        Param("target_frequency", 1.0, ParamKind.FLOAT, "Frequency at the target time, f1", "Hz", min=0.0),
+        Param("target_time", 100.0, ParamKind.FLOAT, "Target time T", "s", min=0.0),
+        _ST_CONT,
+    )
+
+    def validate_params(self) -> None:
+        if self.params["target_time"] <= 0:
+            raise ParameterError("target_time must be > 0")
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        p = self.params
+        rate = (p["target_frequency"] - p["initial_frequency"]) / (2.0 * p["target_time"])
+        return [as_signal(p["amplitude"] * math.sin(2.0 * math.pi * (p["initial_frequency"] * t + rate * t * t)))]
+
+
+@register
+class PWM(Block):
+    """Pulse-width modulation: a square wave whose on time follows the input, as an ECU drives a valve, an
+    injector or a fan through a transistor.
+
+    ![PWM](figures/pwm.png)
+
+    The input is the duty cycle from 0 to 1 (0.25: on for a quarter of each period). The output is *amplitude*
+    while on and 0 while off; each period starts on. With a discrete sample time the period is counted in samples,
+    as in ECU code (choose a sample time much shorter than the period); in a continuous model the edges are found
+    exactly. It inherits the rate of its input, unless it has a *sample_time*.
+    """
+
+    type_id = "sources.pwm"
+    label = "PWM"
+    category = CATEGORY
+    CAN_BE_CONSTANT = False
+    C_NEEDS_DISCRETE_RATE = True
+    PARAMS = (
+        Param("frequency", 100.0, ParamKind.FLOAT, "PWM frequency", "Hz", min=0.0),
+        Param("amplitude", 1.0, ParamKind.FLOAT, "Output while on"),
+        Param("sample_time", -1.0, ParamKind.SAMPLE_TIME, "Sample period (-1 = inherit, 0 = continuous)", "s"),
+    )
+
+    def validate_params(self) -> None:
+        if self.params["frequency"] <= 0:
+            raise ParameterError("frequency must be > 0")
+
+    def input_names(self) -> list[str]:
+        return ["duty (0..1)"]
+
+    def _discrete(self) -> bool:
+        st = self.resolved_sample_time
+        return st is not None and st.is_discrete
+
+    def initial_discrete_state(self) -> Array:
+        return np.zeros(1) if self._discrete() else np.zeros(0)
+
+    def _phase(self, t: float, xd: Array) -> float:
+        if xd.size:
+            return float(xd[0])
+        cycles = t * self.params["frequency"]
+        return cycles - math.floor(cycles + 1e-12) if cycles > 0 else 0.0
+
+    def outputs(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> list[Array]:
+        on = self.mode[0] > 0 if self.mode is not None else self._phase(t, xd) < float(np.asarray(u[0]).ravel()[0])
+        return [as_signal(self.params["amplitude"] if on else 0.0)]
+
+    def update(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array:
+        phase = float(xd[0]) + self.params["frequency"] * self.period()
+        return np.array([phase - 1.0 if phase >= 1.0 else phase])
+
+    def zero_crossings(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array | None:
+        if xd.size:
+            return None
+        return np.array([float(np.asarray(u[0]).ravel()[0]) - self._phase(t, xd)])
+
+    def compute_mode(self, t: float, u: Sequence[Array], xc: Array, xd: Array) -> Array | None:
+        if xd.size:
+            return None
+        return np.array([1.0 if self._phase(t, xd) < float(np.asarray(u[0]).ravel()[0]) else -1.0])
+
+    def breakpoints(self, t_start: float, t_final: float) -> list[float]:
+        if self._discrete():
+            return []
+        f = self.params["frequency"]
+        first = math.ceil(t_start * f - 1e-9)
+        last = math.floor(t_final * f + 1e-9)
+        if last - first > 100000:
+            return []  # too many to list: the zero crossings find the edges
+        return [k / f for k in range(first, last + 1)]

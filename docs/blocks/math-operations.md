@@ -85,13 +85,23 @@ Absolute value, ``|u|``.
 
 `math.function` · Math Operations
 
-Applies a mathematical function elementwise: exp, log, sqrt, square, sin, cos, tanh, sign, ...
+Applies a mathematical function elementwise.
+
+- one input: ``exp``, ``log``, ``log10``, ``sqrt``, ``square``, ``reciprocal``; the trigonometric ``sin``,
+  ``cos``, ``tan``, ``asin``, ``acos``, ``atan``, ``sinh``, ``cosh``, ``tanh`` (angles in radians); ``sign``
+  (−1, 0 or 1); and the rounding ``floor``, ``ceil``, ``round`` (to the nearest, a half to the even one) and
+  ``fix`` (towards zero);
+- two inputs, $y = f(u_1, u_2)$: ``atan2`` (the angle of the point $(u_2, u_1)$, −π to π), ``hypot``
+  ($\sqrt{u_1^2 + u_2^2}$), ``pow`` ($u_1^{u_2}$), ``mod`` (the remainder with the sign of $u_2$, as MATLAB's
+  ``mod``) and ``rem`` (with the sign of $u_1$, as C's ``fmod``). ``mod`` and ``rem`` by 0 give $u_1$.
+
+Simulink's Trigonometric Function, Rounding Function and Sign blocks are this block.
 
 ### Parameters
 
 | Name | Default | Unit | Description |
 |---|---|---|---|
-| `function` | `'exp'` |  | Function — one of `exp`, `log`, `log10`, `sqrt`, `square`, `reciprocal`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `sign`, `floor`, `ceil`, `round` |
+| `function` | `'exp'` |  | Function — one of `exp`, `log`, `log10`, `sqrt`, `square`, `reciprocal`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `sign`, `floor`, `ceil`, `round`, `fix`, `atan2`, `hypot`, `pow`, `mod`, `rem` |
 
 *Direct feedthrough:* yes
 
