@@ -174,6 +174,7 @@ tests/
       Coulomb & Viscous Friction, Display; Math Function with fix, atan2, hypot, pow, mod, rem (Sign, Rounding and
       Trigonometry are Math Function)
 - [x] Autosave and recovery; Trace Signal (through subsystems, Goto/From, buses, data stores)
+- [x] What's New in the app; templates (New from Template, Save as Template); Profile Run; a component's Interface
 - [ ] Editor for big models: find in model, comment out a block, compare two models
 
 ## Phase 10 – Test cases, scenarios and results

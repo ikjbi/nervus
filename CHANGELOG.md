@@ -50,6 +50,9 @@ All notable changes to this project are documented here. The format follows
   templates. From Python: `nervus.templates`.
 - **Profile Run** (Simulation menu): the time each block and subsystem takes in a run, the slowest first, and the
   share of the solver; double-click to show the block. From Python: `nervus.profiler.profile(model)`.
+- **Interface…** (Code menu, or right-click a subsystem or Model Reference): a component's inputs and outputs
+  with their widths, types, rates and data dictionary signals, its parameters, rates and tasks; copied or saved
+  as Markdown, to agree on before it is built. From Python: `nervus.interface`.
 - **Choosing a file** in the Properties panel (*model_file*, a DBC file …) stores it relative to the model's folder
   when it is there or below, so a model and its files can move together.
 

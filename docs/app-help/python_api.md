@@ -35,6 +35,7 @@ Everything else is **internal** and can change in any release: `nervus.gui` (the
 | `nervus.trace` | tracing a signal through subsystems, Goto/From, buses and data stores |
 | `nervus.templates` | model templates to start from (File ▸ New from Template) |
 | `nervus.profiler` | where a run spends its time: per block and subsystem |
+| `nervus.interface` | the interface of a component: ports, rates, parameters, as Markdown |
 | `nervus.circuit`, `nervus.spice`, `nervus.cycles` | circuits and SPICE netlists; drive cycles |
 | `nervus.obd`, `nervus.obd_custom`, `nervus.pid_discovery`, `nervus.car_file`, `nervus.car`, `nervus.obd_link`, `nervus.obd_can`, `nervus.obd_sim` | OBD-II: recording, manufacturer PIDs and finding them, car profiles, adapters, a simulated car |
 | `nervus.can`, `nervus.canbus`, `nervus.can_monitor`, `nervus.can_elm`, `nervus.can_reverse`, `nervus.practice_car` | CAN: DBC files, simulated buses, monitoring a real bus, finding a car's messages |

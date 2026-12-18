@@ -92,7 +92,7 @@ _MENU_ICONS = {
     "act_drives": "drives", "act_can_monitor": "can_monitor", "act_can_trace": "can_trace", "act_codegen": "codegen",
     "act_export_fmu": "export_fmu", "act_board": "board", "act_welcome": "welcome", "act_tour": "tour",
     "act_help": "help", "act_search_help": "search_help", "act_block_help": "block_help", "act_palette": "palette",
-    "act_updates": "updates", "act_profile": "profile", "act_whats_new": "whats_new", "act_crash_log": "crash_log", "act_about": "about",
+    "act_updates": "updates", "act_interface": "interface", "act_profile": "profile", "act_whats_new": "whats_new", "act_crash_log": "crash_log", "act_about": "about",
 }  # fmt: skip
 """Menu commands → their icon (:data:`nervus.gui.views.icons.ICONS`), in the colour of their category."""
 
@@ -353,6 +353,9 @@ class MainWindow(QMainWindow):
                                         "Ask PyPI whether a newer Nervus is out (only when you choose this)")  # fmt: skip
         self.act_crash_log = self._action("Show the &Crash Log", self.show_crash_log, None,
                                           "Errors are written there: attach it to a bug report")  # fmt: skip
+        self.act_interface = self._action("&Interface…", self.show_interface, None,
+                                          "The inputs, outputs, rates and parameters of the selected subsystem or "
+                                          "Model Reference (or of the model)", "interface")  # fmt: skip
         self.act_codegen = self._action(
             "Generate &C Code…",
             self.generate_code,
@@ -528,6 +531,7 @@ class MainWindow(QMainWindow):
         m.addAction(self.act_can_monitor)
         m.addAction(self.act_can_trace)
         m = mb.addMenu("&Code")
+        m.addAction(self.act_interface)
         m.addAction(self.act_codegen)
         m.addAction(self.act_export_fmu)
         m.addAction(self.act_board)
@@ -1193,8 +1197,8 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "New from Template", f"Cannot read the template {path.name}:\n{exc}")
             return False
         self.files.check_trust(diagram, path)
-        diagram.name = "untitled"
         self.diagram_model.set_diagram(diagram, None)
+        self.diagram_model.set_name("untitled")  # a new model: Save As names it after its file
         self.editor.undo_stack.setClean()
         self.view.fit()
         self.status_label.setText(f"A new model from your template {path.stem}: File ▸ Save As to keep it")
@@ -1730,6 +1734,7 @@ class MainWindow(QMainWindow):
                     else:
                         menu.addAction("Break Library Link", lambda: self.editor.break_link(target))
                     menu.addAction(self.act_save_to_library)
+                    menu.addAction(self.act_interface)
                     menu.addAction(self.act_codegen)
             menu.addSeparator()
             menu.addActions([self.act_cut, self.act_copy, self.act_delete])
@@ -1770,6 +1775,18 @@ class MainWindow(QMainWindow):
             if self.diagram_model.diagram.parent is not None:
                 menu.addAction(self.act_up)
         return menu
+
+    def show_interface(self, target: Any = None) -> Any:
+        """The interface of *target*: by default the selected subsystem or Model Reference, else the model."""
+        from nervus.gui.views.interface_dialog import InterfaceDialog
+        from nervus.interface import interface
+
+        if target is None:
+            subs = [b for b in self.scene.selected_blocks() if getattr(b, "system", None) is not None]
+            target = subs[0] if subs else self.diagram_model.root
+        dialog = InterfaceDialog(interface(target), self)
+        dialog.show()
+        return dialog
 
     def profile_run(self) -> bool:
         """Run the model and show where the time goes (Simulation ▸ Profile Run)."""

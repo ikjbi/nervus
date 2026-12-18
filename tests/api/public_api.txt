@@ -1958,6 +1958,34 @@ nervus.inspector_project.stretches(t: 'np.ndarray', condition: 'np.ndarray', min
 nervus.inspector_project.time_histogram(t: 'np.ndarray', y: 'np.ndarray', bins: 'int' = 30, lo: 'float | None' = None, hi: 'float | None' = None) -> 'tuple[np.ndarray, np.ndarray]'
 nervus.inspector_project.typical_gear_speeds(gears: 'int') -> 'np.ndarray'
 nervus.inspector_project.wheel_power(t: 'np.ndarray', speed_kmh: 'np.ndarray', mass: 'float' = 1400.0, cda: 'float' = 0.65, rolling: 'float' = 0.012, smooth: 'float' = 1.0) -> 'np.ndarray'
+nervus.interface.Interface(name: 'str', inputs: 'list[Port]' = <factory>, outputs: 'list[Port]' = <factory>, parameters: 'list[Parameter]' = <factory>, rates: 'list[str]' = <factory>, tasks: 'list[tuple[str, str]]' = <factory>, problem: 'str' = '') -> None [class]
+nervus.interface.Interface.inputs: list[Port]
+nervus.interface.Interface.markdown(self) -> 'str'
+nervus.interface.Interface.name: str
+nervus.interface.Interface.outputs: list[Port]
+nervus.interface.Interface.parameters: list[Parameter]
+nervus.interface.Interface.problem: str
+nervus.interface.Interface.rates: list[str]
+nervus.interface.Interface.tasks: list[tuple[str, str]]
+nervus.interface.Parameter(name: 'str', value: 'str', unit: 'str', data_type: 'str', calibratable: 'bool', description: 'str') -> None [class]
+nervus.interface.Parameter.calibratable: bool
+nervus.interface.Parameter.data_type: str
+nervus.interface.Parameter.description: str
+nervus.interface.Parameter.name: str
+nervus.interface.Parameter.unit: str
+nervus.interface.Parameter.value: str
+nervus.interface.Port(port: 'int', name: 'str', width: 'str', data_type: 'str', rate: 'str', signal: 'str' = '', unit: 'str' = '', range: 'str' = '', description: 'str' = '') -> None [class]
+nervus.interface.Port.data_type: str
+nervus.interface.Port.description: str
+nervus.interface.Port.name: str
+nervus.interface.Port.port: int
+nervus.interface.Port.range: str
+nervus.interface.Port.rate: str
+nervus.interface.Port.signal: str
+nervus.interface.Port.unit: str
+nervus.interface.Port.width: str
+nervus.interface.UNKNOWN: str
+nervus.interface.interface(target: 'Diagram | Block') -> 'Interface'
 nervus.io.FILE_EXTENSION: str
 nervus.io.SCHEMA_VERSION: int
 nervus.io.dumps(diagram: 'Diagram') -> 'str'

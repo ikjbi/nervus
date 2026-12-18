@@ -160,6 +160,6 @@ From Python:
 from nervus.profiler import profile
 
 result, prof = profile(model)
-print(prof.table(10))        # the 10 slowest blocks
-prof.subsystems()            # [(path, seconds), ...], the slowest first
+print(prof.table(10))  # the 10 slowest blocks
+prof.subsystems()  # [(path, seconds), ...], the slowest first
 ```

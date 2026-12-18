@@ -129,6 +129,7 @@ ICONS: dict[str, tuple[str, str]] = {
     "palette": ("command", ""),
     "whats_new": ("sparkles", ""),
     "profile": ("gauge", ""),
+    "interface": ("plug", "code"),
     "updates": ("download", ""),
     "crash_log": ("bug", ""),
     "about": ("info", ""),

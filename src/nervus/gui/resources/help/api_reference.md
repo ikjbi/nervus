@@ -2612,6 +2612,40 @@ Update every linked subsystem from its library. Returns warnings (e.g. a missing
 
 Add ``subsystem`` to ``library`` as component ``name`` (default: its name), replacing a component with the same name. Creates the library file if needed. Returns the library path.
 
+## nervus.interface
+
+*The interface of a component: its ports, rates and parameters.* The interface of a component: what goes in, what comes out, at which rates, and which parameters it has, so a work group can agree on it (and review it) before the inside is built.
+
+### Interface
+
+`nervus.interface.Interface(name: str, inputs: list[Port] = <factory>, outputs: list[Port] = <factory>, parameters: list[Parameter] = <factory>, rates: list[str] = <factory>, tasks: list[tuple[str, str]] = <factory>, problem: str = '') -> None`
+
+Interface(name: 'str', inputs: 'list[Port]' = <factory>, outputs: 'list[Port]' = <factory>, parameters: 'list[Parameter]' = <factory>, rates: 'list[str]' = <factory>, tasks: 'list[tuple[str, str]]' = <factory>, problem: 'str' = '')
+
+- `markdown`
+
+### Parameter
+
+`nervus.interface.Parameter(name: str, value: str, unit: str, data_type: str, calibratable: bool, description: str) -> None`
+
+Parameter(name: 'str', value: 'str', unit: 'str', data_type: 'str', calibratable: 'bool', description: 'str')
+
+### Port
+
+`nervus.interface.Port(port: int, name: str, width: str, data_type: str, rate: str, signal: str = '', unit: str = '', range: str = '', description: str = '') -> None`
+
+Port(port: 'int', name: 'str', width: 'str', data_type: 'str', rate: 'str', signal: 'str' = '', unit: 'str' = '', range: 'str' = '', description: 'str' = '')
+
+### UNKNOWN
+
+`nervus.interface.UNKNOWN`: str
+
+### interface
+
+`nervus.interface.interface(target: Diagram | Block) -> Interface`
+
+The interface of a model, a subsystem or a Model Reference.
+
 ## nervus.profiler
 
 *The time of each block in a run.* Where a simulation spends its time: the time in each block and in each subsystem.

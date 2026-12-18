@@ -100,6 +100,24 @@ block: a component big enough to be a model of its own, with its own test cases,
 - A model that refers to itself (also through other models) is an error. Simulink's Model blocks are imported
   as Model References to `<name>.nervus`: import the referenced `.slx` too and save it next to the model.
 
+## The interface of a component
+
+Before a component is built, the people who use it and the people who build it agree on its **interface**: what
+goes in, what comes out, at which rates, and which parameters can be calibrated. **Code ▸ Interface…** (or
+right-click a subsystem or a Model Reference ▸ *Interface…*) shows it for the selected component, or for the whole
+model when nothing is selected:
+
+- the **inputs** and **outputs**, by port: their width, data type and rate (an input without a rate of its own
+  shows the rate it is read at), and the data dictionary signal on the line, with its unit, range and description;
+- the **parameters**: a Model Reference's model workspace, a masked subsystem's mask, or else the model's
+  variables used inside, with their value, unit, type and whether they are calibratable;
+- the **rates** it runs at, and its tasks (the subsystems inside with a rate of their own).
+
+**Copy as Markdown** and **Save as Markdown…** give the same as tables, to paste into a review, a ticket or the
+component's documentation. A component that cannot be checked yet (an input of a block not connected) still shows
+its ports and parameters, with the widths, types and rates unknown. From Python:
+`print(nervus.interface.interface(model.block("controller")).markdown())`.
+
 ## In Python
 
 ```python
