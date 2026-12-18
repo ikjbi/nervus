@@ -166,6 +166,13 @@ tests/
 - [x] Function-call subsystems (trigger = function_call: one run per change of a call counter, e.g. from a chart)
 - [x] Variant subsystems (conditions on workspace variables, default variant, Variants dialog, C code of the active variant)
 - [x] Reusable component libraries (`.nervlib` files, linked subsystems updated on load, per-instance mask values)
+- [x] Structure for large ECU models (decided 2026-12-18, for models from a Simulink work group): Goto/From
+      (local and global tags), buses (Bus Creator/Selector, nested), Data Store Memory/Read/Write, If/Switch Case
+      with action subsystems and Merge, Model Reference (a `.nervus` file as a block); all with C code, accelerated
+      mode and the Simulink import
+- [ ] Everyday blocks still missing: Transport Delay, Sign, Rounding, Trigonometry, Bitwise/Shift, random noise,
+      Chirp, PWM, Backlash, Coulomb friction, Display
+- [ ] Editor for big models: find in model, comment out a block, compare two models
 
 ## Phase 10 – Test cases, scenarios and results
 *"Save/load cases": reproducible simulations you can rerun and compare.*
