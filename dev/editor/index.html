@@ -590,6 +590,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tracing-a-signal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tracing a signal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sample-times-widths-and-data-types-on-the-canvas" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8370,6 +8381,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tracing-a-signal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tracing a signal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#sample-times-widths-and-data-types-on-the-canvas" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8655,6 +8677,26 @@ so the menus keep their places.</p>
 <li><strong>Hover over a port</strong> to see which input it is, e.g. <em>input 2: reset (rising)</em> on a Discrete-Time
   Integrator with an external reset, or <em>k1</em>, <em>f1</em> on an Interpolation block.</li>
 </ul>
+<h2 id="tracing-a-signal">Tracing a signal<a class="headerlink" href="#tracing-a-signal" title="Permanent link">&para;</a></h2>
+<p>In a large model a signal goes through subsystems, Goto and From blocks, buses and data stores, and its line ends
+at a port. <strong>Right-click a line ▸ Trace Signal</strong> (or select it and <strong>View ▸ Trace Signal</strong>, ⇧⌘T / Ctrl+Shift+T)
+highlights where the signal comes from and where it goes: every line it is on and every block it passes, in
+amber, in each subsystem you open.</p>
+<p><img alt="Engine speed traced into a bus, the subsystem and a scope" src="../images/trace-signal.png" /></p>
+<p><img alt="Inside the subsystem: out of the bus by its Bus Selector to the gain" src="../images/trace-signal-inside.png" /></p>
+<ul>
+<li>It goes <strong>through the blocks that only pass a signal on</strong>: into a subsystem by its In block and out by its Out
+  block, from a Goto to its From blocks, from a Data Store Write to the Reads of the same store.</li>
+<li>An <strong>element of a bus</strong> is followed into the bus and out of the Bus Selectors that take it out (and those that
+  take out the bus it is in); the other elements are not highlighted. Tracing the bus line itself highlights every
+  element.</li>
+<li>It stops at the blocks that compute something (a Gain, a delay, a Scope): those are its <strong>source</strong> and its
+  <strong>destinations</strong>. The status bar names them.</li>
+<li>Right-click a traced line for <strong>Go to Source</strong> and <strong>Go to Destination</strong>: the subsystem opens with that block
+  selected.</li>
+<li>The trace follows your edits; <strong>View ▸ Clear Signal Trace</strong> removes it.</li>
+</ul>
+<p>From Python: <code>nervus.trace.trace_signal(line)</code> gives the sources, the destinations and the lines.</p>
 <h2 id="sample-times-widths-and-data-types-on-the-canvas">Sample times, widths and data types on the canvas<a class="headerlink" href="#sample-times-widths-and-data-types-on-the-canvas" title="Permanent link">&para;</a></h2>
 <p>The <strong>View</strong> menu can annotate the diagram with what the compiler found out:</p>
 <table>
@@ -8762,7 +8804,7 @@ its own copy, and a copy is offered only once its window is gone.</p>
 </tr>
 <tr>
 <td>a wire</td>
-<td><em>Delete Wire</em></td>
+<td><em>Trace Signal</em> (and <em>Go to Source</em> / <em>Go to Destination</em> on a traced line), <em>Name Signal…</em>, <em>Delete Wire</em>, <em>Reset Route</em></td>
 </tr>
 <tr>
 <td>the canvas</td>

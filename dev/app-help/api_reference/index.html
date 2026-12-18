@@ -4184,6 +4184,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nervustrace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nervus.trace
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="nervus.trace">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        End
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#block_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        block_path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trace_signal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trace_signal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#nervuscodegen" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6095,7 +6156,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#trace" class="md-nav__link">
+  <a href="#trace_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         TRACE
@@ -20556,6 +20617,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nervustrace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nervus.trace
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="nervus.trace">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        End
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#block_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        block_path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trace_signal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trace_signal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#nervuscodegen" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -22467,7 +22589,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#trace" class="md-nav__link">
+  <a href="#trace_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         TRACE
@@ -29166,6 +29288,25 @@
 <h3 id="save_to_library">save_to_library<a class="headerlink" href="#save_to_library" title="Permanent link">&para;</a></h3>
 <p><code>nervus.library.save_to_library(subsystem: Any, library: str | Path, name: str | None = None) -&gt; Path</code></p>
 <p>Add <code>subsystem</code> to <code>library</code> as component <code>name</code> (default: its name), replacing a component with the same name. Creates the library file if needed. Returns the library path.</p>
+<h2 id="nervustrace">nervus.trace<a class="headerlink" href="#nervustrace" title="Permanent link">&para;</a></h2>
+<p><em>Tracing a signal through subsystems, Goto/From, buses and data stores.</em> Tracing a signal: where the signal on a line comes from and where it goes, through the blocks that only pass it on (the ports of subsystems, Goto and From, buses and data stores).</p>
+<h3 id="end">End<a class="headerlink" href="#end" title="Permanent link">&para;</a></h3>
+<p><code>nervus.trace.End(path: str, port: int) -&gt; None</code></p>
+<p>An end of the traced signal: a block's output (a source) or input (a destination), 0-based.</p>
+<h3 id="trace">Trace<a class="headerlink" href="#trace" title="Permanent link">&para;</a></h3>
+<p><code>nervus.trace.Trace(sources: list[End] = &lt;factory&gt;, destinations: list[End] = &lt;factory&gt;, lines: list[Connection] = &lt;factory&gt;, through: list[str] = &lt;factory&gt;) -&gt; None</code></p>
+<p>Trace(sources: 'list[End]' = <factory>, destinations: 'list[End]' = <factory>, lines: 'list[Connection]' = <factory>, through: 'list[str]' = <factory>)</p>
+<ul>
+<li><code>blocks</code>: Every block on the way, the ends included.</li>
+<li><code>has_line</code></li>
+<li><code>summary</code></li>
+</ul>
+<h3 id="block_path">block_path<a class="headerlink" href="#block_path" title="Permanent link">&para;</a></h3>
+<p><code>nervus.trace.block_path(block: Block) -&gt; str</code></p>
+<p>The full path of a block (<code>"controller/pid"</code>), as in simulation results.</p>
+<h3 id="trace_signal">trace_signal<a class="headerlink" href="#trace_signal" title="Permanent link">&para;</a></h3>
+<p><code>nervus.trace.trace_signal(line: Connection) -&gt; Trace</code></p>
+<p>Trace the signal on <em>line</em> (a line of the model or of a subsystem in it).</p>
 <h2 id="nervuscodegen">nervus.codegen<a class="headerlink" href="#nervuscodegen" title="Permanent link">&para;</a></h2>
 <p><em>C code generation.</em> C code generation for discrete-time models and subsystems, with software-in-the-loop testing.</p>
 <h3 id="blockcode">BlockCode<a class="headerlink" href="#blockcode" title="Permanent link">&para;</a></h3>
@@ -29775,7 +29916,7 @@
 <p><code>nervus.can_monitor.RECORD_SUFFIXES</code>: tuple</p>
 <h3 id="services_1">SERVICES<a class="headerlink" href="#services_1" title="Permanent link">&para;</a></h3>
 <p><code>nervus.can_monitor.SERVICES</code>: dict</p>
-<h3 id="trace">TRACE<a class="headerlink" href="#trace" title="Permanent link">&para;</a></h3>
+<h3 id="trace_1">TRACE<a class="headerlink" href="#trace_1" title="Permanent link">&para;</a></h3>
 <p><code>nervus.can_monitor.TRACE</code>: int</p>
 <h3 id="transmit">Transmit<a class="headerlink" href="#transmit" title="Permanent link">&para;</a></h3>
 <p><code>nervus.can_monitor.Transmit(can_id: int, data: bytes, extended: bool = False, period: float = 0.0, message: str = '', values: dict[str, float] = &lt;factory&gt;) -&gt; None</code></p>
