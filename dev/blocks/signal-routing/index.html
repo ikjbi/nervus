@@ -7993,6 +7993,62 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#bus-creator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bus Creator
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bus Creator">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bus-selector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bus Selector
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bus Selector">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8402,6 +8458,62 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#bus-creator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bus Creator
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bus Creator">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bus-selector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bus Selector
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bus Selector">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8566,6 +8678,63 @@ become one signal, as if a line were drawn, in the simulation and in the generat
 </tbody>
 </table>
 <p><em>Direct feedthrough:</em> yes · no inputs</p>
+<hr />
+<h2 id="bus-creator">Bus Creator<a class="headerlink" href="#bus-creator" title="Permanent link">&para;</a></h2>
+<p><code>routing.bus_creator</code> · Signal Routing</p>
+<p>Bundles its inputs into a <strong>bus</strong>: one line that carries several named signals.</p>
+<p><img alt="A bus from a Bus Creator to a Bus Selector" src="../../images/blocks/bus.png" /></p>
+<p><em>elements</em> names the inputs, one name per input, separated by commas (<code>rpm, speed, coolant_temp</code>); the number
+of names is the number of inputs. An input that is a bus itself becomes a bus inside the bus: its elements are
+then named with a dot (<code>engine.rpm</code>). Bus Selector blocks take elements out by name, wherever the bus goes:
+into subsystems, through Goto and From, Unit Delay, Rate Transition and Switch blocks. In the simulation and in
+the generated C code a bus is the vector of its elements, one after the other, as with Mux.</p>
+<h3 id="parameters_5">Parameters<a class="headerlink" href="#parameters_5" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>elements</code></td>
+<td><code>'signal1, signal2'</code></td>
+<td></td>
+<td>The names of the inputs, separated by commas</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes</p>
+<hr />
+<h2 id="bus-selector">Bus Selector<a class="headerlink" href="#bus-selector" title="Permanent link">&para;</a></h2>
+<p><code>routing.bus_selector</code> · Signal Routing</p>
+<p>Takes signals out of a bus by name: one output per name in <em>elements</em>.</p>
+<p><img alt="A bus from a Bus Creator to a Bus Selector" src="../../images/blocks/bus.png" /></p>
+<p>An element of a bus inside the bus is named with a dot (<code>engine.rpm</code>); naming the inner bus itself
+(<code>engine</code>) outputs it as a bus. In the Properties panel, <strong>Choose…</strong> lists the names on the bus.</p>
+<h3 id="parameters_6">Parameters<a class="headerlink" href="#parameters_6" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>elements</code></td>
+<td><code>'signal1'</code></td>
+<td></td>
+<td>The elements to output, separated by commas</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes</p>
 <hr />
 
 

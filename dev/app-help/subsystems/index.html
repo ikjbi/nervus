@@ -1514,6 +1514,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#buses-many-signals-on-one-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buses: many signals on one line
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#masks-reusable-components-with-parameters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8367,6 +8378,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#buses-many-signals-on-one-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buses: many signals on one line
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#masks-reusable-components-with-parameters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8551,6 +8573,27 @@ outputs that signal, without a line across the model (<strong>Library → Signal
 </ul>
 <p>Use them sparingly: a line shows where a signal goes, a tag has to be looked up. Global tags suit the few
 signals that the whole model shares; inside one function, lines are clearer.</p>
+<h2 id="buses-many-signals-on-one-line">Buses: many signals on one line<a class="headerlink" href="#buses-many-signals-on-one-line" title="Permanent link">&para;</a></h2>
+<p>An ECU function needs a dozen signals from the rest of the model: the engine speed, the vehicle speed, the
+temperatures, the pedal. A <strong>bus</strong> carries them all on one line. The <strong>Bus Creator</strong> (<strong>Library → Signal
+Routing</strong>) bundles its inputs, each under a name; a <strong>Bus Selector</strong> takes the ones it needs out again, by name,
+wherever the bus goes.</p>
+<p><img alt="A bus from a Bus Creator to a Bus Selector" src="../../images/blocks/bus.png" /></p>
+<ul>
+<li>Bus Creator <em>elements</em>: one name per input, separated by commas (<code>rpm, speed, coolant_temp</code>). The names are
+  written by the ports on the block.</li>
+<li>Bus Selector <em>elements</em>: the names to take out, one output each, in that order. <strong>Choose…</strong> checks the model
+  and lists the names on the bus to tick.</li>
+<li>A bus can go into a bus: connect a bus to a Bus Creator input named <code>engine</code>, and its elements are
+  <code>engine.rpm</code>, <code>engine.speed</code> … A selector can take <code>engine.rpm</code>, or <code>engine</code> as a whole (still a bus).</li>
+<li>A bus goes through subsystem ports, Goto and From, Unit Delay, Integer Delay, Zero-Order Hold, Rate Transition,
+  Initial Condition and Switch (when both data inputs carry the same bus).</li>
+<li>A selector whose input is not a bus, or a name that is not on the bus, is an error that lists the names there
+  are.</li>
+<li>In the simulation and in the generated C code a bus is the vector of its elements, one after the other (as
+  with Mux): no cost at run time. A Simulink model's Bus Creator and Bus Selector blocks are imported, the element
+  names from the names of the lines.</li>
+</ul>
 <h2 id="masks-reusable-components-with-parameters">Masks: reusable components with parameters<a class="headerlink" href="#masks-reusable-components-with-parameters" title="Permanent link">&para;</a></h2>
 <p>A <strong>masked</strong> subsystem has its own parameters, like a function's arguments. The blocks inside use them in
 their expressions, and each copy of the subsystem can have different values. This is how you build

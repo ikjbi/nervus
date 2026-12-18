@@ -1658,6 +1658,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#buscreator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BusCreator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#busselector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BusSelector
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#canbussetup" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -18137,6 +18159,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#buscreator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BusCreator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#busselector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BusSelector
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#canbussetup" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -27027,6 +27071,7 @@
 <li><code>num_inputs</code></li>
 <li><code>num_outputs</code></li>
 <li><code>out_port</code></li>
+<li><code>output_buses</code>: The bus on each output (<code>None</code>: not a bus), given the buses and widths of the inputs. Called with the widths until they settle. The default passes on the bus of the :attr:<code>BUS_THROUGH</code> inputs.</li>
 <li><code>output_names</code>: Names of the outputs, shown as port tooltips in the editor ("" = no name).</li>
 <li><code>output_sample_time</code>: The rate that blocks fed by this one inherit, if it differs from this block's own rate (e.g. a Rate Transition from a slow to a fast task). <code>None</code>: the block's resolved rate.</li>
 <li><code>output_types</code>: Data types of the outputs (:class:<code>~nervus.core.datatypes.DataType</code>) given the input types (<code>None</code> = not known yet). Called repeatedly until the types settle, like :meth:<code>output_widths</code>.</li>
@@ -27047,6 +27092,7 @@
 <li><code>suggestions</code>: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).</li>
 <li><code>update</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+<li><code>width_problem</code>: Why an output width could not be found (<code>None</code>: no particular reason); said when the widths settle with this block's still unknown.</li>
 <li><code>workspace_names</code>: Workspace (or mask) variables the block reads by name, besides the names in its parameter expressions (e.g. a State Chart's <code>param</code> lines). The Model Advisor counts them as used.</li>
 <li><code>zero_crossings</code>: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. <code>u - upper</code> for a saturation. Variable-step solvers locate these events precisely. Return <code>None</code> (the default) if the block has none.</li>
 </ul>
@@ -27186,6 +27232,7 @@
 <li><code>num_inputs</code></li>
 <li><code>num_outputs</code></li>
 <li><code>out_port</code></li>
+<li><code>output_buses</code>: The bus on each output (<code>None</code>: not a bus), given the buses and widths of the inputs. Called with the widths until they settle. The default passes on the bus of the :attr:<code>BUS_THROUGH</code> inputs.</li>
 <li><code>output_names</code>: Names of the outputs, shown as port tooltips in the editor ("" = no name).</li>
 <li><code>output_sample_time</code>: The rate that blocks fed by this one inherit, if it differs from this block's own rate (e.g. a Rate Transition from a slow to a fast task). <code>None</code>: the block's resolved rate.</li>
 <li><code>output_types</code>: Data types of the outputs (:class:<code>~nervus.core.datatypes.DataType</code>) given the input types (<code>None</code> = not known yet). Called repeatedly until the types settle, like :meth:<code>output_widths</code>.</li>
@@ -27206,6 +27253,7 @@
 <li><code>suggestions</code>: Values to offer for a text parameter in the editor (e.g. the messages of a DBC file).</li>
 <li><code>update</code></li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+<li><code>width_problem</code>: Why an output width could not be found (<code>None</code>: no particular reason); said when the widths settle with this block's still unknown.</li>
 <li><code>workspace_names</code>: Workspace (or mask) variables the block reads by name, besides the names in its parameter expressions (e.g. a State Chart's <code>param</code> lines). The Model Advisor counts them as used.</li>
 <li><code>zero_crossings</code>: Signals whose sign changes exactly where the block's output (or derivative) is discontinuous, e.g. <code>u - upper</code> for a saturation. Variable-step solvers locate these events precisely. Return <code>None</code> (the default) if the block has none.</li>
 </ul>
@@ -27277,7 +27325,7 @@
 <p><code>nervus.core.OutPort(block: Block, index: int) -&gt; None</code></p>
 <p>OutPort(block: 'Block', index: 'int')</p>
 <h3 id="param">Param<a class="headerlink" href="#param" title="Permanent link">&para;</a></h3>
-<p><code>nervus.core.Param(name: str, default: Any, kind: ParamKind = &lt;ParamKind.FLOAT: float&gt;, description: str = '', unit: str = '', choices: tuple[str, ...] = (), min: float | None = None, max: float | None = None, hint: str = '', symbols: tuple[str, ...] = ()) -&gt; None</code></p>
+<p><code>nervus.core.Param(name: str, default: Any, kind: ParamKind = &lt;ParamKind.FLOAT: float&gt;, description: str = '', unit: str = '', choices: tuple[str, ...] = (), min: float | None = None, max: float | None = None, hint: str = '', symbols: tuple[str, ...] = (), pick_many: bool = False) -&gt; None</code></p>
 <p>Declaration of one block parameter.</p>
 <ul>
 <li><code>coerce</code>: Convert <code>value</code> to this parameter's type, raising :class:<code>ParameterError</code> if invalid.</li>
@@ -27448,6 +27496,34 @@
 <ul>
 <li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
 <li><code>outputs</code></li>
+</ul>
+<h3 id="buscreator">BusCreator<a class="headerlink" href="#buscreator" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.BusCreator(name: str = '', **params: Any) -&gt; None</code></p>
+<p>Bundles its inputs into a <strong>bus</strong>: one line that carries several named signals.</p>
+<ul>
+<li><code>element_names</code></li>
+<li><code>input_names</code>: Names of the inputs, shown as port tooltips in the editor ("" = no name).</li>
+<li><code>num_inputs</code></li>
+<li><code>output_buses</code>: The bus on each output (<code>None</code>: not a bus), given the buses and widths of the inputs. Called with the widths until they settle. The default passes on the bus of the :attr:<code>BUS_THROUGH</code> inputs.</li>
+<li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
+<li><code>outputs</code></li>
+<li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+</ul>
+<h3 id="busselector">BusSelector<a class="headerlink" href="#busselector" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.BusSelector(name: str = '', **params: Any) -&gt; None</code></p>
+<p>Takes signals out of a bus by name: one output per name in <em>elements</em>.</p>
+<ul>
+<li><code>configure</code>: Called once before simulation with the resolved widths. Raise <code>ValueError</code> if they are invalid.</li>
+<li><code>element_names</code></li>
+<li><code>num_outputs</code></li>
+<li><code>output_buses</code>: The bus on each output (<code>None</code>: not a bus), given the buses and widths of the inputs. Called with the widths until they settle. The default passes on the bus of the :attr:<code>BUS_THROUGH</code> inputs.</li>
+<li><code>output_names</code>: Names of the outputs, shown as port tooltips in the editor ("" = no name).</li>
+<li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
+<li><code>outputs</code></li>
+<li><code>slices</code>: (offset, width) of each output in the bus (valid after the model is compiled).</li>
+<li><code>suggestions</code>: The names on the bus: the model is checked to find them (as far as it gets, if it has a problem).</li>
+<li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+<li><code>width_problem</code>: Why an output width could not be found (<code>None</code>: no particular reason); said when the widths settle with this block's still unknown.</li>
 </ul>
 <h3 id="canbussetup">CanBusSetup<a class="headerlink" href="#canbussetup" title="Permanent link">&para;</a></h3>
 <p><code>nervus.blocks.CanBusSetup(name: str = '', **params: Any) -&gt; None</code></p>
