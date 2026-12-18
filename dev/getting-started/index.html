@@ -601,6 +601,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#starting-from-a-template" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Starting from a template
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#saving-and-loading" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8305,6 +8316,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#starting-from-a-template" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Starting from a template
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#saving-and-loading" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8479,6 +8501,38 @@ model in Python, and <a href="../tutorials/python-scripting/">Scripting and test
 <span class="n">res</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="s2">"out.csv"</span><span class="p">)</span>
 <span class="n">res</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">()</span>  <span class="c1"># needs pandas</span>
 </code></pre></div>
+<h2 id="starting-from-a-template">Starting from a template<a class="headerlink" href="#starting-from-a-template" title="Permanent link">&para;</a></h2>
+<p><strong>File ▸ New from Template</strong> starts a new model from one that already has the usual structure, instead of an empty
+page:</p>
+<table>
+<thead>
+<tr>
+<th>Template</th>
+<th>What is in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ECU software with two tasks</td>
+<td>an ECU subsystem with a 10 ms and a 100 ms task (an idle speed PI controller and a fan relay), its calibration parameters in the workspace, ready for C code (generate code for the subsystem <em>ecu</em>)</td>
+</tr>
+<tr>
+<td>Closed loop: controller and plant</td>
+<td>a discrete PID controller on a first-order plant with a dead time; the gains and the plant in the workspace</td>
+</tr>
+<tr>
+<td>Test harness for a component</td>
+<td>a subsystem between In and Out blocks, with two test cases that drive and check it: put your component inside and run the tests</td>
+</tr>
+<tr>
+<td>State machine</td>
+<td>a State Chart with two states and hysteresis (a fan switched by a temperature), running every 10 ms</td>
+</tr>
+</tbody>
+</table>
+<p>The new model is unsaved: <strong>File ▸ Save As</strong> gives it its name. <strong>Save as Template…</strong> (in the same menu) keeps a copy
+of the open model as a template of your own, listed below the built-in ones; <strong>Open Templates Folder</strong> shows where
+they are, to share them with colleagues. From Python: <code>nervus.templates.new_from_template("closed_loop")</code>.</p>
 <h2 id="saving-and-loading">Saving and loading<a class="headerlink" href="#saving-and-loading" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus</span><span class="w"> </span><span class="kn">import</span> <span class="n">load</span><span class="p">,</span> <span class="n">save</span>
 
