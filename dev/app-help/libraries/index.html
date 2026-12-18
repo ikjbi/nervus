@@ -1525,6 +1525,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-interface-of-a-component" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The interface of a component
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#in-python" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8295,6 +8306,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-interface-of-a-component" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The interface of a component
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#in-python" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8416,6 +8438,22 @@ block: a component big enough to be a model of its own, with its own test cases,
 <li>A model that refers to itself (also through other models) is an error. Simulink's Model blocks are imported
   as Model References to <code>&lt;name&gt;.nervus</code>: import the referenced <code>.slx</code> too and save it next to the model.</li>
 </ul>
+<h2 id="the-interface-of-a-component">The interface of a component<a class="headerlink" href="#the-interface-of-a-component" title="Permanent link">&para;</a></h2>
+<p>Before a component is built, the people who use it and the people who build it agree on its <strong>interface</strong>: what
+goes in, what comes out, at which rates, and which parameters can be calibrated. <strong>Code ▸ Interface…</strong> (or
+right-click a subsystem or a Model Reference ▸ <em>Interface…</em>) shows it for the selected component, or for the whole
+model when nothing is selected:</p>
+<ul>
+<li>the <strong>inputs</strong> and <strong>outputs</strong>, by port: their width, data type and rate (an input without a rate of its own
+  shows the rate it is read at), and the data dictionary signal on the line, with its unit, range and description;</li>
+<li>the <strong>parameters</strong>: a Model Reference's model workspace, a masked subsystem's mask, or else the model's
+  variables used inside, with their value, unit, type and whether they are calibratable;</li>
+<li>the <strong>rates</strong> it runs at, and its tasks (the subsystems inside with a rate of their own).</li>
+</ul>
+<p><strong>Copy as Markdown</strong> and <strong>Save as Markdown…</strong> give the same as tables, to paste into a review, a ticket or the
+component's documentation. A component that cannot be checked yet (an input of a block not connected) still shows
+its ports and parameters, with the widths, types and rates unknown. From Python:
+<code>print(nervus.interface.interface(model.block("controller")).markdown())</code>.</p>
 <h2 id="in-python">In Python<a class="headerlink" href="#in-python" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.library</span><span class="w"> </span><span class="kn">import</span> <span class="n">instantiate</span><span class="p">,</span> <span class="n">refresh_links</span><span class="p">,</span> <span class="n">save_to_library</span>
 

@@ -4064,6 +4064,78 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nervusinterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nervus.interface
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="nervus.interface">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interface
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#port" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Port
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unknown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UNKNOWN
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interface_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#nervusprofiler" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7961,7 +8033,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#port" class="md-nav__link">
+  <a href="#port_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         PORT
@@ -21001,6 +21073,78 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nervusinterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nervus.interface
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="nervus.interface">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interface
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#port" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Port
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unknown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UNKNOWN
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interface_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        interface
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#nervusprofiler" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -24898,7 +25042,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#port" class="md-nav__link">
+  <a href="#port_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         PORT
@@ -29949,6 +30093,25 @@
 <h3 id="save_to_library">save_to_library<a class="headerlink" href="#save_to_library" title="Permanent link">&para;</a></h3>
 <p><code>nervus.library.save_to_library(subsystem: Any, library: str | Path, name: str | None = None) -&gt; Path</code></p>
 <p>Add <code>subsystem</code> to <code>library</code> as component <code>name</code> (default: its name), replacing a component with the same name. Creates the library file if needed. Returns the library path.</p>
+<h2 id="nervusinterface">nervus.interface<a class="headerlink" href="#nervusinterface" title="Permanent link">&para;</a></h2>
+<p><em>The interface of a component: its ports, rates and parameters.</em> The interface of a component: what goes in, what comes out, at which rates, and which parameters it has, so a work group can agree on it (and review it) before the inside is built.</p>
+<h3 id="interface">Interface<a class="headerlink" href="#interface" title="Permanent link">&para;</a></h3>
+<p><code>nervus.interface.Interface(name: str, inputs: list[Port] = &lt;factory&gt;, outputs: list[Port] = &lt;factory&gt;, parameters: list[Parameter] = &lt;factory&gt;, rates: list[str] = &lt;factory&gt;, tasks: list[tuple[str, str]] = &lt;factory&gt;, problem: str = '') -&gt; None</code></p>
+<p>Interface(name: 'str', inputs: 'list[Port]' = <factory>, outputs: 'list[Port]' = <factory>, parameters: 'list[Parameter]' = <factory>, rates: 'list[str]' = <factory>, tasks: 'list[tuple[str, str]]' = <factory>, problem: 'str' = '')</p>
+<ul>
+<li><code>markdown</code></li>
+</ul>
+<h3 id="parameter">Parameter<a class="headerlink" href="#parameter" title="Permanent link">&para;</a></h3>
+<p><code>nervus.interface.Parameter(name: str, value: str, unit: str, data_type: str, calibratable: bool, description: str) -&gt; None</code></p>
+<p>Parameter(name: 'str', value: 'str', unit: 'str', data_type: 'str', calibratable: 'bool', description: 'str')</p>
+<h3 id="port">Port<a class="headerlink" href="#port" title="Permanent link">&para;</a></h3>
+<p><code>nervus.interface.Port(port: int, name: str, width: str, data_type: str, rate: str, signal: str = '', unit: str = '', range: str = '', description: str = '') -&gt; None</code></p>
+<p>Port(port: 'int', name: 'str', width: 'str', data_type: 'str', rate: 'str', signal: 'str' = '', unit: 'str' = '', range: 'str' = '', description: 'str' = '')</p>
+<h3 id="unknown">UNKNOWN<a class="headerlink" href="#unknown" title="Permanent link">&para;</a></h3>
+<p><code>nervus.interface.UNKNOWN</code>: str</p>
+<h3 id="interface_1">interface<a class="headerlink" href="#interface_1" title="Permanent link">&para;</a></h3>
+<p><code>nervus.interface.interface(target: Diagram | Block) -&gt; Interface</code></p>
+<p>The interface of a model, a subsystem or a Model Reference.</p>
 <h2 id="nervusprofiler">nervus.profiler<a class="headerlink" href="#nervusprofiler" title="Permanent link">&para;</a></h2>
 <p><em>The time of each block in a run.</em> Where a simulation spends its time: the time in each block and in each subsystem.</p>
 <h3 id="blocktime">BlockTime<a class="headerlink" href="#blocktime" title="Permanent link">&para;</a></h3>
@@ -31139,7 +31302,7 @@
 <p><code>nervus.doip.GENERIC_NACK</code>: int</p>
 <h3 id="nack_codes">NACK_CODES<a class="headerlink" href="#nack_codes" title="Permanent link">&para;</a></h3>
 <p><code>nervus.doip.NACK_CODES</code>: dict</p>
-<h3 id="port">PORT<a class="headerlink" href="#port" title="Permanent link">&para;</a></h3>
+<h3 id="port_1">PORT<a class="headerlink" href="#port_1" title="Permanent link">&para;</a></h3>
 <p><code>nervus.doip.PORT</code>: int</p>
 <h3 id="routing_codes">ROUTING_CODES<a class="headerlink" href="#routing_codes" title="Permanent link">&para;</a></h3>
 <p><code>nervus.doip.ROUTING_CODES</code>: dict</p>

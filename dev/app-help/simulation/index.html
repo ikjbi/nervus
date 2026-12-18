@@ -8447,8 +8447,8 @@ maximum step helps more than faster blocks. The run is a normal one, also when t
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nervus.profiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 
 <span class="n">result</span><span class="p">,</span> <span class="n">prof</span> <span class="o">=</span> <span class="n">profile</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">prof</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="mi">10</span><span class="p">))</span>        <span class="c1"># the 10 slowest blocks</span>
-<span class="n">prof</span><span class="o">.</span><span class="n">subsystems</span><span class="p">()</span>            <span class="c1"># [(path, seconds), ...], the slowest first</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">prof</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="mi">10</span><span class="p">))</span>  <span class="c1"># the 10 slowest blocks</span>
+<span class="n">prof</span><span class="o">.</span><span class="n">subsystems</span><span class="p">()</span>  <span class="c1"># [(path, seconds), ...], the slowest first</span>
 </code></pre></div>
 <h2 id="sample-times">Sample times<a class="headerlink" href="#sample-times" title="Permanent link">&para;</a></h2>
 <p>Discrete blocks (Unit Delay, Zero-Order Hold, Discrete PID, ...) have a <strong>sample_time</strong> in seconds: they
