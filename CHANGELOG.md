@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-18
+
+Structure for large ECU models (Goto/From, buses, data stores, If/Switch Case with Merge, Model Reference), the
+everyday blocks that were missing, and tools for working on big models: autosave, signal tracing, templates, a
+profiler and a component's interface. The release notes are now in the app (Help ▸ What's New).
+
 ### Added
 
 - **Goto and From blocks** (Signal Routing): a signal by its *tag* instead of a line across the model, *local* to a
