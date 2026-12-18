@@ -2075,6 +2075,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#datastorememory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DataStoreMemory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datastoreread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DataStoreRead
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datastorewrite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DataStoreWrite
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#datatypeconversion" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -18359,6 +18392,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#datastorememory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DataStoreMemory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datastoreread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DataStoreRead
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datastorewrite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DataStoreWrite
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#datatypeconversion" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -27066,6 +27132,7 @@
 <li><code>feedthrough_ports</code>: The input ports that <code>outputs</code> reads directly (all of them for a direct-feedthrough block). Override when only some ports feed through, e.g. an Integrator's initial-condition input but not its input.</li>
 <li><code>file_path</code>: The file named by the parameter <em>param</em>: a relative path is relative to the model file's folder (if the file is there), else to the current folder.</li>
 <li><code>in_port</code></li>
+<li><code>inherited_sample_time</code>: The rate this block inherits from the rates of its inputs, when its own is inherited (<code>None</code>: the usual rule: one rate is inherited, several make it continuous).</li>
 <li><code>initial_continuous_state</code></li>
 <li><code>initial_discrete_state</code></li>
 <li><code>input_names</code>: Names of the inputs, shown as port tooltips in the editor ("" = no name).</li>
@@ -27227,6 +27294,7 @@
 <li><code>feedthrough_ports</code>: The input ports that <code>outputs</code> reads directly (all of them for a direct-feedthrough block). Override when only some ports feed through, e.g. an Integrator's initial-condition input but not its input.</li>
 <li><code>file_path</code>: The file named by the parameter <em>param</em>: a relative path is relative to the model file's folder (if the file is there), else to the current folder.</li>
 <li><code>in_port</code></li>
+<li><code>inherited_sample_time</code>: The rate this block inherits from the rates of its inputs, when its own is inherited (<code>None</code>: the usual rule: one rate is inherited, several make it continuous).</li>
 <li><code>initial_continuous_state</code></li>
 <li><code>initial_discrete_state</code></li>
 <li><code>input_names</code>: Names of the inputs, shown as port tooltips in the editor ("" = no name).</li>
@@ -27674,6 +27742,27 @@
 <li><code>rates</code>: Derivatives of the component's states.</li>
 <li><code>stamp</code>: Add the component's equations, for its states <code>x</code> and input signals <code>u</code>.</li>
 <li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+</ul>
+<h3 id="datastorememory">DataStoreMemory<a class="headerlink" href="#datastorememory" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.DataStoreMemory(name: str = '', **params: Any) -&gt; None</code></p>
+<p>A named variable that Data Store Read and Data Store Write blocks share, without lines: like a global variable in ECU code.</p>
+<ul>
+<li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
+<li><code>outputs</code></li>
+<li><code>validate_params</code>: Check parameter combinations. Raise :class:<code>ParameterError</code> if invalid.</li>
+</ul>
+<h3 id="datastoreread">DataStoreRead<a class="headerlink" href="#datastoreread" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.DataStoreRead(name: str = '', **params: Any) -&gt; None</code></p>
+<p>Outputs the value of the Data Store Memory with the same <em>store</em> name, as it was at the start of the time step.</p>
+<ul>
+<li><code>outputs</code></li>
+</ul>
+<h3 id="datastorewrite">DataStoreWrite<a class="headerlink" href="#datastorewrite" title="Permanent link">&para;</a></h3>
+<p><code>nervus.blocks.DataStoreWrite(name: str = '', **params: Any) -&gt; None</code></p>
+<p>Writes its input into the Data Store Memory with the same <em>store</em> name, at the end of the time step.</p>
+<ul>
+<li><code>output_widths</code>: Return the width of each output given the (possibly unknown) input widths.</li>
+<li><code>outputs</code></li>
 </ul>
 <h3 id="datatypeconversion">DataTypeConversion<a class="headerlink" href="#datatypeconversion" title="Permanent link">&para;</a></h3>
 <p><code>nervus.blocks.DataTypeConversion(name: str = '', **params: Any) -&gt; None</code></p>

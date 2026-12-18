@@ -8547,6 +8547,11 @@ maps Simulink names to Nervus names.</p>
 <td>element names in the block (<em>elements</em>), not from the line names; nested buses as <code>engine.rpm</code></td>
 </tr>
 <tr>
+<td>Data Store Memory, Read, Write</td>
+<td>same names</td>
+<td>the store's name is <em>store</em>; a Read always gives the value at the start of the step (Simulink: the value written earlier in the same step, if the Write ran first)</td>
+</tr>
+<tr>
 <td>1-D / 2-D Lookup Table</td>
 <td>1-D Lookup Table, 2-D Lookup Table</td>
 <td>interpolation <code>linear</code>/<code>nearest</code>/<code>flat</code>; extrapolation <code>clip</code>/<code>linear</code></td>
@@ -8591,7 +8596,7 @@ of R2019b and later), as a new Nervus model (save it as <code>.nervus</code>). F
   Clock), math (Gain, Sum, Product, Bias, Abs, MinMax), continuous and discrete blocks (Integrator, Transfer Fcn,
   State-Space, Unit Delay, Memory, Zero-Order Hold, Discrete-Time Integrator, Discrete Transfer Fcn), discontinuities
   (Saturation, Dead Zone, Rate Limiter, Relay, Quantizer), Repeating Sequence, logic (Relational Operator, Logical Operator, Compare To
-  Constant), routing (Switch, Mux, Demux, Goto, From, Bus Creator, Bus Selector, Data Type Conversion), lookup tables (1-D, 2-D), PID controllers, sinks,
+  Constant), routing (Switch, Mux, Demux, Goto, From, Bus Creator, Bus Selector, Data Store Memory, Read and Write, Data Type Conversion), lookup tables (1-D, 2-D), PID controllers, sinks,
   ports and subsystems with their masks.</li>
 <li><strong>Stateflow charts</strong> become State Chart blocks: see <a href="#stateflow-charts">Stateflow charts</a> below.</li>
 <li>The stop time, the solver (fixed or variable step) and the fixed step size come along.</li>

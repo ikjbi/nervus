@@ -1525,6 +1525,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#data-stores-a-variable-that-blocks-share" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data stores: a variable that blocks share
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#masks-reusable-components-with-parameters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8389,6 +8400,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#data-stores-a-variable-that-blocks-share" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data stores: a variable that blocks share
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#masks-reusable-components-with-parameters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8594,6 +8616,27 @@ wherever the bus goes.</p>
   with Mux): no cost at run time. A Simulink model's Bus Creator and Bus Selector blocks are imported, the element
   names from the names of the lines.</li>
 </ul>
+<h2 id="data-stores-a-variable-that-blocks-share">Data stores: a variable that blocks share<a class="headerlink" href="#data-stores-a-variable-that-blocks-share" title="Permanent link">&para;</a></h2>
+<p>ECU software keeps values from one step to the next in variables that several functions use: a learned fuel
+correction, the odometer, a fault counter. A <strong>Data Store Memory</strong> is such a variable (<strong>Library → Signal
+Routing</strong>); <strong>Data Store Write</strong> blocks write it and <strong>Data Store Read</strong> blocks read it, anywhere in its subsystem
+and in the subsystems inside it, by the name in <em>store</em>.</p>
+<p><img alt="A Data Store Read, a Sum and a Data Store Write keep an odometer" src="../../images/blocks/data_store.png" /></p>
+<ul>
+<li>A <strong>Read</strong> gives the value at the <strong>start</strong> of the time step; a <strong>Write</strong> stores its input at the <strong>end</strong>. So a
+  Read, a Sum and a Write of the same store add up from step to step (an odometer, a counter), and never make an
+  algebraic loop. This is how the generated C code behaves, too.</li>
+<li>A Write writes only when it runs: not while its enabled or triggered subsystem is off. When several Writes run
+  in the same step, the last in the model's order wins.</li>
+<li><em>initial</em> is the value before the first write; its size is the store's size (<code>[0 0 0]</code> for three values).</li>
+<li>The store takes what was written at the fastest rate of its writers, or at its own <em>sample_time</em> when that is
+  set. Write blocks run at the rate of their input, or at their own <em>sample_time</em>.</li>
+<li>The store's value is in the results under the Data Store Memory's name.</li>
+<li>A Read or Write without a store of its name, two stores with one name in the same subsystem, or a Write of the
+  wrong size, is an error that names the blocks. Simulink's Data Store blocks are imported with their names.</li>
+</ul>
+<p>Prefer a line when there is one place that computes a signal and a few that use it: a data store hides where a
+value comes from. Use it for state that several parts of the model change.</p>
 <h2 id="masks-reusable-components-with-parameters">Masks: reusable components with parameters<a class="headerlink" href="#masks-reusable-components-with-parameters" title="Permanent link">&para;</a></h2>
 <p>A <strong>masked</strong> subsystem has its own parameters, like a function's arguments. The blocks inside use them in
 their expressions, and each copy of the subsystem can have different values. This is how you build

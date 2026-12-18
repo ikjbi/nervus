@@ -8049,6 +8049,90 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#data-store-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Store Memory
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Store Memory">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-store-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Store Read
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Store Read">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-store-write" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Store Write
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Store Write">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8514,6 +8598,90 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#data-store-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Store Memory
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Store Memory">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-store-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Store Read
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Store Read">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-store-write" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Store Write
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Store Write">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameters_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8735,6 +8903,106 @@ the generated C code a bus is the vector of its elements, one after the other, a
 </tbody>
 </table>
 <p><em>Direct feedthrough:</em> yes</p>
+<hr />
+<h2 id="data-store-memory">Data Store Memory<a class="headerlink" href="#data-store-memory" title="Permanent link">&para;</a></h2>
+<p><code>routing.data_store_memory</code> · Signal Routing</p>
+<p>A named variable that Data Store Read and Data Store Write blocks share, without lines: like a global
+variable in ECU code.</p>
+<p><img alt="Data Store Memory, Write and Read" src="../../images/blocks/data_store.png" /></p>
+<p>The Read and Write blocks with the same <em>store</em> in this subsystem, and in the subsystems inside it, use it. A
+Read gives the value at the start of the time step, so reading, adding one and writing back counts; it never
+makes an algebraic loop. A Write stores its input at the end of the step, when it runs: not while its enabled
+or triggered subsystem is off. When several Writes run in one step, the last in the model's order wins. The
+store changes at the fastest rate of its writers, or at <em>sample_time</em> when that is set.</p>
+<h3 id="parameters_7">Parameters<a class="headerlink" href="#parameters_7" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>store</code></td>
+<td><code>'A'</code></td>
+<td></td>
+<td>The name the Read and Write blocks use</td>
+</tr>
+<tr>
+<td><code>initial</code></td>
+<td><code>0.0</code></td>
+<td></td>
+<td>The value before the first write (its size is the store's size)</td>
+</tr>
+<tr>
+<td><code>sample_time</code></td>
+<td>-1 (inherited)</td>
+<td>s</td>
+<td>How often the store takes what was written (-1: the fastest rate of its writers)</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes · no inputs, no outputs</p>
+<hr />
+<h2 id="data-store-read">Data Store Read<a class="headerlink" href="#data-store-read" title="Permanent link">&para;</a></h2>
+<p><code>routing.data_store_read</code> · Signal Routing</p>
+<p>Outputs the value of the Data Store Memory with the same <em>store</em> name, as it was at the start of the time step.</p>
+<p><img alt="Data Store Memory, Write and Read" src="../../images/blocks/data_store.png" /></p>
+<h3 id="parameters_8">Parameters<a class="headerlink" href="#parameters_8" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>store</code></td>
+<td><code>'A'</code></td>
+<td></td>
+<td>The name of the Data Store Memory</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes · no inputs</p>
+<hr />
+<h2 id="data-store-write">Data Store Write<a class="headerlink" href="#data-store-write" title="Permanent link">&para;</a></h2>
+<p><code>routing.data_store_write</code> · Signal Routing</p>
+<p>Writes its input into the Data Store Memory with the same <em>store</em> name, at the end of the time step.</p>
+<p><img alt="Data Store Memory, Write and Read" src="../../images/blocks/data_store.png" /></p>
+<p>It writes only when it runs: not while its enabled or triggered subsystem is off.</p>
+<h3 id="parameters_9">Parameters<a class="headerlink" href="#parameters_9" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Default</th>
+<th>Unit</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>store</code></td>
+<td><code>'A'</code></td>
+<td></td>
+<td>The name of the Data Store Memory</td>
+</tr>
+<tr>
+<td><code>sample_time</code></td>
+<td>-1 (inherited)</td>
+<td>s</td>
+<td>How often it writes (-1: the rate of its input)</td>
+</tr>
+</tbody>
+</table>
+<p><em>Direct feedthrough:</em> yes · no outputs</p>
 <hr />
 
 

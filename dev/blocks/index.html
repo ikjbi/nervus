@@ -8812,6 +8812,9 @@
 <li><strong>From</strong>: Outputs the signal of the Goto block with the same <em>tag</em>.</li>
 <li><strong>Bus Creator</strong>: Bundles its inputs into a <strong>bus</strong>: one line that carries several named signals.</li>
 <li><strong>Bus Selector</strong>: Takes signals out of a bus by name: one output per name in <em>elements</em>.</li>
+<li><strong>Data Store Memory</strong>: A named variable that Data Store Read and Data Store Write blocks share, without lines: like a global</li>
+<li><strong>Data Store Read</strong>: Outputs the value of the Data Store Memory with the same <em>store</em> name, as it was at the start of the time step.</li>
+<li><strong>Data Store Write</strong>: Writes its input into the Data Store Memory with the same <em>store</em> name, at the end of the time step.</li>
 </ul>
 <h2 id="sinks"><a href="sinks/">Sinks</a><a class="headerlink" href="#sinks" title="Permanent link">&para;</a></h2>
 <ul>
