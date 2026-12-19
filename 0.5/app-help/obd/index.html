@@ -8845,10 +8845,15 @@ In Python, <code>record(elm, ["rpm", "oil_temp"], 60, custom=load_pids("my_car.n
    answers again and again, beside the standard values the car reports (engine speed, coolant temperature,
    boost …). For something you can switch (the A/C, the lights, a gear), press <strong>Mark an action…</strong> and
    follow the countdown: nothing while it says <em>Don't touch anything</em>, then do it while it says <em>Listening</em>; with a
-   warm engine, standing still. (5 and 5 seconds; change them in Preferences.)</li>
+   warm engine, standing still. (5 and 5 seconds; change them in Preferences.) An answer that has not changed in
+   the first five rounds (a part number, a date) is then read only every tenth round, so the others are read more
+   often; with many identifiers each one is still read only every second or two, so make the action stretch
+   longer (10 seconds) or scan fewer identifiers.</li>
 <li><strong>Match</strong>: every byte and pair of bytes of every answer is compared with every standard value. An answer whose
    byte follows the coolant temperature exactly is a coolant temperature, and Nervus writes its formula (<code>B-40</code>,
-   <code>(A*256+B)*0.25</code>, with the scales ECUs use). <strong>R²</strong> says how closely (1: exactly). <strong>Find changes</strong> lists the
+   <code>(A*256+B)*0.25</code>, with the scales ECUs use). <strong>R²</strong> says how closely (1: exactly). A value that changes faster
+   than the answers are read (engine speed, the pedal) is compared only at the moments it held still, and its R²
+   says <em>when steady</em>. The best match of each standard value is ticked. <strong>Find changes</strong> lists the
    bits that changed only in the action stretch: a switch or a gear.
    The last drive is kept by itself (<strong>Open drive…</strong> finds it again, also after a restart); <strong>Save drive…</strong> keeps
    one under another name, to match again later.</li>

@@ -30476,7 +30476,7 @@
 <h3 id="services">SERVICES<a class="headerlink" href="#services" title="Permanent link">&para;</a></h3>
 <p><code>nervus.pid_discovery.SERVICES</code>: dict</p>
 <h3 id="suggestion">Suggestion<a class="headerlink" href="#suggestion" title="Permanent link">&para;</a></h3>
-<p><code>nervus.pid_discovery.Suggestion(found: Found, reference: str, unit: str, fit: Fit) -&gt; None</code></p>
+<p><code>nervus.pid_discovery.Suggestion(found: Found, reference: str, unit: str, fit: Fit, steady: bool = False) -&gt; None</code></p>
 <p>A field of an answer that follows a standard value: what it probably is, and its formula.</p>
 <ul>
 <li><code>custom_pid</code>: The manufacturer PID this suggests.</li>
@@ -30491,7 +30491,7 @@
 <p><code>nervus.pid_discovery.match(drive: Drive, min_r2: float = 0.98) -&gt; list[Suggestion]</code></p>
 <p>For each answer, the standard values one of its fields follows (R² at least <em>min_r2</em>), the best first. A reference that did not change during the drive (speed when parked) proves nothing and is skipped.</p>
 <h3 id="record_drive">record_drive<a class="headerlink" href="#record_drive" title="Permanent link">&para;</a></h3>
-<p><code>nervus.pid_discovery.record_drive(client: Any, found: Sequence[Found], standard: Sequence[Any], duration: float, clock: Callable[[], float] = &lt;built-in function monotonic&gt;, sleep: Callable[[float], None] = &lt;built-in function sleep&gt;, interval: float = 0.0, should_stop: Callable[[], bool] | None = None, on_sweep: Callable[[float], None] | None = None) -&gt; Drive</code></p>
+<p><code>nervus.pid_discovery.record_drive(client: Any, found: Sequence[Found], standard: Sequence[Any], duration: float, clock: Callable[[], float] = &lt;built-in function monotonic&gt;, sleep: Callable[[float], None] = &lt;built-in function sleep&gt;, interval: float = 0.0, should_stop: Callable[[], bool] | None = None, on_sweep: Callable[[float], None] | None = None, settle: int = 5, slow_every: int = 10) -&gt; Drive</code></p>
 <p>Read every identifier in <em>found</em> and the standard PIDs (:class:<code>nervus.obd.Pid</code>) again and again for <em>duration</em> seconds (0: until <em>should_stop</em>); drive, idle, warm up, shift meanwhile, so the values change.</p>
 <h3 id="scan">scan<a class="headerlink" href="#scan" title="Permanent link">&para;</a></h3>
 <p><code>nervus.pid_discovery.scan(client: Any, header: str = '7E0', service: int = 34, ranges: Iterable[tuple[int, int]] | None = None, progress: Callable[[float, int], None] | None = None, should_stop: Callable[[], bool] | None = None) -&gt; list[Found]</code></p>
