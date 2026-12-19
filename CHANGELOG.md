@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-19
+
+The PID finder, after a first real drive: it finds fast values (engine speed, the pedal) and keeps the digits of
+small factors.
+
 ### Changed
 
 - **PID finder: fast values are found too.** A discovery drive reads an answer that never changed (a part number, a
