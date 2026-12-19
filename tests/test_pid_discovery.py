@@ -134,3 +134,69 @@ def test_a_drive_is_kept_and_opened_again(tmp_path) -> None:  # type: ignore[no-
     (tmp_path / "not.nervdrive").write_text("{}")
     with pytest.raises(ValueError, match="not a discovery drive"):
         load_drive(tmp_path / "not.nervdrive")
+
+
+def test_answers_that_never_change_are_read_less_often() -> None:
+    """A part number is read every tenth sweep after the first five; one that starts to change is read every sweep
+    again, so the answers with live values are read more often."""
+    from nervus.pid_discovery import Found
+
+    sweeps = {"n": 0}
+
+    class Client:
+        def read_identifier(self, service: int, identifier: int, header: str) -> bytes:
+            if identifier == 1:
+                return bytes([sweeps["n"] % 256])  # a live value
+            if identifier == 2:
+                return b"PART"
+            return bytes([sweeps["n"] >= 20])  # waits for something, then changes
+
+    found = [Found(0x21, k, "7E0", b"") for k in (1, 2, 3)]
+    t = {"now": 0.0}
+
+    def sweep(_at: float) -> None:
+        sweeps["n"] += 1
+        t["now"] += 1.0
+
+    drive = record_drive(Client(), found, [], duration=40.0, clock=lambda: t["now"], on_sweep=sweep)
+    reads = {k: sum(1 for f in drive.frames if f[1] == found[k - 1].key) for k in (1, 2, 3)}
+    assert reads[1] == 40
+    assert reads[2] == 5 + 3, "the first five sweeps, then every tenth (10, 20, 30)"
+    assert reads[3] > 25, "read every sweep again once it changed"
+
+
+def test_a_fast_value_is_matched_at_its_steady_moments() -> None:
+    """Engine speed read every 4 s beside an answer read 2 s later: while it changes quickly the two disagree, so
+    only the moments it holds still tell the formula."""
+    from nervus.pid_discovery import Drive, Found
+
+    found = Found(0x21, 0x02, "7E0", bytes(4))
+    rng = np.random.default_rng(1)
+    levels = np.round(rng.uniform(800.0, 2500.0, 40) * 4) / 4
+
+    def rpm(t: float) -> float:
+        segment = int(t // 40)
+        busy = segment % 2 == 1  # every other 40 s: on the move
+        return float(levels[segment] + (600.0 * np.sin(2 * np.pi * t / 2.7) if busy else 0.0))
+
+    ref_t = np.arange(0.0, 1600.0, 4.0)
+    frames = [(t + 2.0, found.key, False, round(rpm(t + 2.0) * 4).to_bytes(2, "big") + bytes(2)) for t in ref_t]
+    drive = Drive(frames=frames, references={"rpm": (ref_t, np.array([rpm(t) for t in ref_t]), "rpm")},
+                  found={found.key: found})  # fmt: skip
+    from nervus.can_reverse import fit_signal
+
+    assert fit_signal(drive.frames, found.key, *drive.references["rpm"][:2], top=1)[0].r2 < 0.98
+    (s,) = match(drive)
+    assert s.steady and s.formula == "(A*256+B)*0.25" and s.fit.r2 > 0.999
+    assert "when steady" in s.describe()
+
+
+def test_a_small_factor_keeps_its_digits() -> None:
+    from nervus.can_reverse import Fit
+    from nervus.pid_discovery import Found, Suggestion
+
+    found = Found(0x21, 0x01, "7E0", bytes(8))
+    pedal = Suggestion(found, "pedal_d", "%", Fit(0, False, 4, 16, False, False, 100 / 65535, 0.0, 0.999))
+    assert pedal.formula == "(E*256+F)*0.001526"
+    temp = Suggestion(found, "coolant_temp", "°C", Fit(0, False, 2, 16, True, False, 1 / 256, -52.0, 0.999))
+    assert temp.formula == "(D*256+C)*0.003906-52"

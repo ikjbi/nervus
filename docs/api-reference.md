@@ -3269,7 +3269,7 @@ An identifier an ECU answered, with the data bytes of its first answer.
 
 ### Suggestion
 
-`nervus.pid_discovery.Suggestion(found: Found, reference: str, unit: str, fit: Fit) -> None`
+`nervus.pid_discovery.Suggestion(found: Found, reference: str, unit: str, fit: Fit, steady: bool = False) -> None`
 
 A field of an answer that follows a standard value: what it probably is, and its formula.
 
@@ -3292,7 +3292,7 @@ For each answer, the standard values one of its fields follows (R² at least *mi
 
 ### record_drive
 
-`nervus.pid_discovery.record_drive(client: Any, found: Sequence[Found], standard: Sequence[Any], duration: float, clock: Callable[[], float] = <built-in function monotonic>, sleep: Callable[[float], None] = <built-in function sleep>, interval: float = 0.0, should_stop: Callable[[], bool] | None = None, on_sweep: Callable[[float], None] | None = None) -> Drive`
+`nervus.pid_discovery.record_drive(client: Any, found: Sequence[Found], standard: Sequence[Any], duration: float, clock: Callable[[], float] = <built-in function monotonic>, sleep: Callable[[float], None] = <built-in function sleep>, interval: float = 0.0, should_stop: Callable[[], bool] | None = None, on_sweep: Callable[[float], None] | None = None, settle: int = 5, slow_every: int = 10) -> Drive`
 
 Read every identifier in *found* and the standard PIDs (:class:`nervus.obd.Pid`) again and again for *duration* seconds (0: until *should_stop*); drive, idle, warm up, shift meanwhile, so the values change.
 

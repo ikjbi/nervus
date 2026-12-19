@@ -48,6 +48,18 @@ ECUS = {"7E0": "engine", "7E1": "gearbox", "7E2": "hybrid / other", "7E3": "othe
         "7E5": "other", "7E6": "other", "7E7": "other"}  # fmt: skip
 MIN_R2 = 0.98
 """How closely an answer's field must follow a standard value to be suggested (1: exactly)."""
+SETTLE = 5
+"""Sweeps of a drive after which an answer that never changed is read less often."""
+SLOW_EVERY = 10
+"""How often (every so many sweeps) an answer that never changed is read."""
+STEADY = 0.03
+"""A standard value is *steady* at a reading when it changed by less than this share of its whole range since the
+reading before and until the one after (:func:`match` compares fast values only at such moments)."""
+MIN_STEADY = 30
+"""Answers at steady moments needed to compare a fast value at all."""
+STEADY_SPREAD = 0.15
+"""The share of a fast value's whole range its steady moments must span (a value steady only at idle proves
+nothing)."""
 
 
 @dataclass(frozen=True)
@@ -148,6 +160,8 @@ class Suggestion:
     reference: str
     unit: str
     fit: Fit
+    steady: bool = False
+    """Compared only at the moments the standard value was steady (it changes faster than the answers are read)."""
 
     @property
     def formula(self) -> str:
@@ -161,7 +175,7 @@ class Suggestion:
             raw = f"({high}*256+{low})"
             if f.signed:
                 raw = f"signed16{raw}"
-        factor, offset = _round(f.factor), _round(f.offset)
+        factor, offset = _round(f.factor, relative=True), _round(f.offset)
         text = raw if factor == 1 else f"{raw}*{factor:g}"
         if offset:
             text += f"{'+' if offset > 0 else '-'}{abs(offset):g}"
@@ -173,21 +187,24 @@ class Suggestion:
         return _field(self.fit)
 
     def describe(self) -> str:
-        return (f"{self.found.label} {_field(self.fit)}: follows {self.reference} (R² {self.fit.r2:.4f}), "
-                f"{self.formula}")  # fmt: skip
+        return (f"{self.found.label} {_field(self.fit)}: follows {self.reference} (R² {self.fit.r2:.4f}"
+                f"{', when steady' if self.steady else ''}), {self.formula}")  # fmt: skip
 
     def custom_pid(self, name: str | None = None, lo: float = 0.0, hi: float = 100.0) -> CustomPid:
         """The manufacturer PID this suggests."""
         return CustomPid(name or f"{self.reference}_{self.found.identifier:X}", self.found.service,
                          self.found.identifier, self.formula, self.unit, self.found.header, lo, hi,
-                         f"found by Nervus: follows {self.reference} (R² {self.fit.r2:.4f})")  # fmt: skip
+                         f"found by Nervus: follows {self.reference} (R² {self.fit.r2:.4f}"
+                         f"{', when steady' if self.steady else ''})")  # fmt: skip
 
 
-def _round(x: float) -> float:
-    """A factor or offset as it was meant: 0.25 rather than 0.2500003, 40 rather than 39.99998."""
-    for digits in range(0, 7):
+def _round(x: float, relative: bool = False) -> float:
+    """A factor or offset as it was meant: 0.25 rather than 0.2500003, 40 rather than 39.99998. A *relative* one
+    (a factor) keeps its digits however small it is: 0.0015259, not 0.0015."""
+    tolerance = 1e-4 * (abs(x) if relative else max(1.0, abs(x)))
+    for digits in range(0, 10):
         r = round(x, digits)
-        if abs(r - x) <= 1e-4 * max(1.0, abs(x)):
+        if abs(r - x) <= tolerance:
             return r
     return x
 
@@ -228,12 +245,20 @@ def scan(client: Any, header: str = "7E0", service: int = 0x22, ranges: Iterable
 def record_drive(client: Any, found: Sequence[Found], standard: Sequence[Any], duration: float,
                  clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep,
                  interval: float = 0.0, should_stop: Callable[[], bool] | None = None,
-                 on_sweep: Callable[[float], None] | None = None) -> Drive:  # fmt: skip
+                 on_sweep: Callable[[float], None] | None = None, settle: int = SETTLE,
+                 slow_every: int = SLOW_EVERY) -> Drive:  # fmt: skip
     """Read every identifier in *found* and the standard PIDs (:class:`nervus.obd.Pid`) again and again for
-    *duration* seconds (0: until *should_stop*); drive, idle, warm up, shift meanwhile, so the values change."""
+    *duration* seconds (0: until *should_stop*); drive, idle, warm up, shift meanwhile, so the values change.
+
+    An answer that has not changed in the first *settle* sweeps (a part number, a date, a value that waits for
+    something) is read again only every *slow_every* sweeps, and as often as the others again once it changes:
+    the identifiers that do change are then read more often, which fast values (engine speed, the pedal) need."""
     drive = Drive(found={f.key: f for f in found})
     series: dict[str, tuple[list[float], list[float], str]] = {p.name: ([], [], p.unit) for p in standard}
+    last: dict[int, bytes] = {}
+    changed: set[int] = set()
     t0 = clock()
+    sweep = 0
     while True:
         t = clock() - t0
         if (duration and t >= duration) or (should_stop is not None and should_stop()):
@@ -245,9 +270,16 @@ def record_drive(client: Any, found: Sequence[Found], standard: Sequence[Any], d
                 series[p.name][0].append(t)
                 series[p.name][1].append(float(v))
         for f in found:
+            if sweep >= settle and f.key not in changed and sweep % slow_every:
+                continue
             data = client.read_identifier(f.service, f.identifier, f.header)
             if data:
-                drive.frames.append((clock() - t0, f.key, False, bytes(data)))
+                data = bytes(data)
+                if f.key in last and last[f.key] != data:
+                    changed.add(f.key)
+                last[f.key] = data
+                drive.frames.append((clock() - t0, f.key, False, data))
+        sweep += 1
         if on_sweep is not None:
             on_sweep(t)
         if interval:
@@ -282,6 +314,7 @@ NICE_FACTORS = (
     1 / 1024,
     0.0078125,
     0.75,
+    100 / 65535,
 )
 """The scales ECUs use: a suggestion takes one of them when it fits about as well as the exact fit."""
 
@@ -305,10 +338,10 @@ def _field_values(frames: list[tuple[float, int, bool, bytes]], key: int, fit: F
     return np.asarray(out)
 
 
-def _snap(drive: Drive, key: int, fit: Fit, t: np.ndarray, v: np.ndarray) -> Fit:
+def _snap(frames: list[tuple[float, int, bool, bytes]], key: int, fit: Fit, t: np.ndarray, v: np.ndarray) -> Fit:
     """The fit with a factor ECUs use, if one within 10 % fits about as well (its R² at most 0.01 lower: the two
     values are often rounded differently), with the offset that goes with it (a whole number if close to one)."""
-    x = _field_values(drive.frames, key, fit, t)
+    x = _field_values(frames, key, fit, t)
     best = fit
     for nice in NICE_FACTORS:
         if abs(fit.factor / nice - 1) > 0.10:
@@ -324,19 +357,47 @@ def _snap(drive: Drive, key: int, fit: Fit, t: np.ndarray, v: np.ndarray) -> Fit
     return best
 
 
+def _steady(drive: Drive, key: int, t: np.ndarray, v: np.ndarray) -> tuple[list[Any], np.ndarray, np.ndarray]:
+    """The answers of *key* read while the reference was steady (no more change than :data:`STEADY` of its range
+    from the reading before them to the one after), and the steady readings of the reference."""
+    step = np.abs(np.diff(v))
+    calm = step < STEADY * float(np.ptp(v))
+    steady = np.zeros(len(v), dtype=bool)
+    steady[1:-1] = calm[:-1] & calm[1:]
+    frames = []
+    for frame in drive.frames:
+        if frame[1] != key or not t[0] < frame[0] < t[-1]:
+            continue
+        j = int(np.searchsorted(t, frame[0]))
+        if steady[j - 1] and steady[j]:
+            frames.append(frame)
+    return frames, t[steady], v[steady]
+
+
 def match(drive: Drive, min_r2: float = MIN_R2) -> list[Suggestion]:
     """For each answer, the standard values one of its fields follows (R² at least *min_r2*), the best first. A
-    reference that did not change during the drive (speed when parked) proves nothing and is skipped."""
+    reference that did not change during the drive (speed when parked) proves nothing and is skipped.
+
+    A value that changes faster than the answers are read (engine speed, the pedal) is seldom read at the same
+    moment as the answer that has it, and so does not follow it closely; when nothing else fits, it is compared
+    again at only the moments it was steady (the suggestion's :attr:`Suggestion.steady`)."""
     out: list[Suggestion] = []
     for key, found in drive.found.items():
         for name, (t, v, unit) in drive.references.items():
             if len(v) < 5 or np.ptp(v) < 1e-9:
                 continue
-            fits = fit_signal(drive.frames, key, t, v, False, top=1)
+            frames, steady = drive.frames, False
+            fits = fit_signal(frames, key, t, v, False, top=1)
+            if not fits or fits[0].r2 < min_r2:
+                calm, ts, vs = _steady(drive, key, t, v)
+                if len(calm) >= MIN_STEADY and np.ptp(vs) >= STEADY_SPREAD * np.ptp(v):
+                    t = np.array([frame[0] for frame in calm])  # the reference at each steady answer
+                    frames, steady, v = calm, True, np.interp(t, ts, vs)
+                    fits = fit_signal(calm, key, t, v, False, top=1)
             if fits and fits[0].r2 >= min_r2:
-                snapped = _snap(drive, key, fits[0], t, v)
-                out.append(Suggestion(found, name, unit, snapped if snapped.r2 >= min_r2 else fits[0]))
-    out.sort(key=lambda s: (-round(s.fit.r2, 4), s.found.key))
+                snapped = _snap(frames, key, fits[0], t, v)
+                out.append(Suggestion(found, name, unit, snapped if snapped.r2 >= min_r2 else fits[0], steady))
+    out.sort(key=lambda s: (s.steady, -round(s.fit.r2, 4), s.found.key))
     return out
 
 

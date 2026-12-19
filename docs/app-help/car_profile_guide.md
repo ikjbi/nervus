@@ -70,7 +70,10 @@ Best started with a **cold engine**, so the temperatures change a lot.
    counts down 5 seconds of *Don't touch anything*, then 5 seconds of *Listening*, in which you do one thing (A/C on,
    lights on, a gear change in an automatic). One thing each time. (The times can be changed in Preferences.)
 3. Stop the drive, **3. Match**. Each suggestion says which bytes follow which standard value, its formula and its R²
-   (1 is exact). **Find changes** lists the bits of your action. The drive is kept by itself: if the window closes
+   (1 is exact; *when steady* means a fast value, compared at the moments it held still). Only the best match of
+   each standard value is ticked: keep it that way, five coolant temperatures help nobody. **Find changes** lists
+   the bits of your action: with more than ten or so identifiers, set the action time to 10 seconds in
+   Preferences first, so each is read a few times in it. The drive is kept by itself: if the window closes
    or Nervus stops, **Open drive…** brings it back (no car needed); **Save drive…** keeps one under a name of your
    own. A drive holds the raw answers, which can include the VIN: keep it to yourself and share the car profile.
 4. Tick the ones to keep, give them names (`oil_temp`, `gear`, `boost_target_kia` …), **Save to a car profile…**

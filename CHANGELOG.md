@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **PID finder: fast values are found too.** A discovery drive reads an answer that never changed (a part number, a
+  date) only every tenth round, so the live ones are read more often. **Match** compares a value that changes
+  faster than the answers are read (engine speed, the pedal, the throttle) at only the moments it held still, and
+  says *when steady* beside its R². On a real 20-minute drive of 39 identifiers, this found engine speed, the
+  pedal and the throttle, which matching at every moment had missed.
+
+### Fixed
+
+- **PID finder: small factors kept only one digit** (`0.0015` for `0.0015259`, `0.004` for 1/256), which made a
+  value a few per cent wrong. Formulas saved before this are worth matching again.
+
 ## [0.5.0] - 2026-12-18
 
 Structure for large ECU models (Goto/From, buses, data stores, If/Switch Case with Merge, Model Reference), the

@@ -2362,7 +2362,7 @@ nervus.pid_discovery.Found.service: int
 nervus.pid_discovery.MIN_R2: float
 nervus.pid_discovery.RANGES: dict
 nervus.pid_discovery.SERVICES: dict
-nervus.pid_discovery.Suggestion(found: 'Found', reference: 'str', unit: 'str', fit: 'Fit') -> None [class]
+nervus.pid_discovery.Suggestion(found: 'Found', reference: 'str', unit: 'str', fit: 'Fit', steady: 'bool' = False) -> None [class]
 nervus.pid_discovery.Suggestion.custom_pid(self, name: 'str | None' = None, lo: 'float' = 0.0, hi: 'float' = 100.0) -> 'CustomPid'
 nervus.pid_discovery.Suggestion.describe(self) -> 'str'
 nervus.pid_discovery.Suggestion.field_text: property
@@ -2370,10 +2370,11 @@ nervus.pid_discovery.Suggestion.fit: Fit
 nervus.pid_discovery.Suggestion.formula: property
 nervus.pid_discovery.Suggestion.found: Found
 nervus.pid_discovery.Suggestion.reference: str
+nervus.pid_discovery.Suggestion.steady: bool
 nervus.pid_discovery.Suggestion.unit: str
 nervus.pid_discovery.changes(drive: 'Drive', quiet: 'tuple[float, float]', action: 'tuple[float, float]') -> 'list[tuple[Found, Candidate]]'
 nervus.pid_discovery.match(drive: 'Drive', min_r2: 'float' = 0.98) -> 'list[Suggestion]'
-nervus.pid_discovery.record_drive(client: 'Any', found: 'Sequence[Found]', standard: 'Sequence[Any]', duration: 'float', clock: 'Callable[[], float]' = <built-in function monotonic>, sleep: 'Callable[[float], None]' = <built-in function sleep>, interval: 'float' = 0.0, should_stop: 'Callable[[], bool] | None' = None, on_sweep: 'Callable[[float], None] | None' = None) -> 'Drive'
+nervus.pid_discovery.record_drive(client: 'Any', found: 'Sequence[Found]', standard: 'Sequence[Any]', duration: 'float', clock: 'Callable[[], float]' = <built-in function monotonic>, sleep: 'Callable[[float], None]' = <built-in function sleep>, interval: 'float' = 0.0, should_stop: 'Callable[[], bool] | None' = None, on_sweep: 'Callable[[float], None] | None' = None, settle: 'int' = 5, slow_every: 'int' = 10) -> 'Drive'
 nervus.pid_discovery.scan(client: 'Any', header: 'str' = '7E0', service: 'int' = 34, ranges: 'Iterable[tuple[int, int]] | None' = None, progress: 'Callable[[float, int], None] | None' = None, should_stop: 'Callable[[], bool] | None' = None) -> 'list[Found]'
 nervus.practice_car.CHANNEL: str
 nervus.practice_car.IDLE: float

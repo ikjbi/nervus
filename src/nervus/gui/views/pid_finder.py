@@ -408,7 +408,8 @@ class PidFinder(QWidget):
             name = f"{s.reference}_{s.found.identifier:X}"
             self.results.setItem(r, 1, QTableWidgetItem(name))
             for c, text in enumerate((s.found.label, s.field_text, s.formula,
-                                      f"{s.reference} [{s.unit}]", f"{s.fit.r2:.4f}"), start=2):  # fmt: skip
+                                      f"{s.reference} [{s.unit}]",
+                                      f"{s.fit.r2:.4f}" + (" when steady" if s.steady else "")), start=2):  # fmt: skip
                 item = QTableWidgetItem(text)
                 item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.results.setItem(r, c, item)
